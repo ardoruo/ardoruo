@@ -1,0 +1,42 @@
+# ArdorUO 傳送觸發器設定（`T-01-10` 樓梯／傳送墊／下水道／地下城出入口）
+#
+# `[待確認規格]`：以下座標與範圍為對標 ClassicUO / ServUO Trammel/Felucca 常見出入口之預設樣板，
+# 實機可視 `.rpx` 地圖實測結果直接調整座標，無須重新編譯。
+#
+# 支援兩種區段：
+#   [[bidirectional]] : 自動註冊 A ↔ B 雙向配對（防重入互鎖）
+#   [[teleporters]]   : 單向傳送觸發器
+#
+# 欄位說明：
+#   kind        = "dungeon_entrance" | "stairs" | "teleporter_pad"
+#   map         = 0 (Felucca) | 1 (Trammel) | 2 (Ilshenar) | 3 (Malas) | 4 (Tokuno) | 5 (TerMur)
+#   bounds      = { map = 0, min_x = ..., max_x = ..., min_y = ..., max_y = ..., min_z = -128, max_z = 127 }
+#   dest        = { map = 0, x = ..., y = ..., z = ..., facing = 4 }
+
+# ── Britain 下水道（Britain Sewers）出入口 ──
+# 已停用原 [待確認規格] 街道測試座標 (1485..1487, 1712..1714)，避免玩家行走於 Britain 街道時誤傳送進下水道。
+# 待確認實機下水道梯子／鐵柵座標後再行啟用。
+
+# ── Despise 地下城雙向出入口 [待確認規格] ──
+[[bidirectional]]
+forward_id = 1003
+reverse_id = 1004
+name = "Despise Dungeon Entrance"
+kind = "dungeon_entrance"
+cooldown_ms = 1000
+a = { map = 0, min_x = 1298, max_x = 1301, min_y = 1078, max_y = 1081 }
+dest_a_to_b = { map = 0, x = 5578, y = 635, z = 0 }
+b = { map = 0, min_x = 5576, max_x = 5580, min_y = 636, max_y = 639 }
+dest_b_to_a = { map = 0, x = 1299, y = 1084, z = 0 }
+
+# ── Shame 地下城雙向出入口 [待確認規格] ──
+[[bidirectional]]
+forward_id = 1005
+reverse_id = 1006
+name = "Shame Dungeon Entrance"
+kind = "dungeon_entrance"
+cooldown_ms = 1000
+a = { map = 0, min_x = 511, max_x = 514, min_y = 1561, max_y = 1564 }
+dest_a_to_b = { map = 0, x = 5395, y = 126, z = 0 }
+b = { map = 0, min_x = 5394, max_x = 5397, min_y = 124, max_y = 127 }
+dest_b_to_a = { map = 0, x = 512, y = 1566, z = 0 }

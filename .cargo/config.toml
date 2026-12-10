@@ -1,0 +1,15 @@
+# 跨平台安全的連結器設定
+#
+# 1. macOS（Apple Silicon / Intel）：
+#    Cargo 會將專案層級的 target.<triple>.rustflags 串接在全域 ~/.cargo/config.toml 之後。
+#    附加 `-C link-arg=-fuse-ld=` 可讓 Apple Clang 重設回 Xcode 內建的高速預設連結器 ld（ld-prime），
+#    安全中和全域設定帶入的 `-fuse-ld=lld`，且在無全域設定的 macOS 環境下完全無副作用。
+# 2. Linux / Windows：
+#    - x86_64-unknown-linux-gnu 在 Rust 1.90+ 已預設內建啟用 rust-lld，無需強制依賴外部 lld 套件。
+#    - 其他目標維持平台預設連結器，避免在未安裝外部 mold/lld 的環境或 CI 上建置失敗。
+
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "link-arg=-fuse-ld="]
+
+[target.x86_64-apple-darwin]
+rustflags = ["-C", "link-arg=-fuse-ld="]

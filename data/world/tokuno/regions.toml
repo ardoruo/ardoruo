@@ -1,0 +1,60 @@
+# Tokuno (Map 4) — 區域定義（轉換自 ServUO Data/Regions.xml）
+
+enabled = true
+map_id = 4
+
+[[regions]]
+name = "Moongates"
+region_type = "GuardedRegion"
+priority = 50
+rects = [
+  { x = 1167, y = 996, width = 4, height = 4 },
+  { x = 799, y = 1201, width = 6, height = 6 },
+  { x = 267, y = 625, width = 7, height = 7 },
+]
+
+[[regions]]
+name = "Zento"
+region_type = "TownRegion"
+priority = 50
+go_x = 736
+go_y = 1256
+go_z = 30
+music = "Zento"
+rects = [
+  { x = 656, y = 1192, width = 160, height = 128 },
+  { x = 674, y = 1203, width = 25, height = 16 },
+]
+
+[[regions]]
+name = "Fan Dancer's Dojo"
+region_type = "NoHousingRegion"
+priority = 50
+go_x = 977
+go_y = 223
+go_z = 23
+rects = [
+  { x = 969, y = 194, width = 23, height = 30 },
+]
+
+[[regions]]
+name = "Bushido Dojo"
+region_type = "NoHousingRegion"
+priority = 50
+go_x = 320
+go_y = 408
+go_z = 32
+rects = [
+  { x = 283, y = 361, width = 68, height = 102 },
+]
+
+[[regions]]
+name = "Tokuno Docks"
+region_type = "TokunoDocksRegion"
+priority = 50
+go_x = 713
+go_y = 1360
+go_z = 26
+rects = [
+  { x = 650, y = 1350, width = 100, height = 50 },
+]

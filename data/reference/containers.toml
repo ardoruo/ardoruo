@@ -1,0 +1,187 @@
+# 容器介面與掉落音效表（轉換自 ServUO Data/containers.cfg）
+
+[[containers]]
+gump_id = "0x3C"
+bounds = [44, 65, 142, 94]
+drop_sound = "0x48"
+
+[[containers]]
+gump_id = "0x9"
+bounds = [20, 85, 104, 111]
+drop_sound = "0x42"
+item_ids = ["0x2006", "0xECA", "0xECB", "0xECC", "0xECD", "0xECE", "0xECF", "0xED0", "0xED1", "0xED2"]
+
+[[containers]]
+gump_id = "0x3D"
+bounds = [29, 34, 108, 94]
+drop_sound = "0x48"
+item_ids = ["0xE76", "0x2256", "0x2257"]
+
+[[containers]]
+gump_id = "0x3E"
+bounds = [33, 36, 109, 112]
+drop_sound = "0x42"
+item_ids = ["0xE77", "0xE7F"]
+
+[[containers]]
+gump_id = "0x3F"
+bounds = [19, 47, 163, 76]
+drop_sound = "0x4F"
+item_ids = ["0xE7A", "0x24D5", "0x24D6", "0x24D9", "0x24DA"]
+
+[[containers]]
+gump_id = "0x41"
+bounds = [35, 38, 110, 78]
+drop_sound = "0x4F"
+item_ids = ["0x990", "0x9AC", "0x9B1", "0x24D7", "0x24D8", "0x24DD", "0x1882"]
+
+[[containers]]
+gump_id = "0x42"
+bounds = [18, 105, 144, 73]
+drop_sound = "0x42"
+item_ids = ["0xE40", "0xE41", "0x4025", "0x4026", "0xA304", "0xA305", "0xA306", "0xA307", "0xA308", "0xA309"]
+
+[[containers]]
+gump_id = "0x43"
+bounds = [16, 51, 168, 73]
+drop_sound = "0x42"
+item_ids = ["0xE7D", "0x9AA"]
+
+[[containers]]
+gump_id = "0x44"
+bounds = [20, 10, 150, 90]
+drop_sound = "0x42"
+item_ids = ["0xE7E", "0x9A9", "0xE3C", "0xE3D", "0xE3E", "0xE3F"]
+
+[[containers]]
+gump_id = "0x48"
+bounds = [76, 12, 64, 56]
+drop_sound = "0x42"
+item_ids = ["0xA30", "0xA38"]
+
+[[containers]]
+gump_id = "0x49"
+bounds = [18, 105, 144, 73]
+drop_sound = "0x42"
+item_ids = ["0xE42", "0xE43"]
+
+[[containers]]
+gump_id = "0x4A"
+bounds = [18, 105, 144, 73]
+drop_sound = "0x42"
+item_ids = ["0xE7C", "0x9AB"]
+
+[[containers]]
+gump_id = "0x4B"
+bounds = [16, 51, 168, 73]
+drop_sound = "0x42"
+item_ids = ["0xE80", "0x9A8"]
+
+[[containers]]
+gump_id = "0x4C"
+bounds = [46, 74, 150, 110]
+drop_sound = "0x42"
+item_ids = ["0x3E65", "0x3E93", "0x3EAE", "0x3EB9"]
+
+[[containers]]
+gump_id = "0x4D"
+bounds = [76, 12, 64, 56]
+drop_sound = "0x42"
+item_ids = ["0xA97", "0xA98", "0xA99", "0xA9A", "0xA9B", "0xA9C", "0xA9D", "0xA9E"]
+
+[[containers]]
+gump_id = "0x4E"
+bounds = [24, 96, 74, 56]
+drop_sound = "0x42"
+item_ids = ["0xA4C", "0xA4D", "0xA50", "0xA51"]
+
+[[containers]]
+gump_id = "0x4F"
+bounds = [24, 96, 74, 56]
+drop_sound = "0x42"
+item_ids = ["0xA4E", "0xA4F", "0xA52", "0xA53"]
+
+[[containers]]
+gump_id = "0x51"
+bounds = [16, 10, 138, 84]
+drop_sound = "0x42"
+item_ids = ["0xA2C", "0xA34"]
+
+[[containers]]
+gump_id = "0x52"
+bounds = [0, 0, 110, 62]
+drop_sound = "0x42"
+item_ids = ["0x1E5E"]
+
+[[containers]]
+gump_id = "0x91A"
+bounds = [0, 0, 282, 210]
+drop_sound = "-1"
+item_ids = ["0xFA6"]
+
+[[containers]]
+gump_id = "0x92E"
+bounds = [0, 0, 282, 230]
+drop_sound = "-1"
+item_ids = ["0xE1C", "0xFAD"]
+
+[[containers]]
+gump_id = "0x102"
+bounds = [35, 10, 155, 85]
+drop_sound = "0x42"
+item_ids = ["0x232A", "0x232B"]
+
+[[containers]]
+gump_id = "0x105"
+bounds = [10, 10, 150, 95]
+drop_sound = "0x42"
+item_ids = ["0x2857", "0x2858"]
+
+[[containers]]
+gump_id = "0x106"
+bounds = [10, 10, 150, 95]
+drop_sound = "0x42"
+item_ids = ["0x285B", "0x285C"]
+
+[[containers]]
+gump_id = "0x107"
+bounds = [10, 10, 150, 95]
+drop_sound = "0x42"
+item_ids = ["0x285D", "0x285E", "0x2859", "0x285A"]
+
+[[containers]]
+gump_id = "0x108"
+bounds = [10, 10, 116, 71]
+drop_sound = "0x4F"
+item_ids = ["0x24DB", "0x24DC"]
+
+[[containers]]
+gump_id = "0x109"
+bounds = [10, 10, 150, 95]
+drop_sound = "0x42"
+item_ids = ["0x280B", "0x280C"]
+
+[[containers]]
+gump_id = "0x10A"
+bounds = [10, 10, 150, 95]
+drop_sound = "0x42"
+item_ids = ["0x280F", "0x2810"]
+
+[[containers]]
+gump_id = "0x10B"
+bounds = [10, 10, 150, 95]
+drop_sound = "0x42"
+item_ids = ["0x280D", "0x280E"]
+
+[[containers]]
+gump_id = "0x10C"
+bounds = [10, 10, 150, 95]
+drop_sound = "0x42"
+item_ids = ["0x2811", "0x2812", "0x2815", "0x2816", "0x2817", "0x2818"]
+
+[[containers]]
+gump_id = "0x10D"
+bounds = [10, 10, 150, 95]
+drop_sound = "0x42"
+item_ids = ["0x2813", "0x2814"]
+

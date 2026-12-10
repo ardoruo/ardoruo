@@ -1,0 +1,616 @@
+# Ter Mur (Map 5) — 區域定義（轉換自 ServUO Data/Regions.xml）
+
+enabled = true
+map_id = 5
+
+[[regions]]
+name = "Abyssal Lair"
+region_type = "Region"
+priority = 50
+go_x = 985
+go_y = 366
+go_z = -11
+rects = [
+  { x = 931, y = 314, width = 100, height = 140 },
+]
+
+[[regions]]
+name = "MedusasLair"
+region_type = "Region"
+priority = 100
+go_x = 771
+go_y = 928
+go_z = 0
+rects = [
+  { x = 764, y = 894, width = 69, height = 89 },
+  { x = 816, y = 749, width = 13, height = 16 },
+]
+
+[[regions]]
+name = "NPC Encampment"
+region_type = "Region"
+priority = 100
+guards_disabled = true
+go_x = 1090
+go_y = 1130
+go_z = -42
+rects = [
+  { x = 1087, y = 1127, width = 9, height = 6 },
+]
+
+[[regions]]
+name = "Cavern of the Discarded"
+region_type = "Region"
+priority = 50
+go_x = 912
+go_y = 501
+go_z = -12
+rects = [
+  { x = 887, y = 475, width = 113, height = 100 },
+  { x = 926, y = 533, width = 45, height = 20 },
+  { x = 928, y = 543, width = 42, height = 30 },
+  { x = 929, y = 536, width = 41, height = 28 },
+  { x = 936, y = 559, width = 36, height = 14 },
+  { x = 938, y = 541, width = 20, height = 31 },
+  { x = 961, y = 527, width = 22, height = 32 },
+]
+
+[[regions]]
+name = "Chamber of Virtue"
+region_type = "Region"
+priority = 50
+go_x = 747
+go_y = 474
+go_z = -17
+rects = [
+  { x = 739, y = 465, width = 21, height = 21 },
+]
+
+[[regions]]
+name = "Crimson Veins"
+region_type = "Region"
+priority = 50
+go_x = 974
+go_y = 164
+go_z = -11
+rects = [
+  { x = 931, y = 135, width = 65, height = 65 },
+]
+
+[[regions]]
+name = "Enslaved Goblins"
+region_type = "Region"
+priority = 50
+go_x = 581
+go_y = 815
+go_z = -45
+rects = [
+  { x = 538, y = 806, width = 75, height = 50 },
+  { x = 539, y = 790, width = 75, height = 50 },
+  { x = 553, y = 791, width = 60, height = 50 },
+  { x = 560, y = 796, width = 21, height = 21 },
+  { x = 570, y = 773, width = 43, height = 84 },
+  { x = 571, y = 788, width = 25, height = 25 },
+]
+
+[[regions]]
+name = "Fairy Dragon Lair"
+region_type = "Region"
+priority = 50
+go_x = 888
+go_y = 277
+go_z = 3
+rects = [
+  { x = 849, y = 254, width = 67, height = 43 },
+]
+
+[[regions]]
+name = "Fire Temple Ruins"
+region_type = "Region"
+priority = 50
+go_x = 519
+go_y = 765
+go_z = -92
+rects = [
+  { x = 474, y = 766, width = 89, height = 23 },
+  { x = 485, y = 760, width = 68, height = 29 },
+  { x = 495, y = 750, width = 65, height = 29 },
+  { x = 506, y = 750, width = 66, height = 32 },
+  { x = 520, y = 739, width = 64, height = 32 },
+]
+
+[[regions]]
+name = "Fractured City"
+region_type = "Region"
+priority = 50
+go_x = 780
+go_y = 445
+go_z = -15
+rects = [
+  { x = 664, y = 439, width = 67, height = 88 },
+  { x = 726, y = 505, width = 45, height = 22 },
+  { x = 712, y = 402, width = 108, height = 58 },
+  { x = 720, y = 504, width = 26, height = 23 },
+  { x = 771, y = 460, width = 39, height = 58 },
+  { x = 808, y = 480, width = 12, height = 32 },
+]
+
+[[regions]]
+name = "Lands of the Lich"
+region_type = "Region"
+priority = 50
+go_x = 538
+go_y = 656
+go_z = 8
+rects = [
+  { x = 499, y = 575, width = 71, height = 120 },
+  { x = 554, y = 600, width = 74, height = 42 },
+]
+
+[[regions]]
+name = "Lava Caldera"
+region_type = "Region"
+priority = 50
+go_x = 587
+go_y = 895
+go_z = -73
+rects = [
+  { x = 553, y = 860, width = 86, height = 88 },
+]
+
+[[regions]]
+name = "Passage of Tears"
+region_type = "Region"
+priority = 50
+go_x = 685
+go_y = 579
+go_z = -15
+rects = [
+  { x = 638, y = 530, width = 100, height = 105 },
+]
+
+[[regions]]
+name = "Secret Garden"
+region_type = "Region"
+priority = 50
+go_x = 462
+go_y = 719
+go_z = 22
+rects = [
+  { x = 413, y = 678, width = 76, height = 71 },
+]
+
+[[regions]]
+name = "Serpents Lair"
+region_type = "Region"
+priority = 50
+go_x = 711
+go_y = 720
+go_z = -11
+rects = [
+  { x = 681, y = 679, width = 168, height = 111 },
+  { x = 703, y = 656, width = 147, height = 133 },
+  { x = 785, y = 640, width = 65, height = 135 },
+]
+
+[[regions]]
+name = "Silver Sapling"
+region_type = "Region"
+priority = 50
+go_x = 341
+go_y = 619
+go_z = 26
+rects = [
+  { x = 311, y = 582, width = 68, height = 68 },
+]
+
+[[regions]]
+name = "Skeletal Dragon"
+region_type = "Region"
+priority = 50
+go_x = 675
+go_y = 828
+go_z = -109
+rects = [
+  { x = 643, y = 809, width = 55, height = 63 },
+]
+
+[[regions]]
+name = "Sutek the Mage"
+region_type = "Region"
+priority = 50
+go_x = 924
+go_y = 595
+go_z = -14
+rects = [
+  { x = 901, y = 574, width = 53, height = 40 },
+]
+
+[[regions]]
+name = "Abyss"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 946
+go_y = 72
+go_z = 72
+music = "StygianAbyss"
+rects = [
+  { x = 301, y = 328, width = 775, height = 474 },
+  { x = 780, y = 32, width = 296, height = 296 },
+  { x = 436, y = 802, width = 304, height = 178 },
+  { x = 754, y = 881, width = 108, height = 93 },
+  { x = 756, y = 1049, width = 104, height = 93 },
+  { x = 756, y = 1214, width = 105, height = 99 },
+  { x = 0, y = 684, width = 134, height = 176 },
+  { x = 0, y = 485, width = 134, height = 162 },
+  { x = 0, y = 286, width = 137, height = 159 },
+  { x = 254, y = 70, width = 246, height = 183 },
+]
+
+[[regions]]
+name = "Underworld"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 1128
+go_y = 1207
+go_z = -2
+music = "HumanLevel"
+rects = [
+  { x = 898, y = 808, width = 382, height = 423 },
+]
+
+[[regions]]
+name = "Atoll Bend"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 1118
+go_y = 3408
+go_z = -42
+rects = [
+  { x = 1027, y = 3311, width = 197, height = 203 },
+]
+
+[[regions]]
+name = "Chicken Chase"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 560
+go_y = 3412
+go_z = 37
+rects = [
+  { x = 448, y = 3352, width = 165, height = 128 },
+]
+
+[[regions]]
+name = "Fishermans Reach"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 631
+go_y = 3035
+go_z = 36
+rects = [
+  { x = 547, y = 2835, width = 198, height = 267 },
+]
+
+[[regions]]
+name = "Gated Isle"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 703
+go_y = 3934
+go_z = -31
+rects = [
+  { x = 603, y = 3836, width = 212, height = 207 },
+]
+
+[[regions]]
+name = "High Plain"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 863
+go_y = 2931
+go_z = 38
+rects = [
+  { x = 748, y = 2843, width = 233, height = 207 },
+]
+
+[[regions]]
+name = "Holy City"
+region_type = "Region"
+priority = 50
+go_x = 997
+go_y = 3869
+go_z = -42
+music = "Holycity"
+rects = [
+  { x = 922, y = 3838, width = 149, height = 127 },
+]
+
+[[regions]]
+name = "Kepetch Waste"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 447
+go_y = 3188
+go_z = 20
+rects = [
+  { x = 356, y = 3143, width = 167, height = 81 },
+]
+
+[[regions]]
+name = "Lost Settlement"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 526
+go_y = 3822
+go_z = -44
+rects = [
+  { x = 454, y = 3708, width = 194, height = 249 },
+]
+
+[[regions]]
+name = "Moongates"
+region_type = "GuardedRegion"
+priority = 50
+rects = [
+  { x = 852, y = 3525, width = 15, height = 15 },
+  { x = 925, y = 3988, width = 15, height = 15 },
+]
+
+[[regions]]
+name = "Northern Steppes"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 822
+go_y = 3063
+go_z = 61
+rects = [
+  { x = 694, y = 3020, width = 260, height = 128 },
+]
+
+[[regions]]
+name = "Raptor Island"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 816
+go_y = 3778
+go_z = -42
+rects = [
+  { x = 712, y = 3765, width = 167, height = 64 },
+  { x = 728, y = 3809, width = 111, height = 114 },
+  { x = 769, y = 3721, width = 203, height = 47 },
+  { x = 808, y = 3692, width = 122, height = 40 },
+]
+
+[[regions]]
+name = "Queen's Palace"
+region_type = "Region"
+priority = 50
+go_x = 748
+go_y = 3357
+go_z = 55
+music = "QueenPalace"
+rects = [
+  { x = 717, y = 3339, width = 68, height = 73 },
+]
+
+[[regions]]
+name = "Royal City Inn"
+region_type = "Region"
+priority = 50
+rects = [
+  { x = 724, y = 3463, width = 37, height = 20 },
+  { x = 747, y = 3480, width = 13, height = 13 },
+]
+
+[[regions]]
+name = "Royal City"
+region_type = "TownRegion"
+priority = 50
+go_x = 750
+go_y = 3440
+go_z = -20
+music = "RoyalCity"
+rects = [
+  { x = 624, y = 3296, width = 303, height = 287 },
+]
+
+[[regions]]
+name = "Royal Park"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 711
+go_y = 3255
+go_z = -42
+rects = [
+  { x = 632, y = 3233, width = 176, height = 35 },
+  { x = 753, y = 3161, width = 237, height = 131 },
+]
+
+[[regions]]
+name = "Slith Valley"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 1078
+go_y = 3331
+go_z = -42
+rects = [
+  { x = 1028, y = 3263, width = 193, height = 141 },
+]
+
+[[regions]]
+name = "Spider Island"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 1115
+go_y = 3730
+go_z = -42
+rects = [
+  { x = 1063, y = 3695, width = 118, height = 84 },
+]
+
+[[regions]]
+name = "StygianDragonLair"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 367
+go_y = 155
+go_z = 0
+music = "StygianDragon"
+rects = [
+  { x = 258, y = 90, width = 231, height = 155 },
+]
+
+[[regions]]
+name = "Talon Point"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 676
+go_y = 3831
+go_z = -39
+rects = [
+  { x = 632, y = 3830, width = 98, height = 55 },
+  { x = 629, y = 3786, width = 76, height = 40 },
+  { x = 656, y = 3750, width = 51, height = 41 },
+]
+
+[[regions]]
+name = "Toxic Desert"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 1047
+go_y = 2980
+go_z = 62
+rects = [
+  { x = 1010, y = 2929, width = 146, height = 120 },
+]
+
+[[regions]]
+name = "Void Island"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 440
+go_y = 3577
+go_z = 38
+rects = [
+  { x = 314, y = 3473, width = 267, height = 226 },
+]
+
+[[regions]]
+name = "Volcano"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 407
+go_y = 3010
+go_z = -24
+rects = [
+  { x = 298, y = 2895, width = 201, height = 222 },
+]
+
+[[regions]]
+name = "Walled Circus"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 370
+go_y = 3273
+go_z = 0
+rects = [
+  { x = 291, y = 3207, width = 154, height = 147 },
+]
+
+[[regions]]
+name = "Waterfall Point"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 661
+go_y = 2894
+go_z = 39
+rects = [
+  { x = 635, y = 2862, width = 96, height = 64 },
+]
+
+[[regions]]
+name = "Shrine of Singularity"
+region_type = "Region"
+priority = 50
+go_x = 995
+go_y = 3806
+go_z = 0
+music = "CodexShrine"
+rects = [
+  { x = 978, y = 3786, width = 40, height = 52 },
+]
+
+[[regions]]
+name = "ToK Bridge"
+region_type = "ToKBridgeRegion"
+priority = 150
+rects = [
+  { x = 32, y = 29, width = 11, height = 9 },
+]
+
+[[regions]]
+name = "Tomb of Kings"
+region_type = "TombOfKingsRegion"
+priority = 50
+go_x = 35
+go_y = 236
+go_z = -5
+rects = [
+  { x = 0, y = 14, width = 182, height = 246 },
+]
+
+[[regions]]
+name = "GreatApeLair"
+region_type = "DungeonRegion"
+priority = 100
+go_x = 926
+go_y = 1464
+go_z = 0
+rects = [
+  { x = 832, y = 1363, width = 106, height = 111 },
+]
+
+[[regions]]
+name = "ZipactriotlLair"
+region_type = "DungeonRegion"
+priority = 100
+go_x = 896
+go_y = 2304
+go_z = -19
+rects = [
+  { x = 831, y = 2239, width = 128, height = 128 },
+]
+
+[[regions]]
+name = "MyrmidexQueenLair"
+region_type = "DungeonRegion"
+priority = 100
+go_x = 766
+go_y = 2306
+go_z = 0
+rects = [
+  { x = 704, y = 2248, width = 124, height = 115 },
+]
+
+[[regions]]
+name = "MyrmidexBattleground"
+region_type = "BattleRegion"
+priority = 100
+go_x = 853
+go_y = 1784
+go_z = 0
+rects = [
+  { x = 828, y = 1762, width = 195, height = 158 },
+]
+
+[[regions]]
+name = "KotlCity"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 542
+go_y = 2473
+go_z = 0
+rects = [
+  { x = 435, y = 2270, width = 240, height = 220 },
+]

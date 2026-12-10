@@ -1,0 +1,2824 @@
+# Ilshenar (Map 2) — 傳送觸發器（轉換自 ServUO Data/teleporters.csv）
+
+[[bidirectional]]
+forward_id = 120000
+reverse_id = 120001
+name = "servuo_ilshenar_tp_2186_294_to_2186_33_0"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 2186, max_x = 2186, min_y = 294, max_y = 294 }
+dest_a_to_b = { map = 2, x = 2186, y = 33, z = -27 }
+b = { map = 2, min_x = 2186, max_x = 2186, min_y = 33, max_y = 33 }
+dest_b_to_a = { map = 2, x = 2186, y = 294, z = -27 }
+
+[[bidirectional]]
+forward_id = 120002
+reverse_id = 120003
+name = "servuo_ilshenar_tp_2187_294_to_2187_33_1"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 2187, max_x = 2187, min_y = 294, max_y = 294 }
+dest_a_to_b = { map = 2, x = 2187, y = 33, z = -27 }
+b = { map = 2, min_x = 2187, max_x = 2187, min_y = 33, max_y = 33 }
+dest_b_to_a = { map = 2, x = 2187, y = 294, z = -27 }
+
+[[bidirectional]]
+forward_id = 120004
+reverse_id = 120005
+name = "servuo_ilshenar_tp_2188_294_to_2188_33_2"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 2188, max_x = 2188, min_y = 294, max_y = 294 }
+dest_a_to_b = { map = 2, x = 2188, y = 33, z = -27 }
+b = { map = 2, min_x = 2188, max_x = 2188, min_y = 33, max_y = 33 }
+dest_b_to_a = { map = 2, x = 2188, y = 294, z = -27 }
+
+[[bidirectional]]
+forward_id = 120006
+reverse_id = 120007
+name = "servuo_ilshenar_tp_2189_294_to_2189_33_3"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 2189, max_x = 2189, min_y = 294, max_y = 294 }
+dest_a_to_b = { map = 2, x = 2189, y = 33, z = -27 }
+b = { map = 2, min_x = 2189, max_x = 2189, min_y = 33, max_y = 33 }
+dest_b_to_a = { map = 2, x = 2189, y = 294, z = -27 }
+
+[[bidirectional]]
+forward_id = 120008
+reverse_id = 120009
+name = "servuo_ilshenar_tp_2189_320_to_1788_569_4"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 2189, max_x = 2189, min_y = 320, max_y = 320 }
+dest_a_to_b = { map = 2, x = 1788, y = 569, z = 74 }
+b = { map = 2, min_x = 1788, max_x = 1788, min_y = 569, max_y = 569 }
+dest_b_to_a = { map = 2, x = 2189, y = 320, z = -7 }
+
+[[bidirectional]]
+forward_id = 120010
+reverse_id = 120011
+name = "servuo_ilshenar_tp_2188_320_to_1787_569_5"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 2188, max_x = 2188, min_y = 320, max_y = 320 }
+dest_a_to_b = { map = 2, x = 1787, y = 569, z = 74 }
+b = { map = 2, min_x = 1787, max_x = 1787, min_y = 569, max_y = 569 }
+dest_b_to_a = { map = 2, x = 2188, y = 320, z = -7 }
+
+[[teleporters]]
+id = 120012
+name = "servuo_ilshenar_tp_2187_320_to_1787_569_6"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 2187, max_x = 2187, min_y = 320, max_y = 320 }
+dest = { map = 2, x = 1787, y = 569, z = 74 }
+
+[[bidirectional]]
+forward_id = 120013
+reverse_id = 120014
+name = "servuo_ilshenar_tp_1419_909_to_1784_994_7"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1419, max_x = 1419, min_y = 909, max_y = 909 }
+dest_a_to_b = { map = 2, x = 1784, y = 994, z = -28 }
+b = { map = 2, min_x = 1784, max_x = 1784, min_y = 994, max_y = 994 }
+dest_b_to_a = { map = 2, x = 1419, y = 909, z = -10 }
+
+[[bidirectional]]
+forward_id = 120015
+reverse_id = 120016
+name = "servuo_ilshenar_tp_1420_909_to_1785_994_8"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1420, max_x = 1420, min_y = 909, max_y = 909 }
+dest_a_to_b = { map = 2, x = 1785, y = 994, z = -28 }
+b = { map = 2, min_x = 1785, max_x = 1785, min_y = 994, max_y = 994 }
+dest_b_to_a = { map = 2, x = 1420, y = 909, z = -10 }
+
+[[bidirectional]]
+forward_id = 120017
+reverse_id = 120018
+name = "servuo_ilshenar_tp_1421_909_to_1786_994_9"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1421, max_x = 1421, min_y = 909, max_y = 909 }
+dest_a_to_b = { map = 2, x = 1786, y = 994, z = -28 }
+b = { map = 2, min_x = 1786, max_x = 1786, min_y = 994, max_y = 994 }
+dest_b_to_a = { map = 2, x = 1421, y = 909, z = -10 }
+
+[[teleporters]]
+id = 120019
+name = "servuo_ilshenar_tp_1787_994_to_1421_909_10"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1787, max_x = 1787, min_y = 994, max_y = 994 }
+dest = { map = 2, x = 1421, y = 909, z = -10 }
+
+[[teleporters]]
+id = 120020
+name = "servuo_ilshenar_tp_1788_994_to_1421_909_11"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1788, max_x = 1788, min_y = 994, max_y = 994 }
+dest = { map = 2, x = 1421, y = 909, z = -10 }
+
+[[teleporters]]
+id = 120021
+name = "servuo_ilshenar_tp_1783_994_to_1419_909_12"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1783, max_x = 1783, min_y = 994, max_y = 994 }
+dest = { map = 2, x = 1419, y = 909, z = -10 }
+
+[[bidirectional]]
+forward_id = 120022
+reverse_id = 120023
+name = "servuo_ilshenar_tp_1861_980_to_1490_877_13"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1861, max_x = 1861, min_y = 980, max_y = 980 }
+dest_a_to_b = { map = 2, x = 1490, y = 877, z = 10 }
+b = { map = 2, min_x = 1490, max_x = 1490, min_y = 877, max_y = 877 }
+dest_b_to_a = { map = 2, x = 1861, y = 980, z = -28 }
+
+[[bidirectional]]
+forward_id = 120024
+reverse_id = 120025
+name = "servuo_ilshenar_tp_1861_981_to_1490_878_14"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1861, max_x = 1861, min_y = 981, max_y = 981 }
+dest_a_to_b = { map = 2, x = 1490, y = 878, z = 10 }
+b = { map = 2, min_x = 1490, max_x = 1490, min_y = 878, max_y = 878 }
+dest_b_to_a = { map = 2, x = 1861, y = 981, z = -28 }
+
+[[bidirectional]]
+forward_id = 120026
+reverse_id = 120027
+name = "servuo_ilshenar_tp_1861_982_to_1490_879_15"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1861, max_x = 1861, min_y = 982, max_y = 982 }
+dest_a_to_b = { map = 2, x = 1490, y = 879, z = 10 }
+b = { map = 2, min_x = 1490, max_x = 1490, min_y = 879, max_y = 879 }
+dest_b_to_a = { map = 2, x = 1861, y = 982, z = -28 }
+
+[[bidirectional]]
+forward_id = 120028
+reverse_id = 120029
+name = "servuo_ilshenar_tp_1861_983_to_1490_880_16"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1861, max_x = 1861, min_y = 983, max_y = 983 }
+dest_a_to_b = { map = 2, x = 1490, y = 880, z = 10 }
+b = { map = 2, min_x = 1490, max_x = 1490, min_y = 880, max_y = 880 }
+dest_b_to_a = { map = 2, x = 1861, y = 983, z = -28 }
+
+[[teleporters]]
+id = 120030
+name = "servuo_ilshenar_tp_1861_984_to_1490_880_17"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1861, max_x = 1861, min_y = 984, max_y = 984 }
+dest = { map = 2, x = 1490, y = 880, z = 10 }
+
+[[bidirectional]]
+forward_id = 120031
+reverse_id = 120032
+name = "servuo_ilshenar_tp_1516_879_to_1363_1105_18"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1516, max_x = 1516, min_y = 879, max_y = 879 }
+dest_a_to_b = { map = 2, x = 1363, y = 1105, z = -26 }
+b = { map = 2, min_x = 1363, max_x = 1363, min_y = 1105, max_y = 1105 }
+dest_b_to_a = { map = 2, x = 1516, y = 879, z = 10 }
+
+[[bidirectional]]
+forward_id = 120033
+reverse_id = 120034
+name = "servuo_ilshenar_tp_1362_1031_to_1981_1107_19"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1362, max_x = 1362, min_y = 1031, max_y = 1031 }
+dest_a_to_b = { map = 2, x = 1981, y = 1107, z = -16 }
+b = { map = 2, min_x = 1981, max_x = 1981, min_y = 1107, max_y = 1107 }
+dest_b_to_a = { map = 2, x = 1362, y = 1031, z = -13 }
+
+[[bidirectional]]
+forward_id = 120035
+reverse_id = 120036
+name = "servuo_ilshenar_tp_1363_1031_to_1982_1107_20"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1363, max_x = 1363, min_y = 1031, max_y = 1031 }
+dest_a_to_b = { map = 2, x = 1982, y = 1107, z = -16 }
+b = { map = 2, min_x = 1982, max_x = 1982, min_y = 1107, max_y = 1107 }
+dest_b_to_a = { map = 2, x = 1363, y = 1031, z = -13 }
+
+[[bidirectional]]
+forward_id = 120037
+reverse_id = 120038
+name = "servuo_ilshenar_tp_1364_1031_to_1983_1107_21"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1364, max_x = 1364, min_y = 1031, max_y = 1031 }
+dest_a_to_b = { map = 2, x = 1983, y = 1107, z = -16 }
+b = { map = 2, min_x = 1983, max_x = 1983, min_y = 1107, max_y = 1107 }
+dest_b_to_a = { map = 2, x = 1364, y = 1031, z = -13 }
+
+[[teleporters]]
+id = 120039
+name = "servuo_ilshenar_tp_1980_1107_to_1362_1031_22"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1980, max_x = 1980, min_y = 1107, max_y = 1107 }
+dest = { map = 2, x = 1362, y = 1031, z = -13 }
+
+[[teleporters]]
+id = 120040
+name = "servuo_ilshenar_tp_1984_1107_to_1364_1031_23"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1984, max_x = 1984, min_y = 1107, max_y = 1107 }
+dest = { map = 2, x = 1364, y = 1031, z = -13 }
+
+[[bidirectional]]
+forward_id = 120041
+reverse_id = 120042
+name = "servuo_ilshenar_tp_1745_1236_to_2112_829_24"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1745, max_x = 1745, min_y = 1236, max_y = 1236 }
+dest_a_to_b = { map = 2, x = 2112, y = 829, z = -11 }
+b = { map = 2, min_x = 2112, max_x = 2112, min_y = 829, max_y = 829 }
+dest_b_to_a = { map = 2, x = 1745, y = 1236, z = -30 }
+
+[[bidirectional]]
+forward_id = 120043
+reverse_id = 120044
+name = "servuo_ilshenar_tp_1746_1236_to_2113_829_25"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1746, max_x = 1746, min_y = 1236, max_y = 1236 }
+dest_a_to_b = { map = 2, x = 2113, y = 829, z = -11 }
+b = { map = 2, min_x = 2113, max_x = 2113, min_y = 829, max_y = 829 }
+dest_b_to_a = { map = 2, x = 1746, y = 1236, z = -30 }
+
+[[bidirectional]]
+forward_id = 120045
+reverse_id = 120046
+name = "servuo_ilshenar_tp_1747_1236_to_2114_829_26"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1747, max_x = 1747, min_y = 1236, max_y = 1236 }
+dest_a_to_b = { map = 2, x = 2114, y = 829, z = -11 }
+b = { map = 2, min_x = 2114, max_x = 2114, min_y = 829, max_y = 829 }
+dest_b_to_a = { map = 2, x = 1747, y = 1236, z = -30 }
+
+[[bidirectional]]
+forward_id = 120047
+reverse_id = 120048
+name = "servuo_ilshenar_tp_1748_1236_to_2115_829_27"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1748, max_x = 1748, min_y = 1236, max_y = 1236 }
+dest_a_to_b = { map = 2, x = 2115, y = 829, z = -11 }
+b = { map = 2, min_x = 2115, max_x = 2115, min_y = 829, max_y = 829 }
+dest_b_to_a = { map = 2, x = 1748, y = 1236, z = -30 }
+
+[[teleporters]]
+id = 120049
+name = "servuo_ilshenar_tp_2116_829_to_1748_1236_28"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 2116, max_x = 2116, min_y = 829, max_y = 829 }
+dest = { map = 2, x = 1748, y = 1236, z = -30 }
+
+[[bidirectional]]
+forward_id = 120050
+reverse_id = 120051
+name = "servuo_ilshenar_tp_1456_1328_to_1479_1494_29"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1456, max_x = 1456, min_y = 1328, max_y = 1328 }
+dest_a_to_b = { map = 2, x = 1479, y = 1494, z = -28 }
+b = { map = 2, min_x = 1479, max_x = 1479, min_y = 1494, max_y = 1494 }
+dest_b_to_a = { map = 2, x = 1456, y = 1328, z = -27 }
+
+[[bidirectional]]
+forward_id = 120052
+reverse_id = 120053
+name = "servuo_ilshenar_tp_1456_1329_to_1479_1495_30"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1456, max_x = 1456, min_y = 1329, max_y = 1329 }
+dest_a_to_b = { map = 2, x = 1479, y = 1495, z = -28 }
+b = { map = 2, min_x = 1479, max_x = 1479, min_y = 1495, max_y = 1495 }
+dest_b_to_a = { map = 2, x = 1456, y = 1329, z = -27 }
+
+[[bidirectional]]
+forward_id = 120054
+reverse_id = 120055
+name = "servuo_ilshenar_tp_1456_1330_to_1479_1496_31"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1456, max_x = 1456, min_y = 1330, max_y = 1330 }
+dest_a_to_b = { map = 2, x = 1479, y = 1496, z = -28 }
+b = { map = 2, min_x = 1479, max_x = 1479, min_y = 1496, max_y = 1496 }
+dest_b_to_a = { map = 2, x = 1456, y = 1330, z = -27 }
+
+[[teleporters]]
+id = 120056
+name = "servuo_ilshenar_tp_1479_1493_to_1456_1328_32"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1479, max_x = 1479, min_y = 1493, max_y = 1493 }
+dest = { map = 2, x = 1456, y = 1328, z = -27 }
+
+[[teleporters]]
+id = 120057
+name = "servuo_ilshenar_tp_1479_1497_to_1456_1330_33"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1479, max_x = 1479, min_y = 1497, max_y = 1497 }
+dest = { map = 2, x = 1456, y = 1330, z = -27 }
+
+[[bidirectional]]
+forward_id = 120058
+reverse_id = 120059
+name = "servuo_ilshenar_tp_1029_1155_to_1349_1512_34"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1029, max_x = 1029, min_y = 1155, max_y = 1155 }
+dest_a_to_b = { map = 2, x = 1349, y = 1512, z = -3 }
+b = { map = 2, min_x = 1349, max_x = 1349, min_y = 1512, max_y = 1512 }
+dest_b_to_a = { map = 2, x = 1029, y = 1155, z = -24 }
+
+[[bidirectional]]
+forward_id = 120060
+reverse_id = 120061
+name = "servuo_ilshenar_tp_1029_1154_to_1349_1511_35"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1029, max_x = 1029, min_y = 1154, max_y = 1154 }
+dest_a_to_b = { map = 2, x = 1349, y = 1511, z = -3 }
+b = { map = 2, min_x = 1349, max_x = 1349, min_y = 1511, max_y = 1511 }
+dest_b_to_a = { map = 2, x = 1029, y = 1154, z = -24 }
+
+[[bidirectional]]
+forward_id = 120062
+reverse_id = 120063
+name = "servuo_ilshenar_tp_1029_1153_to_1349_1510_36"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1029, max_x = 1029, min_y = 1153, max_y = 1153 }
+dest_a_to_b = { map = 2, x = 1349, y = 1510, z = -3 }
+b = { map = 2, min_x = 1349, max_x = 1349, min_y = 1510, max_y = 1510 }
+dest_b_to_a = { map = 2, x = 1029, y = 1153, z = -24 }
+
+[[teleporters]]
+id = 120064
+name = "servuo_ilshenar_tp_1349_1509_to_1030_1153_37"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1349, max_x = 1349, min_y = 1509, max_y = 1509 }
+dest = { map = 2, x = 1030, y = 1153, z = -24 }
+
+[[bidirectional]]
+forward_id = 120065
+reverse_id = 120066
+name = "servuo_ilshenar_tp_1268_1508_to_1250_1508_38"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1268, max_x = 1268, min_y = 1508, max_y = 1508 }
+dest_a_to_b = { map = 2, x = 1250, y = 1508, z = -28 }
+b = { map = 2, min_x = 1250, max_x = 1250, min_y = 1508, max_y = 1508 }
+dest_b_to_a = { map = 2, x = 1268, y = 1508, z = -28 }
+
+[[bidirectional]]
+forward_id = 120067
+reverse_id = 120068
+name = "servuo_ilshenar_tp_1268_1509_to_1250_1509_39"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1268, max_x = 1268, min_y = 1509, max_y = 1509 }
+dest_a_to_b = { map = 2, x = 1250, y = 1509, z = -28 }
+b = { map = 2, min_x = 1250, max_x = 1250, min_y = 1509, max_y = 1509 }
+dest_b_to_a = { map = 2, x = 1268, y = 1509, z = -28 }
+
+[[bidirectional]]
+forward_id = 120069
+reverse_id = 120070
+name = "servuo_ilshenar_tp_1268_1510_to_1250_1510_40"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 1268, max_x = 1268, min_y = 1510, max_y = 1510 }
+dest_a_to_b = { map = 2, x = 1250, y = 1510, z = -28 }
+b = { map = 2, min_x = 1250, max_x = 1250, min_y = 1510, max_y = 1510 }
+dest_b_to_a = { map = 2, x = 1268, y = 1510, z = -28 }
+
+[[teleporters]]
+id = 120071
+name = "servuo_ilshenar_tp_1250_1511_to_1268_1510_41"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1250, max_x = 1250, min_y = 1511, max_y = 1511 }
+dest = { map = 2, x = 1268, y = 1510, z = -28 }
+
+[[teleporters]]
+id = 120072
+name = "servuo_ilshenar_tp_1250_1512_to_1268_1510_42"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1250, max_x = 1250, min_y = 1512, max_y = 1512 }
+dest = { map = 2, x = 1268, y = 1510, z = -28 }
+
+[[teleporters]]
+id = 120073
+name = "servuo_ilshenar_tp_810_874_to_532_1532_43"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 810, max_x = 810, min_y = 874, max_y = 874 }
+dest = { map = 2, x = 532, y = 1532, z = -7 }
+
+[[teleporters]]
+id = 120074
+name = "servuo_ilshenar_tp_811_874_to_533_1532_44"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 811, max_x = 811, min_y = 874, max_y = 874 }
+dest = { map = 2, x = 533, y = 1532, z = -7 }
+
+[[teleporters]]
+id = 120075
+name = "servuo_ilshenar_tp_812_874_to_534_1532_45"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 812, max_x = 812, min_y = 874, max_y = 874 }
+dest = { map = 2, x = 534, y = 1532, z = -7 }
+
+[[teleporters]]
+id = 120076
+name = "servuo_ilshenar_tp_531_1533_to_810_875_46"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 531, max_x = 531, min_y = 1533, max_y = 1533 }
+dest = { map = 2, x = 810, y = 875, z = -40 }
+
+[[teleporters]]
+id = 120077
+name = "servuo_ilshenar_tp_532_1533_to_811_875_47"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 532, max_x = 532, min_y = 1533, max_y = 1533 }
+dest = { map = 2, x = 811, y = 875, z = -39 }
+
+[[teleporters]]
+id = 120078
+name = "servuo_ilshenar_tp_533_1533_to_812_875_48"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 533, max_x = 533, min_y = 1533, max_y = 1533 }
+dest = { map = 2, x = 812, y = 875, z = -39 }
+
+[[teleporters]]
+id = 120079
+name = "servuo_ilshenar_tp_534_1533_to_813_875_49"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 534, max_x = 534, min_y = 1533, max_y = 1533 }
+dest = { map = 2, x = 813, y = 875, z = -40 }
+
+[[teleporters]]
+id = 120080
+name = "servuo_ilshenar_tp_393_1587_to_78_1366_50"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 393, max_x = 393, min_y = 1587, max_y = 1587 }
+dest = { map = 2, x = 78, y = 1366, z = -36 }
+
+[[teleporters]]
+id = 120081
+name = "servuo_ilshenar_tp_394_1587_to_79_1366_51"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 394, max_x = 394, min_y = 1587, max_y = 1587 }
+dest = { map = 2, x = 79, y = 1366, z = -36 }
+
+[[teleporters]]
+id = 120082
+name = "servuo_ilshenar_tp_395_1587_to_80_1366_52"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 395, max_x = 395, min_y = 1587, max_y = 1587 }
+dest = { map = 2, x = 80, y = 1366, z = -36 }
+
+[[teleporters]]
+id = 120083
+name = "servuo_ilshenar_tp_396_1587_to_81_1366_53"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 396, max_x = 396, min_y = 1587, max_y = 1587 }
+dest = { map = 2, x = 81, y = 1366, z = -36 }
+
+[[teleporters]]
+id = 120084
+name = "servuo_ilshenar_tp_78_1365_to_393_1586_54"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 78, max_x = 78, min_y = 1365, max_y = 1365 }
+dest = { map = 2, x = 393, y = 1586, z = -16 }
+
+[[teleporters]]
+id = 120085
+name = "servuo_ilshenar_tp_79_1365_to_394_1586_55"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 79, max_x = 79, min_y = 1365, max_y = 1365 }
+dest = { map = 2, x = 394, y = 1586, z = -16 }
+
+[[teleporters]]
+id = 120086
+name = "servuo_ilshenar_tp_80_1365_to_395_1586_56"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 80, max_x = 80, min_y = 1365, max_y = 1365 }
+dest = { map = 2, x = 395, y = 1586, z = -16 }
+
+[[teleporters]]
+id = 120087
+name = "servuo_ilshenar_tp_81_1365_to_396_1586_57"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 81, max_x = 81, min_y = 1365, max_y = 1365 }
+dest = { map = 2, x = 396, y = 1586, z = -16 }
+
+[[bidirectional]]
+forward_id = 120088
+reverse_id = 120089
+name = "servuo_ilshenar_tp_668_928_to_3_1267_58"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 668, max_x = 668, min_y = 928, max_y = 928 }
+dest_a_to_b = { map = 2, x = 3, y = 1267, z = -8 }
+b = { map = 2, min_x = 3, max_x = 3, min_y = 1267, max_y = 1267 }
+dest_b_to_a = { map = 2, x = 668, y = 928, z = -84 }
+
+[[bidirectional]]
+forward_id = 120090
+reverse_id = 120091
+name = "servuo_ilshenar_tp_668_929_to_3_1268_59"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 668, max_x = 668, min_y = 929, max_y = 929 }
+dest_a_to_b = { map = 2, x = 3, y = 1268, z = -8 }
+b = { map = 2, min_x = 3, max_x = 3, min_y = 1268, max_y = 1268 }
+dest_b_to_a = { map = 2, x = 668, y = 929, z = -84 }
+
+[[bidirectional]]
+forward_id = 120092
+reverse_id = 120093
+name = "servuo_ilshenar_tp_668_930_to_3_1269_60"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 668, max_x = 668, min_y = 930, max_y = 930 }
+dest_a_to_b = { map = 2, x = 3, y = 1269, z = -8 }
+b = { map = 2, min_x = 3, max_x = 3, min_y = 1269, max_y = 1269 }
+dest_b_to_a = { map = 2, x = 668, y = 930, z = -82 }
+
+[[teleporters]]
+id = 120094
+name = "servuo_ilshenar_tp_575_1156_to_154_1473_61"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 575, max_x = 575, min_y = 1156, max_y = 1156 }
+dest = { map = 2, x = 154, y = 1473, z = -8 }
+
+[[teleporters]]
+id = 120095
+name = "servuo_ilshenar_tp_576_1156_to_155_1473_62"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 576, max_x = 576, min_y = 1156, max_y = 1156 }
+dest = { map = 2, x = 155, y = 1473, z = -8 }
+
+[[teleporters]]
+id = 120096
+name = "servuo_ilshenar_tp_577_1156_to_156_1473_63"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 577, max_x = 577, min_y = 1156, max_y = 1156 }
+dest = { map = 2, x = 156, y = 1473, z = -8 }
+
+[[teleporters]]
+id = 120097
+name = "servuo_ilshenar_tp_154_1472_to_575_1155_64"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 154, max_x = 154, min_y = 1472, max_y = 1472 }
+dest = { map = 2, x = 575, y = 1155, z = -121 }
+
+[[teleporters]]
+id = 120098
+name = "servuo_ilshenar_tp_155_1472_to_576_1155_65"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 155, max_x = 155, min_y = 1472, max_y = 1472 }
+dest = { map = 2, x = 576, y = 1155, z = -120 }
+
+[[teleporters]]
+id = 120099
+name = "servuo_ilshenar_tp_156_1472_to_577_1155_66"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 156, max_x = 156, min_y = 1472, max_y = 1472 }
+dest = { map = 2, x = 577, y = 1155, z = -120 }
+
+[[teleporters]]
+id = 120100
+name = "servuo_ilshenar_tp_10_872_to_10_1518_67"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 10, max_x = 10, min_y = 872, max_y = 872 }
+dest = { map = 2, x = 10, y = 1518, z = -27 }
+
+[[teleporters]]
+id = 120101
+name = "servuo_ilshenar_tp_11_872_to_11_1518_68"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 11, max_x = 11, min_y = 872, max_y = 872 }
+dest = { map = 2, x = 11, y = 1518, z = -28 }
+
+[[teleporters]]
+id = 120102
+name = "servuo_ilshenar_tp_12_872_to_12_1518_69"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 12, max_x = 12, min_y = 872, max_y = 872 }
+dest = { map = 2, x = 12, y = 1518, z = -28 }
+
+[[teleporters]]
+id = 120103
+name = "servuo_ilshenar_tp_10_1519_to_10_873_70"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 10, max_x = 10, min_y = 1519, max_y = 1519 }
+dest = { map = 2, x = 10, y = 873, z = -28 }
+
+[[teleporters]]
+id = 120104
+name = "servuo_ilshenar_tp_11_1519_to_11_873_71"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 11, max_x = 11, min_y = 1519, max_y = 1519 }
+dest = { map = 2, x = 11, y = 873, z = -28 }
+
+[[teleporters]]
+id = 120105
+name = "servuo_ilshenar_tp_12_1519_to_12_873_72"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 12, max_x = 12, min_y = 1519, max_y = 1519 }
+dest = { map = 2, x = 12, y = 873, z = -27 }
+
+[[teleporters]]
+id = 120106
+name = "servuo_ilshenar_tp_636_813_to_164_743_73"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 636, max_x = 636, min_y = 813, max_y = 813 }
+dest = { map = 2, x = 164, y = 743, z = -28 }
+
+[[teleporters]]
+id = 120107
+name = "servuo_ilshenar_tp_164_746_to_636_815_74"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 164, max_x = 164, min_y = 746, max_y = 746 }
+dest = { map = 2, x = 636, y = 815, z = -52 }
+
+[[bidirectional]]
+forward_id = 120108
+reverse_id = 120109
+name = "servuo_ilshenar_tp_348_1427_to_18_1198_75"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 348, max_x = 348, min_y = 1427, max_y = 1427 }
+dest_a_to_b = { map = 2, x = 18, y = 1198, z = -5 }
+b = { map = 2, min_x = 18, max_x = 18, min_y = 1198, max_y = 1198 }
+dest_b_to_a = { map = 2, x = 348, y = 1427, z = 15 }
+
+[[bidirectional]]
+forward_id = 120110
+reverse_id = 120111
+name = "servuo_ilshenar_tp_349_1427_to_19_1198_76"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 349, max_x = 349, min_y = 1427, max_y = 1427 }
+dest_a_to_b = { map = 2, x = 19, y = 1198, z = -5 }
+b = { map = 2, min_x = 19, max_x = 19, min_y = 1198, max_y = 1198 }
+dest_b_to_a = { map = 2, x = 349, y = 1427, z = 15 }
+
+[[bidirectional]]
+forward_id = 120112
+reverse_id = 120113
+name = "servuo_ilshenar_tp_350_1427_to_20_1198_77"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 350, max_x = 350, min_y = 1427, max_y = 1427 }
+dest_a_to_b = { map = 2, x = 20, y = 1198, z = -5 }
+b = { map = 2, min_x = 20, max_x = 20, min_y = 1198, max_y = 1198 }
+dest_b_to_a = { map = 2, x = 350, y = 1427, z = 15 }
+
+[[bidirectional]]
+forward_id = 120114
+reverse_id = 120115
+name = "servuo_ilshenar_tp_351_1427_to_21_1198_78"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 351, max_x = 351, min_y = 1427, max_y = 1427 }
+dest_a_to_b = { map = 2, x = 21, y = 1198, z = -5 }
+b = { map = 2, min_x = 21, max_x = 21, min_y = 1198, max_y = 1198 }
+dest_b_to_a = { map = 2, x = 351, y = 1427, z = 15 }
+
+[[teleporters]]
+id = 120116
+name = "servuo_ilshenar_tp_712_1490_to_686_1490_79"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 712, max_x = 712, min_y = 1490, max_y = 1490 }
+dest = { map = 2, x = 686, y = 1490, z = -28 }
+
+[[teleporters]]
+id = 120117
+name = "servuo_ilshenar_tp_712_1491_to_686_1491_80"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 712, max_x = 712, min_y = 1491, max_y = 1491 }
+dest = { map = 2, x = 686, y = 1491, z = -28 }
+
+[[teleporters]]
+id = 120118
+name = "servuo_ilshenar_tp_712_1492_to_686_1492_81"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 712, max_x = 712, min_y = 1492, max_y = 1492 }
+dest = { map = 2, x = 686, y = 1492, z = -28 }
+
+[[teleporters]]
+id = 120119
+name = "servuo_ilshenar_tp_712_1493_to_686_1493_82"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 712, max_x = 712, min_y = 1493, max_y = 1493 }
+dest = { map = 2, x = 686, y = 1493, z = -28 }
+
+[[teleporters]]
+id = 120120
+name = "servuo_ilshenar_tp_694_1490_to_719_1490_83"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 694, max_x = 694, min_y = 1490, max_y = 1490 }
+dest = { map = 2, x = 719, y = 1490, z = -28 }
+
+[[teleporters]]
+id = 120121
+name = "servuo_ilshenar_tp_694_1491_to_719_1491_84"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 694, max_x = 694, min_y = 1491, max_y = 1491 }
+dest = { map = 2, x = 719, y = 1491, z = -28 }
+
+[[teleporters]]
+id = 120122
+name = "servuo_ilshenar_tp_694_1492_to_719_1492_85"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 694, max_x = 694, min_y = 1492, max_y = 1492 }
+dest = { map = 2, x = 719, y = 1492, z = -28 }
+
+[[teleporters]]
+id = 120123
+name = "servuo_ilshenar_tp_694_1493_to_719_1493_86"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 694, max_x = 694, min_y = 1493, max_y = 1493 }
+dest = { map = 2, x = 719, y = 1493, z = -28 }
+
+[[teleporters]]
+id = 120124
+name = "servuo_ilshenar_tp_775_1467_to_658_1498_87"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 775, max_x = 775, min_y = 1467, max_y = 1467 }
+dest = { map = 2, x = 658, y = 1498, z = -28 }
+
+[[teleporters]]
+id = 120125
+name = "servuo_ilshenar_tp_838_1550_to_728_1505_88"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 838, max_x = 838, min_y = 1550, max_y = 1550 }
+dest = { map = 2, x = 728, y = 1505, z = -28 }
+
+[[teleporters]]
+id = 120126
+name = "servuo_ilshenar_tp_838_1551_to_728_1506_89"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 838, max_x = 838, min_y = 1551, max_y = 1551 }
+dest = { map = 2, x = 728, y = 1506, z = -28 }
+
+[[teleporters]]
+id = 120127
+name = "servuo_ilshenar_tp_838_1552_to_728_1507_90"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 838, max_x = 838, min_y = 1552, max_y = 1552 }
+dest = { map = 2, x = 728, y = 1507, z = -28 }
+
+[[teleporters]]
+id = 120128
+name = "servuo_ilshenar_tp_838_1553_to_728_1508_91"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 838, max_x = 838, min_y = 1553, max_y = 1553 }
+dest = { map = 2, x = 728, y = 1508, z = -28 }
+
+[[teleporters]]
+id = 120129
+name = "servuo_ilshenar_tp_722_1505_to_833_1550_92"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 722, max_x = 722, min_y = 1505, max_y = 1505 }
+dest = { map = 2, x = 833, y = 1550, z = -28 }
+
+[[teleporters]]
+id = 120130
+name = "servuo_ilshenar_tp_722_1506_to_833_1551_93"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 722, max_x = 722, min_y = 1506, max_y = 1506 }
+dest = { map = 2, x = 833, y = 1551, z = -28 }
+
+[[teleporters]]
+id = 120131
+name = "servuo_ilshenar_tp_722_1507_to_833_1552_94"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 722, max_x = 722, min_y = 1507, max_y = 1507 }
+dest = { map = 2, x = 833, y = 1552, z = -28 }
+
+[[teleporters]]
+id = 120132
+name = "servuo_ilshenar_tp_722_1508_to_833_1553_95"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 722, max_x = 722, min_y = 1508, max_y = 1508 }
+dest = { map = 2, x = 833, y = 1553, z = -28 }
+
+[[teleporters]]
+id = 120133
+name = "servuo_ilshenar_tp_954_1425_to_874_1490_96"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 954, max_x = 954, min_y = 1425, max_y = 1425 }
+dest = { map = 2, x = 874, y = 1490, z = 2 }
+
+[[teleporters]]
+id = 120134
+name = "servuo_ilshenar_tp_954_1426_to_874_1491_97"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 954, max_x = 954, min_y = 1426, max_y = 1426 }
+dest = { map = 2, x = 874, y = 1491, z = 2 }
+
+[[teleporters]]
+id = 120135
+name = "servuo_ilshenar_tp_954_1427_to_874_1492_98"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 954, max_x = 954, min_y = 1427, max_y = 1427 }
+dest = { map = 2, x = 874, y = 1492, z = 2 }
+
+[[teleporters]]
+id = 120136
+name = "servuo_ilshenar_tp_954_1428_to_874_1493_99"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 954, max_x = 954, min_y = 1428, max_y = 1428 }
+dest = { map = 2, x = 874, y = 1493, z = 2 }
+
+[[teleporters]]
+id = 120137
+name = "servuo_ilshenar_tp_954_1429_to_874_1493_100"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 954, max_x = 954, min_y = 1429, max_y = 1429 }
+dest = { map = 2, x = 874, y = 1493, z = 2 }
+
+[[teleporters]]
+id = 120138
+name = "servuo_ilshenar_tp_879_1490_to_960_1425_101"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 879, max_x = 879, min_y = 1490, max_y = 1490 }
+dest = { map = 2, x = 960, y = 1425, z = -28 }
+
+[[teleporters]]
+id = 120139
+name = "servuo_ilshenar_tp_879_1491_to_960_1426_102"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 879, max_x = 879, min_y = 1491, max_y = 1491 }
+dest = { map = 2, x = 960, y = 1426, z = -28 }
+
+[[teleporters]]
+id = 120140
+name = "servuo_ilshenar_tp_879_1492_to_960_1427_103"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 879, max_x = 879, min_y = 1492, max_y = 1492 }
+dest = { map = 2, x = 960, y = 1427, z = -28 }
+
+[[teleporters]]
+id = 120141
+name = "servuo_ilshenar_tp_879_1493_to_960_1428_104"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 879, max_x = 879, min_y = 1493, max_y = 1493 }
+dest = { map = 2, x = 960, y = 1428, z = -28 }
+
+[[bidirectional]]
+forward_id = 120142
+reverse_id = 120143
+name = "servuo_ilshenar_tp_948_1464_to_951_1442_105"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 948, max_x = 948, min_y = 1464, max_y = 1464 }
+dest_a_to_b = { map = 2, x = 951, y = 1442, z = -6 }
+b = { map = 2, min_x = 951, max_x = 951, min_y = 1442, max_y = 1442 }
+dest_b_to_a = { map = 2, x = 948, y = 1464, z = -56 }
+
+[[bidirectional]]
+forward_id = 120144
+reverse_id = 120145
+name = "servuo_ilshenar_tp_948_1465_to_951_1443_106"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 948, max_x = 948, min_y = 1465, max_y = 1465 }
+dest_a_to_b = { map = 2, x = 951, y = 1443, z = -6 }
+b = { map = 2, min_x = 951, max_x = 951, min_y = 1443, max_y = 1443 }
+dest_b_to_a = { map = 2, x = 948, y = 1465, z = -56 }
+
+[[bidirectional]]
+forward_id = 120146
+reverse_id = 120147
+name = "servuo_ilshenar_tp_948_1466_to_951_1444_107"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 948, max_x = 948, min_y = 1466, max_y = 1466 }
+dest_a_to_b = { map = 2, x = 951, y = 1444, z = -6 }
+b = { map = 2, min_x = 951, max_x = 951, min_y = 1444, max_y = 1444 }
+dest_b_to_a = { map = 2, x = 948, y = 1466, z = -56 }
+
+[[bidirectional]]
+forward_id = 120148
+reverse_id = 120149
+name = "servuo_ilshenar_tp_948_1467_to_951_1445_108"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 948, max_x = 948, min_y = 1467, max_y = 1467 }
+dest_a_to_b = { map = 2, x = 951, y = 1445, z = -6 }
+b = { map = 2, min_x = 951, max_x = 951, min_y = 1445, max_y = 1445 }
+dest_b_to_a = { map = 2, x = 948, y = 1467, z = -56 }
+
+[[teleporters]]
+id = 120150
+name = "servuo_ilshenar_tp_871_1433_to_897_1449_109"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 871, max_x = 871, min_y = 1433, max_y = 1433 }
+dest = { map = 2, x = 897, y = 1449, z = -28 }
+
+[[teleporters]]
+id = 120151
+name = "servuo_ilshenar_tp_871_1434_to_897_1450_110"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 871, max_x = 871, min_y = 1434, max_y = 1434 }
+dest = { map = 2, x = 897, y = 1450, z = -28 }
+
+[[teleporters]]
+id = 120152
+name = "servuo_ilshenar_tp_871_1435_to_897_1451_111"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 871, max_x = 871, min_y = 1435, max_y = 1435 }
+dest = { map = 2, x = 897, y = 1451, z = -28 }
+
+[[teleporters]]
+id = 120153
+name = "servuo_ilshenar_tp_871_1436_to_897_1452_112"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 871, max_x = 871, min_y = 1436, max_y = 1436 }
+dest = { map = 2, x = 897, y = 1452, z = -28 }
+
+[[teleporters]]
+id = 120154
+name = "servuo_ilshenar_tp_871_1437_to_897_1453_113"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 871, max_x = 871, min_y = 1437, max_y = 1437 }
+dest = { map = 2, x = 897, y = 1453, z = -28 }
+
+[[teleporters]]
+id = 120155
+name = "servuo_ilshenar_tp_892_1449_to_866_1433_114"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 892, max_x = 892, min_y = 1449, max_y = 1449 }
+dest = { map = 2, x = 866, y = 1433, z = -28 }
+
+[[teleporters]]
+id = 120156
+name = "servuo_ilshenar_tp_892_1450_to_866_1434_115"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 892, max_x = 892, min_y = 1450, max_y = 1450 }
+dest = { map = 2, x = 866, y = 1434, z = -28 }
+
+[[teleporters]]
+id = 120157
+name = "servuo_ilshenar_tp_892_1451_to_866_1435_116"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 892, max_x = 892, min_y = 1451, max_y = 1451 }
+dest = { map = 2, x = 866, y = 1435, z = -28 }
+
+[[teleporters]]
+id = 120158
+name = "servuo_ilshenar_tp_892_1452_to_866_1436_117"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 892, max_x = 892, min_y = 1452, max_y = 1452 }
+dest = { map = 2, x = 866, y = 1436, z = -28 }
+
+[[teleporters]]
+id = 120159
+name = "servuo_ilshenar_tp_892_1453_to_866_1437_118"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 892, max_x = 892, min_y = 1453, max_y = 1453 }
+dest = { map = 2, x = 866, y = 1437, z = -28 }
+
+[[teleporters]]
+id = 120160
+name = "servuo_ilshenar_tp_812_1546_to_848_1434_119"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 812, max_x = 812, min_y = 1546, max_y = 1546 }
+dest = { map = 2, x = 848, y = 1434, z = -28 }
+
+[[teleporters]]
+id = 120161
+name = "servuo_ilshenar_tp_812_1547_to_848_1435_120"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 812, max_x = 812, min_y = 1547, max_y = 1547 }
+dest = { map = 2, x = 848, y = 1435, z = -28 }
+
+[[teleporters]]
+id = 120162
+name = "servuo_ilshenar_tp_812_1548_to_848_1436_121"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 812, max_x = 812, min_y = 1548, max_y = 1548 }
+dest = { map = 2, x = 848, y = 1436, z = -28 }
+
+[[teleporters]]
+id = 120163
+name = "servuo_ilshenar_tp_812_1549_to_848_1437_122"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 812, max_x = 812, min_y = 1549, max_y = 1549 }
+dest = { map = 2, x = 848, y = 1437, z = -28 }
+
+[[teleporters]]
+id = 120164
+name = "servuo_ilshenar_tp_843_1434_to_807_1546_123"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 843, max_x = 843, min_y = 1434, max_y = 1434 }
+dest = { map = 2, x = 807, y = 1546, z = -28 }
+
+[[teleporters]]
+id = 120165
+name = "servuo_ilshenar_tp_843_1435_to_807_1547_124"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 843, max_x = 843, min_y = 1435, max_y = 1435 }
+dest = { map = 2, x = 807, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120166
+name = "servuo_ilshenar_tp_843_1436_to_807_1548_125"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 843, max_x = 843, min_y = 1436, max_y = 1436 }
+dest = { map = 2, x = 807, y = 1548, z = -28 }
+
+[[teleporters]]
+id = 120167
+name = "servuo_ilshenar_tp_843_1437_to_807_1549_126"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 843, max_x = 843, min_y = 1437, max_y = 1437 }
+dest = { map = 2, x = 807, y = 1549, z = -28 }
+
+[[teleporters]]
+id = 120168
+name = "servuo_ilshenar_tp_751_1473_to_763_1479_127"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 751, max_x = 751, min_y = 1473, max_y = 1473 }
+dest = { map = 2, x = 763, y = 1479, z = -28 }
+
+[[teleporters]]
+id = 120169
+name = "servuo_ilshenar_tp_751_1479_to_763_1555_128"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 751, max_x = 751, min_y = 1479, max_y = 1479 }
+dest = { map = 2, x = 763, y = 1555, z = -28 }
+
+[[teleporters]]
+id = 120170
+name = "servuo_ilshenar_tp_752_1549_to_751_1484_129"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 752, max_x = 752, min_y = 1549, max_y = 1549 }
+dest = { map = 2, x = 751, y = 1484, z = -28 }
+
+[[teleporters]]
+id = 120171
+name = "servuo_ilshenar_tp_775_1492_to_827_1515_130"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 775, max_x = 775, min_y = 1492, max_y = 1492 }
+dest = { map = 2, x = 827, y = 1515, z = -28 }
+
+[[bidirectional]]
+forward_id = 120172
+reverse_id = 120173
+name = "servuo_ilshenar_tp_904_1360_to_1014_1506_131"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 904, max_x = 904, min_y = 1360, max_y = 1360 }
+dest_a_to_b = { map = 2, x = 1014, y = 1506, z = 0 }
+b = { map = 2, min_x = 1014, max_x = 1014, min_y = 1506, max_y = 1506 }
+dest_b_to_a = { map = 2, x = 904, y = 1360, z = -21 }
+
+[[bidirectional]]
+forward_id = 120174
+reverse_id = 120175
+name = "servuo_ilshenar_tp_904_1361_to_1014_1507_132"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 904, max_x = 904, min_y = 1361, max_y = 1361 }
+dest_a_to_b = { map = 2, x = 1014, y = 1507, z = 0 }
+b = { map = 2, min_x = 1014, max_x = 1014, min_y = 1507, max_y = 1507 }
+dest_b_to_a = { map = 2, x = 904, y = 1361, z = -21 }
+
+[[bidirectional]]
+forward_id = 120176
+reverse_id = 120177
+name = "servuo_ilshenar_tp_904_1362_to_1014_1508_133"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 904, max_x = 904, min_y = 1362, max_y = 1362 }
+dest_a_to_b = { map = 2, x = 1014, y = 1508, z = 0 }
+b = { map = 2, min_x = 1014, max_x = 1014, min_y = 1508, max_y = 1508 }
+dest_b_to_a = { map = 2, x = 904, y = 1362, z = -21 }
+
+[[bidirectional]]
+forward_id = 120178
+reverse_id = 120179
+name = "servuo_ilshenar_tp_904_1363_to_1014_1509_134"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 904, max_x = 904, min_y = 1363, max_y = 1363 }
+dest_a_to_b = { map = 2, x = 1014, y = 1509, z = 0 }
+b = { map = 2, min_x = 1014, max_x = 1014, min_y = 1509, max_y = 1509 }
+dest_b_to_a = { map = 2, x = 904, y = 1363, z = -21 }
+
+[[teleporters]]
+id = 120180
+name = "servuo_ilshenar_tp_650_1297_to_626_1526_135"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 650, max_x = 650, min_y = 1297, max_y = 1297 }
+dest = { map = 2, x = 626, y = 1526, z = -28 }
+
+[[teleporters]]
+id = 120181
+name = "servuo_ilshenar_tp_626_1527_to_650_1298_136"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 626, max_x = 626, min_y = 1527, max_y = 1527 }
+dest = { map = 2, x = 650, y = 1298, z = -58 }
+
+[[teleporters]]
+id = 120182
+name = "servuo_ilshenar_tp_651_1297_to_627_1526_137"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 651, max_x = 651, min_y = 1297, max_y = 1297 }
+dest = { map = 2, x = 627, y = 1526, z = -28 }
+
+[[teleporters]]
+id = 120183
+name = "servuo_ilshenar_tp_627_1527_to_651_1298_138"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 627, max_x = 627, min_y = 1527, max_y = 1527 }
+dest = { map = 2, x = 651, y = 1298, z = -59 }
+
+[[teleporters]]
+id = 120184
+name = "servuo_ilshenar_tp_652_1297_to_628_1526_139"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 652, max_x = 652, min_y = 1297, max_y = 1297 }
+dest = { map = 2, x = 628, y = 1526, z = -28 }
+
+[[teleporters]]
+id = 120185
+name = "servuo_ilshenar_tp_628_1527_to_652_1298_140"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 628, max_x = 628, min_y = 1527, max_y = 1527 }
+dest = { map = 2, x = 652, y = 1298, z = -58 }
+
+[[teleporters]]
+id = 120186
+name = "servuo_ilshenar_tp_653_1297_to_629_1526_141"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 653, max_x = 653, min_y = 1297, max_y = 1297 }
+dest = { map = 2, x = 629, y = 1526, z = -28 }
+
+[[teleporters]]
+id = 120187
+name = "servuo_ilshenar_tp_629_1527_to_653_1298_142"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 629, max_x = 629, min_y = 1527, max_y = 1527 }
+dest = { map = 2, x = 653, y = 1298, z = -58 }
+
+[[teleporters]]
+id = 120188
+name = "servuo_ilshenar_tp_747_1539_to_785_1514_143"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 747, max_x = 747, min_y = 1539, max_y = 1539 }
+dest = { map = 2, x = 785, y = 1514, z = -28 }
+
+[[teleporters]]
+id = 120189
+name = "servuo_ilshenar_tp_785_1524_to_798_1547_144"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 785, max_x = 785, min_y = 1524, max_y = 1524 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120190
+name = "servuo_ilshenar_tp_747_1555_to_785_1570_145"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 747, max_x = 747, min_y = 1555, max_y = 1555 }
+dest = { map = 2, x = 785, y = 1570, z = -28 }
+
+[[teleporters]]
+id = 120191
+name = "servuo_ilshenar_tp_784_1580_to_798_1547_146"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 784, max_x = 784, min_y = 1580, max_y = 1580 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120192
+name = "servuo_ilshenar_tp_791_1548_to_781_1547_147"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 791, max_x = 791, min_y = 1548, max_y = 1548 }
+dest = { map = 2, x = 781, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120193
+name = "servuo_ilshenar_tp_782_1550_to_783_1538_148"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 782, max_x = 782, min_y = 1550, max_y = 1550 }
+dest = { map = 2, x = 783, y = 1538, z = -28 }
+
+[[teleporters]]
+id = 120194
+name = "servuo_ilshenar_tp_783_1539_to_787_1542_149"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 783, max_x = 783, min_y = 1539, max_y = 1539 }
+dest = { map = 2, x = 787, y = 1542, z = -28 }
+
+[[teleporters]]
+id = 120195
+name = "servuo_ilshenar_tp_787_1543_to_781_1554_150"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 787, max_x = 787, min_y = 1543, max_y = 1543 }
+dest = { map = 2, x = 781, y = 1554, z = -28 }
+
+[[teleporters]]
+id = 120196
+name = "servuo_ilshenar_tp_781_1555_to_789_1556_151"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 781, max_x = 781, min_y = 1555, max_y = 1555 }
+dest = { map = 2, x = 789, y = 1556, z = -28 }
+
+[[teleporters]]
+id = 120197
+name = "servuo_ilshenar_tp_789_1557_to_785_1550_152"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 789, max_x = 789, min_y = 1557, max_y = 1557 }
+dest = { map = 2, x = 785, y = 1550, z = -28 }
+
+[[teleporters]]
+id = 120198
+name = "servuo_ilshenar_tp_784_1550_to_777_1554_153"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 784, max_x = 784, min_y = 1550, max_y = 1550 }
+dest = { map = 2, x = 777, y = 1554, z = -28 }
+
+[[teleporters]]
+id = 120199
+name = "servuo_ilshenar_tp_778_1554_to_787_1538_154"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 778, max_x = 778, min_y = 1554, max_y = 1554 }
+dest = { map = 2, x = 787, y = 1538, z = -28 }
+
+[[teleporters]]
+id = 120200
+name = "servuo_ilshenar_tp_787_1537_to_781_1546_155"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 787, max_x = 787, min_y = 1537, max_y = 1537 }
+dest = { map = 2, x = 781, y = 1546, z = -28 }
+
+[[teleporters]]
+id = 120201
+name = "servuo_ilshenar_tp_781_1545_to_789_1552_156"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 781, max_x = 781, min_y = 1545, max_y = 1545 }
+dest = { map = 2, x = 789, y = 1552, z = -28 }
+
+[[teleporters]]
+id = 120202
+name = "servuo_ilshenar_tp_789_1553_to_789_1546_157"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 789, max_x = 789, min_y = 1553, max_y = 1553 }
+dest = { map = 2, x = 789, y = 1546, z = -28 }
+
+[[teleporters]]
+id = 120203
+name = "servuo_ilshenar_tp_789_1545_to_779_1541_158"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 789, max_x = 789, min_y = 1545, max_y = 1545 }
+dest = { map = 2, x = 779, y = 1541, z = -28 }
+
+[[teleporters]]
+id = 120204
+name = "servuo_ilshenar_tp_780_1541_to_785_1554_159"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 780, max_x = 780, min_y = 1541, max_y = 1541 }
+dest = { map = 2, x = 785, y = 1554, z = -28 }
+
+[[teleporters]]
+id = 120205
+name = "servuo_ilshenar_tp_785_1555_to_783_1542_160"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 785, max_x = 785, min_y = 1555, max_y = 1555 }
+dest = { map = 2, x = 783, y = 1542, z = -28 }
+
+[[teleporters]]
+id = 120206
+name = "servuo_ilshenar_tp_782_1542_to_785_1546_161"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 782, max_x = 782, min_y = 1542, max_y = 1542 }
+dest = { map = 2, x = 785, y = 1546, z = -28 }
+
+[[teleporters]]
+id = 120207
+name = "servuo_ilshenar_tp_784_1546_to_776_1548_162"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 784, max_x = 784, min_y = 1546, max_y = 1546 }
+dest = { map = 2, x = 776, y = 1548, z = -28 }
+
+[[teleporters]]
+id = 120208
+name = "servuo_ilshenar_tp_777_1555_to_798_1547_163"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 777, max_x = 777, min_y = 1555, max_y = 1555 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120209
+name = "servuo_ilshenar_tp_777_1553_to_798_1547_164"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 777, max_x = 777, min_y = 1553, max_y = 1553 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120210
+name = "servuo_ilshenar_tp_776_1549_to_798_1547_165"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 776, max_x = 776, min_y = 1549, max_y = 1549 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120211
+name = "servuo_ilshenar_tp_777_1548_to_798_1547_166"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 777, max_x = 777, min_y = 1548, max_y = 1548 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120212
+name = "servuo_ilshenar_tp_777_1547_to_798_1547_167"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 777, max_x = 777, min_y = 1547, max_y = 1547 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120213
+name = "servuo_ilshenar_tp_776_1546_to_798_1547_168"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 776, max_x = 776, min_y = 1546, max_y = 1546 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120214
+name = "servuo_ilshenar_tp_778_1541_to_798_1547_169"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 778, max_x = 778, min_y = 1541, max_y = 1541 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120215
+name = "servuo_ilshenar_tp_779_1540_to_798_1547_170"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 779, max_x = 779, min_y = 1540, max_y = 1540 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120216
+name = "servuo_ilshenar_tp_779_1542_to_798_1547_171"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 779, max_x = 779, min_y = 1542, max_y = 1542 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120217
+name = "servuo_ilshenar_tp_780_1554_to_798_1547_172"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 780, max_x = 780, min_y = 1554, max_y = 1554 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120218
+name = "servuo_ilshenar_tp_781_1553_to_798_1547_173"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 781, max_x = 781, min_y = 1553, max_y = 1553 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120219
+name = "servuo_ilshenar_tp_782_1554_to_798_1547_174"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 782, max_x = 782, min_y = 1554, max_y = 1554 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120220
+name = "servuo_ilshenar_tp_780_1550_to_798_1547_175"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 780, max_x = 780, min_y = 1550, max_y = 1550 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120221
+name = "servuo_ilshenar_tp_781_1549_to_798_1547_176"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 781, max_x = 781, min_y = 1549, max_y = 1549 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120222
+name = "servuo_ilshenar_tp_781_1551_to_798_1547_177"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 781, max_x = 781, min_y = 1551, max_y = 1551 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120223
+name = "servuo_ilshenar_tp_780_1546_to_798_1547_178"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 780, max_x = 780, min_y = 1546, max_y = 1546 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120224
+name = "servuo_ilshenar_tp_781_1547_to_798_1547_179"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 781, max_x = 781, min_y = 1547, max_y = 1547 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120225
+name = "servuo_ilshenar_tp_782_1546_to_798_1547_180"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 782, max_x = 782, min_y = 1546, max_y = 1546 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120226
+name = "servuo_ilshenar_tp_783_1543_to_798_1547_181"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 783, max_x = 783, min_y = 1543, max_y = 1543 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120227
+name = "servuo_ilshenar_tp_784_1542_to_798_1547_182"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 784, max_x = 784, min_y = 1542, max_y = 1542 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120228
+name = "servuo_ilshenar_tp_783_1541_to_798_1547_183"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 783, max_x = 783, min_y = 1541, max_y = 1541 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120229
+name = "servuo_ilshenar_tp_782_1538_to_798_1547_184"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 782, max_x = 782, min_y = 1538, max_y = 1538 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120230
+name = "servuo_ilshenar_tp_783_1537_to_798_1547_185"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 783, max_x = 783, min_y = 1537, max_y = 1537 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120231
+name = "servuo_ilshenar_tp_784_1538_to_798_1547_186"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 784, max_x = 784, min_y = 1538, max_y = 1538 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120232
+name = "servuo_ilshenar_tp_786_1538_to_798_1547_187"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 786, max_x = 786, min_y = 1538, max_y = 1538 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120233
+name = "servuo_ilshenar_tp_787_1539_to_798_1547_188"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 787, max_x = 787, min_y = 1539, max_y = 1539 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120234
+name = "servuo_ilshenar_tp_788_1538_to_798_1547_189"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 788, max_x = 788, min_y = 1538, max_y = 1538 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120235
+name = "servuo_ilshenar_tp_788_1542_to_798_1547_190"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 788, max_x = 788, min_y = 1542, max_y = 1542 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120236
+name = "servuo_ilshenar_tp_787_1541_to_798_1547_191"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 787, max_x = 787, min_y = 1541, max_y = 1541 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120237
+name = "servuo_ilshenar_tp_786_1542_to_798_1547_192"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 786, max_x = 786, min_y = 1542, max_y = 1542 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120238
+name = "servuo_ilshenar_tp_785_1545_to_798_1547_193"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 785, max_x = 785, min_y = 1545, max_y = 1545 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120239
+name = "servuo_ilshenar_tp_786_1546_to_798_1547_194"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 786, max_x = 786, min_y = 1546, max_y = 1546 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120240
+name = "servuo_ilshenar_tp_785_1547_to_798_1547_195"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 785, max_x = 785, min_y = 1547, max_y = 1547 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120241
+name = "servuo_ilshenar_tp_785_1549_to_798_1547_196"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 785, max_x = 785, min_y = 1549, max_y = 1549 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120242
+name = "servuo_ilshenar_tp_785_1551_to_798_1547_197"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 785, max_x = 785, min_y = 1551, max_y = 1551 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120243
+name = "servuo_ilshenar_tp_786_1550_to_798_1547_198"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 786, max_x = 786, min_y = 1550, max_y = 1550 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120244
+name = "servuo_ilshenar_tp_784_1554_to_798_1547_199"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 784, max_x = 784, min_y = 1554, max_y = 1554 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120245
+name = "servuo_ilshenar_tp_785_1553_to_798_1547_200"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 785, max_x = 785, min_y = 1553, max_y = 1553 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120246
+name = "servuo_ilshenar_tp_786_1554_to_798_1547_201"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 786, max_x = 786, min_y = 1554, max_y = 1554 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120247
+name = "servuo_ilshenar_tp_788_1556_to_798_1547_202"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 788, max_x = 788, min_y = 1556, max_y = 1556 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120248
+name = "servuo_ilshenar_tp_789_1555_to_798_1547_203"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 789, max_x = 789, min_y = 1555, max_y = 1555 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120249
+name = "servuo_ilshenar_tp_790_1556_to_798_1547_204"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 790, max_x = 790, min_y = 1556, max_y = 1556 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120250
+name = "servuo_ilshenar_tp_788_1552_to_798_1547_205"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 788, max_x = 788, min_y = 1552, max_y = 1552 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120251
+name = "servuo_ilshenar_tp_789_1551_to_798_1547_206"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 789, max_x = 789, min_y = 1551, max_y = 1551 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120252
+name = "servuo_ilshenar_tp_790_1552_to_798_1547_207"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 790, max_x = 790, min_y = 1552, max_y = 1552 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120253
+name = "servuo_ilshenar_tp_790_1546_to_798_1547_208"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 790, max_x = 790, min_y = 1546, max_y = 1546 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120254
+name = "servuo_ilshenar_tp_788_1546_to_798_1547_209"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 788, max_x = 788, min_y = 1546, max_y = 1546 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120255
+name = "servuo_ilshenar_tp_789_1547_to_798_1547_210"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 789, max_x = 789, min_y = 1547, max_y = 1547 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120256
+name = "servuo_ilshenar_tp_791_1545_to_798_1547_211"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 791, max_x = 791, min_y = 1545, max_y = 1545 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120257
+name = "servuo_ilshenar_tp_791_1546_to_798_1547_212"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 791, max_x = 791, min_y = 1546, max_y = 1546 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120258
+name = "servuo_ilshenar_tp_791_1547_to_798_1547_213"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 791, max_x = 791, min_y = 1547, max_y = 1547 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120259
+name = "servuo_ilshenar_tp_791_1549_to_798_1547_214"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 791, max_x = 791, min_y = 1549, max_y = 1549 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[teleporters]]
+id = 120260
+name = "servuo_ilshenar_tp_791_1550_to_798_1547_215"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 791, max_x = 791, min_y = 1550, max_y = 1550 }
+dest = { map = 2, x = 798, y = 1547, z = -28 }
+
+[[bidirectional]]
+forward_id = 120261
+reverse_id = 120262
+name = "servuo_ilshenar_tp_546_455_to_426_113_216"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 546, max_x = 546, min_y = 455, max_y = 455 }
+dest_a_to_b = { map = 2, x = 426, y = 113, z = -28 }
+b = { map = 2, min_x = 426, max_x = 426, min_y = 113, max_y = 113 }
+dest_b_to_a = { map = 2, x = 546, y = 455, z = -40 }
+
+[[bidirectional]]
+forward_id = 120263
+reverse_id = 120264
+name = "servuo_ilshenar_tp_547_455_to_427_113_217"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 547, max_x = 547, min_y = 455, max_y = 455 }
+dest_a_to_b = { map = 2, x = 427, y = 113, z = -28 }
+b = { map = 2, min_x = 427, max_x = 427, min_y = 113, max_y = 113 }
+dest_b_to_a = { map = 2, x = 547, y = 455, z = -40 }
+
+[[bidirectional]]
+forward_id = 120265
+reverse_id = 120266
+name = "servuo_ilshenar_tp_548_455_to_428_113_218"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 548, max_x = 548, min_y = 455, max_y = 455 }
+dest_a_to_b = { map = 2, x = 428, y = 113, z = -28 }
+b = { map = 2, min_x = 428, max_x = 428, min_y = 113, max_y = 113 }
+dest_b_to_a = { map = 2, x = 548, y = 455, z = -40 }
+
+[[teleporters]]
+id = 120267
+name = "servuo_ilshenar_tp_429_113_to_548_455_219"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 429, max_x = 429, min_y = 113, max_y = 113 }
+dest = { map = 2, x = 548, y = 455, z = -40 }
+
+[[teleporters]]
+id = 120268
+name = "servuo_ilshenar_tp_242_27_to_372_31_220"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 242, max_x = 242, min_y = 27, max_y = 27 }
+dest = { map = 2, x = 372, y = 31, z = -31 }
+
+[[teleporters]]
+id = 120269
+name = "servuo_ilshenar_tp_242_26_to_372_30_221"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 242, max_x = 242, min_y = 26, max_y = 26 }
+dest = { map = 2, x = 372, y = 30, z = -31 }
+
+[[teleporters]]
+id = 120270
+name = "servuo_ilshenar_tp_242_25_to_372_29_222"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 242, max_x = 242, min_y = 25, max_y = 25 }
+dest = { map = 2, x = 372, y = 29, z = -31 }
+
+[[teleporters]]
+id = 120271
+name = "servuo_ilshenar_tp_371_31_to_241_27_223"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 371, max_x = 371, min_y = 31, max_y = 31 }
+dest = { map = 2, x = 241, y = 27, z = -18 }
+
+[[teleporters]]
+id = 120272
+name = "servuo_ilshenar_tp_371_30_to_241_26_224"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 371, max_x = 371, min_y = 30, max_y = 30 }
+dest = { map = 2, x = 241, y = 26, z = -18 }
+
+[[teleporters]]
+id = 120273
+name = "servuo_ilshenar_tp_371_29_to_241_25_225"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 371, max_x = 371, min_y = 29, max_y = 29 }
+dest = { map = 2, x = 241, y = 25, z = -18 }
+
+[[teleporters]]
+id = 120274
+name = "servuo_ilshenar_tp_272_141_to_555_427_226"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 272, max_x = 272, min_y = 141, max_y = 141 }
+dest = { map = 2, x = 555, y = 427, z = -1 }
+
+[[teleporters]]
+id = 120275
+name = "servuo_ilshenar_tp_273_141_to_556_427_227"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 273, max_x = 273, min_y = 141, max_y = 141 }
+dest = { map = 2, x = 556, y = 427, z = -1 }
+
+[[teleporters]]
+id = 120276
+name = "servuo_ilshenar_tp_274_141_to_557_427_228"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 274, max_x = 274, min_y = 141, max_y = 141 }
+dest = { map = 2, x = 557, y = 427, z = -1 }
+
+[[teleporters]]
+id = 120277
+name = "servuo_ilshenar_tp_555_426_to_272_140_229"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 555, max_x = 555, min_y = 426, max_y = 426 }
+dest = { map = 2, x = 272, y = 140, z = -21 }
+
+[[teleporters]]
+id = 120278
+name = "servuo_ilshenar_tp_556_426_to_273_140_230"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 556, max_x = 556, min_y = 426, max_y = 426 }
+dest = { map = 2, x = 273, y = 140, z = -21 }
+
+[[teleporters]]
+id = 120279
+name = "servuo_ilshenar_tp_557_426_to_274_140_231"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 557, max_x = 557, min_y = 426, max_y = 426 }
+dest = { map = 2, x = 274, y = 140, z = -21 }
+
+[[teleporters]]
+id = 120280
+name = "servuo_ilshenar_tp_265_130_to_284_72_232"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 265, max_x = 265, min_y = 130, max_y = 130 }
+dest = { map = 2, x = 284, y = 72, z = -21 }
+
+[[teleporters]]
+id = 120281
+name = "servuo_ilshenar_tp_266_130_to_285_72_233"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 266, max_x = 266, min_y = 130, max_y = 130 }
+dest = { map = 2, x = 285, y = 72, z = -21 }
+
+[[teleporters]]
+id = 120282
+name = "servuo_ilshenar_tp_267_130_to_286_72_234"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 267, max_x = 267, min_y = 130, max_y = 130 }
+dest = { map = 2, x = 286, y = 72, z = -21 }
+
+[[teleporters]]
+id = 120283
+name = "servuo_ilshenar_tp_268_130_to_287_72_235"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 268, max_x = 268, min_y = 130, max_y = 130 }
+dest = { map = 2, x = 287, y = 72, z = -21 }
+
+[[teleporters]]
+id = 120284
+name = "servuo_ilshenar_tp_284_73_to_265_131_236"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 284, max_x = 284, min_y = 73, max_y = 73 }
+dest = { map = 2, x = 265, y = 131, z = -28 }
+
+[[teleporters]]
+id = 120285
+name = "servuo_ilshenar_tp_285_73_to_266_131_237"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 285, max_x = 285, min_y = 73, max_y = 73 }
+dest = { map = 2, x = 266, y = 131, z = -28 }
+
+[[teleporters]]
+id = 120286
+name = "servuo_ilshenar_tp_286_73_to_267_131_238"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 286, max_x = 286, min_y = 73, max_y = 73 }
+dest = { map = 2, x = 267, y = 131, z = -28 }
+
+[[teleporters]]
+id = 120287
+name = "servuo_ilshenar_tp_287_73_to_268_131_239"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 287, max_x = 287, min_y = 73, max_y = 73 }
+dest = { map = 2, x = 268, y = 131, z = -28 }
+
+[[teleporters]]
+id = 120288
+name = "servuo_ilshenar_tp_284_67_to_131_128_240"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 284, max_x = 284, min_y = 67, max_y = 67 }
+dest = { map = 2, x = 131, y = 128, z = -21 }
+
+[[teleporters]]
+id = 120289
+name = "servuo_ilshenar_tp_285_67_to_132_128_241"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 285, max_x = 285, min_y = 67, max_y = 67 }
+dest = { map = 2, x = 132, y = 128, z = -21 }
+
+[[teleporters]]
+id = 120290
+name = "servuo_ilshenar_tp_286_67_to_133_128_242"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 286, max_x = 286, min_y = 67, max_y = 67 }
+dest = { map = 2, x = 133, y = 128, z = -21 }
+
+[[teleporters]]
+id = 120291
+name = "servuo_ilshenar_tp_287_67_to_134_128_243"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 287, max_x = 287, min_y = 67, max_y = 67 }
+dest = { map = 2, x = 134, y = 128, z = -21 }
+
+[[teleporters]]
+id = 120292
+name = "servuo_ilshenar_tp_131_129_to_284_68_244"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 131, max_x = 131, min_y = 129, max_y = 129 }
+dest = { map = 2, x = 284, y = 68, z = -28 }
+
+[[teleporters]]
+id = 120293
+name = "servuo_ilshenar_tp_132_129_to_285_68_245"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 132, max_x = 132, min_y = 129, max_y = 129 }
+dest = { map = 2, x = 285, y = 68, z = -28 }
+
+[[teleporters]]
+id = 120294
+name = "servuo_ilshenar_tp_133_129_to_286_68_246"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 133, max_x = 133, min_y = 129, max_y = 129 }
+dest = { map = 2, x = 286, y = 68, z = -28 }
+
+[[teleporters]]
+id = 120295
+name = "servuo_ilshenar_tp_134_129_to_287_68_247"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 134, max_x = 134, min_y = 129, max_y = 129 }
+dest = { map = 2, x = 287, y = 68, z = -28 }
+
+[[teleporters]]
+id = 120296
+name = "servuo_ilshenar_tp_358_40_to_156_88_248"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 358, max_x = 358, min_y = 40, max_y = 40 }
+dest = { map = 2, x = 156, y = 88, z = -18 }
+
+[[teleporters]]
+id = 120297
+name = "servuo_ilshenar_tp_358_41_to_156_89_249"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 358, max_x = 358, min_y = 41, max_y = 41 }
+dest = { map = 2, x = 156, y = 89, z = -18 }
+
+[[teleporters]]
+id = 120298
+name = "servuo_ilshenar_tp_358_42_to_156_90_250"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 358, max_x = 358, min_y = 42, max_y = 42 }
+dest = { map = 2, x = 156, y = 90, z = -18 }
+
+[[teleporters]]
+id = 120299
+name = "servuo_ilshenar_tp_155_88_to_357_40_251"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 155, max_x = 155, min_y = 88, max_y = 88 }
+dest = { map = 2, x = 357, y = 40, z = -31 }
+
+[[teleporters]]
+id = 120300
+name = "servuo_ilshenar_tp_155_89_to_357_41_252"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 155, max_x = 155, min_y = 89, max_y = 89 }
+dest = { map = 2, x = 357, y = 41, z = -31 }
+
+[[teleporters]]
+id = 120301
+name = "servuo_ilshenar_tp_155_90_to_357_42_253"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 155, max_x = 155, min_y = 90, max_y = 90 }
+dest = { map = 2, x = 357, y = 42, z = -31 }
+
+[[bidirectional]]
+forward_id = 120302
+reverse_id = 120303
+name = "servuo_ilshenar_tp_938_494_to_83_749_254"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 938, max_x = 938, min_y = 494, max_y = 494 }
+dest_a_to_b = { map = 2, x = 83, y = 749, z = -23 }
+b = { map = 2, min_x = 83, max_x = 83, min_y = 749, max_y = 749 }
+dest_b_to_a = { map = 2, x = 938, y = 494, z = -40 }
+
+[[bidirectional]]
+forward_id = 120304
+reverse_id = 120305
+name = "servuo_ilshenar_tp_939_494_to_84_749_255"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 939, max_x = 939, min_y = 494, max_y = 494 }
+dest_a_to_b = { map = 2, x = 84, y = 749, z = -23 }
+b = { map = 2, min_x = 84, max_x = 84, min_y = 749, max_y = 749 }
+dest_b_to_a = { map = 2, x = 939, y = 494, z = -40 }
+
+[[bidirectional]]
+forward_id = 120306
+reverse_id = 120307
+name = "servuo_ilshenar_tp_940_494_to_85_749_256"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 940, max_x = 940, min_y = 494, max_y = 494 }
+dest_a_to_b = { map = 2, x = 85, y = 749, z = -23 }
+b = { map = 2, min_x = 85, max_x = 85, min_y = 749, max_y = 749 }
+dest_b_to_a = { map = 2, x = 940, y = 494, z = -40 }
+
+[[bidirectional]]
+forward_id = 120308
+reverse_id = 120309
+name = "servuo_ilshenar_tp_941_494_to_86_749_257"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 941, max_x = 941, min_y = 494, max_y = 494 }
+dest_a_to_b = { map = 2, x = 86, y = 749, z = -23 }
+b = { map = 2, min_x = 86, max_x = 86, min_y = 749, max_y = 749 }
+dest_b_to_a = { map = 2, x = 941, y = 494, z = -40 }
+
+[[bidirectional]]
+forward_id = 120310
+reverse_id = 120311
+name = "servuo_ilshenar_tp_313_1329_to_327_1593_258"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 313, max_x = 313, min_y = 1329, max_y = 1329 }
+dest_a_to_b = { map = 2, x = 327, y = 1593, z = -13 }
+b = { map = 2, min_x = 327, max_x = 327, min_y = 1593, max_y = 1593 }
+dest_b_to_a = { map = 2, x = 313, y = 1329, z = -40 }
+
+[[bidirectional]]
+forward_id = 120312
+reverse_id = 120313
+name = "servuo_ilshenar_tp_314_1329_to_328_1593_259"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 314, max_x = 314, min_y = 1329, max_y = 1329 }
+dest_a_to_b = { map = 2, x = 328, y = 1593, z = -13 }
+b = { map = 2, min_x = 328, max_x = 328, min_y = 1593, max_y = 1593 }
+dest_b_to_a = { map = 2, x = 314, y = 1329, z = -38 }
+
+[[bidirectional]]
+forward_id = 120314
+reverse_id = 120315
+name = "servuo_ilshenar_tp_315_1329_to_329_1593_260"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 315, max_x = 315, min_y = 1329, max_y = 1329 }
+dest_a_to_b = { map = 2, x = 329, y = 1593, z = -13 }
+b = { map = 2, min_x = 329, max_x = 329, min_y = 1593, max_y = 1593 }
+dest_b_to_a = { map = 2, x = 315, y = 1329, z = -36 }
+
+[[teleporters]]
+id = 120316
+name = "servuo_ilshenar_tp_330_1593_to_315_1329_261"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 330, max_x = 330, min_y = 1593, max_y = 1593 }
+dest = { map = 2, x = 315, y = 1329, z = -35 }
+
+[[bidirectional]]
+forward_id = 120317
+reverse_id = 120318
+name = "servuo_ilshenar_tp_265_1587_to_225_1334_262"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 265, max_x = 265, min_y = 1587, max_y = 1587 }
+dest_a_to_b = { map = 2, x = 225, y = 1334, z = -20 }
+b = { map = 2, min_x = 225, max_x = 225, min_y = 1334, max_y = 1334 }
+dest_b_to_a = { map = 2, x = 265, y = 1587, z = -28 }
+
+[[bidirectional]]
+forward_id = 120319
+reverse_id = 120320
+name = "servuo_ilshenar_tp_266_1587_to_226_1334_263"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 266, max_x = 266, min_y = 1587, max_y = 1587 }
+dest_a_to_b = { map = 2, x = 226, y = 1334, z = -20 }
+b = { map = 2, min_x = 226, max_x = 226, min_y = 1334, max_y = 1334 }
+dest_b_to_a = { map = 2, x = 266, y = 1587, z = -28 }
+
+[[bidirectional]]
+forward_id = 120321
+reverse_id = 120322
+name = "servuo_ilshenar_tp_267_1587_to_227_1334_264"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 2, min_x = 267, max_x = 267, min_y = 1587, max_y = 1587 }
+dest_a_to_b = { map = 2, x = 227, y = 1334, z = -20 }
+b = { map = 2, min_x = 227, max_x = 227, min_y = 1334, max_y = 1334 }
+dest_b_to_a = { map = 2, x = 267, y = 1587, z = -28 }
+
+[[teleporters]]
+id = 120323
+name = "servuo_ilshenar_tp_1139_592_to_1238_583_265"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1139, max_x = 1139, min_y = 592, max_y = 592 }
+dest = { map = 2, x = 1238, y = 583, z = -19 }
+
+[[teleporters]]
+id = 120324
+name = "servuo_ilshenar_tp_1140_592_to_1238_584_266"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1140, max_x = 1140, min_y = 592, max_y = 592 }
+dest = { map = 2, x = 1238, y = 584, z = -19 }
+
+[[teleporters]]
+id = 120325
+name = "servuo_ilshenar_tp_1141_592_to_1238_585_267"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1141, max_x = 1141, min_y = 592, max_y = 592 }
+dest = { map = 2, x = 1238, y = 585, z = -19 }
+
+[[teleporters]]
+id = 120326
+name = "servuo_ilshenar_tp_1142_592_to_1238_585_268"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1142, max_x = 1142, min_y = 592, max_y = 592 }
+dest = { map = 2, x = 1238, y = 585, z = -19 }
+
+[[teleporters]]
+id = 120327
+name = "servuo_ilshenar_tp_1237_583_to_1139_593_269"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1237, max_x = 1237, min_y = 583, max_y = 583 }
+dest = { map = 2, x = 1139, y = 593, z = -80 }
+
+[[teleporters]]
+id = 120328
+name = "servuo_ilshenar_tp_1237_584_to_1140_593_270"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1237, max_x = 1237, min_y = 584, max_y = 584 }
+dest = { map = 2, x = 1140, y = 593, z = -80 }
+
+[[teleporters]]
+id = 120329
+name = "servuo_ilshenar_tp_1237_585_to_1141_593_271"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1237, max_x = 1237, min_y = 585, max_y = 585 }
+dest = { map = 2, x = 1141, y = 593, z = -80 }
+
+[[teleporters]]
+id = 120330
+name = "servuo_ilshenar_tp_709_667_to_912_451_272"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 709, max_x = 709, min_y = 667, max_y = 667 }
+dest = { map = 2, x = 912, y = 451, z = -80 }
+
+[[teleporters]]
+id = 120331
+name = "servuo_ilshenar_tp_710_667_to_912_452_273"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 710, max_x = 710, min_y = 667, max_y = 667 }
+dest = { map = 2, x = 912, y = 452, z = -80 }
+
+[[teleporters]]
+id = 120332
+name = "servuo_ilshenar_tp_711_667_to_912_453_274"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 711, max_x = 711, min_y = 667, max_y = 667 }
+dest = { map = 2, x = 912, y = 453, z = -80 }
+
+[[teleporters]]
+id = 120333
+name = "servuo_ilshenar_tp_911_451_to_709_668_275"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 911, max_x = 911, min_y = 451, max_y = 451 }
+dest = { map = 2, x = 709, y = 668, z = -39 }
+
+[[teleporters]]
+id = 120334
+name = "servuo_ilshenar_tp_911_452_to_710_668_276"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 911, max_x = 911, min_y = 452, max_y = 452 }
+dest = { map = 2, x = 710, y = 668, z = -39 }
+
+[[teleporters]]
+id = 120335
+name = "servuo_ilshenar_tp_911_453_to_711_668_277"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 911, max_x = 911, min_y = 453, max_y = 453 }
+dest = { map = 2, x = 711, y = 668, z = -38 }
+
+[[teleporters]]
+id = 120336
+name = "servuo_ilshenar_tp_827_777_to_1975_114_278"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 827, max_x = 827, min_y = 777, max_y = 777 }
+dest = { map = 2, x = 1975, y = 114, z = -28 }
+
+[[teleporters]]
+id = 120337
+name = "servuo_ilshenar_tp_827_778_to_1975_114_279"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 827, max_x = 827, min_y = 778, max_y = 778 }
+dest = { map = 2, x = 1975, y = 114, z = -28 }
+
+[[teleporters]]
+id = 120338
+name = "servuo_ilshenar_tp_827_779_to_1975_114_280"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 827, max_x = 827, min_y = 779, max_y = 779 }
+dest = { map = 2, x = 1975, y = 114, z = -28 }
+
+[[teleporters]]
+id = 120339
+name = "servuo_ilshenar_tp_828_777_to_1975_114_281"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 828, max_x = 828, min_y = 777, max_y = 777 }
+dest = { map = 2, x = 1975, y = 114, z = -28 }
+
+[[teleporters]]
+id = 120340
+name = "servuo_ilshenar_tp_828_778_to_1975_114_282"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 828, max_x = 828, min_y = 778, max_y = 778 }
+dest = { map = 2, x = 1975, y = 114, z = -28 }
+
+[[teleporters]]
+id = 120341
+name = "servuo_ilshenar_tp_828_779_to_1975_114_283"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 828, max_x = 828, min_y = 779, max_y = 779 }
+dest = { map = 2, x = 1975, y = 114, z = -28 }
+
+[[teleporters]]
+id = 120342
+name = "servuo_ilshenar_tp_829_777_to_1975_114_284"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 829, max_x = 829, min_y = 777, max_y = 777 }
+dest = { map = 2, x = 1975, y = 114, z = -28 }
+
+[[teleporters]]
+id = 120343
+name = "servuo_ilshenar_tp_829_778_to_1975_114_285"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 829, max_x = 829, min_y = 778, max_y = 778 }
+dest = { map = 2, x = 1975, y = 114, z = -28 }
+
+[[teleporters]]
+id = 120344
+name = "servuo_ilshenar_tp_829_779_to_1975_114_286"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 829, max_x = 829, min_y = 779, max_y = 779 }
+dest = { map = 2, x = 1975, y = 114, z = -28 }
+
+[[teleporters]]
+id = 120345
+name = "servuo_ilshenar_tp_1978_114_to_835_778_287"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1978, max_x = 1978, min_y = 114, max_y = 114 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120346
+name = "servuo_ilshenar_tp_1978_115_to_835_778_288"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1978, max_x = 1978, min_y = 115, max_y = 115 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120347
+name = "servuo_ilshenar_tp_1978_116_to_835_778_289"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1978, max_x = 1978, min_y = 116, max_y = 116 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120348
+name = "servuo_ilshenar_tp_1978_117_to_835_778_290"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1978, max_x = 1978, min_y = 117, max_y = 117 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120349
+name = "servuo_ilshenar_tp_1979_114_to_835_778_291"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1979, max_x = 1979, min_y = 114, max_y = 114 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120350
+name = "servuo_ilshenar_tp_1979_115_to_835_778_292"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1979, max_x = 1979, min_y = 115, max_y = 115 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120351
+name = "servuo_ilshenar_tp_1979_116_to_835_778_293"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1979, max_x = 1979, min_y = 116, max_y = 116 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120352
+name = "servuo_ilshenar_tp_1979_117_to_835_778_294"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1979, max_x = 1979, min_y = 117, max_y = 117 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120353
+name = "servuo_ilshenar_tp_1980_114_to_835_778_295"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1980, max_x = 1980, min_y = 114, max_y = 114 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120354
+name = "servuo_ilshenar_tp_1980_115_to_835_778_296"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1980, max_x = 1980, min_y = 115, max_y = 115 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120355
+name = "servuo_ilshenar_tp_1980_116_to_835_778_297"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1980, max_x = 1980, min_y = 116, max_y = 116 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120356
+name = "servuo_ilshenar_tp_1980_117_to_835_778_298"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1980, max_x = 1980, min_y = 117, max_y = 117 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120357
+name = "servuo_ilshenar_tp_1981_114_to_835_778_299"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1981, max_x = 1981, min_y = 114, max_y = 114 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120358
+name = "servuo_ilshenar_tp_1981_115_to_835_778_300"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1981, max_x = 1981, min_y = 115, max_y = 115 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120359
+name = "servuo_ilshenar_tp_1981_116_to_835_778_301"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1981, max_x = 1981, min_y = 116, max_y = 116 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120360
+name = "servuo_ilshenar_tp_1981_117_to_835_778_302"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1981, max_x = 1981, min_y = 117, max_y = 117 }
+dest = { map = 2, x = 835, y = 778, z = -80 }
+
+[[teleporters]]
+id = 120361
+name = "servuo_ilshenar_tp_1037_579_to_1790_66_303"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1037, max_x = 1037, min_y = 579, max_y = 579 }
+dest = { map = 2, x = 1790, y = 66, z = -26 }
+
+[[teleporters]]
+id = 120362
+name = "servuo_ilshenar_tp_1037_580_to_1790_67_304"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1037, max_x = 1037, min_y = 580, max_y = 580 }
+dest = { map = 2, x = 1790, y = 67, z = -26 }
+
+[[teleporters]]
+id = 120363
+name = "servuo_ilshenar_tp_1037_581_to_1790_68_305"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1037, max_x = 1037, min_y = 581, max_y = 581 }
+dest = { map = 2, x = 1790, y = 68, z = -26 }
+
+[[teleporters]]
+id = 120364
+name = "servuo_ilshenar_tp_1038_578_to_1786_70_306"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1038, max_x = 1038, min_y = 578, max_y = 578 }
+dest = { map = 2, x = 1786, y = 70, z = -26 }
+
+[[teleporters]]
+id = 120365
+name = "servuo_ilshenar_tp_1038_579_to_1786_70_307"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1038, max_x = 1038, min_y = 579, max_y = 579 }
+dest = { map = 2, x = 1786, y = 70, z = -26 }
+
+[[teleporters]]
+id = 120366
+name = "servuo_ilshenar_tp_1038_581_to_1786_65_308"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1038, max_x = 1038, min_y = 581, max_y = 581 }
+dest = { map = 2, x = 1786, y = 65, z = -26 }
+
+[[teleporters]]
+id = 120367
+name = "servuo_ilshenar_tp_1038_582_to_1786_65_309"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1038, max_x = 1038, min_y = 582, max_y = 582 }
+dest = { map = 2, x = 1786, y = 65, z = -26 }
+
+[[teleporters]]
+id = 120368
+name = "servuo_ilshenar_tp_1039_578_to_1787_70_310"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1039, max_x = 1039, min_y = 578, max_y = 578 }
+dest = { map = 2, x = 1787, y = 70, z = -26 }
+
+[[teleporters]]
+id = 120369
+name = "servuo_ilshenar_tp_1039_582_to_1787_65_311"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1039, max_x = 1039, min_y = 582, max_y = 582 }
+dest = { map = 2, x = 1787, y = 65, z = -26 }
+
+[[teleporters]]
+id = 120370
+name = "servuo_ilshenar_tp_1040_578_to_1788_70_312"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1040, max_x = 1040, min_y = 578, max_y = 578 }
+dest = { map = 2, x = 1788, y = 70, z = -26 }
+
+[[teleporters]]
+id = 120371
+name = "servuo_ilshenar_tp_1040_579_to_1788_70_313"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1040, max_x = 1040, min_y = 579, max_y = 579 }
+dest = { map = 2, x = 1788, y = 70, z = -26 }
+
+[[teleporters]]
+id = 120372
+name = "servuo_ilshenar_tp_1040_581_to_1788_65_314"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1040, max_x = 1040, min_y = 581, max_y = 581 }
+dest = { map = 2, x = 1788, y = 65, z = -26 }
+
+[[teleporters]]
+id = 120373
+name = "servuo_ilshenar_tp_1040_582_to_1788_65_315"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1040, max_x = 1040, min_y = 582, max_y = 582 }
+dest = { map = 2, x = 1788, y = 65, z = -26 }
+
+[[teleporters]]
+id = 120374
+name = "servuo_ilshenar_tp_1041_581_to_1785_68_316"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1041, max_x = 1041, min_y = 581, max_y = 581 }
+dest = { map = 2, x = 1785, y = 68, z = -26 }
+
+[[teleporters]]
+id = 120375
+name = "servuo_ilshenar_tp_1041_580_to_1785_67_317"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1041, max_x = 1041, min_y = 580, max_y = 580 }
+dest = { map = 2, x = 1785, y = 67, z = -26 }
+
+[[teleporters]]
+id = 120376
+name = "servuo_ilshenar_tp_1041_579_to_1785_66_318"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1041, max_x = 1041, min_y = 579, max_y = 579 }
+dest = { map = 2, x = 1785, y = 66, z = -26 }
+
+[[teleporters]]
+id = 120377
+name = "servuo_ilshenar_tp_1786_66_to_1038_583_319"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1786, max_x = 1786, min_y = 66, max_y = 66 }
+dest = { map = 2, x = 1038, y = 583, z = -78 }
+
+[[teleporters]]
+id = 120378
+name = "servuo_ilshenar_tp_1786_67_to_1042_579_320"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1786, max_x = 1786, min_y = 67, max_y = 67 }
+dest = { map = 2, x = 1042, y = 579, z = -78 }
+
+[[teleporters]]
+id = 120379
+name = "servuo_ilshenar_tp_1786_68_to_1042_580_321"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1786, max_x = 1786, min_y = 68, max_y = 68 }
+dest = { map = 2, x = 1042, y = 580, z = -78 }
+
+[[teleporters]]
+id = 120380
+name = "servuo_ilshenar_tp_1786_69_to_1042_581_322"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1786, max_x = 1786, min_y = 69, max_y = 69 }
+dest = { map = 2, x = 1042, y = 581, z = -78 }
+
+[[teleporters]]
+id = 120381
+name = "servuo_ilshenar_tp_1787_66_to_1039_583_323"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1787, max_x = 1787, min_y = 66, max_y = 66 }
+dest = { map = 2, x = 1039, y = 583, z = -78 }
+
+[[teleporters]]
+id = 120382
+name = "servuo_ilshenar_tp_1788_66_to_1040_583_324"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1788, max_x = 1788, min_y = 66, max_y = 66 }
+dest = { map = 2, x = 1040, y = 583, z = -78 }
+
+[[teleporters]]
+id = 120383
+name = "servuo_ilshenar_tp_1789_66_to_1041_583_325"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1789, max_x = 1789, min_y = 66, max_y = 66 }
+dest = { map = 2, x = 1041, y = 583, z = -78 }
+
+[[teleporters]]
+id = 120384
+name = "servuo_ilshenar_tp_1787_69_to_1038_577_326"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1787, max_x = 1787, min_y = 69, max_y = 69 }
+dest = { map = 2, x = 1038, y = 577, z = -78 }
+
+[[teleporters]]
+id = 120385
+name = "servuo_ilshenar_tp_1788_69_to_1039_577_327"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1788, max_x = 1788, min_y = 69, max_y = 69 }
+dest = { map = 2, x = 1039, y = 577, z = -78 }
+
+[[teleporters]]
+id = 120386
+name = "servuo_ilshenar_tp_1789_67_to_1036_579_328"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1789, max_x = 1789, min_y = 67, max_y = 67 }
+dest = { map = 2, x = 1036, y = 579, z = -78 }
+
+[[teleporters]]
+id = 120387
+name = "servuo_ilshenar_tp_1789_68_to_1036_578_329"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1789, max_x = 1789, min_y = 68, max_y = 68 }
+dest = { map = 2, x = 1036, y = 578, z = -78 }
+
+[[teleporters]]
+id = 120388
+name = "servuo_ilshenar_tp_1789_69_to_1036_581_330"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 2, min_x = 1789, max_x = 1789, min_y = 69, max_y = 69 }
+dest = { map = 2, x = 1036, y = 581, z = -78 }
+

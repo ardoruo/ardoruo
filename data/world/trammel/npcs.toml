@@ -1,0 +1,9699 @@
+# Trammel (Map 1) — NPC配置
+# 檔案：data/world/trammel/npcs.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_bank_jkdsgv139y4b_npc"
+map_id = 1
+x = 3484
+y = 2572
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_p6iu68kzwbaa_npc"
+map_id = 1
+x = 1848
+y = 2680
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_aaw9qjc005vo_npc"
+map_id = 1
+x = 1334
+y = 2311
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_vesper_4xw6zaw0zucr_npc"
+map_id = 1
+x = 2669
+y = 922
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_painted_caves_g8vlmfs6a03p_npc"
+map_id = 1
+x = 1712
+y = 2988
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_vesper_hky11hvi509z_npc"
+map_id = 1
+x = 2861
+y = 812
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_vesper_jefoekbhhafw_npc"
+map_id = 1
+x = 3172
+y = 664
+z = 8
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_1xm57qw08h2i_npc"
+map_id = 1
+x = 3527
+y = 2576
+z = 7
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_vesper_lnm30tcj2s56_npc"
+map_id = 1
+x = 2961
+y = 621
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_u7m03yiej87w_npc"
+map_id = 1
+x = 4395
+y = 1136
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_miscellaneous_7ec9uy6lhqv0_npc"
+map_id = 1
+x = 890
+y = 657
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_cove_n4096re2jjst_npc"
+map_id = 1
+x = 2416
+y = 1172
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_despise_bkakggzy3oat_npc"
+map_id = 1
+x = 5421
+y = 546
+z = 60
+max_count = 3
+home_range = 5
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_area_c_1x6zkckq73km_npc"
+map_id = 1
+x = 1582
+y = 2722
+z = 5
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_zrjqy4hsnmmp_npc"
+map_id = 1
+x = 3471
+y = 2589
+z = 10
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "baseescortable"
+
+[[spawners]]
+spawn_id = "trammel_britain_0ioty3czq5r4_npc"
+map_id = 1
+x = 1482
+y = 1761
+z = -2
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "towncrier"
+
+[[spawners]]
+spawn_id = "trammel_vesper_at0sibhz3zdm_npc"
+map_id = 1
+x = 2998
+y = 760
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_bank_5y0bebpccyeb_npc"
+map_id = 1
+x = 3484
+y = 2576
+z = 20
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_delucia_yzmjfvj3lwai_npc"
+map_id = 1
+x = 5296
+y = 3978
+z = 37
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_4jz4h7em4t1x_npc"
+map_id = 1
+x = 4439
+y = 1162
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_pmoqidh28fkx_npc"
+map_id = 1
+x = 1880
+y = 2802
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_vesper_wgtk3o80fpni_npc"
+map_id = 1
+x = 2962
+y = 885
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_cove_d0pfkv6hawhw_npc"
+map_id = 1
+x = 2245
+y = 1230
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_britain_2z3lhaxdx1lm_npc"
+map_id = 1
+x = 1510
+y = 1543
+z = 25
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_ihyqrlpkrltp_npc"
+map_id = 1
+x = 3481
+y = 2506
+z = 45
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "baseescortable"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_falegre0whhd_npc"
+map_id = 1
+x = 1926
+y = 2795
+z = 0
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_wind_0193zlxnyvul_npc"
+map_id = 1
+x = 5242
+y = 180
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_vbv5vvrsxq2n_npc"
+map_id = 1
+x = 3007
+y = 3408
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_wind_xdzpzyyxqk4c_npc"
+map_id = 1
+x = 5306
+y = 37
+z = 40
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_g38i4u3io8vf_npc"
+map_id = 1
+x = 1914
+y = 2687
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_papua_hru2mh8p1s3j_npc"
+map_id = 1
+x = 5698
+y = 3282
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_sanctuary_hy2qowbay53x_npc"
+map_id = 1
+x = 800
+y = 1603
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_wind_5vwcc07aqzqy_npc"
+map_id = 1
+x = 5161
+y = 32
+z = 17
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_britain_wwom7ftk0lkp_npc"
+map_id = 1
+x = 1355
+y = 1754
+z = 20
+max_count = 2
+home_range = 14
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "orderguard"
+
+[[spawners]]
+spawn_id = "trammel_haven_library_npc"
+map_id = 1
+x = 3473
+y = 2493
+z = 72
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_britain_cm94xgkd8uuk_npc"
+map_id = 1
+x = 1430
+y = 1597
+z = 20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "trammel_despise_hpfme3m5lu0q_npc"
+map_id = 1
+x = 5490
+y = 609
+z = 45
+max_count = 3
+home_range = 5
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_wind_isbt2vhzdy98_npc"
+map_id = 1
+x = 5154
+y = 97
+z = 5
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_gs6x183n1zit_npc"
+map_id = 1
+x = 3749
+y = 1404
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_j0ki0l8ouew7_npc"
+map_id = 1
+x = 1419
+y = 3859
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_blighted_grove_npc"
+map_id = 1
+x = 572
+y = 1654
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_miscellaneous_wg9puk3lltv1_npc"
+map_id = 1
+x = 1152
+y = 812
+z = 5
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_ue77kq6uv7ej_npc"
+map_id = 1
+x = 586
+y = 2170
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_8whjdx9hr8xb_npc"
+map_id = 1
+x = 3013
+y = 3353
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_compassion_e4o3imvyohbb_npc"
+map_id = 1
+x = 1973
+y = 751
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_yew_bfhicyoac5fp_npc"
+map_id = 1
+x = 846
+y = 1071
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_minoc_s0wjk2703tnx_npc"
+map_id = 1
+x = 2735
+y = 417
+z = 15
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_minoc_p3fun2mt1qf9_npc"
+map_id = 1
+x = 2515
+y = 557
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_nv58x0qekdcs_npc"
+map_id = 1
+x = 2932
+y = 3408
+z = 1
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_britain_ou1q00hh7jx9_npc"
+map_id = 1
+x = 1409
+y = 1589
+z = 42
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_yew_9q1l1xe7bmgo_npc"
+map_id = 1
+x = 631
+y = 883
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_vesper_7okji5rqhl84_npc"
+map_id = 1
+x = 2890
+y = 651
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_51ppe8kdig6a_npc"
+map_id = 1
+x = 559
+y = 2081
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_zz43epvki142_npc"
+map_id = 1
+x = 4526
+y = 986
+z = 10
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_britain_c6j4oy9e6ay1_npc"
+map_id = 1
+x = 1455
+y = 1557
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bardguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_despise_e9syzcp8q336_npc"
+map_id = 1
+x = 5471
+y = 972
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_wind_wle2anktn4ft_npc"
+map_id = 1
+x = 5218
+y = 175
+z = 5
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_springs_and_things_workshop_npc"
+map_id = 1
+x = 3458
+y = 2528
+z = 53
+max_count = 2
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_8z3o01l1hm1u_npc"
+map_id = 1
+x = 570
+y = 2121
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_papua_eqcwuap4t4in_npc"
+map_id = 1
+x = 5752
+y = 3272
+z = 16
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_warrior_erhdy2nmjin5_npc"
+map_id = 1
+x = 3525
+y = 2537
+z = 20
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_chaos_gnqopt2nckqq_npc"
+map_id = 1
+x = 1545
+y = 813
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_delucia_e5h9moofqdo6_npc"
+map_id = 1
+x = 5197
+y = 4060
+z = 37
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_yew_q4szt2e0822d_npc"
+map_id = 1
+x = 570
+y = 969
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_mv5fcfvon7om_npc"
+map_id = 1
+x = 554
+y = 2172
+z = 0
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_9897ztk32l79_npc"
+map_id = 1
+x = 1435
+y = 3820
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "trammel_britain_bcym4ynaiecc_npc"
+map_id = 1
+x = 1650
+y = 1608
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_area_a_hmohc9o5jigg_npc"
+map_id = 1
+x = 623
+y = 1328
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_v1ydsaka7ima_npc"
+map_id = 1
+x = 1454
+y = 4003
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_vesper_8h0wdor7y244_npc"
+map_id = 1
+x = 2918
+y = 672
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_zhq2d8gfnr1x_npc"
+map_id = 1
+x = 1850
+y = 2796
+z = -8
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_vesper_l1bflmo0hesx_npc"
+map_id = 1
+x = 3041
+y = 827
+z = -3
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_c6p03hhm9ual_npc"
+map_id = 1
+x = 3774
+y = 1265
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_tailor_4gthf5npuxig_npc"
+map_id = 1
+x = 3496
+y = 2552
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "Weaver"
+
+[[spawners]]
+spawn_id = "trammel_britain_2xtlcsikhrr9_npc"
+map_id = 1
+x = 1436
+y = 1760
+z = -2
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Fisherguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_haven_mountains_npc"
+map_id = 1
+x = 3506
+y = 2746
+z = 0
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "miner"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_4vq7lu309sig_npc"
+map_id = 1
+x = 1709
+y = 1992
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_4t8aby5vgkds_npc"
+map_id = 1
+x = 2011
+y = 2804
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_papua_vyw8mblumvsn_npc"
+map_id = 1
+x = 5737
+y = 3222
+z = 11
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_979a82m3r0k0_npc"
+map_id = 1
+x = 3474
+y = 2539
+z = 31
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_delucia_dsx2jmkxweek_npc"
+map_id = 1
+x = 5297
+y = 4007
+z = 40
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_despise_4tu1gx6m68gc_npc"
+map_id = 1
+x = 5520
+y = 817
+z = 60
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_sacrifice_q88ew9xwt93w_npc"
+map_id = 1
+x = 3206
+y = 366
+z = 9
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_7smwxijxiwch_npc"
+map_id = 1
+x = 2880
+y = 3472
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_mhj92cdlaauw_npc"
+map_id = 1
+x = 611
+y = 2157
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_britain_uunatbygeodg_npc"
+map_id = 1
+x = 1422
+y = 1654
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_despise_1wsxwhrajh94_npc"
+map_id = 1
+x = 5403
+y = 586
+z = 45
+max_count = 3
+home_range = 5
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_britain_4769iphdhuk2_npc"
+map_id = 1
+x = 1351
+y = 1359
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_c0z89q97eze4_npc"
+map_id = 1
+x = 3495
+y = 2530
+z = 27
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_4kcov7wozfgi_npc"
+map_id = 1
+x = 1330
+y = 3778
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_vesper_alq90qfo3mck_npc"
+map_id = 1
+x = 2835
+y = 805
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_spirituality_e462iplzq0m5_npc"
+map_id = 1
+x = 1722
+y = 2435
+z = 10
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_l6znhem4oh0a_npc"
+map_id = 1
+x = 3470
+y = 2519
+z = 49
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hairstylist"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_islands_npc"
+map_id = 1
+x = 1126
+y = 3688
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_warrior_lcxdj60e311x_npc"
+map_id = 1
+x = 3527
+y = 2516
+z = 45
+max_count = 2
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_1f1i5n7ucajz_npc"
+map_id = 1
+x = 1447
+y = 3981
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_1da35q13gymh_npc"
+map_id = 1
+x = 974
+y = 374
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_britain_avhf0e6uuv2a_npc"
+map_id = 1
+x = 1650
+y = 1642
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_ix970l5o0bpf_npc"
+map_id = 1
+x = 2946
+y = 2168
+z = 44
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_b585zbw6dqj5_npc"
+map_id = 1
+x = 1442
+y = 3802
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_m74bkkif6uyh_npc"
+map_id = 1
+x = 1387
+y = 3771
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_delucia_h4wauh7fjpoh_npc"
+map_id = 1
+x = 5275
+y = 3977
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_wind_jedtsto3fhub_npc"
+map_id = 1
+x = 5215
+y = 117
+z = 1
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "trammel_vesper_7ye7iyetwy9n_npc"
+map_id = 1
+x = 3017
+y = 761
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_cove_827jfxtn65uu_npc"
+map_id = 1
+x = 2254
+y = 1207
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_z42e747glvyb_npc"
+map_id = 1
+x = 3007
+y = 3408
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_yew_5k6yoznaqv2i_npc"
+map_id = 1
+x = 652
+y = 820
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_the_scholars_inn_zgpbgljjpxgq_npc"
+map_id = 1
+x = 4484
+y = 1064
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_magincia_zyc9656q4dtr_npc"
+map_id = 1
+x = 3650
+y = 2080
+z = 21
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_ap7jva8yqtam_npc"
+map_id = 1
+x = 1437
+y = 3750
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_prvkl4szh8xe_npc"
+map_id = 1
+x = 3018
+y = 3426
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_area_d_0yrzuqz596lt_npc"
+map_id = 1
+x = 1732
+y = 811
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_vvnwtk731hc4_npc"
+map_id = 1
+x = 2709
+y = 2130
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_papua_8rmbnmlkat8l_npc"
+map_id = 1
+x = 5671
+y = 3287
+z = 11
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_vesper_ajd39n4zbiji_npc"
+map_id = 1
+x = 2881
+y = 684
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_britain_a2xi6ly3l7fj_npc"
+map_id = 1
+x = 1584
+y = 1591
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_warrior_9ef40sogxl4b_npc"
+map_id = 1
+x = 3526
+y = 2536
+z = 22
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "miner"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_vfx0yoeekmh6_npc"
+map_id = 1
+x = 1867
+y = 1244
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_wrong_entrance_npc"
+map_id = 1
+x = 2034
+y = 239
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_sanctuary_i2jbsbis9ydf_npc"
+map_id = 1
+x = 805
+y = 1570
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_blackthorn_castle_4yrzv048hwhp_npc"
+map_id = 1
+x = 1525
+y = 1457
+z = 15
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Chaosguard"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_xrq1plpilzl5_npc"
+map_id = 1
+x = 3507
+y = 2553
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_7v1j4tk5zi3s_npc"
+map_id = 1
+x = 1939
+y = 2739
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_tailor_hlve3bp2hh3n_npc"
+map_id = 1
+x = 3497
+y = 2552
+z = 20
+max_count = 2
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_t055e660t4n5_npc"
+map_id = 1
+x = 3495
+y = 2529
+z = 27
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_covetous_8pcqs7fx0n8m_npc"
+map_id = 1
+x = 2289
+y = 917
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_painted_caves_gvaw5jzkc2ud_npc"
+map_id = 1
+x = 1685
+y = 2985
+z = 0
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_7e18wqummyyd_npc"
+map_id = 1
+x = 3515
+y = 2569
+z = 14
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_012zsrch9fqx_npc"
+map_id = 1
+x = 2972
+y = 3425
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_t0qgbsy3eiyo_npc"
+map_id = 1
+x = 1416
+y = 3779
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_vesper_pfj0hfmlw05m_npc"
+map_id = 1
+x = 2954
+y = 705
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "beekeeper"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_h851x8fyggfp_npc"
+map_id = 1
+x = 2659
+y = 2194
+z = 4
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "thiefguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_562gublx4z4k_npc"
+map_id = 1
+x = 968
+y = 2476
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_bclab5mgvl91_npc"
+map_id = 1
+x = 627
+y = 2163
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_rssnmzykooc3_npc"
+map_id = 1
+x = 4592
+y = 1424
+z = 3
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_magincia_92b7hdq4jj6q_npc"
+map_id = 1
+x = 3785
+y = 2243
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_enhanced_tracking_skill_duxa847jyyml_npc"
+map_id = 1
+x = 3545
+y = 2563
+z = 5
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "baseescortable"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_zhjq3g8xmqfb_npc"
+map_id = 1
+x = 1364
+y = 3732
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_vjmoixpehkma_npc"
+map_id = 1
+x = 2068
+y = 2854
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_ek1xrjal7i7e_npc"
+map_id = 1
+x = 3437
+y = 2566
+z = 53
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_delucia_kg0ayxov0kei_npc"
+map_id = 1
+x = 5290
+y = 3987
+z = 37
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_vesper_2rll0wpy2skj_npc"
+map_id = 1
+x = 2840
+y = 885
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_vesper_e2mboyjck2oa_npc"
+map_id = 1
+x = 2855
+y = 734
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "minerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_vesper_782pxvwqdvgu_npc"
+map_id = 1
+x = 2865
+y = 852
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_britain_tbbjdyjep57b_npc"
+map_id = 1
+x = 1333
+y = 1808
+z = 0
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "escortablehealer"
+
+[[spawners]]
+spawn_id = "trammel_minoc_4f1mmbcisy8m_npc"
+map_id = 1
+x = 2455
+y = 487
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "minerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_t5nivdunl7x7_npc"
+map_id = 1
+x = 1935
+y = 2766
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_cnexjy4zy3ir_npc"
+map_id = 1
+x = 3463
+y = 2576
+z = 35
+max_count = 2
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_britain_j7g85ghim1bf_npc"
+map_id = 1
+x = 1296
+y = 1759
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_britain_8m9rizpfq4db_npc"
+map_id = 1
+x = 1620
+y = 1585
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_gorges_shop_ppll3ie0sg2d_npc"
+map_id = 1
+x = 3470
+y = 2539
+z = 36
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_britain_m937eu3iiocw_npc"
+map_id = 1
+x = 1637
+y = 1693
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_vesper_ryiwvt3hq6y0_npc"
+map_id = 1
+x = 2920
+y = 856
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_0wg5kuj3k9vy_npc"
+map_id = 1
+x = 562
+y = 2148
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "rangerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_mage_9slmgagtikg6_npc"
+map_id = 1
+x = 3485
+y = 2493
+z = 52
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_tailor_8m6shq2nwool_npc"
+map_id = 1
+x = 3494
+y = 2551
+z = 20
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_j2el2ok542ik_npc"
+map_id = 1
+x = 602
+y = 2180
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_britain_qmjw6hqlychj_npc"
+map_id = 1
+x = 1662
+y = 1611
+z = 19
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_britain_hdcucqelicyz_npc"
+map_id = 1
+x = 1495
+y = 1715
+z = 6
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_ax5rbxqdvi4n_npc"
+map_id = 1
+x = 4622
+y = 1203
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_britain_9plkpdbmmwyj_npc"
+map_id = 1
+x = 1417
+y = 1578
+z = 30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "minerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_papua_toxpzpbjwven_npc"
+map_id = 1
+x = 5746
+y = 3200
+z = 16
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_yew_f3qevtgnuzi9_npc"
+map_id = 1
+x = 611
+y = 810
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_papua_4ucxfy91jd5a_npc"
+map_id = 1
+x = 5805
+y = 3300
+z = 11
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_bi4v0pgpbyyh_npc"
+map_id = 1
+x = 1911
+y = 2805
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_lrfefxac2giw_npc"
+map_id = 1
+x = 1360
+y = 3815
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_mjmyxgpg7xzl_npc"
+map_id = 1
+x = 3434
+y = 2568
+z = 53
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_mage_mlo4r17z72mq_npc"
+map_id = 1
+x = 3484
+y = 2500
+z = 52
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_qf7qm8xw057n_npc"
+map_id = 1
+x = 2864
+y = 150
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_painted_caves_9mq3n714g1n8_npc"
+map_id = 1
+x = 1824
+y = 3027
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_2xtz2wm9152c_npc"
+map_id = 1
+x = 1372
+y = 3916
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_papua_rdbpu09ynax9_npc"
+map_id = 1
+x = 5669
+y = 3131
+z = 14
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_bulsq3ao4zhw_npc"
+map_id = 1
+x = 1395
+y = 3705
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_usxl0nwtpwpp_npc"
+map_id = 1
+x = 2994
+y = 3451
+z = 16
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_6nn5d62fladp_npc"
+map_id = 1
+x = 3778
+y = 1172
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_9mc1ovxox2eb_npc"
+map_id = 1
+x = 958
+y = 2074
+z = 1
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_britain_faojc51nczug_npc"
+map_id = 1
+x = 1472
+y = 1666
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_sf58csv5410h_npc"
+map_id = 1
+x = 650
+y = 2161
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_nobubbnbjp5m_npc"
+map_id = 1
+x = 1317
+y = 3773
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_7lfwr15q00jh_npc"
+map_id = 1
+x = 2940
+y = 3500
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_9gv5yo4st8su_npc"
+map_id = 1
+x = 3546
+y = 1185
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_vn5o6cndi9s4_npc"
+map_id = 1
+x = 1990
+y = 2889
+z = 5
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_to6xz35zcfo7_npc"
+map_id = 1
+x = 2731
+y = 2192
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_minoc_pqnk5i7hqp6y_npc"
+map_id = 1
+x = 2478
+y = 427
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_magincia_0tr0em2dyydx_npc"
+map_id = 1
+x = 3692
+y = 2252
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_l5bqjnzvkozo_npc"
+map_id = 1
+x = 4458
+y = 1060
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "TailorGuildmaster"
+
+[[spawners.entries]]
+body_id = 400
+name = "Weaver"
+
+[[spawners]]
+spawn_id = "trammel_britain_f74zg1huy6dk_npc"
+map_id = 1
+x = 1421
+y = 1698
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_vuxu629fcp7h_npc"
+map_id = 1
+x = 2998
+y = 3590
+z = 15
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_blackthorn_castle_s6hq7oc6x2qi_npc"
+map_id = 1
+x = 1521
+y = 1457
+z = 15
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Chaosguard"
+
+[[spawners]]
+spawn_id = "trammel_britain_g9rbmh4bgaye_npc"
+map_id = 1
+x = 1798
+y = 1471
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_gorges_shop_kxvlh10ba7er_npc"
+map_id = 1
+x = 3471
+y = 2539
+z = 36
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_despise_gn6iz3g9a6hd_npc"
+map_id = 1
+x = 5436
+y = 855
+z = 45
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_pej8znkxo0lg_npc"
+map_id = 1
+x = 578
+y = 2227
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_rbxkjnxddszn_npc"
+map_id = 1
+x = 1897
+y = 2805
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_britain_47ngzkdr3q1a_npc"
+map_id = 1
+x = 1229
+y = 1655
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_alchemist_p0ny3la4tak7_npc"
+map_id = 1
+x = 3459
+y = 2565
+z = 35
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hairstylist"
+
+[[spawners]]
+spawn_id = "trammel_britain_r4uftpttklox_npc"
+map_id = 1
+x = 1432
+y = 1688
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_vesper_ku1qyswa9pso_npc"
+map_id = 1
+x = 2963
+y = 813
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_y3vexro5zhof_npc"
+map_id = 1
+x = 673
+y = 2235
+z = -3
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_vesper_x7o70svtoafr_npc"
+map_id = 1
+x = 2782
+y = 969
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_slm6bvuxnx1h_npc"
+map_id = 1
+x = 210
+y = 1447
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_t944tmmcl3wo_npc"
+map_id = 1
+x = 3394
+y = 628
+z = 5
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_docks_npc"
+map_id = 1
+x = 3501
+y = 2608
+z = 1
+max_count = 3
+home_range = 5
+min_delay_s = 3540
+max_delay_s = 3600
+
+[[spawners.entries]]
+body_id = 400
+name = "FisherGuildmaster"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_xaf29ss6hcwo_npc"
+map_id = 1
+x = 1268
+y = 2018
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_despise_urr2sy93b8hx_npc"
+map_id = 1
+x = 5493
+y = 923
+z = 20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_magincia_plu3ab5zyczf_npc"
+map_id = 1
+x = 3669
+y = 2259
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "FisherGuildmaster"
+
+[[spawners]]
+spawn_id = "trammel_britain_i2y9du6b78fl_npc"
+map_id = 1
+x = 1400
+y = 1623
+z = 28
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Orderguard"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_tspi4vrusaqw_npc"
+map_id = 1
+x = 3554
+y = 1202
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_wind_742duab7jh98_npc"
+map_id = 1
+x = 5203
+y = 86
+z = 5
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_britain_iiinn06tbh8t_npc"
+map_id = 1
+x = 1349
+y = 1778
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_rmqpbal0svwn_npc"
+map_id = 1
+x = 1802
+y = 495
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_ssqgk7lqilpy_npc"
+map_id = 1
+x = 1441
+y = 3719
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_yew_8b27n4amu8j9_npc"
+map_id = 1
+x = 627
+y = 864
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_x5eam0e9htx3_npc"
+map_id = 1
+x = 3481
+y = 2534
+z = 38
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_wind_9b89ks5grwq8_npc"
+map_id = 1
+x = 1366
+y = 889
+z = 0
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_cc7x1yv17fg5_npc"
+map_id = 1
+x = 1356
+y = 3780
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_terathan_keep_npc"
+map_id = 1
+x = 5421
+y = 3148
+z = -60
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_5n20elc26yp6_npc"
+map_id = 1
+x = 3008
+y = 3389
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_aeo3tmjgcnmm_npc"
+map_id = 1
+x = 1829
+y = 2811
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_minoc_t4x58rtfpm4y_npc"
+map_id = 1
+x = 2533
+y = 572
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_magincia_smqg5zodmtx9_npc"
+map_id = 1
+x = 3705
+y = 2250
+z = 20
+max_count = 2
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "TailorGuildmaster"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_r7j62g7amsem_npc"
+map_id = 1
+x = 5171
+y = 2936
+z = 14
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_g7lhji7z9xni_npc"
+map_id = 1
+x = 1846
+y = 2715
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_papua_saw24cecf7do_npc"
+map_id = 1
+x = 5662
+y = 3150
+z = 13
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_faxg995ug0py_npc"
+map_id = 1
+x = 2634
+y = 2083
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_vesper_ys2emqfho25e_npc"
+map_id = 1
+x = 2899
+y = 790
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_prism_of_light_z8q7w32dpa1k_npc"
+map_id = 1
+x = 6579
+y = 180
+z = 30
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_cove_nbda00ck9v68_npc"
+map_id = 1
+x = 2215
+y = 1167
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_kjzjhgqp49kt_npc"
+map_id = 1
+x = 3031
+y = 3350
+z = 35
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_9r2eqyipmtw7_npc"
+map_id = 1
+x = 4398
+y = 1049
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_vesper_2d7c4wfh4wh8_npc"
+map_id = 1
+x = 2987
+y = 777
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_area_b_cb6r9i9r46v6_npc"
+map_id = 1
+x = 2619
+y = 763
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_wind_jb0cunsj2kun_npc"
+map_id = 1
+x = 5351
+y = 56
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_orc_cave_8l9zunor77l4_npc"
+map_id = 1
+x = 5308
+y = 1372
+z = 0
+max_count = 1
+home_range = 8
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_ytlw6i42hzyj_npc"
+map_id = 1
+x = 3769
+y = 1218
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_0z5rc0kkx4ib_npc"
+map_id = 1
+x = 2002
+y = 2721
+z = 30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_minoc_dgkds7mzesj0_npc"
+map_id = 1
+x = 2424
+y = 555
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bardguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_q664x0yo8h3c_npc"
+map_id = 1
+x = 2715
+y = 2098
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_bank_i6yigqsuqdji_npc"
+map_id = 1
+x = 3481
+y = 2575
+z = 20
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_britain_muhaowpvs479_npc"
+map_id = 1
+x = 1467
+y = 1686
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_f045rx899pgj_npc"
+map_id = 1
+x = 603
+y = 2141
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_18uh02bklt3c_npc"
+map_id = 1
+x = 573
+y = 2246
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_a2bxykl466fp_npc"
+map_id = 1
+x = 3480
+y = 2533
+z = 38
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "merchant"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_vulriv0l7goi_npc"
+map_id = 1
+x = 1456
+y = 3850
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_vesper_m71xlqpz6ywr_npc"
+map_id = 1
+x = 2841
+y = 907
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_magincia_60jr2d7t9zf9_npc"
+map_id = 1
+x = 3695
+y = 2207
+z = 20
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "TownCrier"
+
+[[spawners]]
+spawn_id = "trammel_despise_lilg19g0vjdv_npc"
+map_id = 1
+x = 5455
+y = 787
+z = 60
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_delucia_4wzjj95huzls_npc"
+map_id = 1
+x = 5191
+y = 3989
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_pc2fx0l5a682_npc"
+map_id = 1
+x = 4416
+y = 1133
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_warrior_l7nwhd83gnnq_npc"
+map_id = 1
+x = 3526
+y = 2519
+z = 25
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_rwk3id3w3whq_npc"
+map_id = 1
+x = 2967
+y = 3408
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_carpenter_npc"
+map_id = 1
+x = 3444
+y = 2637
+z = 28
+max_count = 2
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_minoc_gkland1dh64l_npc"
+map_id = 1
+x = 2577
+y = 599
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_britain_n7fr146wqjso_npc"
+map_id = 1
+x = 1341
+y = 1733
+z = 20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_wrong_npc"
+map_id = 1
+x = 1860
+y = 315
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_ice_axup8k56ztsd_npc"
+map_id = 1
+x = 2000
+y = 92
+z = 4
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_yew_fjdmpjjtrqok_npc"
+map_id = 1
+x = 529
+y = 1008
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_despise_dzt953jvpn5y_npc"
+map_id = 1
+x = 5576
+y = 872
+z = 45
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_britain_qw1wlt465e4g_npc"
+map_id = 1
+x = 1451
+y = 1679
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_yew_swe9axracr6l_npc"
+map_id = 1
+x = 624
+y = 1145
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_miscellaneous_rez01gy9bzb9_npc"
+map_id = 1
+x = 4692
+y = 3494
+z = 1
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_g3oetllo9cqw_npc"
+map_id = 1
+x = 587
+y = 2146
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_despise_42cmdoce3tao_npc"
+map_id = 1
+x = 5605
+y = 824
+z = 60
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_q2d5ikszz4zp_npc"
+map_id = 1
+x = 1844
+y = 2735
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_0x7540lypxqg_npc"
+map_id = 1
+x = 3731
+y = 1320
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_bank_w56d5rfgjssn_npc"
+map_id = 1
+x = 3484
+y = 2570
+z = 20
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_covetous_entrance_npc"
+map_id = 1
+x = 2495
+y = 924
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_despise_09rhrmljubk9_npc"
+map_id = 1
+x = 5395
+y = 623
+z = 30
+max_count = 3
+home_range = 5
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_magincia_81sxo9044ufp_npc"
+map_id = 1
+x = 3705
+y = 2246
+z = 20
+max_count = 2
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "BlacksmithGuildmaster"
+
+[[spawners]]
+spawn_id = "trammel_britain_7c8wu7g5fgsl_npc"
+map_id = 1
+x = 1489
+y = 1550
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_despise_7nxqmyij8ztx_npc"
+map_id = 1
+x = 5400
+y = 787
+z = 65
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_vesper_b2ltt87nlh4w_npc"
+map_id = 1
+x = 2895
+y = 915
+z = 0
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_yew_rbn8jffs40cy_npc"
+map_id = 1
+x = 670
+y = 770
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_yew_s1gqulu8x9dm_npc"
+map_id = 1
+x = 564
+y = 1011
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "trammel_despise_5n3igul013b1_npc"
+map_id = 1
+x = 5395
+y = 973
+z = 6
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_despise_entrance_npc"
+map_id = 1
+x = 1300
+y = 1074
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_yew_ti5r1bg93zae_npc"
+map_id = 1
+x = 643
+y = 1083
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_yew_xdjb7pw8sreb_npc"
+map_id = 1
+x = 540
+y = 966
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_destard_tz86lp4jr1ay_npc"
+map_id = 1
+x = 1187
+y = 2639
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_britain_r2nriq0gdi4r_npc"
+map_id = 1
+x = 1447
+y = 1647
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_alchemist_vemyu3u2yfqo_npc"
+map_id = 1
+x = 3463
+y = 2567
+z = 35
+max_count = 2
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_minoc_8c5nmom002mi_npc"
+map_id = 1
+x = 2526
+y = 546
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_w34nnyhpi8jr_npc"
+map_id = 1
+x = 3058
+y = 3400
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_82nrbceplubw_npc"
+map_id = 1
+x = 4409
+y = 1111
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "trammel_sanctuary_entrance_npc"
+map_id = 1
+x = 761
+y = 1644
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_wind_w0vpbz89hidm_npc"
+map_id = 1
+x = 5148
+y = 60
+z = 25
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_nyvys4ay7cvf_npc"
+map_id = 1
+x = 3003
+y = 3355
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_o8gccgzcn7o1_npc"
+map_id = 1
+x = 4545
+y = 860
+z = 30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_minoc_t9inbcie0ylj_npc"
+map_id = 1
+x = 2505
+y = 432
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "minerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_the_scholars_inn_k3zjrj46hm5w_npc"
+map_id = 1
+x = 4401
+y = 1165
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_minoc_gi4fj7o21woh_npc"
+map_id = 1
+x = 2450
+y = 428
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_britain_kz0dctwikkpz_npc"
+map_id = 1
+x = 1489
+y = 1688
+z = 20
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_wmpqzo9kkepz_npc"
+map_id = 1
+x = 4471
+y = 1157
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_sokddr5odnvq_npc"
+map_id = 1
+x = 3773
+y = 1308
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_jul39mp47b2g_npc"
+map_id = 1
+x = 2188
+y = 1986
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_4kpktvsesdob_npc"
+map_id = 1
+x = 3470
+y = 2519
+z = 48
+max_count = 2
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_9ehe3ldreptq_npc"
+map_id = 1
+x = 2654
+y = 2286
+z = 9
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_ff9ktmzlcvio_npc"
+map_id = 1
+x = 3764
+y = 1317
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_britain_iq5i4sqcfyg2_npc"
+map_id = 1
+x = 1400
+y = 1628
+z = 28
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Orderguard"
+
+[[spawners]]
+spawn_id = "trammel_minoc_cnzgfuzmgk1j_npc"
+map_id = 1
+x = 2513
+y = 477
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "trammel_britain_51eotsxx96k6_npc"
+map_id = 1
+x = 1218
+y = 1741
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "beekeeper"
+
+[[spawners]]
+spawn_id = "trammel_papua_nfqr27bb8yf9_npc"
+map_id = 1
+x = 5726
+y = 3243
+z = 16
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_2901798w8n57_npc"
+map_id = 1
+x = 1450
+y = 4026
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_ice_m874jdbbd7l5_npc"
+map_id = 1
+x = 6036
+y = 403
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_deceit_npc"
+map_id = 1
+x = 4101
+y = 433
+z = 3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_ha5en4txamzj_npc"
+map_id = 1
+x = 590
+y = 2205
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_vesper_wo5i4tca7uuf_npc"
+map_id = 1
+x = 2986
+y = 637
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_shame_ayi0a7bqoixy_npc"
+map_id = 1
+x = 505
+y = 1569
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_minoc_4u0jyu20jv8o_npc"
+map_id = 1
+x = 2438
+y = 410
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_l8qexz53t72b_npc"
+map_id = 1
+x = 4478
+y = 3218
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_britain_emgim6mw2psk_npc"
+map_id = 1
+x = 1590
+y = 1654
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_574r5gn1hj0p_npc"
+map_id = 1
+x = 3546
+y = 1194
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_pqqh5981n15k_npc"
+map_id = 1
+x = 659
+y = 2141
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_inn_npc"
+map_id = 1
+x = 3497
+y = 2518
+z = 27
+max_count = 2
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_f16j1yudgtlw_npc"
+map_id = 1
+x = 650
+y = 2178
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners]]
+spawn_id = "trammel_despise_1j3ry86npe1t_npc"
+map_id = 1
+x = 5444
+y = 612
+z = 45
+max_count = 3
+home_range = 5
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_britain_teb1t4dczye6_npc"
+map_id = 1
+x = 1602
+y = 1712
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_cyvdnnnw67rr_npc"
+map_id = 1
+x = 4480
+y = 1085
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_minoc_6ndqidwtfc27_npc"
+map_id = 1
+x = 2461
+y = 457
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_ru3nqi2gr2rs_npc"
+map_id = 1
+x = 1895
+y = 2653
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_wqc79ed8liqx_npc"
+map_id = 1
+x = 4417
+y = 1064
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_mk2780xycyay_npc"
+map_id = 1
+x = 3471
+y = 2528
+z = 48
+max_count = 2
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_britain_x12j1cglpmzt_npc"
+map_id = 1
+x = 1351
+y = 1816
+z = 0
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "escortablemage"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_u1894zyyiroy_npc"
+map_id = 1
+x = 4392
+y = 1116
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_00ba706fabdz_npc"
+map_id = 1
+x = 1852
+y = 2831
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_mluswv9zgjqd_npc"
+map_id = 1
+x = 4451
+y = 1153
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_85amprww115w_npc"
+map_id = 1
+x = 630
+y = 2194
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_papua_oodq5rf1ohrl_npc"
+map_id = 1
+x = 5691
+y = 3209
+z = 11
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_oav871s4hgqg_npc"
+map_id = 1
+x = 1897
+y = 2684
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_bfbanhskrtzr_npc"
+map_id = 1
+x = 582
+y = 2186
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_delucia_ro8t5xjyahh7_npc"
+map_id = 1
+x = 5219
+y = 4012
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_vesper_72nsm5ydp6hd_npc"
+map_id = 1
+x = 2992
+y = 844
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "trammel_vesper_2ktqfjy18z86_npc"
+map_id = 1
+x = 3012
+y = 780
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_papua_di6yuod6tw1l_npc"
+map_id = 1
+x = 5731
+y = 3192
+z = 9
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_egycdcdi1f8m_npc"
+map_id = 1
+x = 3555
+y = 1171
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_jf92tzh4scus_npc"
+map_id = 1
+x = 4391
+y = 1068
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_moongates_npc"
+map_id = 1
+x = 3554
+y = 2139
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_warrior_mj8w0z2ivfdy_npc"
+map_id = 1
+x = 3526
+y = 2536
+z = 20
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_vesper_yje6jfwir8ev_npc"
+map_id = 1
+x = 2882
+y = 723
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_britain_k7dhe1lulxmn_npc"
+map_id = 1
+x = 1306
+y = 1804
+z = 0
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "orderguard"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_q4kdoc13m6ip_npc"
+map_id = 1
+x = 620
+y = 2218
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_gthllordt5nu_npc"
+map_id = 1
+x = 1813
+y = 2825
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_5nb4faecif4n_npc"
+map_id = 1
+x = 3815
+y = 1217
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_8bks0k10ddfs_npc"
+map_id = 1
+x = 1372
+y = 3908
+z = -2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_tailor_a9op50acy6kz_npc"
+map_id = 1
+x = 3496
+y = 2547
+z = 20
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners]]
+spawn_id = "trammel_wind_r24vmsta5fcx_npc"
+map_id = 1
+x = 5300
+y = 90
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_despise_1lv6agk6pcmn_npc"
+map_id = 1
+x = 5459
+y = 547
+z = 60
+max_count = 3
+home_range = 5
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_britain_qt75fhhimf80_npc"
+map_id = 1
+x = 1471
+y = 1611
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_2mfp5b20a8dr_npc"
+map_id = 1
+x = 4415
+y = 1085
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "trammel_britain_i2l9071m73qe_npc"
+map_id = 1
+x = 1418
+y = 1547
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_gorges_shop_8qudim7x7ktc_npc"
+map_id = 1
+x = 3469
+y = 2536
+z = 41
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_ngpqdcaf1dmw_npc"
+map_id = 1
+x = 1822
+y = 2739
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_wmcxav53b2q8_npc"
+map_id = 1
+x = 2972
+y = 3425
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_papua_voz8vmv9k0bj_npc"
+map_id = 1
+x = 5775
+y = 3161
+z = 14
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_despise_8e1cecmgcjcs_npc"
+map_id = 1
+x = 5396
+y = 821
+z = 60
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_p3nl2ih5chhc_npc"
+map_id = 1
+x = 3036
+y = 3464
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_t3op6i327jnl_npc"
+map_id = 1
+x = 2627
+y = 2100
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_68iur4joty01_npc"
+map_id = 1
+x = 2033
+y = 2801
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_palace_of_paroxysmus_npc"
+map_id = 1
+x = 5567
+y = 3015
+z = 31
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_jxmtc3x16hih_npc"
+map_id = 1
+x = 2883
+y = 3502
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_xlpmyxq9imuc_npc"
+map_id = 1
+x = 1386
+y = 3825
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_ej7m5f5af22y_npc"
+map_id = 1
+x = 3729
+y = 1258
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_hythloth_npc"
+map_id = 1
+x = 4730
+y = 3820
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_despise_nf2n80vr20m0_npc"
+map_id = 1
+x = 5428
+y = 909
+z = 30
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_delucia_brqsqrp2d5lx_npc"
+map_id = 1
+x = 5225
+y = 4004
+z = 38
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_orc_cave_iw0tsyadd6fr_npc"
+map_id = 1
+x = 1018
+y = 1442
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_britain_tbgoeddwx7py_npc"
+map_id = 1
+x = 1425
+y = 1655
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_sanctuary_4y5r0y5ly6yo_npc"
+map_id = 1
+x = 6264
+y = 128
+z = 5
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_wind_bna2fjqdpj4o_npc"
+map_id = 1
+x = 5347
+y = 76
+z = 25
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_wind_iu7yp15px3uq_npc"
+map_id = 1
+x = 5236
+y = 142
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_despise_9rmhn0098b3t_npc"
+map_id = 1
+x = 5603
+y = 789
+z = 60
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_0xhhysyojsk1_npc"
+map_id = 1
+x = 601
+y = 2235
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_xwsmwap0o4mf_npc"
+map_id = 1
+x = 1425
+y = 3981
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_britain_uh38csktlhbt_npc"
+map_id = 1
+x = 1434
+y = 1717
+z = 20
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "merchant"
+
+[[spawners]]
+spawn_id = "trammel_area_a_2eofncsmtxzk_npc"
+map_id = 1
+x = 735
+y = 1444
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_vesper_4c7uqj31s9qm_npc"
+map_id = 1
+x = 2917
+y = 798
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "trammel_yew_s52v26gvl37n_npc"
+map_id = 1
+x = 553
+y = 985
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_delucia_jacwe25i9o87_npc"
+map_id = 1
+x = 5234
+y = 4025
+z = 37
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_britain_44pslfqi0phq_npc"
+map_id = 1
+x = 1450
+y = 1617
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_s6elff8hwxk4_npc"
+map_id = 1
+x = 2019
+y = 2748
+z = 30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_qhm1rqg8qelr_npc"
+map_id = 1
+x = 3051
+y = 3367
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_miscellaneous_tt8z14kyd7of_npc"
+map_id = 1
+x = 999
+y = 1839
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_6zuuifzb8r3r_npc"
+map_id = 1
+x = 4454
+y = 1084
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_britain_kx83rquot0pz_npc"
+map_id = 1
+x = 1483
+y = 1760
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "trammel_britain_266nled66j17_npc"
+map_id = 1
+x = 1546
+y = 1763
+z = 10
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_minoc_3l97mnc68h72_npc"
+map_id = 1
+x = 2475
+y = 397
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_britain_6esf929p5c5y_npc"
+map_id = 1
+x = 1405
+y = 1810
+z = 0
+max_count = 1
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_britain_5t9cy6n1lywx_npc"
+map_id = 1
+x = 1474
+y = 1597
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "merchantguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_britain_qsnpuipzwe87_npc"
+map_id = 1
+x = 1458
+y = 1525
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_0563kb1txcy1_npc"
+map_id = 1
+x = 2997
+y = 3428
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_6my2dzthhca7_npc"
+map_id = 1
+x = 3495
+y = 2532
+z = 27
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_bank_031ndervod2p_npc"
+map_id = 1
+x = 3481
+y = 2569
+z = 20
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_despise_g2lmbdzpwlio_npc"
+map_id = 1
+x = 5459
+y = 823
+z = 60
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_despise_c41powpnkfgh_npc"
+map_id = 1
+x = 5548
+y = 899
+z = 30
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_wilderness_g96f4zra1myq_npc"
+map_id = 1
+x = 2519
+y = 152
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_us44hfone31p_npc"
+map_id = 1
+x = 1353
+y = 3755
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_papua_ibiar7xq4htl_npc"
+map_id = 1
+x = 5714
+y = 3202
+z = 12
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_britain_6wd5zpgv28ke_npc"
+map_id = 1
+x = 1470
+y = 1578
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_cove_p21rebr9880b_npc"
+map_id = 1
+x = 2215
+y = 1192
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_wbl9lygrg4f5_npc"
+map_id = 1
+x = 2891
+y = 3474
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_britain_ec3bze9l49zp_npc"
+map_id = 1
+x = 1427
+y = 1716
+z = 20
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_n0espgwiyhkh_npc"
+map_id = 1
+x = 3009
+y = 3455
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_britain_kqnh41u0xjz2_npc"
+map_id = 1
+x = 1481
+y = 1584
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_britain_nvvcoz5r85sp_npc"
+map_id = 1
+x = 1571
+y = 1705
+z = 35
+max_count = 3
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_w2el5c99a9wg_npc"
+map_id = 1
+x = 1443
+y = 3779
+z = 0
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_yew_5czrfeq9hs5h_npc"
+map_id = 1
+x = 550
+y = 826
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 180
+max_delay_s = 240
+
+[[spawners.entries]]
+body_id = 400
+name = "miller"
+
+[[spawners]]
+spawn_id = "trammel_britain_dku90ol3sqi0_npc"
+map_id = 1
+x = 1493
+y = 1616
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_prism_of_light_kdi8j8kgzb0m_npc"
+map_id = 1
+x = 6579
+y = 184
+z = 32
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_vesper_izhpvwq79tuw_npc"
+map_id = 1
+x = 2748
+y = 660
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_cxsz6g6jzusj_npc"
+map_id = 1
+x = 1475
+y = 3865
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_wind_i5jmo73uioen_npc"
+map_id = 1
+x = 5263
+y = 129
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_vesper_oleeno8c2ydm_npc"
+map_id = 1
+x = 2895
+y = 686
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_xe16fl8xs3vm_npc"
+map_id = 1
+x = 1981
+y = 2838
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_lh1f8p03zh9u_npc"
+map_id = 1
+x = 2906
+y = 3485
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_minoc_rfzj5iqawdjj_npc"
+map_id = 1
+x = 2526
+y = 375
+z = 23
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_papua_pqkcjlf7yyem_npc"
+map_id = 1
+x = 5736
+y = 3263
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_3a7f3h8wfh8l_npc"
+map_id = 1
+x = 2737
+y = 2250
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_2ztcqtbsi6vf_npc"
+map_id = 1
+x = 4394
+y = 1083
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_enhanced_tracking_skill_g595wvnumh2t_npc"
+map_id = 1
+x = 3554
+y = 2457
+z = 15
+max_count = 2
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilwanderinghealer"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_6mamklq53tco_npc"
+map_id = 1
+x = 3464
+y = 2558
+z = 35
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_zbnt775x06e4_npc"
+map_id = 1
+x = 1404
+y = 3802
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_xd4b3rl57irp_npc"
+map_id = 1
+x = 2905
+y = 3517
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "trammel_gorges_shop_rrx9ay0ax2rp_npc"
+map_id = 1
+x = 3469
+y = 2539
+z = 36
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_miscellaneous_ulcr2xrdks6e_npc"
+map_id = 1
+x = 4446
+y = 3706
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_w4lvnxs33fzh_npc"
+map_id = 1
+x = 3740
+y = 1197
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bardguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_minoc_yrfqqc2pjafm_npc"
+map_id = 1
+x = 2471
+y = 564
+z = 5
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_ff2asr5kl5j5_npc"
+map_id = 1
+x = 2975
+y = 3353
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_britain_1u4qfsdpkvzu_npc"
+map_id = 1
+x = 1362
+y = 1574
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "trammel_britain_87m1hstr52hd_npc"
+map_id = 1
+x = 1498
+y = 1659
+z = 27
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "trammel_britain_vlxj27y27a5j_npc"
+map_id = 1
+x = 1449
+y = 1723
+z = 6
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_shame_irg27y869mhg_npc"
+map_id = 1
+x = 5516
+y = 174
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_fire_npc"
+map_id = 1
+x = 5825
+y = 2940
+z = 18
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_papua_nv7ajp3w9v5t_npc"
+map_id = 1
+x = 5685
+y = 3148
+z = -4
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_4w30zbk012w4_npc"
+map_id = 1
+x = 3013
+y = 3353
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "trammel_britain_hvyp7nb1kpus_npc"
+map_id = 1
+x = 1547
+y = 1659
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_britain_k9brz5yw2j63_npc"
+map_id = 1
+x = 1485
+y = 1550
+z = 30
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_ort0zvgtz2xn_npc"
+map_id = 1
+x = 3508
+y = 2553
+z = 20
+max_count = 2
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_despise_o5tvagac9o0j_npc"
+map_id = 1
+x = 5558
+y = 791
+z = 63
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_iwr19mbw1btu_npc"
+map_id = 1
+x = 3495
+y = 2527
+z = 27
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "trammel_miscellaneous_tikb8lzi3bfe_npc"
+map_id = 1
+x = 4606
+y = 3629
+z = 30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_alchemist_dis7uf62w9nm_npc"
+map_id = 1
+x = 3462
+y = 2568
+z = 35
+max_count = 2
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "trammel_despise_udqje3zil7h6_npc"
+map_id = 1
+x = 5501
+y = 531
+z = 60
+max_count = 3
+home_range = 5
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_britain_fzxa4e5cqjpd_npc"
+map_id = 1
+x = 1388
+y = 1588
+z = 30
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_03mm8jn4ejs4_npc"
+map_id = 1
+x = 3462
+y = 2559
+z = 35
+max_count = 2
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_eqoj7ejr6rhz_npc"
+map_id = 1
+x = 2680
+y = 2238
+z = 2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_vi9pqbg5mav8_npc"
+map_id = 1
+x = 1442
+y = 3802
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "trammel_britain_h3xe3gi4ssmu_npc"
+map_id = 1
+x = 1388
+y = 1655
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners.entries]]
+body_id = 400
+name = "Veterinarian"
+
+[[spawners]]
+spawn_id = "trammel_cove_46qv1b99ael1_npc"
+map_id = 1
+x = 2227
+y = 1199
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_minoc_q3ooz71gsrrc_npc"
+map_id = 1
+x = 2503
+y = 552
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "trammel_despise_ua77ei58k8hq_npc"
+map_id = 1
+x = 5486
+y = 566
+z = 60
+max_count = 3
+home_range = 5
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "DivineGuardian"
+
+[[spawners]]
+spawn_id = "trammel_blackthorn_castle_5rjqy1cgp87g_npc"
+map_id = 1
+x = 1571
+y = 1432
+z = 20
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hawkwind2"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_islands_uginadgtpg7a_npc"
+map_id = 1
+x = 1504
+y = 3693
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_inn_dl3p4s7vniyk_npc"
+map_id = 1
+x = 3505
+y = 2518
+z = 27
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_docks_yhcbmcffomt1_npc"
+map_id = 1
+x = 3520
+y = 2598
+z = 0
+max_count = 2
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_bard_l1l1cp7aq032_npc"
+map_id = 1
+x = 3412
+y = 2602
+z = 60
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "actor"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_2bd9sov9tbon_npc"
+map_id = 1
+x = 1926
+y = 2795
+z = 0
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_britain_x8c6sg29hojq_npc"
+map_id = 1
+x = 1355
+y = 1754
+z = 20
+max_count = 2
+home_range = 14
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirefighter"
+
+[[spawners]]
+spawn_id = "trammel_britain_s1mk3658rdmg_npc"
+map_id = 1
+x = 1430
+y = 1597
+z = 20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_kytaew2isn9p_npc"
+map_id = 1
+x = 3749
+y = 1404
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_vesper_nhjjz89o9izp_npc"
+map_id = 1
+x = 2860
+y = 999
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_vbcfh1sbeadn_npc"
+map_id = 1
+x = 3452
+y = 2586
+z = 30
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "peasant"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_gmyd9o7xoqft_npc"
+map_id = 1
+x = 2072
+y = 2856
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_britain_zix8mckgvr5z_npc"
+map_id = 1
+x = 1427
+y = 1726
+z = 20
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirebard"
+
+[[spawners]]
+spawn_id = "trammel_yew_pmqyejbkcu1u_npc"
+map_id = 1
+x = 631
+y = 883
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_minoc_c8e248i77n3k_npc"
+map_id = 1
+x = 2522
+y = 524
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_0xmo5rvhwq7b_npc"
+map_id = 1
+x = 1435
+y = 3820
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "trammel_magincia_lavi7nmgmysq_npc"
+map_id = 1
+x = 3649
+y = 2297
+z = -2
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Fisherman"
+
+[[spawners]]
+spawn_id = "trammel_vesper_xq4bvjp8h3or_npc"
+map_id = 1
+x = 3041
+y = 827
+z = -3
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_britain_x4h8h5aiw6xe_npc"
+map_id = 1
+x = 1436
+y = 1760
+z = -2
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Fisherman"
+
+[[spawners]]
+spawn_id = "trammel_britain_7d7ylffink1y_npc"
+map_id = 1
+x = 1243
+y = 1699
+z = 0
+max_count = 2
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners.entries]]
+body_id = 400
+name = "rancher"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_9riyvqmbbtm1_npc"
+map_id = 1
+x = 611
+y = 2157
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "trammel_vesper_ycts3icygjoy_npc"
+map_id = 1
+x = 2995
+y = 815
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_islands_pe70ooqy4mhu_npc"
+map_id = 1
+x = 1126
+y = 3688
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_vesper_lqzms9c1yoim_npc"
+map_id = 1
+x = 3017
+y = 761
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_fcede2pot92d_npc"
+map_id = 1
+x = 4406
+y = 1038
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_kergv3oq1jun_npc"
+map_id = 1
+x = 627
+y = 2163
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_ahz15sss8swu_npc"
+map_id = 1
+x = 2068
+y = 2854
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_4kk4wvje6iki_npc"
+map_id = 1
+x = 1399
+y = 3743
+z = -21
+max_count = 8
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HireBard"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireBardArcher"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireFighter"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireMage"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireRanger"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireRangerArcher"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireSailor"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireThief"
+
+[[spawners]]
+spawn_id = "trammel_britain_uyvw7mlph2g2_npc"
+map_id = 1
+x = 1149
+y = 1547
+z = 0
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners.entries]]
+body_id = 400
+name = "rancher"
+
+[[spawners.entries]]
+body_id = 400
+name = "hirepeasant"
+
+[[spawners]]
+spawn_id = "trammel_britain_9x1hws3c0hqm_npc"
+map_id = 1
+x = 1620
+y = 1585
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_9skmr213o2px_npc"
+map_id = 1
+x = 2026
+y = 2845
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_gi0y21dg6uve_npc"
+map_id = 1
+x = 2752
+y = 2155
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_ejm1d3k6tekk_npc"
+map_id = 1
+x = 1372
+y = 3916
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_s1otez0u6bdo_npc"
+map_id = 1
+x = 3446
+y = 2606
+z = 30
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners]]
+spawn_id = "trammel_britain_fwcabq1pw04q_npc"
+map_id = 1
+x = 1431
+y = 1612
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_n2w8sjeog9xp_npc"
+map_id = 1
+x = 2994
+y = 3451
+z = 16
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_britain_xdqhg1xwa2fo_npc"
+map_id = 1
+x = 1472
+y = 1666
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_magincia_q1ojupp35uik_npc"
+map_id = 1
+x = 3692
+y = 2252
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Waiter"
+
+[[spawners]]
+spawn_id = "trammel_britain_sl7pkohl7pqf_npc"
+map_id = 1
+x = 1150
+y = 1619
+z = 0
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners.entries]]
+body_id = 400
+name = "rancher"
+
+[[spawners.entries]]
+body_id = 400
+name = "hirepeasant"
+
+[[spawners]]
+spawn_id = "trammel_yew_3viez507pwz8_npc"
+map_id = 1
+x = 631
+y = 1034
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_xw6qgacopiyr_npc"
+map_id = 1
+x = 3443
+y = 2535
+z = 36
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_ix5uvn07yuuc_npc"
+map_id = 1
+x = 673
+y = 2235
+z = -3
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_docks_2xk91d31u8v5_npc"
+map_id = 1
+x = 3501
+y = 2608
+z = 1
+max_count = 3
+home_range = 5
+min_delay_s = 3540
+max_delay_s = 3600
+
+[[spawners.entries]]
+body_id = 400
+name = "Fisherman"
+
+[[spawners]]
+spawn_id = "trammel_britain_t89n7g8vfcv2_npc"
+map_id = 1
+x = 1429
+y = 1611
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "Furtrader"
+
+[[spawners]]
+spawn_id = "trammel_magincia_gcj0i69hgmbc_npc"
+map_id = 1
+x = 3669
+y = 2259
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Mapmaker"
+
+[[spawners.entries]]
+body_id = 400
+name = "Shipwright"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_mapmaker_npc"
+map_id = 1
+x = 3495
+y = 2590
+z = 35
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_9kwdpm4j16f2_npc"
+map_id = 1
+x = 3445
+y = 2552
+z = 55
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_mcynla4fpur2_npc"
+map_id = 1
+x = 4398
+y = 1049
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_y8ruaw0kaogj_npc"
+map_id = 1
+x = 1372
+y = 3908
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_trinsic_dg9iwssxwgh9_npc"
+map_id = 1
+x = 1991
+y = 2867
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "trammel_magincia_h22f60lr5dcp_npc"
+map_id = 1
+x = 3678
+y = 2297
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Fisherman"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_900qd2ndtccr_npc"
+map_id = 1
+x = 3769
+y = 1218
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_britain_fzs9w63gj9ju_npc"
+map_id = 1
+x = 1190
+y = 1707
+z = 0
+max_count = 3
+home_range = 8
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners.entries]]
+body_id = 400
+name = "rancher"
+
+[[spawners.entries]]
+body_id = 400
+name = "hirepeasant"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_g6czy6pfp2tl_npc"
+map_id = 1
+x = 573
+y = 2246
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_cove_mkeafff5yapy_npc"
+map_id = 1
+x = 2256
+y = 1181
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_3tswxe1vit6y_npc"
+map_id = 1
+x = 3443
+y = 2552
+z = 35
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_britain_rer4tfn9yxve_npc"
+map_id = 1
+x = 1341
+y = 1733
+z = 20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirefighter"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_belz7l2y3fph_npc"
+map_id = 1
+x = 2707
+y = 2178
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_vcdijq3j350d_npc"
+map_id = 1
+x = 3446
+y = 2606
+z = 31
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "trammel_britain_skxwym8avd68_npc"
+map_id = 1
+x = 1295
+y = 1773
+z = 10
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bridegroom"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_a4bphf105y11_npc"
+map_id = 1
+x = 592
+y = 2277
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "trammel_britain_57rxryqxn5d0_npc"
+map_id = 1
+x = 1438
+y = 1761
+z = -2
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hiresailor"
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_m0gc9pvm3h1r_npc"
+map_id = 1
+x = 3446
+y = 2607
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "trammel_vesper_28minmwpdxxw_npc"
+map_id = 1
+x = 2895
+y = 915
+z = 0
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_yew_41gyigu0j829_npc"
+map_id = 1
+x = 564
+y = 1011
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_islands_uroyoqpcgzfg_npc"
+map_id = 1
+x = 1125
+y = 3687
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_1oj96n9a9rdz_npc"
+map_id = 1
+x = 2992
+y = 3451
+z = 16
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_an_onion_field_in_britain_1_npc"
+map_id = 1
+x = 1231
+y = 1714
+z = 0
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirepeasant"
+
+[[spawners]]
+spawn_id = "trammel_britain_wbgrsi28jgl9_npc"
+map_id = 1
+x = 1489
+y = 1688
+z = 20
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_minoc_4yzf6fh1lwrh_npc"
+map_id = 1
+x = 2513
+y = 477
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_zmmuu2kbywpz_npc"
+map_id = 1
+x = 1452
+y = 3747
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "trammel_britain_phyroxd1w42w_npc"
+map_id = 1
+x = 1470
+y = 1765
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_ntvwpa4pl6w2_npc"
+map_id = 1
+x = 4480
+y = 1085
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "trammel_britain_5d8lxwtpkii7_npc"
+map_id = 1
+x = 1316
+y = 1747
+z = 10
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirefighter"
+
+[[spawners]]
+spawn_id = "trammel_britain_uqryoasi35n3_npc"
+map_id = 1
+x = 1448
+y = 1664
+z = 10
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Emilio"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_iks5m3ze3fj6_npc"
+map_id = 1
+x = 3545
+y = 1178
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_docks_qcue7pdynrg9_npc"
+map_id = 1
+x = 3504
+y = 2612
+z = 0
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_papua_vpqp3bts2y01_npc"
+map_id = 1
+x = 5691
+y = 3209
+z = 11
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "trammel_vesper_qtxrecw857s3_npc"
+map_id = 1
+x = 3012
+y = 780
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "trammel_papua_0x0agk7qds84_npc"
+map_id = 1
+x = 5805
+y = 3270
+z = 11
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners]]
+spawn_id = "trammel_papua_g5cikkrbml59_npc"
+map_id = 1
+x = 5839
+y = 3256
+z = 2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_1v15r4o4o51f_npc"
+map_id = 1
+x = 4410
+y = 1062
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_6st1bkkd3asy_npc"
+map_id = 1
+x = 3815
+y = 1217
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_zv1djgn83fer_npc"
+map_id = 1
+x = 1372
+y = 3908
+z = -2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners.entries]]
+body_id = 400
+name = "seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_britain_76wt5ysqu1zg_npc"
+map_id = 1
+x = 1304
+y = 1826
+z = 0
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "peasant"
+
+[[spawners]]
+spawn_id = "trammel_moonglow_surhzplonc40_npc"
+map_id = 1
+x = 4415
+y = 1085
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_8nu5f6c9t3d8_npc"
+map_id = 1
+x = 2752
+y = 2156
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_islands_w1dh5wkcnuii_npc"
+map_id = 1
+x = 1504
+y = 3693
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Fisherman"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_nkt4z1w3qzh2_npc"
+map_id = 1
+x = 3700
+y = 1214
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_0ontb51yuoia_npc"
+map_id = 1
+x = 2972
+y = 3425
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_f5pfvlu1y4fs_npc"
+map_id = 1
+x = 2627
+y = 2100
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_m3lv271vmubn_npc"
+map_id = 1
+x = 1386
+y = 3825
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_8k0itftfpdd7_npc"
+map_id = 1
+x = 3729
+y = 1258
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_vesper_ngu9uet994vq_npc"
+map_id = 1
+x = 3034
+y = 827
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_britain_6rtxl4sapszn_npc"
+map_id = 1
+x = 1362
+y = 1825
+z = 0
+max_count = 1
+home_range = 12
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "artist"
+
+[[spawners]]
+spawn_id = "trammel_vesper_84zi81bd7wtr_npc"
+map_id = 1
+x = 2917
+y = 798
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "trammel_britain_9jvpnhgiu20e_npc"
+map_id = 1
+x = 1483
+y = 1760
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "trammel_britain_hqewn6xg24ak_npc"
+map_id = 1
+x = 1546
+y = 1763
+z = 10
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_yew_kfv99dcd8vi9_npc"
+map_id = 1
+x = 517
+y = 986
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "trammel_minoc_72oa094276es_npc"
+map_id = 1
+x = 2475
+y = 397
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_enhanced_tracking_skill_vsug7kxoahhk_npc"
+map_id = 1
+x = 3749
+y = 2704
+z = 40
+max_count = 3
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 400
+name = "Farmer"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_2kiq9tzi4s78_npc"
+map_id = 1
+x = 1402
+y = 3732
+z = -21
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirefighter"
+
+[[spawners]]
+spawn_id = "trammel_britain_trfel2mt1btj_npc"
+map_id = 1
+x = 1427
+y = 1716
+z = 20
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_598hmsc7gpxj_npc"
+map_id = 1
+x = 3009
+y = 3455
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_c6ovh3uo3uff_npc"
+map_id = 1
+x = 1443
+y = 3779
+z = 0
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_new_haven_kcbnr1eacfjb_npc"
+map_id = 1
+x = 3442
+y = 2567
+z = 53
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_britain_q9blwsz0amlc_npc"
+map_id = 1
+x = 1417
+y = 1753
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "trammel_britain_x5p8rmo9a6fl_npc"
+map_id = 1
+x = 1228
+y = 1572
+z = 0
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners.entries]]
+body_id = 400
+name = "rancher"
+
+[[spawners.entries]]
+body_id = 400
+name = "hirepeasant"
+
+[[spawners]]
+spawn_id = "trammel_skara_brae_x8byjolru55i_npc"
+map_id = 1
+x = 656
+y = 2235
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_islands_bmejx3glooda_npc"
+map_id = 1
+x = 1512
+y = 3989
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_buccaneers_den_j8m9jw2ykvi8_npc"
+map_id = 1
+x = 2680
+y = 2238
+z = 2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "trammel_serpents_hold_o2lrcz6l3q4g_npc"
+map_id = 1
+x = 2940
+y = 3410
+z = 1
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "trammel_britain_iwa0x43jakl7_npc"
+map_id = 1
+x = 1477
+y = 1741
+z = 0
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hiresailor"
+
+[[spawners]]
+spawn_id = "trammel_britain_rtwa6cob0cop_npc"
+map_id = 1
+x = 1454
+y = 1593
+z = 20
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Impresario"
+
+[[spawners]]
+spawn_id = "trammel_britain_sgglpmzvtznp_npc"
+map_id = 1
+x = 1455
+y = 1557
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bard"
+
+[[spawners]]
+spawn_id = "trammel_britain_xngpsyjcool7_npc"
+map_id = 1
+x = 1436
+y = 1752
+z = 14
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "harbormaster"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_t2i5twwhhvib_npc"
+map_id = 1
+x = 3736
+y = 1220
+z = 2
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Impresario"
+
+[[spawners]]
+spawn_id = "trammel_britain_3g5dqsacuavv_npc"
+map_id = 1
+x = 1443
+y = 1557
+z = 51
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "GabrielPiete"
+
+[[spawners]]
+spawn_id = "trammel_magincia_u23c0k1govu9_npc"
+map_id = 1
+x = 3709
+y = 2297
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HarborMaster"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_nmzh0q0e9di5_npc"
+map_id = 1
+x = 1424
+y = 4008
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Impresario"
+
+[[spawners]]
+spawn_id = "trammel_britain_e9wwu91lq4rm_npc"
+map_id = 1
+x = 1481
+y = 1705
+z = 0
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Evan"
+
+[[spawners]]
+spawn_id = "trammel_minoc_s9o0j87ngk1g_npc"
+map_id = 1
+x = 2424
+y = 555
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bard"
+
+[[spawners]]
+spawn_id = "trammel_britain_xqd9020xo076_npc"
+map_id = 1
+x = 1416
+y = 1604
+z = 30
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Verity"
+
+[[spawners]]
+spawn_id = "trammel_nujelm_wwcyj8zqslmf_npc"
+map_id = 1
+x = 3738
+y = 1230
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Impresario"
+
+[[spawners]]
+spawn_id = "trammel_jhelom_u8jvgxq0utlx_npc"
+map_id = 1
+x = 1429
+y = 4011
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Impresario"
+
+[[spawners]]
+spawn_id = "trammel_britain_hadp2nijmkkg_npc"
+map_id = 1
+x = 1422
+y = 1619
+z = 20
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Sarakki"
+
+[[spawners]]
+spawn_id = "trammel_the_new_haven_bard_lkco3j7pj1s1_npc"
+map_id = 1
+x = 3414
+y = 2602
+z = 55
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Bard"
+
+[[spawners]]
+spawn_id = "trammel_britain_exwj5jztwyc4_npc"
+map_id = 1
+x = 1449
+y = 1553
+z = 51
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "sirhareus"
+
+[[spawners.entries]]
+body_id = 400
+name = "sirberran"
+
+[[spawners.entries]]
+body_id = 400
+name = "sirfelean"

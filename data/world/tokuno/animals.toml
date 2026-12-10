@@ -1,0 +1,5751 @@
+# Tokuno (Map 4) — 動物配置
+# 檔案：data/world/tokuno/animals.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "tokuno_zento_3ru4sd4ayabb_animal"
+map_id = 4
+x = 939
+y = 1199
+z = 22
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_2ox7g8qbaas4_animal"
+map_id = 4
+x = 527
+y = 393
+z = 53
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_eg7zvtwgfif4_animal"
+map_id = 4
+x = 724
+y = 831
+z = 34
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_x5dfl5386plm_animal"
+map_id = 4
+x = 1197
+y = 851
+z = 32
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_qlnjcaxkqbgo_animal"
+map_id = 4
+x = 794
+y = 890
+z = 31
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_urs2rt3p7lv2_animal"
+map_id = 4
+x = 1177
+y = 1002
+z = 34
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_65n33l3dibg4_animal"
+map_id = 4
+x = 727
+y = 1071
+z = 39
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_9chzv35c1mxi_animal"
+map_id = 4
+x = 1207
+y = 1037
+z = 25
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_8zc8me0ll75v_animal"
+map_id = 4
+x = 623
+y = 551
+z = 32
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_n7nenyln2a5i_animal"
+map_id = 4
+x = 685
+y = 891
+z = 22
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_i28r48nlpheu_animal"
+map_id = 4
+x = 775
+y = 1127
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_k2xwym8ua6iu_animal"
+map_id = 4
+x = 192
+y = 1014
+z = 10
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_nifip8irpr3d_animal"
+map_id = 4
+x = 687
+y = 439
+z = 26
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_69xkomtz6z25_animal"
+map_id = 4
+x = 550
+y = 1092
+z = 25
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_wilderness_547yw7g32um9_animal"
+map_id = 4
+x = 375
+y = 1357
+z = -5
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 151
+name = "海豚"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_jxgppaen94f9_animal"
+map_id = 4
+x = 1265
+y = 927
+z = 19
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_o11oy2472z8h_animal"
+map_id = 4
+x = 911
+y = 643
+z = 15
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_4ahwxrjs6hiq_animal"
+map_id = 4
+x = 580
+y = 1170
+z = 25
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_nzf4qyq8glxd_animal"
+map_id = 4
+x = 1311
+y = 777
+z = 9
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_v8hyxmtgp6si_animal"
+map_id = 4
+x = 1021
+y = 297
+z = 28
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_0jcnk07wq766_animal"
+map_id = 4
+x = 1178
+y = 1076
+z = 19
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_5r36kei6ilye_animal"
+map_id = 4
+x = 1181
+y = 484
+z = 22
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_van99lz3u0bo_animal"
+map_id = 4
+x = 192
+y = 770
+z = 56
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_a23bg977nib5_animal"
+map_id = 4
+x = 1074
+y = 529
+z = 22
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_54knxf5o4126_animal"
+map_id = 4
+x = 1088
+y = 980
+z = 30
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_yi2j64mc19bj_animal"
+map_id = 4
+x = 862
+y = 490
+z = 54
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_ydwxuh7oa921_animal"
+map_id = 4
+x = 566
+y = 430
+z = 35
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_z5lmiowrr2mf_animal"
+map_id = 4
+x = 364
+y = 565
+z = 15
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_5h5q6wzy7fba_animal"
+map_id = 4
+x = 1214
+y = 531
+z = 28
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_xlipmam1l59h_animal"
+map_id = 4
+x = 879
+y = 1038
+z = 16
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_o1pv87ash78r_animal"
+map_id = 4
+x = 1065
+y = 708
+z = 17
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners]]
+spawn_id = "tokuno_zento_cgdthod7z2qr_animal"
+map_id = 4
+x = 667
+y = 1343
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_zento_vukd7h9j706y_animal"
+map_id = 4
+x = 628
+y = 1272
+z = 25
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners]]
+spawn_id = "tokuno_tokuno_docks_nyqirkddzbgk_animal"
+map_id = 4
+x = 713
+y = 1351
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_s7c0iv1a29c1_animal"
+map_id = 4
+x = 988
+y = 335
+z = 17
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_qnc7ewywowcb_animal"
+map_id = 4
+x = 210
+y = 1085
+z = 10
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 81
+name = "牛蛙"
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_ibk32avlv03x_animal"
+map_id = 4
+x = 454
+y = 374
+z = 32
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_1g88a7fls10m_animal"
+map_id = 4
+x = 472
+y = 433
+z = 27
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_6h1qx6p5bccb_animal"
+map_id = 4
+x = 261
+y = 1186
+z = 20
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_blwfn0crt5c5_animal"
+map_id = 4
+x = 1105
+y = 539
+z = 22
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_zento_4spj6xb54bfq_animal"
+map_id = 4
+x = 807
+y = 1287
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_0f5ulcptxw25_animal"
+map_id = 4
+x = 874
+y = 971
+z = 45
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_vzbs0cjatejv_animal"
+map_id = 4
+x = 1198
+y = 941
+z = 36
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_zento_rsrdjl6jmorf_animal"
+map_id = 4
+x = 834
+y = 1351
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_gdync81hpwr8_animal"
+map_id = 4
+x = 949
+y = 589
+z = 7
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_b4hogjsgqhdz_animal"
+map_id = 4
+x = 785
+y = 303
+z = 41
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_zento_m903ebnpwpft_animal"
+map_id = 4
+x = 711
+y = 1322
+z = 25
+max_count = 8
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_jvaxoktnm063_animal"
+map_id = 4
+x = 947
+y = 103
+z = 46
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners]]
+spawn_id = "tokuno_zento_uiockgy49pv1_animal"
+map_id = 4
+x = 812
+y = 1222
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_v46nnmxxqtpz_animal"
+map_id = 4
+x = 911
+y = 1025
+z = 16
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_r5k6yrfv0ayy_animal"
+map_id = 4
+x = 1092
+y = 1024
+z = 34
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_clp70cr6ojc0_animal"
+map_id = 4
+x = 356
+y = 403
+z = 32
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_dbncuifn8dc0_animal"
+map_id = 4
+x = 1134
+y = 705
+z = 72
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_c2snzuy6itt7_animal"
+map_id = 4
+x = 1184
+y = 616
+z = 19
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners]]
+spawn_id = "tokuno_wilderness_6fea8m8gx6h4_animal"
+map_id = 4
+x = 146
+y = 109
+z = 0
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_2jlyu6mokohx_animal"
+map_id = 4
+x = 683
+y = 857
+z = 31
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_zento_mff3h0yayq0s_animal"
+map_id = 4
+x = 756
+y = 1236
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners]]
+spawn_id = "tokuno_zento_nkefvn7eaapg_animal"
+map_id = 4
+x = 636
+y = 1331
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 203
+name = "豬"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_lo43itv4wfpb_animal"
+map_id = 4
+x = 404
+y = 592
+z = 26
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_rrunw3i55wqh_animal"
+map_id = 4
+x = 208
+y = 936
+z = 43
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners]]
+spawn_id = "tokuno_zento_b4x5bvkbs9z1_animal"
+map_id = 4
+x = 740
+y = 1284
+z = 25
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_5nha59qsycfd_animal"
+map_id = 4
+x = 1255
+y = 866
+z = 12
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_lymu6q7r5vgb_animal"
+map_id = 4
+x = 1230
+y = 822
+z = 21
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "tokuno_wilderness_oks5ezxchqlw_animal"
+map_id = 4
+x = 58
+y = 104
+z = 0
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_1905zdjbib81_animal"
+map_id = 4
+x = 1289
+y = 843
+z = 4
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_zento_gmsm3qv9rp8w_animal"
+map_id = 4
+x = 916
+y = 1120
+z = 17
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 203
+name = "豬"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_uju3u2st0gqc_animal"
+map_id = 4
+x = 710
+y = 1115
+z = 41
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners]]
+spawn_id = "tokuno_zento_aublmz01f36d_animal"
+map_id = 4
+x = 679
+y = 1224
+z = 25
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_uwh4tmoiluqv_animal"
+map_id = 4
+x = 540
+y = 343
+z = 8
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_zento_3uecrlfn21sq_animal"
+map_id = 4
+x = 857
+y = 1166
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_cwnb8d67dkj7_animal"
+map_id = 4
+x = 914
+y = 55
+z = 36
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_954i6bq5nlw2_animal"
+map_id = 4
+x = 504
+y = 1042
+z = 24
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_zento_pjygw90h984d_animal"
+map_id = 4
+x = 853
+y = 1287
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_5idbb8j3lntt_animal"
+map_id = 4
+x = 612
+y = 857
+z = 15
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_vpcd88u4s983_animal"
+map_id = 4
+x = 1011
+y = 509
+z = 26
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_vlyyiapakean_animal"
+map_id = 4
+x = 1139
+y = 999
+z = 48
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "tokuno_zento_mqpbf317avbl_animal"
+map_id = 4
+x = 844
+y = 1318
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 203
+name = "豬"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_5pm0xildwvef_animal"
+map_id = 4
+x = 960
+y = 293
+z = 29
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_zl6hjzw5rinj_animal"
+map_id = 4
+x = 524
+y = 1054
+z = 18
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_drbmy081e58j_animal"
+map_id = 4
+x = 232
+y = 1116
+z = 10
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 81
+name = "牛蛙"
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_as5ft3f197so_animal"
+map_id = 4
+x = 1091
+y = 897
+z = 69
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_47l1y1iad0rv_animal"
+map_id = 4
+x = 572
+y = 1211
+z = 25
+max_count = 8
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_jbq6xrnnvfs2_animal"
+map_id = 4
+x = 288
+y = 652
+z = 15
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_eatwvt24gmlw_animal"
+map_id = 4
+x = 956
+y = 705
+z = 16
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_ku1t7xkg3hd6_animal"
+map_id = 4
+x = 905
+y = 331
+z = 8
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_0fczio03fj2f_animal"
+map_id = 4
+x = 1181
+y = 547
+z = 23
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_4bocbc06qrtc_animal"
+map_id = 4
+x = 1146
+y = 516
+z = 21
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_zento_88kqkir7uqe4_animal"
+map_id = 4
+x = 744
+y = 1347
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_linacl2wptqh_animal"
+map_id = 4
+x = 656
+y = 411
+z = 33
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_l6h4v0wm9hjv_animal"
+map_id = 4
+x = 1345
+y = 775
+z = 19
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_yaxmwd85nmu4_animal"
+map_id = 4
+x = 629
+y = 510
+z = 32
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_lmpnkinktuzp_animal"
+map_id = 4
+x = 1377
+y = 882
+z = 21
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_7m7sij2mdd53_animal"
+map_id = 4
+x = 472
+y = 336
+z = 38
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_zento_ovz5nh8fn7py_animal"
+map_id = 4
+x = 884
+y = 1122
+z = 18
+max_count = 10
+home_range = 50
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 216
+name = "乳牛"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 232
+name = "公牛"
+
+[[spawners.entries]]
+body_id = 208
+name = "母雞"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_p1u6gvf91obo_animal"
+map_id = 4
+x = 1235
+y = 506
+z = 28
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_zento_wkqhg9vu4t0e_animal"
+map_id = 4
+x = 625
+y = 1317
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_bypl0dqz8t4h_animal"
+map_id = 4
+x = 307
+y = 572
+z = 33
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_zento_tk7gepivm9lt_animal"
+map_id = 4
+x = 770
+y = 1344
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 203
+name = "豬"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "tokuno_zento_pbhjocx347z8_animal"
+map_id = 4
+x = 837
+y = 1075
+z = 16
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_7wp56xvpse2d_animal"
+map_id = 4
+x = 1008
+y = 260
+z = 36
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_zuvynt2b20bt_animal"
+map_id = 4
+x = 1227
+y = 1082
+z = 24
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_32d3fvjl3lq2_animal"
+map_id = 4
+x = 792
+y = 920
+z = 31
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_wilderness_hdjz99s7fhs1_animal"
+map_id = 4
+x = 143
+y = 131
+z = 0
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_m3u7azvsyzam_animal"
+map_id = 4
+x = 1052
+y = 1030
+z = 24
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_0qxfhfdthpl7_animal"
+map_id = 4
+x = 454
+y = 374
+z = 32
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_19cjmgq55qh6_animal"
+map_id = 4
+x = 770
+y = 875
+z = 30
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_mhco0djfyk3y_animal"
+map_id = 4
+x = 1255
+y = 804
+z = 5
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_4e2ihwyze4jh_animal"
+map_id = 4
+x = 206
+y = 891
+z = 56
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_pcv2vgp0y2kd_animal"
+map_id = 4
+x = 1028
+y = 818
+z = 13
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_n5qcjxbqks8x_animal"
+map_id = 4
+x = 1062
+y = 469
+z = 8
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_ftyrz23r67h8_animal"
+map_id = 4
+x = 889
+y = 516
+z = 47
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_6nw5qxrxj8q1_animal"
+map_id = 4
+x = 526
+y = 889
+z = 11
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_12b6dizx2xrv_animal"
+map_id = 4
+x = 551
+y = 544
+z = 32
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_dntk3ys84ojj_animal"
+map_id = 4
+x = 868
+y = 660
+z = 7
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_zento_9ph3nj8hvrvk_animal"
+map_id = 4
+x = 690
+y = 1288
+z = 25
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_x151bo07vj5l_animal"
+map_id = 4
+x = 935
+y = 521
+z = 16
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners]]
+spawn_id = "tokuno_zento_af8bsayjcnwc_animal"
+map_id = 4
+x = 803
+y = 1338
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_mf6m2jcbraeo_animal"
+map_id = 4
+x = 999
+y = 580
+z = 14
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "Tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_kolwlxsjlmsv_animal"
+map_id = 4
+x = 976
+y = 144
+z = 35
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_d53zbzkbmgxl_animal"
+map_id = 4
+x = 1141
+y = 894
+z = 57
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_r8ksqb2y571a_animal"
+map_id = 4
+x = 1133
+y = 1036
+z = 31
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_5ztvmthnz5ht_animal"
+map_id = 4
+x = 356
+y = 705
+z = 50
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_sggicwfvv46y_animal"
+map_id = 4
+x = 190
+y = 856
+z = 52
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_8uqkxuiy6a34_animal"
+map_id = 4
+x = 680
+y = 987
+z = 47
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_k63n68sx2d6l_animal"
+map_id = 4
+x = 381
+y = 511
+z = 22
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_nt9lxhyc60vz_animal"
+map_id = 4
+x = 285
+y = 1156
+z = 13
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 81
+name = "牛蛙"
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_l9cyhtmkr3dv_animal"
+map_id = 4
+x = 1144
+y = 669
+z = 78
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 205
+name = "FireRabbit"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_5cfgden8np3u_animal"
+map_id = 4
+x = 384
+y = 460
+z = 32
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_276enyaywvf2_animal"
+map_id = 4
+x = 419
+y = 529
+z = 15
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_zento_si9ozhgekkip_animal"
+map_id = 4
+x = 843
+y = 1247
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 203
+name = "豬"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_uid0btnu3l3d_animal"
+map_id = 4
+x = 527
+y = 393
+z = 53
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_x67261dm3sit_animal"
+map_id = 4
+x = 377
+y = 635
+z = 50
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_hu9in6sakhcy_animal"
+map_id = 4
+x = 594
+y = 362
+z = 22
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_orgzqz8ssmsq_animal"
+map_id = 4
+x = 967
+y = 755
+z = 3
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_xxlzf7ygtxu2_animal"
+map_id = 4
+x = 565
+y = 447
+z = 31
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_pycah0ljw9l8_animal"
+map_id = 4
+x = 1258
+y = 531
+z = 31
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_zento_ryv94itpeq28_animal"
+map_id = 4
+x = 721
+y = 1274
+z = 25
+max_count = 5
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_17h5ziqp5pwx_animal"
+map_id = 4
+x = 1263
+y = 754
+z = -1
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_eomkbyntul1j_animal"
+map_id = 4
+x = 459
+y = 483
+z = 21
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_chal14h20hqo_animal"
+map_id = 4
+x = 879
+y = 128
+z = 44
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_er37yj5bbswl_animal"
+map_id = 4
+x = 1144
+y = 667
+z = 70
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_vvmxvfvosunt_animal"
+map_id = 4
+x = 968
+y = 753
+z = 3
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_zento_iq0xlvvw1j4v_animal"
+map_id = 4
+x = 913
+y = 1055
+z = 19
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners]]
+spawn_id = "tokuno_zento_ykdm0busfqzq_animal"
+map_id = 4
+x = 907
+y = 1143
+z = 11
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_8k392w8zoku0_animal"
+map_id = 4
+x = 472
+y = 336
+z = 38
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_zdoc41fg9o0q_animal"
+map_id = 4
+x = 567
+y = 1160
+z = 25
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_vo66z192hkt9_animal"
+map_id = 4
+x = 823
+y = 279
+z = 33
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_0h22bg96pfh3_animal"
+map_id = 4
+x = 1051
+y = 473
+z = 7
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_a5ujhnosc2vd_animal"
+map_id = 4
+x = 1027
+y = 562
+z = 29
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_ak28mspzb4yz_animal"
+map_id = 4
+x = 591
+y = 1010
+z = 58
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_a0y5jz3t82nx_animal"
+map_id = 4
+x = 1307
+y = 559
+z = 31
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_kkwhaqgkt6bv_animal"
+map_id = 4
+x = 861
+y = 335
+z = 37
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_8mapwdmmta2t_animal"
+map_id = 4
+x = 243
+y = 563
+z = 42
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_o2gt7arze9ph_animal"
+map_id = 4
+x = 857
+y = 376
+z = 25
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_vr86ve1a7k2j_animal"
+map_id = 4
+x = 563
+y = 1133
+z = 43
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_s8761tiw8yfr_animal"
+map_id = 4
+x = 600
+y = 1198
+z = 25
+max_count = 8
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_sjnpcbtgksl9_animal"
+map_id = 4
+x = 1176
+y = 701
+z = 72
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_kdveu9aucdfi_animal"
+map_id = 4
+x = 722
+y = 916
+z = 40
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_a8xzndlcln00_animal"
+map_id = 4
+x = 630
+y = 1225
+z = 25
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_psb2kjrfkpk5_animal"
+map_id = 4
+x = 418
+y = 463
+z = 32
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners]]
+spawn_id = "tokuno_zento_ab2bfc0kx885_animal"
+map_id = 4
+x = 934
+y = 1233
+z = 19
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_2t5wxw7td1v0_animal"
+map_id = 4
+x = 557
+y = 1211
+z = 25
+max_count = 10
+home_range = 50
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 216
+name = "乳牛"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 203
+name = "豬"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 232
+name = "公牛"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 208
+name = "母雞"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_zento_1ctqwphjoj93_animal"
+map_id = 4
+x = 768
+y = 1192
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_0gq3h6raopzc_animal"
+map_id = 4
+x = 185
+y = 1046
+z = 10
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_xd6ze4itrnbe_animal"
+map_id = 4
+x = 518
+y = 329
+z = 15
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_2cdkrv1nzrfs_animal"
+map_id = 4
+x = 1230
+y = 895
+z = 22
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_es9p89iycfw6_animal"
+map_id = 4
+x = 955
+y = 828
+z = 27
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_52m2kb2uhwwq_animal"
+map_id = 4
+x = 926
+y = 145
+z = 49
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_x9hcq70o8g02_animal"
+map_id = 4
+x = 921
+y = 593
+z = 20
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_gisb55h1p0q2_animal"
+map_id = 4
+x = 502
+y = 532
+z = 32
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_4ago32z371x4_animal"
+map_id = 4
+x = 533
+y = 991
+z = 53
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_5ndhopfjt22f_animal"
+map_id = 4
+x = 833
+y = 908
+z = 15
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_zento_yo4mtb9toolt_animal"
+map_id = 4
+x = 628
+y = 1310
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_fm0g7ml8v9gk_animal"
+map_id = 4
+x = 566
+y = 430
+z = 35
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_6d84lv00fvgl_animal"
+map_id = 4
+x = 901
+y = 264
+z = 31
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_3cto5ugr5p4f_animal"
+map_id = 4
+x = 702
+y = 419
+z = 18
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_cn2q3q1vgtrr_animal"
+map_id = 4
+x = 1312
+y = 704
+z = 21
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_tokuno_docks_qqez7h6eyoru_animal"
+map_id = 4
+x = 710
+y = 1350
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_dpradwpg5feu_animal"
+map_id = 4
+x = 558
+y = 862
+z = 6
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_zento_prqtxu2s5whe_animal"
+map_id = 4
+x = 596
+y = 1289
+z = 21
+max_count = 8
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 203
+name = "豬"
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners]]
+spawn_id = "tokuno_zento_4obva77f7ror_animal"
+map_id = 4
+x = 683
+y = 1231
+z = 25
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_ez0e0lflyd82_animal"
+map_id = 4
+x = 635
+y = 966
+z = 44
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_te1xxl7zqcpy_animal"
+map_id = 4
+x = 1092
+y = 563
+z = 22
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_1sk7mho268u1_animal"
+map_id = 4
+x = 1101
+y = 832
+z = 37
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_tatpvaau2wph_animal"
+map_id = 4
+x = 561
+y = 1101
+z = 33
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 203
+name = "豬"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners]]
+spawn_id = "tokuno_zento_3jnsfn0eza2n_animal"
+map_id = 4
+x = 942
+y = 1170
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_240bydo4fol5_animal"
+map_id = 4
+x = 771
+y = 824
+z = 16
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_k7f06uqzadh6_animal"
+map_id = 4
+x = 243
+y = 1031
+z = 13
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 81
+name = "牛蛙"
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_9z7rbd1byurw_animal"
+map_id = 4
+x = 746
+y = 814
+z = 16
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_nkmzyclpe9th_animal"
+map_id = 4
+x = 955
+y = 391
+z = 4
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_atm34xsm2kfn_animal"
+map_id = 4
+x = 1074
+y = 806
+z = 23
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_c6qdwlc6jq2s_animal"
+map_id = 4
+x = 493
+y = 378
+z = 45
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_y8jtiqtnq00m_animal"
+map_id = 4
+x = 1039
+y = 952
+z = 24
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_zento_6pydtwfii8y3_animal"
+map_id = 4
+x = 566
+y = 1287
+z = 22
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_x5t11hnxcfs4_animal"
+map_id = 4
+x = 251
+y = 1074
+z = 10
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 81
+name = "牛蛙"
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_qmer4g35nyfv_animal"
+map_id = 4
+x = 273
+y = 606
+z = 7
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_ta4uh4dqbolh_animal"
+map_id = 4
+x = 327
+y = 604
+z = 15
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_yn2be46mscky_animal"
+map_id = 4
+x = 497
+y = 453
+z = 17
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_ncdw5x16awvn_animal"
+map_id = 4
+x = 644
+y = 1142
+z = 28
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners]]
+spawn_id = "tokuno_zento_crn1r4mp0yuy_animal"
+map_id = 4
+x = 712
+y = 1238
+z = 25
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_4zcsraft0rxx_animal"
+map_id = 4
+x = 1062
+y = 469
+z = 8
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_2siix2ghqedb_animal"
+map_id = 4
+x = 1133
+y = 957
+z = 64
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "tokuno_zento_q2435zac1z5c_animal"
+map_id = 4
+x = 884
+y = 1152
+z = 29
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 203
+name = "豬"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_zento_eyym9zenohmg_animal"
+map_id = 4
+x = 887
+y = 1286
+z = 13
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_xikdu0c2d8nb_animal"
+map_id = 4
+x = 941
+y = 206
+z = 17
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_2nj3pfk9it6e_animal"
+map_id = 4
+x = 771
+y = 228
+z = 63
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_sxva5ydsq3i4_animal"
+map_id = 4
+x = 812
+y = 218
+z = 41
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_nv99gpn9g7yy_animal"
+map_id = 4
+x = 1299
+y = 814
+z = 9
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_zento_0mp4w006tdhr_animal"
+map_id = 4
+x = 887
+y = 1072
+z = 20
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_mkc0183smdik_animal"
+map_id = 4
+x = 998
+y = 656
+z = 11
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_zento_vw7ailfbkn1t_animal"
+map_id = 4
+x = 844
+y = 1198
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 203
+name = "豬"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_ro2du0apwgwp_animal"
+map_id = 4
+x = 534
+y = 1189
+z = 25
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_zo29nfu1r3ju_animal"
+map_id = 4
+x = 324
+y = 664
+z = 29
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_zento_t2ss6gl1625i_animal"
+map_id = 4
+x = 706
+y = 1208
+z = 25
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_vvfjk8umx7w8_animal"
+map_id = 4
+x = 1056
+y = 904
+z = 23
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_dkrjztihvnc0_animal"
+map_id = 4
+x = 493
+y = 378
+z = 45
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_7jrcc9pey193_animal"
+map_id = 4
+x = 793
+y = 368
+z = 31
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_jux7z3psr6dt_animal"
+map_id = 4
+x = 1285
+y = 573
+z = 30
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 225
+name = "tsukiwolf"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_qg6llitmdihl_animal"
+map_id = 4
+x = 547
+y = 1240
+z = 25
+max_count = 8
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_3v49p8wrzjtq_animal"
+map_id = 4
+x = 505
+y = 474
+z = 31
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners]]
+spawn_id = "tokuno_zento_z2giko70f3sf_animal"
+map_id = 4
+x = 525
+y = 1263
+z = 24
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 254
+name = "鶴"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_u0mdy2fc2by7_animal"
+map_id = 4
+x = 856
+y = 324
+z = 37
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_x92vdebl55t6_animal"
+map_id = 4
+x = 443
+y = 402
+z = 32
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_203g4ep3y0fu_animal"
+map_id = 4
+x = 1122
+y = 501
+z = 19
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_3a689u2u4rsx_animal"
+map_id = 4
+x = 921
+y = 593
+z = 20
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 209
+name = "山羊"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_woai2d40qqxu_animal"
+map_id = 4
+x = 221
+y = 968
+z = 34
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 248
+name = "水牛"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 220
+name = "駱馬"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 220
+name = "ridablellama"

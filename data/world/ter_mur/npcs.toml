@@ -1,0 +1,527 @@
+# Ter Mur (Map 5) — NPC配置
+# 檔案：data/world/ter_mur/npcs.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_zcav8w2fnz45_npc"
+map_id = 5
+x = 805
+y = 3398
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_4wxnmayor5tb_npc"
+map_id = 5
+x = 715
+y = 3423
+z = -20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_t0uq9fv0k101_npc"
+map_id = 5
+x = 817
+y = 3428
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ter_mur_tomb_of_kings_4ioz0rsqu38g_npc"
+map_id = 5
+x = 35
+y = 99
+z = -5
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "undeadguardian"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_26228zlgcr8d_npc"
+map_id = 5
+x = 784
+y = 3490
+z = -20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_fol7llnfll5g_npc"
+map_id = 5
+x = 702
+y = 3434
+z = -20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_2c35x77go3qy_npc"
+map_id = 5
+x = 772
+y = 3486
+z = -20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_ayg6u6kl1y7w_npc"
+map_id = 5
+x = 974
+y = 3881
+z = -42
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_6xyemhm5f5j5_npc"
+map_id = 5
+x = 806
+y = 3491
+z = -20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_zta0wk52hky3_npc"
+map_id = 5
+x = 793
+y = 3491
+z = -20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_wwvklhqqfksc_npc"
+map_id = 5
+x = 771
+y = 3475
+z = -20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_h527ejgd04wi_npc"
+map_id = 5
+x = 778
+y = 3430
+z = -10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_nf7vayqqh9c6_npc"
+map_id = 5
+x = 996
+y = 3922
+z = -42
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "gargishwanderinghealer"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_6ujhlm7ywu0b_npc"
+map_id = 5
+x = 815
+y = 3420
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_6j0uacixhb65_npc"
+map_id = 5
+x = 713
+y = 3438
+z = -19
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_est6hhum6tgn_npc"
+map_id = 5
+x = 816
+y = 3438
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ter_mur_tomb_of_kings_ufqkbtxo99bl_npc"
+map_id = 5
+x = 35
+y = 159
+z = 0
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "undeadguardian"
+
+[[spawners.entries]]
+body_id = 400
+name = "putridundeadguardian"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_belocm5wegre_npc"
+map_id = 5
+x = 726
+y = 3427
+z = -20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "ter_mur_void_island_npc"
+map_id = 5
+x = 555
+y = 3495
+z = 38
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "treefellowguardian"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_vzda39tnczps_npc"
+map_id = 5
+x = 728
+y = 3445
+z = -20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_mdfzht76rpgf_npc"
+map_id = 5
+x = 1012
+y = 3881
+z = -42
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_xjvghmzqhyr8_npc"
+map_id = 5
+x = 1018
+y = 3907
+z = -42
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ter_mur_lost_settlement_npc"
+map_id = 5
+x = 487
+y = 3748
+z = -32
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_y5rge7hl898j_npc"
+map_id = 5
+x = 911
+y = 3998
+z = -40
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_7so60wcluqun_npc"
+map_id = 5
+x = 1016
+y = 1022
+z = -43
+max_count = 2
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "greengoblinalchemist"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_rsob9g76y1vm_npc"
+map_id = 5
+x = 1033
+y = 1004
+z = -43
+max_count = 3
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "greengoblinalchemist"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_gh3tvs0w39k8_npc"
+map_id = 5
+x = 1215
+y = 984
+z = -27
+max_count = 3
+home_range = 20
+min_delay_s = 30
+max_delay_s = 60
+
+[[spawners.entries]]
+body_id = 400
+name = "graygoblinkeeper"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_vi3l79c63bq5_npc"
+map_id = 5
+x = 1040
+y = 976
+z = -42
+max_count = 3
+home_range = 20
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "greengoblinalchemist"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_jzvu7rj9a062_npc"
+map_id = 5
+x = 1163
+y = 985
+z = -42
+max_count = 4
+home_range = 18
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "graygoblinkeeper"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_b1krt97firvc_npc"
+map_id = 5
+x = 1048
+y = 1027
+z = -32
+max_count = 3
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 400
+name = "Greengoblinalchemist"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_kett5xlqnxte_npc"
+map_id = 5
+x = 716
+y = 3445
+z = -19
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_fg9om370cdv1_npc"
+map_id = 5
+x = 791
+y = 3448
+z = -10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_6etispvedmr1_npc"
+map_id = 5
+x = 946
+y = 3858
+z = -40
+max_count = 2
+home_range = 0
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 400
+name = "farmernash"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_nud9stx23xol_npc"
+map_id = 5
+x = 806
+y = 3387
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Tanner"

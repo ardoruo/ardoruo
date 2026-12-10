@@ -1,0 +1,1108 @@
+# Malas (Map 3) — NPC配置
+# 檔案：data/world/malas/npcs.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "malas_doom_bncqs77cqfmq_npc"
+map_id = 3
+x = 2304
+y = 1258
+z = -86
+max_count = 1
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "malas_luna_8polblfysz63_npc"
+map_id = 3
+x = 976
+y = 512
+z = -50
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "malas_hanses_hostel_k5d8fne7h0yt_npc"
+map_id = 3
+x = 1095
+y = 1419
+z = -83
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_khzlxyv3eaj5_npc"
+map_id = 3
+x = 367
+y = 739
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_hanses_hostel_jb2s9vw3uvji_npc"
+map_id = 3
+x = 1051
+y = 1434
+z = -85
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_7beauz92earn_npc"
+map_id = 3
+x = 392
+y = 740
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_luna_rro0qoppsz54_npc"
+map_id = 3
+x = 991
+y = 527
+z = -30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "malas_protected_island_npc"
+map_id = 3
+x = 2194
+y = 346
+z = -90
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "malas_hanses_hostel_scxsyzmpidpx_npc"
+map_id = 3
+x = 1041
+y = 1443
+z = -90
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "malas_hanses_hostel_1on8s7skekou_npc"
+map_id = 3
+x = 1056
+y = 1434
+z = -85
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "malas_luna_4j4apqtz3ty4_npc"
+map_id = 3
+x = 1027
+y = 494
+z = -70
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "malas_luna_8syucw7n2esi_npc"
+map_id = 3
+x = 993
+y = 511
+z = -50
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "malas_corrupted_forest_npc"
+map_id = 3
+x = 2161
+y = 1161
+z = -85
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_npc"
+map_id = 3
+x = 1597
+y = 1854
+z = -96
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "malas_umbra_0hnrlgisulst_npc"
+map_id = 3
+x = 2045
+y = 1397
+z = -90
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_kwu0q49r2ke2_npc"
+map_id = 3
+x = 397
+y = 749
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_y5oidfcphk0z_npc"
+map_id = 3
+x = 398
+y = 748
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_umbra_7ddzdy4whl6h_npc"
+map_id = 3
+x = 2023
+y = 1379
+z = -80
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "malas_crumbling_continent_npc"
+map_id = 3
+x = 743
+y = 1280
+z = -90
+max_count = 1
+home_range = 100
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "malas_luna_lvf2fuj8y5hj_npc"
+map_id = 3
+x = 1027
+y = 494
+z = -70
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "malas_umbra_akzqsx5mheo1_npc"
+map_id = 3
+x = 1992
+y = 1315
+z = -90
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "malas_forgotten_pyramid_npc"
+map_id = 3
+x = 1839
+y = 1805
+z = -90
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "malas_luna_ttn1p109yqus_npc"
+map_id = 3
+x = 976
+y = 527
+z = -50
+max_count = 5
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "malas_umbra_duun36ct6n3n_npc"
+map_id = 3
+x = 2017
+y = 1356
+z = -90
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "malas_luna_zzo8d7xyrbo8_npc"
+map_id = 3
+x = 1016
+y = 514
+z = -70
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "keeperofchivalry"
+
+[[spawners]]
+spawn_id = "malas_umbra_l2csmbouomp0_npc"
+map_id = 3
+x = 2060
+y = 1283
+z = -80
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_ozd8kfop3sv0_npc"
+map_id = 3
+x = 380
+y = 727
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_doom_2lpvk818n7fe_npc"
+map_id = 3
+x = 2355
+y = 1276
+z = -85
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "malas_umbra_6pwnctl0hq1o_npc"
+map_id = 3
+x = 2083
+y = 1322
+z = -80
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "malas_isle_of_the_divide_anhqa7hjcolr_npc"
+map_id = 3
+x = 1740
+y = 990
+z = -80
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "malas_umbra_7ysud02qj5dt_npc"
+map_id = 3
+x = 1977
+y = 1365
+z = -80
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_npc"
+map_id = 3
+x = 2144
+y = 586
+z = -55
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "malas_umbra_3g43lchnc4j6_npc"
+map_id = 3
+x = 2068
+y = 1372
+z = -75
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "malas_luna_1zu5hai5xcjc_npc"
+map_id = 3
+x = 951
+y = 521
+z = -55
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "malas_luna_8dg7hj7u61ss_npc"
+map_id = 3
+x = 1027
+y = 498
+z = -70
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Veterinarian"
+
+[[spawners]]
+spawn_id = "malas_hanses_hostel_lakov3t7lxt5_npc"
+map_id = 3
+x = 1056
+y = 1434
+z = -85
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "malas_luna_55k17fwdttqv_npc"
+map_id = 3
+x = 1030
+y = 520
+z = -55
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_ktk4oi0zboe9_npc"
+map_id = 3
+x = 367
+y = 750
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_umbra_r5bc1ujcjpnu_npc"
+map_id = 3
+x = 2048
+y = 1343
+z = -85
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_7g4g6mn0yqrm_npc"
+map_id = 3
+x = 392
+y = 739
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_2hsb4l5xwolv_npc"
+map_id = 3
+x = 392
+y = 731
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_umbra_tlc4mbn897tq_npc"
+map_id = 3
+x = 2027
+y = 1353
+z = -90
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_814svt6j5t22_npc"
+map_id = 3
+x = 367
+y = 749
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_umbra_q3x9bln8omvu_npc"
+map_id = 3
+x = 2037
+y = 1311
+z = -85
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_bpfx9srbqkew_npc"
+map_id = 3
+x = 367
+y = 729
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_luna_falfnwoeiyef_npc"
+map_id = 3
+x = 961
+y = 517
+z = -70
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "keeperofchivalry"
+
+[[spawners]]
+spawn_id = "malas_umbra_mcoh3i8bi70c_npc"
+map_id = 3
+x = 2066
+y = 1282
+z = -80
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "malas_umbra_b9a0kovd83i8_npc"
+map_id = 3
+x = 2011
+y = 1326
+z = -80
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_83aagguo3feh_npc"
+map_id = 3
+x = 379
+y = 727
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_9etxaw1p6u21_npc"
+map_id = 3
+x = 392
+y = 730
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_ox6feec2m05a_npc"
+map_id = 3
+x = 367
+y = 730
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_doom_mzfsevhvqwcl_npc"
+map_id = 3
+x = 2351
+y = 1146
+z = -90
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "malas_luna_c9mqophexf7a_npc"
+map_id = 3
+x = 989
+y = 519
+z = -50
+max_count = 3
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "malas_isle_of_the_divide_qgfhf8hslcz0_npc"
+map_id = 3
+x = 1727
+y = 982
+z = -80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "malas_luna_tk28w0qwdt26_npc"
+map_id = 3
+x = 1004
+y = 527
+z = -50
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "malas_orc_fortress_npc"
+map_id = 3
+x = 1356
+y = 1269
+z = -90
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_l69bqctohaj5_npc"
+map_id = 3
+x = 367
+y = 740
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HaochisGuardsman"
+
+[[spawners]]
+spawn_id = "malas_luna_djh45zfo815a_npc"
+map_id = 3
+x = 1003
+y = 513
+z = -50
+max_count = 5
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners.entries]]
+body_id = 400
+name = "stonecrafter"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "malas_luna_1wa6dzfwfgnl_npc"
+map_id = 3
+x = 907
+y = 452
+z = -50
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "malas_hanses_hostel_npc"
+map_id = 3
+x = 1051
+y = 1434
+z = -85
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "malas_luna_of65woqey2a6_npc"
+map_id = 3
+x = 976
+y = 527
+z = -50
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "malas_umbra_6nhbdg10kk84_npc"
+map_id = 3
+x = 2060
+y = 1283
+z = -80
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "malas_umbra_uu4yuvd9wxuq_npc"
+map_id = 3
+x = 2078
+y = 1327
+z = -80
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "malas_umbra_kgnrtjzc9thy_npc"
+map_id = 3
+x = 2027
+y = 1353
+z = -90
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "malas_luna_hwsvkya1kkfd_npc"
+map_id = 3
+x = 907
+y = 452
+z = -50
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"

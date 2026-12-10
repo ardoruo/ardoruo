@@ -1,0 +1,267 @@
+# 城鎮導覽商店定義（轉換自 ServUO Data/Guide/Definitions.cfg）
+
+[[shops]]
+shop_id = 0
+cliloc = 1076083
+name = "Alchemist"
+
+[[shops]]
+shop_id = 1
+cliloc = 1076084
+name = "Architect"
+
+[[shops]]
+shop_id = 2
+cliloc = 1076085
+name = "Cobbler"
+
+[[shops]]
+shop_id = 3
+cliloc = 1076086
+name = "Cook"
+
+[[shops]]
+shop_id = 4
+cliloc = 1076087
+name = "Golem Crafter"
+
+[[shops]]
+shop_id = 5
+cliloc = 1076088
+name = "Keeper of Chivalry"
+
+[[shops]]
+shop_id = 6
+cliloc = 1076089
+name = "Landmark"
+
+[[shops]]
+shop_id = 7
+cliloc = 1076090
+name = "Library"
+
+[[shops]]
+shop_id = 8
+cliloc = 1076091
+name = "Mapmaker"
+
+[[shops]]
+shop_id = 9
+cliloc = 1076092
+name = "Miller"
+
+[[shops]]
+shop_id = 10
+cliloc = 1076093
+name = "Miner"
+
+[[shops]]
+shop_id = 11
+cliloc = 1076094
+name = "Shephard"
+
+[[shops]]
+shop_id = 12
+cliloc = 1076095
+name = "Stone Crafter"
+
+[[shops]]
+shop_id = 13
+cliloc = 1076096
+name = "Thief"
+
+[[shops]]
+shop_id = 14
+cliloc = 1076097
+name = "Town Crier"
+
+[[shops]]
+shop_id = 15
+cliloc = 1076098
+name = "Veterinarian"
+
+[[shops]]
+shop_id = 16
+cliloc = 1076099
+name = "Weaponsmith"
+
+[[shops]]
+shop_id = 17
+cliloc = 1076100
+name = "Weaver"
+
+[[shops]]
+shop_id = 18
+cliloc = 1076101
+name = "Animal Trainer"
+
+[[shops]]
+shop_id = 19
+cliloc = 1076102
+name = "Barkeep"
+
+[[shops]]
+shop_id = 20
+cliloc = 1076103
+name = "Bloodletter"
+
+[[shops]]
+shop_id = 21
+cliloc = 1076104
+name = "Cashual"
+
+[[shops]]
+shop_id = 22
+cliloc = 1076105
+name = "Fur Trader"
+
+[[shops]]
+shop_id = 23
+cliloc = 1076106
+name = "Hairstylist"
+
+[[shops]]
+shop_id = 24
+cliloc = 1076107
+name = "Herbalist"
+
+[[shops]]
+shop_id = 25
+cliloc = 1076108
+name = "Holy Mage"
+
+[[shops]]
+shop_id = 26
+cliloc = 1076109
+name = "Minter"
+
+[[shops]]
+shop_id = 27
+cliloc = 1076110
+name = "Rancher"
+
+[[shops]]
+shop_id = 28
+cliloc = 1076111
+name = "Real Estate Broker"
+
+[[shops]]
+shop_id = 29
+cliloc = 1076112
+name = "Waiter"
+
+[[shops]]
+shop_id = 30
+cliloc = 1076115
+name = "Armourer"
+
+[[shops]]
+shop_id = 31
+cliloc = 1076116
+name = "Bakery"
+
+[[shops]]
+shop_id = 32
+cliloc = 1076117
+name = "Bank"
+
+[[shops]]
+shop_id = 33
+cliloc = 1076118
+name = "Bard"
+
+[[shops]]
+shop_id = 34
+cliloc = 1076119
+name = "BeeKeeper"
+
+[[shops]]
+shop_id = 35
+cliloc = 1076120
+name = "Blacksmith"
+
+[[shops]]
+shop_id = 36
+cliloc = 1076121
+name = "Bowyer"
+
+[[shops]]
+shop_id = 37
+cliloc = 1076122
+name = "Butcher"
+
+[[shops]]
+shop_id = 38
+cliloc = 1076123
+name = "Carpenter"
+
+[[shops]]
+shop_id = 39
+cliloc = 1076124
+name = "Farmer's Market"
+
+[[shops]]
+shop_id = 40
+cliloc = 1076125
+name = "Fisherman's Wharf"
+
+[[shops]]
+shop_id = 41
+cliloc = 1076126
+name = "Healer"
+
+[[shops]]
+shop_id = 42
+cliloc = 1076127
+name = "Inn"
+
+[[shops]]
+shop_id = 43
+cliloc = 1076128
+name = "Jeweler"
+
+[[shops]]
+shop_id = 44
+cliloc = 1076129
+name = "Mage"
+
+[[shops]]
+shop_id = 45
+cliloc = 1076130
+name = "Necromancer"
+
+[[shops]]
+shop_id = 46
+cliloc = 1076131
+name = "Provisioner"
+
+[[shops]]
+shop_id = 47
+cliloc = 1076132
+name = "Scribe"
+
+[[shops]]
+shop_id = 48
+cliloc = 1076133
+name = "Shipwright"
+
+[[shops]]
+shop_id = 49
+cliloc = 1076134
+name = "Tailor"
+
+[[shops]]
+shop_id = 50
+cliloc = 1076135
+name = "Tanner"
+
+[[shops]]
+shop_id = 51
+cliloc = 1076136
+name = "Tavern"
+
+[[shops]]
+shop_id = 52
+cliloc = 1076137
+name = "Tinker"
+

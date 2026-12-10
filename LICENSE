@@ -1,0 +1,49 @@
+                    GNU GENERAL PUBLIC LICENSE
+                       Version 3, 29 June 2007
+
+Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
+Everyone is permitted to copy and distribute verbatim copies
+of this license document, but changing it is not allowed.
+
+                            Preamble
+
+The GNU General Public License is a free, copyleft license for
+software and other kinds of works.
+
+The licenses for most software and other practical works are designed
+to take away your freedom to share and change the works. By contrast,
+the GNU General Public License is intended to guarantee your freedom to
+share and change all versions of a program--to make sure it remains free
+software for all its users.
+
+...
+
+ArdorUO 專案（以下簡稱「本程式」）採用 GNU GPL-3.0 授權發行。
+
+版權所有 (C) ArdorUO 專案作者。
+
+本程式為自由軟體；您可以依據自由軟體基金會發佈的 GNU
+通用公共授權第 3 版條款，重新散布和/或修改本程式，或
+在您的選擇下使用任何後續版本。
+
+本程式係抱持「有用」的目的而散布，但並不提供任何
+擔保；甚至沒有針對「銷售性」或「特定目的之適合性」的
+默認擔保。詳情請參閱 GNU 通用公共授權。
+
+您應該已經收到 GNU 通用公共授權的複本，以及本程式。若
+未收到，請參見 <https://www.gnu.org/licenses/>。
+
+---
+
+完整授權條文請參見：<https://www.gnu.org/licenses/gpl-3.0.html>
+
+如何將本授權套用至您的新程式，請參閱：
+<https://www.gnu.org/licenses/gpl-3.0.html#apply>
+
+本專案特別致謝 [ServUO](https://github.com/ServUO/ServUO) 專案與社群
+在遊戲規則、系統設計與資料結構上的參考與積累。
+
+免責聲明：本專案為獨立開發之《網路創世紀》（Ultima Online）
+伺服器端模擬器，僅供學習、技術研究與懷舊交流，與 EA／Origin
+Systems 無任何隸屬或贊助關係；本專案不包含任何官方受版權
+保護之客戶端資源（`.mul` / `.uop`）。

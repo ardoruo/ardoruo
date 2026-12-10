@@ -1,0 +1,196 @@
+[package]
+name = "ardor-uo"
+version = "0.1.0"
+edition = "2024" # 使用最新的 2024 Edition 规范
+
+
+
+[dependencies]
+# 核心异步驱动
+tokio = { version = "1.43", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+bytes = "1.9"
+
+# 逻辑与数据结构 (ECS)
+bevy_ecs = "0.18"
+bevy_time = "0.18"
+
+# 存储与配置
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+bincode = "1.3"
+md5 = "0.7"
+sha2 = "0.10"
+chrono = "0.4"
+
+# 资源加载 (内存映射)
+memmap2 = "0.9"
+zstd = "0.13"
+
+# 诊断与日志
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# 脚本引擎 (未来的热更新核心)
+rhai = "1.24"
+rhai_codegen = "3.1"
+
+# 基础数学库 (UO坐标计算)
+glam = { version = "0.29", features = ["serde"] }
+
+# 其他
+futures = "0.3"
+futures-util = "0.3"
+tempfile = "3.8"
+lru = "0.12"
+
+# Huffman 壓縮依賴
+thiserror = "1.0"
+once_cell = "1.19"
+
+# 加密依賴
+twofish = "0.7"
+hex = "0.4"
+rand = "0.8"
+
+# 文件監視依賴 (腳本熱重載)
+notify = "6.1"
+
+# Web 管理後台依賴
+axum = "0.8"
+tower-http = { version = "0.6", features = ["cors", "fs", "trace"] }
+sysinfo = "0.33"
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+
+[[bin]]
+name = "account_admin"
+path = "src/bin/account_admin.rs"
+
+[[bin]]
+name = "ops_admin"
+path = "src/bin/ops_admin.rs"
+
+[[bin]]
+name = "servuo_import"
+path = "src/bin/servuo_import.rs"
+
+[[test]]
+name = "persistence_integration_test"
+path = "tests/integration/persistence/persistence_integration_test.rs"
+
+[[test]]
+name = "ops_tools_integration_test"
+path = "tests/integration/persistence/ops_tools_integration_test.rs"
+
+[[test]]
+name = "world_content_smoke"
+path = "tests/integration/world_content_smoke.rs"
+
+[[test]]
+name = "housing_multi_integration_test"
+path = "tests/integration/housing_multi_integration_test.rs"
+
+[[test]]
+name = "housing_access_integration_test"
+path = "tests/integration/housing_access_integration_test.rs"
+
+[[test]]
+name = "housing_item_lock_integration_test"
+path = "tests/integration/housing_item_lock_integration_test.rs"
+
+[[test]]
+name = "web_admin_health_test"
+path = "tests/integration/web_admin_health_test.rs"
+
+[[test]]
+name = "web_admin_metrics_test"
+path = "tests/integration/web_admin_metrics_test.rs"
+
+[[test]]
+name = "web_admin_config_test"
+path = "tests/integration/web_admin_config_test.rs"
+
+[[test]]
+name = "web_admin_backup_test"
+path = "tests/integration/web_admin_backup_test.rs"
+
+[[test]]
+name = "web_admin_scripts_read_test"
+path = "tests/integration/web_admin_scripts_read_test.rs"
+
+[[test]]
+name = "web_admin_scripts_crud_test"
+path = "tests/integration/web_admin_scripts_crud_test.rs"
+
+[[test]]
+name = "web_admin_ai_switch_test"
+path = "tests/integration/web_admin_ai_switch_test.rs"
+
+[[test]]
+name = "sqlite_ai_model_state_test"
+path = "tests/integration/sqlite_ai_model_state_test.rs"
+
+[[test]]
+name = "sqlite_ai_player_memory_test"
+path = "tests/integration/sqlite_ai_player_memory_test.rs"
+
+[[test]]
+name = "ai_lightgbm_dispatch_test"
+path = "tests/integration/ai_lightgbm_dispatch_test.rs"
+
+[[test]]
+name = "ai_llm_worker_test"
+path = "tests/integration/ai_llm_worker_test.rs"
+
+[[test]]
+name = "ai_rhai_api_test"
+path = "tests/integration/ai_rhai_api_test.rs"
+
+[[test]]
+name = "web_admin_ai_metrics_test"
+path = "tests/integration/web_admin_ai_metrics_test.rs"
+
+[[test]]
+name = "web_admin_ai_models_test"
+path = "tests/integration/web_admin_ai_models_test.rs"
+
+[[test]]
+name = "web_admin_accounts_test"
+path = "tests/integration/web_admin_accounts_test.rs"
+
+[[test]]
+name = "web_admin_characters_test"
+path = "tests/integration/web_admin_characters_test.rs"
+
+[[test]]
+name = "web_admin_players_test"
+path = "tests/integration/web_admin_players_test.rs"
+
+[[test]]
+name = "web_admin_houses_test"
+path = "tests/integration/web_admin_houses_test.rs"
+
+[[test]]
+name = "web_admin_world_ops_test"
+path = "tests/integration/web_admin_world_ops_test.rs"
+
+[[test]]
+name = "web_admin_auth_security_test"
+path = "tests/integration/web_admin_auth_security_test.rs"
+
+[[test]]
+name = "web_admin_e2e_flow_test"
+path = "tests/integration/web_admin_e2e_flow_test.rs"
+
+[[test]]
+name = "web_admin_concurrency_stress_test"
+path = "tests/integration/web_admin_concurrency_stress_test.rs"
+
+[[test]]
+name = "web_admin_recovery_test"
+path = "tests/integration/web_admin_recovery_test.rs"

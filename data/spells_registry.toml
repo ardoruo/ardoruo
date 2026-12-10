@@ -1,0 +1,1841 @@
+# ArdorUO 法術登記表（[W-12] / [W-27] / [W-32]）
+# 每個 [[spells]] 對應一個可施放法術；spell_id 唯一，依 book_type 分區。
+# circle/mana/reagents 由施法引擎（SpellEngine）檢查；script_handler 對齊
+# scripts/spells / scripts/skills/* 下的 Rhai 回呼函式名稱。
+
+# ============================================================================
+# Magery（魔法）：第 1～2 環（ID 1..=16）
+# [待確認規格]：法力、詠唱時間（cast_ms）、技能上下限與藥材組合採 UO 經典基準，後續依平衡調整。
+# ============================================================================
+[[spells]]
+spell_id = 1
+book_type = "Magery"
+circle = 1
+mana = 4
+tithing = 0
+cast_ms = 1250
+min_skill = 1.0
+max_skill = 20.0
+reagents = [0x0F7B, 0x0F88] # Bloodmoss, Nightshade
+target_mode = "harmful"
+script_handler = "on_cast_clumsy"
+
+[[spells]]
+spell_id = 2
+book_type = "Magery"
+circle = 1
+mana = 4
+tithing = 0
+cast_ms = 1250
+min_skill = 1.0
+max_skill = 20.0
+reagents = [0x0F84, 0x0F85, 0x0F86] # Garlic, Ginseng, Mandrake Root
+target_mode = "self"
+script_handler = "on_cast_create_food"
+
+[[spells]]
+spell_id = 3
+book_type = "Magery"
+circle = 1
+mana = 4
+tithing = 0
+cast_ms = 1250
+min_skill = 1.0
+max_skill = 20.0
+reagents = [0x0F85, 0x0F88] # Ginseng, Nightshade
+target_mode = "harmful"
+script_handler = "on_cast_feeblemind"
+
+[[spells]]
+spell_id = 4
+book_type = "Magery"
+circle = 1
+mana = 4
+tithing = 0
+cast_ms = 1250
+min_skill = 1.0
+max_skill = 20.0
+reagents = [0x0F84, 0x0F85, 0x0F8D] # Garlic, Ginseng, Spider's Silk
+target_mode = "beneficial"
+script_handler = "on_cast_heal"
+
+[[spells]]
+spell_id = 5
+book_type = "Magery"
+circle = 1
+mana = 4
+tithing = 0
+cast_ms = 1250
+min_skill = 1.0
+max_skill = 20.0
+reagents = [0x0F8C] # Sulfurous Ash
+target_mode = "harmful"
+script_handler = "on_cast_magic_arrow"
+
+[[spells]]
+spell_id = 6
+book_type = "Magery"
+circle = 1
+mana = 4
+tithing = 0
+cast_ms = 1250
+min_skill = 1.0
+max_skill = 20.0
+reagents = [0x0F8D, 0x0F8C] # Spider's Silk, Sulfurous Ash
+target_mode = "beneficial"
+script_handler = "on_cast_night_sight"
+
+[[spells]]
+spell_id = 7
+book_type = "Magery"
+circle = 1
+mana = 4
+tithing = 0
+cast_ms = 1250
+min_skill = 1.0
+max_skill = 20.0
+reagents = [0x0F84, 0x0F8D, 0x0F8C] # Garlic, Spider's Silk, Sulfurous Ash
+target_mode = "self"
+script_handler = "on_cast_reactive_armor"
+
+[[spells]]
+spell_id = 8
+book_type = "Magery"
+circle = 1
+mana = 4
+tithing = 0
+cast_ms = 1250
+min_skill = 1.0
+max_skill = 20.0
+reagents = [0x0F84, 0x0F88] # Garlic, Nightshade
+target_mode = "harmful"
+script_handler = "on_cast_weaken"
+
+[[spells]]
+spell_id = 9
+book_type = "Magery"
+circle = 2
+mana = 6
+tithing = 0
+cast_ms = 1500
+min_skill = 10.0
+max_skill = 30.0
+reagents = [0x0F7B, 0x0F86] # Bloodmoss, Mandrake Root
+target_mode = "beneficial"
+script_handler = "on_cast_agility"
+
+[[spells]]
+spell_id = 10
+book_type = "Magery"
+circle = 2
+mana = 6
+tithing = 0
+cast_ms = 1500
+min_skill = 10.0
+max_skill = 30.0
+reagents = [0x0F86, 0x0F88] # Mandrake Root, Nightshade
+target_mode = "beneficial"
+script_handler = "on_cast_cunning"
+
+[[spells]]
+spell_id = 11
+book_type = "Magery"
+circle = 2
+mana = 6
+tithing = 0
+cast_ms = 1500
+min_skill = 10.0
+max_skill = 30.0
+reagents = [0x0F84, 0x0F85] # Garlic, Ginseng
+target_mode = "beneficial"
+script_handler = "on_cast_cure"
+
+[[spells]]
+spell_id = 12
+book_type = "Magery"
+circle = 2
+mana = 6
+tithing = 0
+cast_ms = 1500
+min_skill = 10.0
+max_skill = 30.0
+reagents = [0x0F88, 0x0F8D] # Nightshade, Spider's Silk
+target_mode = "harmful"
+script_handler = "on_cast_harm"
+
+[[spells]]
+spell_id = 13
+book_type = "Magery"
+circle = 2
+mana = 6
+tithing = 0
+cast_ms = 1500
+min_skill = 10.0
+max_skill = 30.0
+reagents = [0x0F84, 0x0F8D, 0x0F8C] # Garlic, Spider's Silk, Sulfurous Ash
+target_mode = "beneficial"
+script_handler = "on_cast_magic_trap"
+
+[[spells]]
+spell_id = 14
+book_type = "Magery"
+circle = 2
+mana = 6
+tithing = 0
+cast_ms = 1500
+min_skill = 10.0
+max_skill = 30.0
+reagents = [0x0F7B, 0x0F8C] # Bloodmoss, Sulfurous Ash
+target_mode = "beneficial"
+script_handler = "on_cast_magic_untrap"
+
+[[spells]]
+spell_id = 15
+book_type = "Magery"
+circle = 2
+mana = 6
+tithing = 0
+cast_ms = 1500
+min_skill = 10.0
+max_skill = 30.0
+reagents = [0x0F84, 0x0F85, 0x0F8C] # Garlic, Ginseng, Sulfurous Ash
+target_mode = "self"
+script_handler = "on_cast_protection"
+
+[[spells]]
+spell_id = 16
+book_type = "Magery"
+circle = 2
+mana = 6
+tithing = 0
+cast_ms = 1500
+min_skill = 10.0
+max_skill = 30.0
+reagents = [0x0F86, 0x0F88] # Mandrake Root, Nightshade
+target_mode = "beneficial"
+script_handler = "on_cast_strength"
+
+# ============================================================================
+# Magery（魔法）：第 3～4 環（ID 17..=32）
+# [待確認規格]：法力、詠唱時間（cast_ms）、技能上下限與藥材組合採 UO 經典基準，後續依平衡調整。
+# ============================================================================
+[[spells]]
+spell_id = 17
+book_type = "Magery"
+circle = 3
+mana = 9
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 40.0
+reagents = [0x0F84, 0x0F86] # Garlic, Mandrake Root
+target_mode = "beneficial"
+script_handler = "on_cast_bless"
+
+[[spells]]
+spell_id = 18
+book_type = "Magery"
+circle = 3
+mana = 9
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 40.0
+reagents = [0x0F7A] # Black Pearl
+target_mode = "harmful"
+script_handler = "on_cast_fireball"
+
+[[spells]]
+spell_id = 19
+book_type = "Magery"
+circle = 3
+mana = 9
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 40.0
+reagents = [0x0F84, 0x0F7B, 0x0F8C] # Garlic, Bloodmoss, Sulfurous Ash
+target_mode = "beneficial"
+script_handler = "on_cast_magic_lock"
+
+[[spells]]
+spell_id = 20
+book_type = "Magery"
+circle = 3
+mana = 9
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 40.0
+reagents = [0x0F88] # Nightshade
+target_mode = "harmful"
+script_handler = "on_cast_poison"
+
+[[spells]]
+spell_id = 21
+book_type = "Magery"
+circle = 3
+mana = 9
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 40.0
+reagents = [0x0F7B, 0x0F86] # Bloodmoss, Mandrake Root
+target_mode = "beneficial"
+script_handler = "on_cast_telekinesis"
+
+[[spells]]
+spell_id = 22
+book_type = "Magery"
+circle = 3
+mana = 9
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 40.0
+reagents = [0x0F7B, 0x0F86] # Bloodmoss, Mandrake Root
+target_mode = "beneficial"
+script_handler = "on_cast_teleport"
+
+[[spells]]
+spell_id = 23
+book_type = "Magery"
+circle = 3
+mana = 9
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 40.0
+reagents = [0x0F7B, 0x0F8C] # Bloodmoss, Sulfurous Ash
+target_mode = "beneficial"
+script_handler = "on_cast_unlock"
+
+[[spells]]
+spell_id = 24
+book_type = "Magery"
+circle = 3
+mana = 9
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 40.0
+reagents = [0x0F7B, 0x0F84] # Bloodmoss, Garlic
+target_mode = "beneficial"
+script_handler = "on_cast_wall_of_stone"
+
+[[spells]]
+spell_id = 25
+book_type = "Magery"
+circle = 4
+mana = 11
+tithing = 0
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 50.0
+reagents = [0x0F84, 0x0F85, 0x0F86] # Garlic, Ginseng, Mandrake Root
+target_mode = "beneficial"
+script_handler = "on_cast_arch_cure"
+
+[[spells]]
+spell_id = 26
+book_type = "Magery"
+circle = 4
+mana = 11
+tithing = 0
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 50.0
+reagents = [0x0F84, 0x0F85, 0x0F86, 0x0F8C] # Garlic, Ginseng, Mandrake Root, Sulfurous Ash
+target_mode = "beneficial"
+script_handler = "on_cast_arch_protection"
+
+[[spells]]
+spell_id = 27
+book_type = "Magery"
+circle = 4
+mana = 11
+tithing = 0
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 50.0
+reagents = [0x0F84, 0x0F88, 0x0F8C] # Garlic, Nightshade, Sulfurous Ash
+target_mode = "harmful"
+script_handler = "on_cast_curse"
+
+[[spells]]
+spell_id = 28
+book_type = "Magery"
+circle = 4
+mana = 11
+tithing = 0
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 50.0
+reagents = [0x0F7A, 0x0F8D, 0x0F8C] # Black Pearl, Spider's Silk, Sulfurous Ash
+target_mode = "harmful"
+script_handler = "on_cast_fire_field"
+
+[[spells]]
+spell_id = 29
+book_type = "Magery"
+circle = 4
+mana = 11
+tithing = 0
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 50.0
+reagents = [0x0F84, 0x0F85, 0x0F86, 0x0F8D] # Garlic, Ginseng, Mandrake Root, Spider's Silk
+target_mode = "beneficial"
+script_handler = "on_cast_greater_heal"
+
+[[spells]]
+spell_id = 30
+book_type = "Magery"
+circle = 4
+mana = 11
+tithing = 0
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 50.0
+reagents = [0x0F86, 0x0F8C] # Mandrake Root, Sulfurous Ash
+target_mode = "harmful"
+script_handler = "on_cast_lightning"
+
+[[spells]]
+spell_id = 31
+book_type = "Magery"
+circle = 4
+mana = 11
+tithing = 0
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 50.0
+reagents = [0x0F7A, 0x0F86, 0x0F8D] # Black Pearl, Mandrake Root, Spider's Silk
+target_mode = "harmful"
+script_handler = "on_cast_mana_drain"
+
+[[spells]]
+spell_id = 32
+book_type = "Magery"
+circle = 4
+mana = 11
+tithing = 0
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 50.0
+reagents = [0x0F7A, 0x0F7B, 0x0F86] # Black Pearl, Bloodmoss, Mandrake Root
+target_mode = "beneficial"
+script_handler = "on_cast_recall"
+
+# ============================================================================
+# Magery（魔法）：第 5～6 環（ID 33..=48，`[待確認規格]`：藥材與數值係數可依平衡調整）
+# ============================================================================
+[[spells]]
+spell_id = 33
+book_type = "Magery"
+circle = 5
+mana = 14
+tithing = 0
+cast_ms = 2250
+min_skill = 40.0
+max_skill = 60.0
+reagents = [0x0F7A, 0x0F86, 0x0F88]
+target_mode = "harmful"
+script_handler = "on_cast_blade_spirits"
+
+[[spells]]
+spell_id = 34
+book_type = "Magery"
+circle = 5
+mana = 14
+tithing = 0
+cast_ms = 2250
+min_skill = 40.0
+max_skill = 60.0
+reagents = [0x0F7A, 0x0F84, 0x0F8C, 0x0F8D]
+target_mode = "harmful"
+script_handler = "on_cast_dispel_field"
+
+[[spells]]
+spell_id = 35
+book_type = "Magery"
+circle = 5
+mana = 14
+tithing = 0
+cast_ms = 1750
+min_skill = 40.0
+max_skill = 60.0
+reagents = [0x0F7B, 0x0F84, 0x0F88]
+target_mode = "self"
+script_handler = "on_cast_incognito"
+
+[[spells]]
+spell_id = 36
+book_type = "Magery"
+circle = 5
+mana = 14
+tithing = 0
+cast_ms = 2250
+min_skill = 40.0
+max_skill = 60.0
+reagents = [0x0F84, 0x0F86, 0x0F8D]
+target_mode = "beneficial"
+script_handler = "on_cast_magic_reflection"
+
+[[spells]]
+spell_id = 37
+book_type = "Magery"
+circle = 5
+mana = 14
+tithing = 0
+cast_ms = 2250
+min_skill = 40.0
+max_skill = 60.0
+reagents = [0x0F7A, 0x0F86, 0x0F88, 0x0F8C]
+target_mode = "harmful"
+script_handler = "on_cast_mind_blast"
+
+[[spells]]
+spell_id = 38
+book_type = "Magery"
+circle = 5
+mana = 14
+tithing = 0
+cast_ms = 2250
+min_skill = 40.0
+max_skill = 60.0
+reagents = [0x0F84, 0x0F86, 0x0F8D]
+target_mode = "harmful"
+script_handler = "on_cast_paralyze"
+
+[[spells]]
+spell_id = 39
+book_type = "Magery"
+circle = 5
+mana = 14
+tithing = 0
+cast_ms = 2250
+min_skill = 40.0
+max_skill = 60.0
+reagents = [0x0F7A, 0x0F88, 0x0F8D]
+target_mode = "harmful"
+script_handler = "on_cast_poison_field"
+
+[[spells]]
+spell_id = 40
+book_type = "Magery"
+circle = 5
+mana = 14
+tithing = 0
+cast_ms = 2250
+min_skill = 40.0
+max_skill = 60.0
+reagents = [0x0F7B, 0x0F86, 0x0F8D]
+target_mode = "self"
+script_handler = "on_cast_summon_creature"
+
+[[spells]]
+spell_id = 41
+book_type = "Magery"
+circle = 6
+mana = 20
+tithing = 0
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 70.0
+reagents = [0x0F84, 0x0F86, 0x0F8C]
+target_mode = "harmful"
+script_handler = "on_cast_dispel"
+
+[[spells]]
+spell_id = 42
+book_type = "Magery"
+circle = 6
+mana = 20
+tithing = 0
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 70.0
+reagents = [0x0F7A, 0x0F88]
+target_mode = "harmful"
+script_handler = "on_cast_energy_bolt"
+
+[[spells]]
+spell_id = 43
+book_type = "Magery"
+circle = 6
+mana = 20
+tithing = 0
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 70.0
+reagents = [0x0F7B, 0x0F86]
+target_mode = "harmful"
+script_handler = "on_cast_explosion"
+
+[[spells]]
+spell_id = 44
+book_type = "Magery"
+circle = 6
+mana = 20
+tithing = 0
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 70.0
+reagents = [0x0F7B, 0x0F88]
+target_mode = "self"
+script_handler = "on_cast_invisibility"
+
+[[spells]]
+spell_id = 45
+book_type = "Magery"
+circle = 6
+mana = 20
+tithing = 0
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 70.0
+reagents = [0x0F7A, 0x0F7B, 0x0F86]
+target_mode = "beneficial"
+script_handler = "on_cast_mark"
+
+[[spells]]
+spell_id = 46
+book_type = "Magery"
+circle = 6
+mana = 20
+tithing = 0
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 70.0
+reagents = [0x0F84, 0x0F86, 0x0F88, 0x0F8C]
+target_mode = "harmful"
+script_handler = "on_cast_mass_curse"
+
+[[spells]]
+spell_id = 47
+book_type = "Magery"
+circle = 6
+mana = 20
+tithing = 0
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 70.0
+reagents = [0x0F7A, 0x0F85, 0x0F8D]
+target_mode = "harmful"
+script_handler = "on_cast_paralyze_field"
+
+[[spells]]
+spell_id = 48
+book_type = "Magery"
+circle = 6
+mana = 20
+tithing = 0
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 70.0
+reagents = [0x0F7B, 0x0F8C]
+target_mode = "beneficial"
+script_handler = "on_cast_reveal"
+
+# ============================================================================
+# Magery（魔法）：第 7～8 環（ID 49..=64，`[待確認規格]`：藥材與數值係數可依平衡調整）
+# ============================================================================
+[[spells]]
+spell_id = 49
+book_type = "Magery"
+circle = 7
+mana = 40
+tithing = 0
+cast_ms = 2750
+min_skill = 60.0
+max_skill = 85.0
+reagents = [0x0F7A, 0x0F7B, 0x0F86, 0x0F8C]
+target_mode = "harmful"
+script_handler = "on_cast_chain_lightning"
+
+[[spells]]
+spell_id = 50
+book_type = "Magery"
+circle = 7
+mana = 40
+tithing = 0
+cast_ms = 2750
+min_skill = 60.0
+max_skill = 85.0
+reagents = [0x0F7A, 0x0F86, 0x0F8C, 0x0F8D]
+target_mode = "harmful"
+script_handler = "on_cast_energy_field"
+
+[[spells]]
+spell_id = 51
+book_type = "Magery"
+circle = 7
+mana = 40
+tithing = 0
+cast_ms = 2750
+min_skill = 60.0
+max_skill = 85.0
+reagents = [0x0F8D, 0x0F8C]
+target_mode = "harmful"
+script_handler = "on_cast_flamestrike"
+
+[[spells]]
+spell_id = 52
+book_type = "Magery"
+circle = 7
+mana = 40
+tithing = 0
+cast_ms = 2750
+min_skill = 60.0
+max_skill = 85.0
+reagents = [0x0F7A, 0x0F86, 0x0F8C]
+target_mode = "beneficial"
+script_handler = "on_cast_gate_travel"
+
+[[spells]]
+spell_id = 53
+book_type = "Magery"
+circle = 7
+mana = 40
+tithing = 0
+cast_ms = 2750
+min_skill = 60.0
+max_skill = 85.0
+reagents = [0x0F7A, 0x0F7B, 0x0F86, 0x0F8D]
+target_mode = "harmful"
+script_handler = "on_cast_mana_vampire"
+
+[[spells]]
+spell_id = 54
+book_type = "Magery"
+circle = 7
+mana = 40
+tithing = 0
+cast_ms = 2750
+min_skill = 60.0
+max_skill = 85.0
+reagents = [0x0F7A, 0x0F84, 0x0F86, 0x0F8C]
+target_mode = "harmful"
+script_handler = "on_cast_mass_dispel"
+
+[[spells]]
+spell_id = 55
+book_type = "Magery"
+circle = 7
+mana = 40
+tithing = 0
+cast_ms = 2750
+min_skill = 60.0
+max_skill = 85.0
+reagents = [0x0F7B, 0x0F86, 0x0F8C, 0x0F8D]
+target_mode = "harmful"
+script_handler = "on_cast_meteor_swarm"
+
+[[spells]]
+spell_id = 56
+book_type = "Magery"
+circle = 7
+mana = 40
+tithing = 0
+cast_ms = 2750
+min_skill = 60.0
+max_skill = 85.0
+reagents = [0x0F7B, 0x0F86, 0x0F8D]
+target_mode = "self"
+script_handler = "on_cast_polymorph"
+
+[[spells]]
+spell_id = 57
+book_type = "Magery"
+circle = 8
+mana = 50
+tithing = 0
+cast_ms = 3000
+min_skill = 70.0
+max_skill = 100.0
+reagents = [0x0F7B, 0x0F85, 0x0F86, 0x0F8C]
+target_mode = "harmful"
+script_handler = "on_cast_earthquake"
+
+[[spells]]
+spell_id = 58
+book_type = "Magery"
+circle = 8
+mana = 50
+tithing = 0
+cast_ms = 3000
+min_skill = 70.0
+max_skill = 100.0
+reagents = [0x0F7A, 0x0F7B, 0x0F86, 0x0F88]
+target_mode = "harmful"
+script_handler = "on_cast_energy_vortex"
+
+[[spells]]
+spell_id = 59
+book_type = "Magery"
+circle = 8
+mana = 50
+tithing = 0
+cast_ms = 3000
+min_skill = 70.0
+max_skill = 100.0
+reagents = [0x0F7B, 0x0F84, 0x0F85]
+target_mode = "beneficial"
+script_handler = "on_cast_resurrection"
+
+[[spells]]
+spell_id = 60
+book_type = "Magery"
+circle = 8
+mana = 50
+tithing = 0
+cast_ms = 3000
+min_skill = 70.0
+max_skill = 100.0
+reagents = [0x0F7B, 0x0F86, 0x0F8D]
+target_mode = "self"
+script_handler = "on_cast_air_elemental"
+
+[[spells]]
+spell_id = 61
+book_type = "Magery"
+circle = 8
+mana = 50
+tithing = 0
+cast_ms = 3000
+min_skill = 70.0
+max_skill = 100.0
+reagents = [0x0F7B, 0x0F86, 0x0F8C, 0x0F8D]
+target_mode = "self"
+script_handler = "on_cast_daemon"
+
+[[spells]]
+spell_id = 62
+book_type = "Magery"
+circle = 8
+mana = 50
+tithing = 0
+cast_ms = 3000
+min_skill = 70.0
+max_skill = 100.0
+reagents = [0x0F7B, 0x0F86, 0x0F8D]
+target_mode = "self"
+script_handler = "on_cast_earth_elemental"
+
+[[spells]]
+spell_id = 63
+book_type = "Magery"
+circle = 8
+mana = 50
+tithing = 0
+cast_ms = 3000
+min_skill = 70.0
+max_skill = 100.0
+reagents = [0x0F7B, 0x0F86, 0x0F8C, 0x0F8D]
+target_mode = "self"
+script_handler = "on_cast_fire_elemental"
+
+[[spells]]
+spell_id = 64
+book_type = "Magery"
+circle = 8
+mana = 50
+tithing = 0
+cast_ms = 3000
+min_skill = 70.0
+max_skill = 100.0
+reagents = [0x0F7B, 0x0F86, 0x0F8D]
+target_mode = "self"
+script_handler = "on_cast_water_elemental"
+
+# ============================================================================
+# Necromancy（死靈法術）：ID 101..=117（[W-32] 新增 101,102,108,109,110,111,112,114）
+# ============================================================================
+[[spells]]
+spell_id = 101
+book_type = "Necromancy"
+circle = 1
+mana = 10
+tithing = 0
+cast_ms = 1750
+min_skill = 1.0
+max_skill = 20.0
+reagents = [0x0F88]
+target_mode = "harmful"
+script_handler = "on_cast_animate_dead"
+
+[[spells]]
+spell_id = 102
+book_type = "Necromancy"
+circle = 1
+mana = 12
+tithing = 0
+cast_ms = 1750
+min_skill = 5.0
+max_skill = 20.0
+reagents = [0x0F86]
+target_mode = "harmful"
+script_handler = "on_cast_pain_spike"
+
+[[spells]]
+spell_id = 103
+book_type = "Necromancy"
+circle = 2
+mana = 12
+tithing = 0
+cast_ms = 1750
+min_skill = 10.0
+max_skill = 40.0
+reagents = [0x0F88]
+target_mode = "self"
+script_handler = "on_cast_horrific_beast"
+
+[[spells]]
+spell_id = 104
+book_type = "Necromancy"
+circle = 3
+mana = 16
+tithing = 0
+cast_ms = 2000
+min_skill = 20.0
+max_skill = 50.0
+reagents = [0x0F88, 0x0F86]
+target_mode = "self"
+script_handler = "on_cast_lich_form"
+
+[[spells]]
+spell_id = 105
+book_type = "Necromancy"
+circle = 3
+mana = 16
+tithing = 0
+cast_ms = 2000
+min_skill = 20.0
+max_skill = 50.0
+reagents = [0x0F88, 0x0F86]
+target_mode = "beneficial"
+script_handler = "on_cast_vampiric_embrace"
+
+[[spells]]
+spell_id = 106
+book_type = "Necromancy"
+circle = 4
+mana = 20
+tithing = 0
+cast_ms = 2250
+min_skill = 30.0
+max_skill = 60.0
+reagents = [0x0F88, 0x0F86, 0x0F84]
+target_mode = "self"
+script_handler = "on_cast_wraith_form"
+
+[[spells]]
+spell_id = 107
+book_type = "Necromancy"
+circle = 4
+mana = 20
+tithing = 0
+cast_ms = 2250
+min_skill = 30.0
+max_skill = 60.0
+reagents = [0x0F88, 0x0F86]
+target_mode = "harmful"
+script_handler = "on_cast_mind_rot"
+
+[[spells]]
+spell_id = 108
+book_type = "Necromancy"
+circle = 3
+mana = 14
+tithing = 0
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 50.0
+reagents = [0x0F88]
+target_mode = "harmful"
+script_handler = "on_cast_poison_strike"
+
+[[spells]]
+spell_id = 109
+book_type = "Necromancy"
+circle = 3
+mana = 16
+tithing = 0
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 50.0
+reagents = [0x0F86]
+target_mode = "harmful"
+script_handler = "on_cast_strangle"
+
+[[spells]]
+spell_id = 110
+book_type = "Necromancy"
+circle = 3
+mana = 18
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 60.0
+reagents = [0x0F88, 0x0F86]
+target_mode = "self"
+script_handler = "on_cast_summon_familiar"
+
+[[spells]]
+spell_id = 111
+book_type = "Necromancy"
+circle = 4
+mana = 22
+tithing = 0
+cast_ms = 2250
+min_skill = 50.0
+max_skill = 70.0
+reagents = [0x0F88, 0x0F86]
+target_mode = "harmful"
+script_handler = "on_cast_vengeful_spirit"
+
+[[spells]]
+spell_id = 112
+book_type = "Necromancy"
+circle = 4
+mana = 24
+tithing = 0
+cast_ms = 2250
+min_skill = 50.0
+max_skill = 70.0
+reagents = [0x0F88, 0x0F86, 0x0F84]
+target_mode = "harmful"
+script_handler = "on_cast_wither"
+
+[[spells]]
+spell_id = 113
+book_type = "Necromancy"
+circle = 5
+mana = 25
+tithing = 0
+cast_ms = 2500
+min_skill = 40.0
+max_skill = 75.0
+reagents = [0x0F88, 0x0F86]
+target_mode = "self"
+script_handler = "on_cast_blood_oath"
+
+[[spells]]
+spell_id = 114
+book_type = "Necromancy"
+circle = 5
+mana = 28
+tithing = 0
+cast_ms = 2500
+min_skill = 60.0
+max_skill = 85.0
+reagents = [0x0F88, 0x0F86]
+target_mode = "harmful"
+script_handler = "on_cast_exorcism"
+
+[[spells]]
+spell_id = 115
+book_type = "Necromancy"
+circle = 6
+mana = 30
+tithing = 0
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 85.0
+reagents = [0x0F88, 0x0F86]
+target_mode = "harmful"
+script_handler = "on_cast_corpse_skin"
+
+[[spells]]
+spell_id = 116
+book_type = "Necromancy"
+circle = 6
+mana = 30
+tithing = 0
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 85.0
+reagents = [0x0F88, 0x0F86]
+target_mode = "beneficial"
+script_handler = "on_cast_curse_weapon"
+
+[[spells]]
+spell_id = 117
+book_type = "Necromancy"
+circle = 7
+mana = 35
+tithing = 0
+cast_ms = 2750
+min_skill = 60.0
+max_skill = 95.0
+reagents = [0x0F88, 0x0F86, 0x0F84]
+target_mode = "harmful"
+script_handler = "on_cast_evil_omen"
+
+# ============================================================================
+# Chivalry（聖騎士祈禱）：ID 201..=202
+# ============================================================================
+[[spells]]
+spell_id = 201
+book_type = "Chivalry"
+circle = 1
+mana = 0
+tithing = 10
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 60.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast_cleanse_by_fire"
+
+[[spells]]
+spell_id = 202
+book_type = "Chivalry"
+circle = 1
+mana = 0
+tithing = 10
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 60.0
+reagents = []
+target_mode = "beneficial"
+script_handler = "on_cast_close_wounds"
+
+[[spells]]
+spell_id = 203
+book_type = "Chivalry"
+circle = 2
+mana = 0
+tithing = 20
+cast_ms = 1750
+min_skill = 25.0
+max_skill = 65.0
+reagents = []
+target_mode = "beneficial"
+script_handler = "on_cast_remove_curse"
+
+[[spells]]
+spell_id = 204
+book_type = "Chivalry"
+circle = 2
+mana = 0
+tithing = 15
+cast_ms = 1750
+min_skill = 25.0
+max_skill = 65.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_consecrate_weapon"
+
+[[spells]]
+spell_id = 205
+book_type = "Chivalry"
+circle = 2
+mana = 0
+tithing = 15
+cast_ms = 2000
+min_skill = 30.0
+max_skill = 70.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast_dispel_evil"
+
+[[spells]]
+spell_id = 206
+book_type = "Chivalry"
+circle = 2
+mana = 0
+tithing = 10
+cast_ms = 1750
+min_skill = 30.0
+max_skill = 70.0
+reagents = []
+target_mode = "beneficial"
+script_handler = "on_cast_holy_light"
+
+[[spells]]
+spell_id = 208
+book_type = "Chivalry"
+circle = 3
+mana = 0
+tithing = 20
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "beneficial"
+script_handler = "on_cast_noble_sacrifice"
+
+[[spells]]
+spell_id = 207
+book_type = "Chivalry"
+circle = 3
+mana = 0
+tithing = 15
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_divine_fury"
+
+[[spells]]
+spell_id = 209
+book_type = "Chivalry"
+circle = 3
+mana = 0
+tithing = 20
+cast_ms = 2000
+min_skill = 45.0
+max_skill = 85.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_enemy_of_one"
+
+[[spells]]
+spell_id = 210
+book_type = "Chivalry"
+circle = 4
+mana = 0
+tithing = 20
+cast_ms = 2500
+min_skill = 50.0
+max_skill = 90.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_sacred_journey"
+
+# ============================================================================
+# Bushido（武士道）：ID 401..=406
+# 6 項架勢/戰技，均登記於 Bushido 法術書（item_id 0x238C），並皆由
+# scripts/skills/bushido/bushido.rhai 的 `on_cast` 統一分派。
+# 註：非測試程式碼禁止 .unwrap()/.expect()；此處為資料檔，無此限制。
+# ============================================================================
+[[spells]]
+spell_id = 401
+book_type = "Bushido"
+circle = 1
+mana = 5
+tithing = 0
+cast_ms = 1500
+min_skill = 20.0
+max_skill = 60.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_honorable_execution"
+
+[[spells]]
+spell_id = 402
+book_type = "Bushido"
+circle = 1
+mana = 10
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_confidence"
+
+[[spells]]
+spell_id = 403
+book_type = "Bushido"
+circle = 1
+mana = 0
+tithing = 0
+cast_ms = 1500
+min_skill = 20.0
+max_skill = 60.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_evasion"
+
+[[spells]]
+spell_id = 404
+book_type = "Bushido"
+circle = 1
+mana = 0
+tithing = 0
+cast_ms = 1500
+min_skill = 20.0
+max_skill = 60.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_counter_attack"
+
+[[spells]]
+spell_id = 405
+book_type = "Bushido"
+circle = 2
+mana = 10
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_lightning_strike"
+
+[[spells]]
+spell_id = 406
+book_type = "Bushido"
+circle = 2
+mana = 10
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_momentum_strike"
+
+# ============================================================================
+# Ninjitsu（忍術）：ID 501..=509（含 509 Smoke Bomb [待確認規格]）
+# ============================================================================
+[[spells]]
+spell_id = 501
+book_type = "Ninjitsu"
+circle = 1
+mana = 0
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 60.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_focus_attack"
+
+[[spells]]
+spell_id = 502
+book_type = "Ninjitsu"
+circle = 1
+mana = 0
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 60.0
+reagents = []
+target_mode = "harmful"
+preserve_hidden = true
+script_handler = "on_cast_death_strike"
+
+[[spells]]
+spell_id = 503
+book_type = "Ninjitsu"
+circle = 1
+mana = 0
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 60.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_animal_form_menu"
+
+[[spells]]
+spell_id = 504
+book_type = "Ninjitsu"
+circle = 2
+mana = 10
+tithing = 0
+cast_ms = 1750
+min_skill = 30.0
+max_skill = 70.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast_ki_attack"
+
+[[spells]]
+spell_id = 505
+book_type = "Ninjitsu"
+circle = 2
+mana = 10
+tithing = 0
+cast_ms = 1750
+min_skill = 30.0
+max_skill = 70.0
+reagents = []
+target_mode = "harmful"
+requires_hidden = true
+preserve_hidden = true
+script_handler = "on_cast_ninjitsu_surprise_attack"
+
+[[spells]]
+spell_id = 506
+book_type = "Ninjitsu"
+circle = 3
+mana = 15
+tithing = 0
+cast_ms = 1750
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+requires_hidden = true
+preserve_hidden = true
+script_handler = "on_cast_backstab"
+
+[[spells]]
+spell_id = 507
+book_type = "Ninjitsu"
+circle = 3
+mana = 0
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 60.0
+reagents = []
+target_mode = "self"
+preserve_hidden = true
+script_handler = "on_cast_shadowjump"
+
+[[spells]]
+spell_id = 508
+book_type = "Ninjitsu"
+circle = 4
+mana = 0
+tithing = 0
+cast_ms = 1750
+min_skill = 20.0
+max_skill = 60.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast_mirror_image"
+
+# [待確認規格]：509 Smoke Bomb（煙霧彈）法力消耗、技能門檻與冷卻規則
+[[spells]]
+spell_id = 509
+book_type = "Ninjitsu"
+circle = 4
+mana = 10
+tithing = 0
+cast_ms = 1000
+min_skill = 50.0
+max_skill = 90.0
+reagents = []
+target_mode = "self"
+preserve_hidden = true
+script_handler = "on_cast_smoke_bomb"
+
+# ============================================================================
+# Spellweaving（織法術）：ID 601..=616（[待確認規格]：法力消耗與技能門檻採基準預設，不需傳統藥材）
+# ============================================================================
+[[spells]]
+spell_id = 601
+book_type = "Spellweaving"
+circle = 1
+mana = 24
+tithing = 0
+cast_ms = 1750
+min_skill = 30.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 602
+book_type = "Spellweaving"
+circle = 1
+mana = 24
+tithing = 0
+cast_ms = 1750
+min_skill = 30.0
+max_skill = 80.0
+reagents = []
+target_mode = "beneficial"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 603
+book_type = "Spellweaving"
+circle = 2
+mana = 32
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "beneficial"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 604
+book_type = "Spellweaving"
+circle = 2
+mana = 24
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 605
+book_type = "Spellweaving"
+circle = 2
+mana = 32
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 606
+book_type = "Spellweaving"
+circle = 2
+mana = 24
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 607
+book_type = "Spellweaving"
+circle = 2
+mana = 10
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 608
+book_type = "Spellweaving"
+circle = 2
+mana = 10
+tithing = 0
+cast_ms = 2250
+min_skill = 50.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 610
+book_type = "Spellweaving"
+circle = 3
+mana = 70
+tithing = 0
+cast_ms = 2250
+min_skill = 50.0
+max_skill = 80.0
+reagents = []
+target_mode = "beneficial"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 611
+book_type = "Spellweaving"
+circle = 4
+mana = 40
+tithing = 0
+cast_ms = 2250
+min_skill = 60.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 612
+book_type = "Spellweaving"
+circle = 5
+mana = 50
+tithing = 0
+cast_ms = 2250
+min_skill = 70.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 615
+book_type = "Spellweaving"
+circle = 6
+mana = 32
+tithing = 0
+cast_ms = 2500
+min_skill = 80.0
+max_skill = 100.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 616
+book_type = "Spellweaving"
+circle = 6
+mana = 40
+tithing = 0
+cast_ms = 2500
+min_skill = 70.0
+max_skill = 80.0
+reagents = []
+target_mode = "beneficial"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 609
+book_type = "Spellweaving"
+circle = 3
+mana = 34
+tithing = 0
+cast_ms = 2250
+min_skill = 50.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 613
+book_type = "Spellweaving"
+circle = 4
+mana = 50
+tithing = 0
+cast_ms = 2250
+min_skill = 60.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 614
+book_type = "Spellweaving"
+circle = 4
+mana = 50
+tithing = 0
+cast_ms = 2250
+min_skill = 60.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+# ============================================================================
+# Mysticism（秘術）：ID 678..=693（常用子集）
+# ============================================================================
+[[spells]]
+spell_id = 678
+book_type = "Mysticism"
+circle = 1
+mana = 0
+tithing = 0
+cast_ms = 1750
+min_skill = 30.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 679
+book_type = "Mysticism"
+circle = 1
+mana = 0
+tithing = 0
+cast_ms = 1750
+min_skill = 30.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 680
+book_type = "Mysticism"
+circle = 2
+mana = 0
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 681
+book_type = "Mysticism"
+circle = 3
+mana = 0
+tithing = 0
+cast_ms = 2250
+min_skill = 50.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 682
+book_type = "Mysticism"
+circle = 3
+mana = 0
+tithing = 0
+cast_ms = 2250
+min_skill = 50.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 683
+book_type = "Mysticism"
+circle = 2
+mana = 0
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 684
+book_type = "Mysticism"
+circle = 2
+mana = 0
+tithing = 0
+cast_ms = 2000
+min_skill = 40.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 685
+book_type = "Mysticism"
+circle = 3
+mana = 0
+tithing = 0
+cast_ms = 2250
+min_skill = 50.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 686
+book_type = "Mysticism"
+circle = 4
+mana = 0
+tithing = 0
+cast_ms = 2500
+min_skill = 60.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 687
+book_type = "Mysticism"
+circle = 4
+mana = 0
+tithing = 0
+cast_ms = 2500
+min_skill = 60.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 689
+book_type = "Mysticism"
+circle = 4
+mana = 0
+tithing = 0
+cast_ms = 2500
+min_skill = 60.0
+max_skill = 80.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 691
+book_type = "Mysticism"
+circle = 5
+mana = 0
+tithing = 0
+cast_ms = 2750
+min_skill = 70.0
+max_skill = 80.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 688
+book_type = "Mysticism"
+circle = 6
+mana = 0
+tithing = 0
+cast_ms = 3000
+min_skill = 75.0
+max_skill = 100.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 690
+book_type = "Mysticism"
+circle = 8
+mana = 0
+tithing = 0
+cast_ms = 3500
+min_skill = 85.0
+max_skill = 120.0
+reagents = []
+target_mode = "harmful"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 692
+book_type = "Mysticism"
+circle = 6
+mana = 0
+tithing = 0
+cast_ms = 3000
+min_skill = 75.0
+max_skill = 100.0
+reagents = []
+target_mode = "beneficial"
+script_handler = "on_cast"
+
+[[spells]]
+spell_id = 693
+book_type = "Mysticism"
+circle = 8
+mana = 0
+tithing = 0
+cast_ms = 3500
+min_skill = 85.0
+max_skill = 120.0
+reagents = []
+target_mode = "self"
+script_handler = "on_cast"

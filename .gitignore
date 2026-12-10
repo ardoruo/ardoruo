@@ -1,0 +1,69 @@
+/target
+/database/audit/
+/database/backups/
+/data/*.bin
+/data/*.rpx
+/data/*.idx
+/vendor
+/docs
+
+# Web 管理後台
+web-admin/node_modules/
+web-admin/dist/
+
+# IDE
+.openidea
+
+libserver.rlib
+
+.DS_Store
+
+# AI
+AGENTS.md
+.opencode
+.sisyphus
+.agents
+.codegraph
+.magpie
+.antigravityignore
+.commandcode
+.antigravityrules
+.sop
+SOP.md
+scripts/sop_trail.py
+
+init_rust_ai_workspace.sh
+install-antigravity-agents.sh
+init_sop_workspace.sh
+
+DEVELOPMENT_PROGRESS.md
+WORLD_CONTENT_ROADMAP.md
+PROGRESS.md
+*_TASKS.md
+
+# 備份文件 - 防止未來創建備份文件
+*.backup
+*.bak
+*.backup*
+*.orig
+*.backup.*
+*.tmp
+
+# 供應商備份文件
+vendor/*/Cargo.toml.orig
+
+# 臨時測試文件
+/tmp/ardoruo_*
+/tmp/backup_*
+
+# 腳本測試文件
+scripts/test/
+scripts/tests/
+scripts/*_test.rhai
+scripts/test_*.rhai
+
+# 示例測試文件
+examples/integration_tests/
+examples/performance_tests/
+examples/optimization_tests/
+skills/

@@ -1,0 +1,42 @@
+[server]
+host = "0.0.0.0"
+port = 2593
+max_connections = 1000
+tick_rate = 40
+name = "ArdorUO"
+timezone = 8
+auto_register = true
+
+[database]
+path = "database/ardor_data.db"
+
+[assets]
+data_dir = "data"
+world_map = "world-map.rpx"
+physics_traits = "physics-traits.rpx"
+
+[operations]
+backup_dir = "database/backups"
+audit_log_path = "database/audit/audit.jsonl"
+backup_retention = 14
+audit_queue_capacity = 1024
+
+[web_admin]
+# 預設停用，僅綁定 loopback，且不設 Token（需設定 ARDOR_ADMIN_TOKEN 才能通過 T1.3.2 認證）
+enabled = true
+bind_addr = "127.0.0.1:8080"
+admin_token = "JRebOOiCm4TlEiXG68pvc5rGqfkiS5KO"
+# 選填低權限（唯讀）Token：僅允許查詢，任何寫入操作一律回傳 403
+# viewer_token = ""
+cors_origins = []
+static_dir = "web-admin/dist"
+audit_log_path = "database/audit/admin_audit.jsonl"
+
+# Help 內容分頁 fallback（HP-03）：SQLite `announcements` / `server_notes` 無資料時採用。
+# 子表以「鍵 = 內容」表示，鍵即顯示標題；排序依鍵（穩定）。
+[help]
+# [help.announcements]
+# "維護公告" = "每週四 06:00 停機維護"
+# [help.server_notes]
+# "經驗倍率" = "2.0x"
+

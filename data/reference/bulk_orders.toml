@@ -1,0 +1,1058 @@
+# 工匠大型／小型訂單定義（轉換自 ServUO Data/Bulk Orders/）
+
+[[groups]]
+profession = "Alchemy"
+group = "largeexplosive"
+entries = [
+  { item_type = "ExplosionPotion", item_id = "0xF0D,1041332" },
+  { item_type = "ConfusionBlastPotion", item_id = "0xF06,1072106,0x48D" },
+  { item_type = "ConflagrationPotion", item_id = "0xF06,1072095,0x489" },
+  { item_type = "GreaterExplosionPotion", item_id = "0xF0D,1041333" },
+  { item_type = "GreaterConfusionBlastPotion", item_id = "0xF06,1072109,0x48D" },
+  { item_type = "GreaterConflagrationPotion", item_id = "0xF06,1072098,0x489" },
+]
+
+[[groups]]
+profession = "Alchemy"
+group = "largegreater"
+entries = [
+  { item_type = "TotalRefreshPotion", item_id = "0xF0B,1041327" },
+  { item_type = "GreaterAgilityPotion", item_id = "0xF08,1041319" },
+  { item_type = "GreaterStrengthPotion", item_id = "0xF09,1041321" },
+]
+
+[[groups]]
+profession = "Alchemy"
+group = "largelesser"
+entries = [
+  { item_type = "LesserHealPotion", item_id = "0xF0C,1041328" },
+  { item_type = "LesserCurePotion", item_id = "0xF07,1041315" },
+  { item_type = "LesserPoisonPotion", item_id = "0xF0A,1041322" },
+  { item_type = "LesserExplosionPotion", item_id = "0xF0D,1041331" },
+]
+
+[[groups]]
+profession = "Alchemy"
+group = "largeregular"
+entries = [
+  { item_type = "RefreshPotion", item_id = "0xF0B,1041326" },
+  { item_type = "HealPotion", item_id = "0xF0C,1041329" },
+  { item_type = "CurePotion", item_id = "0xF07,1041316" },
+]
+
+[[groups]]
+profession = "Alchemy"
+group = "largetoxic"
+entries = [
+  { item_type = "PoisonPotion", item_id = "0xF0A,1041323" },
+  { item_type = "GreaterPoisonPotion", item_id = "0xF0A,1041324" },
+  { item_type = "ParasiticPotion", item_id = "0xF0A,1072848,0x17C" },
+  { item_type = "DarkglowPotion", item_id = "0xF0A,1072849,0x96" },
+  { item_type = "DeadlyPoisonPotion", item_id = "0xF0A,1041325" },
+]
+
+[[groups]]
+profession = "Alchemy"
+group = "smalls"
+entries = [
+  { item_type = "LesserHealPotion", item_id = "0xF0C,1041328" },
+  { item_type = "HealPotion", item_id = "0xF0C,1041329" },
+  { item_type = "GreaterHealPotion", item_id = "0xF0C,1041330" },
+  { item_type = "LesserCurePotion", item_id = "0xF07,1041315" },
+  { item_type = "CurePotion", item_id = "0xF07,1041316" },
+  { item_type = "GreaterCurePotion", item_id = "0xF07,1041317" },
+  { item_type = "LesserPoisonPotion", item_id = "0xF0A,1041322" },
+  { item_type = "PoisonPotion", item_id = "0xF0A,1041323" },
+  { item_type = "GreaterPoisonPotion", item_id = "0xF0A,1041324" },
+  { item_type = "ParasiticPotion", item_id = "0xF0A,1072848,0x17C" },
+  { item_type = "DarkglowPotion", item_id = "0xF0A,1072849,0x96" },
+  { item_type = "DeadlyPoisonPotion", item_id = "0xF0A,1041325" },
+  { item_type = "LesserExplosionPotion", item_id = "0xF0D,1041331" },
+  { item_type = "ExplosionPotion", item_id = "0xF0D,1041332" },
+  { item_type = "GreaterExplosionPotion", item_id = "0xF0D,1041333" },
+  { item_type = "ConfusionBlastPotion", item_id = "0xF06,1072106,0x48D" },
+  { item_type = "ConflagrationPotion", item_id = "0xF06,1072095,0x489" },
+  { item_type = "GreaterConfusionBlastPotion", item_id = "0xF06,1072109,0x48D" },
+  { item_type = "GreaterConflagrationPotion", item_id = "0xF06,1072098,0x489" },
+  { item_type = "RefreshPotion", item_id = "0xF0B,1041326" },
+  { item_type = "TotalRefreshPotion", item_id = "0xF0B,1041327" },
+  { item_type = "AgilityPotion", item_id = "0xF08,1041318" },
+  { item_type = "GreaterAgilityPotion", item_id = "0xF08,1041319" },
+  { item_type = "StrengthPotion", item_id = "0xF09,1041320" },
+  { item_type = "GreaterStrengthPotion", item_id = "0xF09,1041321" },
+  { item_type = "NexusCore", item_id = "0x4B82,1153501" },
+]
+
+[[groups]]
+profession = "Blacksmith"
+group = "armor"
+entries = [
+  { item_type = "ChainChest", item_id = "0x13BF" },
+  { item_type = "ChainLegs", item_id = "0x13BE" },
+  { item_type = "Bascinet", item_id = "0x140C" },
+  { item_type = "ChainCoif", item_id = "0x13BB" },
+  { item_type = "CloseHelm", item_id = "0x1408" },
+  { item_type = "Helmet", item_id = "0x140A" },
+  { item_type = "NorseHelm", item_id = "0x140E" },
+  { item_type = "PlateHelm", item_id = "0x1412" },
+  { item_type = "FemalePlateChest", item_id = "0x1C04" },
+  { item_type = "PlateArms", item_id = "0x1410" },
+  { item_type = "PlateChest", item_id = "0x1415" },
+  { item_type = "PlateGloves", item_id = "0x1414" },
+  { item_type = "PlateGorget", item_id = "0x1413" },
+  { item_type = "PlateLegs", item_id = "0x1411" },
+  { item_type = "RingmailArms", item_id = "0x13EE" },
+  { item_type = "RingmailChest", item_id = "0x13EC" },
+  { item_type = "RingmailGloves", item_id = "0x13EB" },
+  { item_type = "RingmailLegs", item_id = "0x13F0" },
+  { item_type = "BronzeShield", item_id = "0x1B72" },
+  { item_type = "Buckler", item_id = "0x1B73" },
+  { item_type = "HeaterShield", item_id = "0x1B76" },
+  { item_type = "MetalKiteShield", item_id = "0x1B74" },
+  { item_type = "MetalShield", item_id = "0x1B7B" },
+  { item_type = "WoodenKiteShield", item_id = "0x1B78" },
+]
+
+[[groups]]
+profession = "Blacksmith"
+group = "largeaxes"
+entries = [
+  { item_type = "Axe", item_id = "0x0F49" },
+  { item_type = "BattleAxe", item_id = "0x0F47" },
+  { item_type = "DoubleAxe", item_id = "0x0F4B" },
+  { item_type = "ExecutionersAxe", item_id = "0x0F45" },
+  { item_type = "LargeBattleAxe", item_id = "0x13FB" },
+  { item_type = "TwoHandedAxe", item_id = "0x1443" },
+]
+
+[[groups]]
+profession = "Blacksmith"
+group = "largechain"
+entries = [
+  { item_type = "ChainCoif", item_id = "0x13BB" },
+  { item_type = "ChainLegs", item_id = "0x13BE" },
+  { item_type = "ChainChest", item_id = "0x13BF" },
+]
+
+[[groups]]
+profession = "Blacksmith"
+group = "largefencing"
+entries = [
+  { item_type = "Dagger", item_id = "0x0F52" },
+  { item_type = "ShortSpear", item_id = "0x1403" },
+  { item_type = "Spear", item_id = "0x0F62" },
+  { item_type = "WarFork", item_id = "0x1405" },
+  { item_type = "Kryss", item_id = "0x1401" },
+]
+
+[[groups]]
+profession = "Blacksmith"
+group = "largemaces"
+entries = [
+  { item_type = "WarAxe", item_id = "0x13B0" },
+  { item_type = "HammerPick", item_id = "0x143D" },
+  { item_type = "Mace", item_id = "0x0F5C" },
+  { item_type = "Maul", item_id = "0x143B" },
+  { item_type = "WarHammer", item_id = "0x1439" },
+  { item_type = "WarMace", item_id = "0x1407" },
+]
+
+[[groups]]
+profession = "Blacksmith"
+group = "largeplate"
+entries = [
+  { item_type = "PlateArms", item_id = "0x1410" },
+  { item_type = "PlateLegs", item_id = "0x1411" },
+  { item_type = "PlateHelm", item_id = "0x1412" },
+  { item_type = "PlateGorget", item_id = "0x1413" },
+  { item_type = "PlateGloves", item_id = "0x1414" },
+  { item_type = "PlateChest", item_id = "0x1415" },
+]
+
+[[groups]]
+profession = "Blacksmith"
+group = "largepolearms"
+entries = [
+  { item_type = "Bardiche", item_id = "0x0F4D" },
+  { item_type = "Halberd", item_id = "0x143E" },
+]
+
+[[groups]]
+profession = "Blacksmith"
+group = "largering"
+entries = [
+  { item_type = "RingmailGloves", item_id = "0x13EB" },
+  { item_type = "RingmailChest", item_id = "0x13EC" },
+  { item_type = "RingmailArms", item_id = "0x13EE" },
+  { item_type = "RingmailLegs", item_id = "0x13F0" },
+]
+
+[[groups]]
+profession = "Blacksmith"
+group = "largeswords"
+entries = [
+  { item_type = "Broadsword", item_id = "0x0F5E" },
+  { item_type = "Cutlass", item_id = "0x1441" },
+  { item_type = "Katana", item_id = "0x13FF" },
+  { item_type = "Longsword", item_id = "0x0F61" },
+  { item_type = "Scimitar", item_id = "0x13B6" },
+  { item_type = "VikingSword", item_id = "0x13B9" },
+]
+
+[[groups]]
+profession = "Blacksmith"
+group = "weapons"
+entries = [
+  { item_type = "Axe", item_id = "0x0F49" },
+  { item_type = "BattleAxe", item_id = "0x0F47" },
+  { item_type = "Dagger", item_id = "0x0F52" },
+  { item_type = "DoubleAxe", item_id = "0x0F4B" },
+  { item_type = "ExecutionersAxe", item_id = "0x0F45" },
+  { item_type = "LargeBattleAxe", item_id = "0x13FB" },
+  { item_type = "TwoHandedAxe", item_id = "0x1443" },
+  { item_type = "WarAxe", item_id = "0x13B0" },
+  { item_type = "HammerPick", item_id = "0x143D" },
+  { item_type = "Mace", item_id = "0x0F5C" },
+  { item_type = "Maul", item_id = "0x143B" },
+  { item_type = "WarHammer", item_id = "0x1439" },
+  { item_type = "WarMace", item_id = "0x1407" },
+  { item_type = "Bardiche", item_id = "0x0F4D" },
+  { item_type = "Halberd", item_id = "0x143E" },
+  { item_type = "ShortSpear", item_id = "0x1403" },
+  { item_type = "Spear", item_id = "0x0F62" },
+  { item_type = "WarFork", item_id = "0x1405" },
+  { item_type = "Broadsword", item_id = "0x0F5E" },
+  { item_type = "Cutlass", item_id = "0x1441" },
+  { item_type = "Katana", item_id = "0x13FF" },
+  { item_type = "Kryss", item_id = "0x1401" },
+  { item_type = "Longsword", item_id = "0x0F61" },
+  { item_type = "Scimitar", item_id = "0x13B6" },
+  { item_type = "VikingSword", item_id = "0x13B9" },
+]
+
+[[groups]]
+profession = "Carpentry"
+group = "LargeArmoire"
+entries = [
+  { item_type = "RedArmoire", item_id = "0x2857" },
+  { item_type = "ElegantArmoire", item_id = "0x2859" },
+  { item_type = "MapleArmoire", item_id = "0x285B" },
+  { item_type = "CherryArmoire", item_id = "0x285D" },
+]
+
+[[groups]]
+profession = "Carpentry"
+group = "LargeCabinets"
+entries = [
+  { item_type = "TallCabinet", item_id = "0x2815" },
+  { item_type = "ShortCabinet", item_id = "0x2817" },
+]
+
+[[groups]]
+profession = "Carpentry"
+group = "LargeChests"
+entries = [
+  { item_type = "PlainWoodenChest", item_id = "0x280B" },
+  { item_type = "OrnateWoodenChest", item_id = "0x280D" },
+  { item_type = "GildedWoodenChest", item_id = "0x280F" },
+  { item_type = "WoodenFootLocker", item_id = "0x2811" },
+  { item_type = "FinishedWoodenChest", item_id = "0x2813" },
+]
+
+[[groups]]
+profession = "Carpentry"
+group = "LargeElvenWeapons"
+entries = [
+  { item_type = "WildStaff", item_id = "0x2D25,1031557" },
+  { item_type = "ArcanistsWildStaff", item_id = "0x2D25,1073549" },
+  { item_type = "AncientWildStaff", item_id = "0x2D25,1073550" },
+  { item_type = "ThornedWildStaff", item_id = "0x2D25,1073551" },
+  { item_type = "HardenedWildStaff", item_id = "0x2D25,1073552" },
+]
+
+[[groups]]
+profession = "Carpentry"
+group = "LargeInstruments"
+entries = [
+  { item_type = "LapHarp", item_id = "0xEB2" },
+  { item_type = "Lute", item_id = "0xEB3" },
+  { item_type = "Drums", item_id = "0xE9C" },
+  { item_type = "Harp", item_id = "0xEB1" },
+]
+
+[[groups]]
+profession = "Carpentry"
+group = "LargeWeapons"
+entries = [
+  { item_type = "GnarledStaff", item_id = "0x13F8" },
+  { item_type = "QuarterStaff", item_id = "0xE89" },
+  { item_type = "ShepherdsCrook", item_id = "0xE81" },
+  { item_type = "Tetsubo", item_id = "0x27A6" },
+  { item_type = "Bokuto", item_id = "0x27A8" },
+]
+
+[[groups]]
+profession = "Carpentry"
+group = "LargeWoodFurniture"
+entries = [
+  { item_type = "WoodenBox", item_id = "0x9AA" },
+  { item_type = "EmptyBookcase", item_id = "0xA9E" },
+  { item_type = "WoodenBench", item_id = "0xB2D" },
+  { item_type = "WoodenThrone", item_id = "0xB2E,1015082" },
+]
+
+[[groups]]
+profession = "Carpentry"
+group = "smalls"
+entries = [
+  { item_type = "FootStool", item_id = "0xB5E" },
+  { item_type = "BarrelStaves", item_id = "0x1EB1" },
+  { item_type = "BarrelLid", item_id = "0x1DB8" },
+  { item_type = "Stool", item_id = "0xA2A" },
+  { item_type = "GnarledStaff", item_id = "0x13F8" },
+  { item_type = "QuarterStaff", item_id = "0xE89" },
+  { item_type = "ShepherdsCrook", item_id = "0xE81" },
+  { item_type = "Tetsubo", item_id = "0x27A6" },
+  { item_type = "Bokuto", item_id = "0x27A8" },
+  { item_type = "WoodenBox", item_id = "0x9AA" },
+  { item_type = "SmallCrate", item_id = "0x9A9,1015093" },
+  { item_type = "MediumCrate", item_id = "0xE3F,1015094" },
+  { item_type = "LargeCrate", item_id = "0xE3C,1015096" },
+  { item_type = "WoodenChest", item_id = "0xE43" },
+  { item_type = "EmptyBookcase", item_id = "0xA9E" },
+  { item_type = "WoodenBench", item_id = "0xB2D" },
+  { item_type = "WoodenThrone", item_id = "0xB2E,1015082" },
+  { item_type = "TallCabinet", item_id = "0x2815" },
+  { item_type = "ShortCabinet", item_id = "0x2817" },
+  { item_type = "RedArmoire", item_id = "0x2857" },
+  { item_type = "ElegantArmoire", item_id = "0x2859" },
+  { item_type = "MapleArmoire", item_id = "0x285B" },
+  { item_type = "CherryArmoire", item_id = "0x285D" },
+  { item_type = "LapHarp", item_id = "0xEB2" },
+  { item_type = "Lute", item_id = "0xEB3" },
+  { item_type = "Drums", item_id = "0xE9C" },
+  { item_type = "Harp", item_id = "0xEB1" },
+  { item_type = "PlainWoodenChest", item_id = "0x280B" },
+  { item_type = "OrnateWoodenChest", item_id = "0x280D" },
+  { item_type = "GildedWoodenChest", item_id = "0x280F" },
+  { item_type = "WoodenFootLocker", item_id = "0x2811" },
+  { item_type = "FinishedWoodenChest", item_id = "0x2813" },
+  { item_type = "WildStaff", item_id = "0x2D25,1031557" },
+  { item_type = "ArcanistsWildStaff", item_id = "0x2D25,1073549" },
+  { item_type = "AncientWildStaff", item_id = "0x2D25,1073550" },
+  { item_type = "ThornedWildStaff", item_id = "0x2D25,1073551" },
+  { item_type = "HardenedWildStaff", item_id = "0x2D25,1073552" },
+]
+
+[[groups]]
+profession = "Cooking"
+group = "LargeBarbeque"
+entries = [
+  { item_type = "CookedBird", item_id = "0x9B7" },
+  { item_type = "FishSteak", item_id = "0x97B" },
+  { item_type = "FriedEggs", item_id = "0x9B6" },
+  { item_type = "LambLeg", item_id = "0x160A" },
+  { item_type = "Ribs", item_id = "0x9F2" },
+]
+
+[[groups]]
+profession = "Cooking"
+group = "LargeDough"
+entries = [
+  { item_type = "SweetCocoaButter", item_id = "0x103D,1156401" },
+  { item_type = "SackFlour", item_id = "0x1039" },
+  { item_type = "Dough", item_id = "0x103D" },
+]
+
+[[groups]]
+profession = "Cooking"
+group = "LargeFruits"
+entries = [
+  { item_type = "EnchantedApple", item_id = "0x2FD8,1072952,0x488" },
+  { item_type = "TribalPaint", item_id = "0x9EC,1040000,2101" },
+  { item_type = "WrathGrapes", item_id = "0x2FD7,1072953,0x482" },
+  { item_type = "EggBomb", item_id = "0x2808" },
+]
+
+[[groups]]
+profession = "Cooking"
+group = "LargeMiso"
+entries = [
+  { item_type = "MisoSoup", item_id = "0x284D" },
+  { item_type = "WhiteMisoSoup", item_id = "0x284E" },
+  { item_type = "RedMisoSoup", item_id = "0x284F" },
+  { item_type = "AwaseMisoSoup", item_id = "0x2850" },
+]
+
+[[groups]]
+profession = "Cooking"
+group = "LargeSushi"
+entries = [
+  { item_type = "WasabiClumps", item_id = "0x24EB" },
+  { item_type = "SushiRolls", item_id = "0x283E" },
+  { item_type = "SushiPlatter", item_id = "0x2840" },
+  { item_type = "GreenTea", item_id = "0x284C" },
+]
+
+[[groups]]
+profession = "Cooking"
+group = "LargeSweets"
+entries = [
+  { item_type = "Cookies", item_id = "0x160B" },
+  { item_type = "Cake", item_id = "0x9E9" },
+  { item_type = "Muffins", item_id = "0x9EB" },
+  { item_type = "ThreeTieredCake", item_id = "0x4BA3,1098235" },
+]
+
+[[groups]]
+profession = "Cooking"
+group = "LargeUnbakedPies"
+entries = [
+  { item_type = "UnbakedFruitPie", item_id = "0x1042,1041334" },
+  { item_type = "UnbakedPeachCobbler", item_id = "0x1042,1041335" },
+  { item_type = "UnbakedApplePie", item_id = "0x1042,1041336" },
+  { item_type = "UnbakedPumpkinPie", item_id = "0x1042,1041342" },
+]
+
+[[groups]]
+profession = "Cooking"
+group = "smalls"
+entries = [
+  { item_type = "SweetCocoaButter", item_id = "0x103D,1156401" },
+  { item_type = "SackFlour", item_id = "0x1039" },
+  { item_type = "Dough", item_id = "0x103D" },
+  { item_type = "UnbakedFruitPie", item_id = "0x1042,1041334" },
+  { item_type = "UnbakedPeachCobbler", item_id = "0x1042,1041335" },
+  { item_type = "UnbakedApplePie", item_id = "0x1042,1041336" },
+  { item_type = "UnbakedPumpkinPie", item_id = "0x1042,1041342" },
+  { item_type = "Cookies", item_id = "0x160B" },
+  { item_type = "Cake", item_id = "0x9E9" },
+  { item_type = "Muffins", item_id = "0x9EB" },
+  { item_type = "ThreeTieredCake", item_id = "0x4BA3,1098235" },
+  { item_type = "MisoSoup", item_id = "0x284D" },
+  { item_type = "WhiteMisoSoup", item_id = "0x284E" },
+  { item_type = "RedMisoSoup", item_id = "0x284F" },
+  { item_type = "AwaseMisoSoup", item_id = "0x2850" },
+  { item_type = "WasabiClumps", item_id = "0x24EB" },
+  { item_type = "SushiRolls", item_id = "0x283E" },
+  { item_type = "SushiPlatter", item_id = "0x2840" },
+  { item_type = "GreenTea", item_id = "0x284C" },
+  { item_type = "SweetDough", item_id = "0x103d,1041340,150" },
+  { item_type = "CakeMix", item_id = "0x103F,1041002" },
+  { item_type = "CookieMix", item_id = "0x103F" },
+  { item_type = "UnbakedQuiche", item_id = "0x1042,1041339" },
+  { item_type = "UnbakedMeatPie", item_id = "0x1042,1041338" },
+  { item_type = "UncookedSausagePizza", item_id = "0x1083,1041337" },
+  { item_type = "UncookedCheesePizza", item_id = "0x1083,1041341" },
+  { item_type = "Quiche", item_id = "0x1041,1041345" },
+  { item_type = "MeatPie", item_id = "0x1041,1041347" },
+  { item_type = "SausagePizza", item_id = "0x1040,1044517" },
+  { item_type = "CheesePizza", item_id = "0x1040,1044516" },
+  { item_type = "FruitPie", item_id = "0x1041,1041346" },
+  { item_type = "PeachCobbler", item_id = "0x1041,1041344" },
+  { item_type = "ApplePie", item_id = "0x1041,1041343" },
+  { item_type = "PumpkinPie", item_id = "0x1041,1041348" },
+  { item_type = "ChickenLeg", item_id = "0x1608" },
+]
+
+[[groups]]
+profession = "Cooking"
+group = "smallsregular"
+entries = [
+  { item_type = "EnchantedApple", item_id = "0x2FD8,1072952,0x488" },
+  { item_type = "TribalPaint", item_id = "0x9EC,1040000,2101" },
+  { item_type = "GrapesOfWrath", item_id = "0x2FD7,1072953,0x482" },
+  { item_type = "EggBomb", item_id = "0x2808" },
+  { item_type = "CookedBird", item_id = "0x9B7" },
+  { item_type = "FishSteak", item_id = "0x97B" },
+  { item_type = "FriedEggs", item_id = "0x9B6" },
+  { item_type = "LambLeg", item_id = "0x160A" },
+  { item_type = "Ribs", item_id = "0x9F2" },
+]
+
+[[groups]]
+profession = "Fletching"
+group = "LargeAmmunition"
+entries = [
+  { item_type = "Arrow", item_id = "0xF3E" },
+  { item_type = "Bolt", item_id = "0x1BFB" },
+]
+
+[[groups]]
+profession = "Fletching"
+group = "LargeElvenBows1"
+entries = [
+  { item_type = "MagicalShortbow", item_id = "0x2D1F" },
+  { item_type = "RangersShortbow", item_id = "0x2D1F,1073509" },
+  { item_type = "LightweightShortbow", item_id = "0x2D1F,1073510" },
+  { item_type = "MysticalShortbow", item_id = "0x2D1F,1073511" },
+  { item_type = "AssassinsShortbow", item_id = "0x2D1F,1073512" },
+]
+
+[[groups]]
+profession = "Fletching"
+group = "LargeElvenBows2"
+entries = [
+  { item_type = "ElvenCompositeLongbow", item_id = "0x2D1E" },
+  { item_type = "BarbedLongbow", item_id = "0x2D1E,1073505" },
+  { item_type = "SlayerLongbow", item_id = "0x2D1E,1073506" },
+  { item_type = "FrozenLongbow", item_id = "0x2D1E,1073507" },
+  { item_type = "LongbowOfMight", item_id = "0x2D1E,1073508" },
+]
+
+[[groups]]
+profession = "Fletching"
+group = "LargeHumanBows1"
+entries = [
+  { item_type = "Bow", item_id = "0x13B2" },
+  { item_type = "CompositeBow", item_id = "0x26CC" },
+  { item_type = "Yumi", item_id = "0x27F0" },
+]
+
+[[groups]]
+profession = "Fletching"
+group = "LargeHumanBows2"
+entries = [
+  { item_type = "Crossbow", item_id = "0xF4F" },
+  { item_type = "HeavyCrossbow", item_id = "0x13FD" },
+  { item_type = "RepeatingCrossbow", item_id = "0x26CD" },
+]
+
+[[groups]]
+profession = "Fletching"
+group = "smalls"
+entries = [
+  { item_type = "Bow", item_id = "0x13B2" },
+  { item_type = "CompositeBow", item_id = "0x26CC" },
+  { item_type = "Yumi", item_id = "0x27F0" },
+  { item_type = "Crossbow", item_id = "0xF4F" },
+  { item_type = "HeavyCrossbow", item_id = "0x13FD" },
+  { item_type = "RepeatingCrossbow", item_id = "0x26CD" },
+  { item_type = "MagicalShortbow", item_id = "0x2D1F" },
+  { item_type = "RangersShortbow", item_id = "0x2D1F,1073509" },
+  { item_type = "LightweightShortbow", item_id = "0x2D1F,1073510" },
+  { item_type = "MysticalShortbow", item_id = "0x2D1F,1073511" },
+  { item_type = "AssassinsShortbow", item_id = "0x2D1F,1073512" },
+  { item_type = "ElvenCompositeLongbow", item_id = "0x2D1E" },
+  { item_type = "BarbedLongbow", item_id = "0x2D1E,1073505" },
+  { item_type = "SlayerLongbow", item_id = "0x2D1E,1073506" },
+  { item_type = "FrozenLongbow", item_id = "0x2D1E,1073507" },
+  { item_type = "LongbowOfMight", item_id = "0x2D1E,1073508" },
+]
+
+[[groups]]
+profession = "Fletching"
+group = "smallsregular"
+entries = [
+  { item_type = "Arrow", item_id = "0xF3E" },
+  { item_type = "Bolt", item_id = "0x1BFB" },
+  { item_type = "Kindling", item_id = "0xDE1" },
+  { item_type = "Shaft", item_id = "0x1BD4" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "LargeBooks"
+entries = [
+  { item_type = "Spellbook", item_id = "0xEFA" },
+  { item_type = "NecromancerSpellbook", item_id = "0x2253" },
+  { item_type = "Runebook", item_id = "0x22C5" },
+  { item_type = "RunicAtlas", item_id = "39958,1156443" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "LargeCircle1"
+entries = [
+  { item_type = "ClumsyScroll", item_id = "0x1F2E" },
+  { item_type = "FeeblemindScroll", item_id = "0x1F30" },
+  { item_type = "WeakenScroll", item_id = "0x1F34" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "LargeCircle1and2"
+entries = [
+  { item_type = "HealScroll", item_id = "0x1F31" },
+  { item_type = "AgilityScroll", item_id = "0x1F35" },
+  { item_type = "CunningScroll", item_id = "0x1F36" },
+  { item_type = "CureScroll", item_id = "0x1F37" },
+  { item_type = "StrengthScroll", item_id = "0x1F3C" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "LargeCircle4"
+entries = [
+  { item_type = "CurseScroll", item_id = "0x1F47" },
+  { item_type = "GreaterHealScroll", item_id = "0x1F49" },
+  { item_type = "RecallScroll", item_id = "0x1F4C" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "LargeCircle5"
+entries = [
+  { item_type = "BladeSpiritsScroll", item_id = "0x1F4D" },
+  { item_type = "DispelFieldScroll", item_id = "0x1F4E" },
+  { item_type = "MagicReflectScroll", item_id = "0x1F50" },
+  { item_type = "ParalyzeScroll", item_id = "0x1F52" },
+  { item_type = "SummonCreatureScroll", item_id = "0x1F54" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "LargeCircle7"
+entries = [
+  { item_type = "ChainLightningScroll", item_id = "0x1F5D" },
+  { item_type = "FlameStrikeScroll", item_id = "0x1F5F" },
+  { item_type = "ManaVampireScroll", item_id = "0x1F61" },
+  { item_type = "MeteorSwarmScroll", item_id = "0x1F63" },
+  { item_type = "PolymorphScroll", item_id = "0x1F64" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "LargeCircle8"
+entries = [
+  { item_type = "SummonAirElementalScroll", item_id = "0x1F68" },
+  { item_type = "SummonDaemonScroll", item_id = "0x1F69" },
+  { item_type = "SummonEarthElementalScroll", item_id = "0x1F6A" },
+  { item_type = "SummonFireElementalScroll", item_id = "0x1F6B" },
+  { item_type = "SummonWaterElementalScroll", item_id = "0x1F6C" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "LargeNecromancy1"
+entries = [
+  { item_type = "BloodOathScroll", item_id = "0x2261" },
+  { item_type = "CorpseSkinScroll", item_id = "0x2262" },
+  { item_type = "CurseWeaponScroll", item_id = "0x2263" },
+  { item_type = "EvilOmenScroll", item_id = "0x2264" },
+  { item_type = "PainSpikeScroll", item_id = "0x2268" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "LargeNecromancy2"
+entries = [
+  { item_type = "AnimateDeadScroll", item_id = "0x2260" },
+  { item_type = "HorrificBeastScroll", item_id = "0x2265" },
+  { item_type = "MindRotScroll", item_id = "0x2267" },
+  { item_type = "SummonFamiliarScroll", item_id = "0x226B" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "LargeNecromancy3"
+entries = [
+  { item_type = "PoisonStrikeScroll", item_id = "0x2269" },
+  { item_type = "StrangleScroll", item_id = "0x226A" },
+  { item_type = "WitherScroll", item_id = "0x226E" },
+]
+
+[[groups]]
+profession = "Inscription"
+group = "smalls"
+entries = [
+  { item_type = "ReactiveArmorScroll", item_id = "0x1F2D" },
+  { item_type = "ClumsyScroll", item_id = "0x1F2E" },
+  { item_type = "CreateFoodScroll", item_id = "0x1F2F" },
+  { item_type = "FeeblemindScroll", item_id = "0x1F30" },
+  { item_type = "HealScroll", item_id = "0x1F31" },
+  { item_type = "MagicArrowScroll", item_id = "0x1F32" },
+  { item_type = "NightSightScroll", item_id = "0x1F33" },
+  { item_type = "WeakenScroll", item_id = "0x1F34" },
+  { item_type = "AgilityScroll", item_id = "0x1F35" },
+  { item_type = "CunningScroll", item_id = "0x1F36" },
+  { item_type = "CureScroll", item_id = "0x1F37" },
+  { item_type = "HarmScroll", item_id = "0x1F38" },
+  { item_type = "MagicTrapScroll", item_id = "0x1F39" },
+  { item_type = "MagicUntrapScroll", item_id = "0x1F3A" },
+  { item_type = "ProtectionScroll", item_id = "0x1F3B" },
+  { item_type = "StrengthScroll", item_id = "0x1F3C" },
+  { item_type = "BlessScroll", item_id = "0x1F3D" },
+  { item_type = "FireballScroll", item_id = "0x1F3E" },
+  { item_type = "MagicLockScroll", item_id = "0x1F3F" },
+  { item_type = "PoisonScroll", item_id = "0x1F40" },
+  { item_type = "TelekinisisScroll", item_id = "0x1F41" },
+  { item_type = "TeleportScroll", item_id = "0x1F42" },
+  { item_type = "UnlockScroll", item_id = "0x1F43" },
+  { item_type = "WallOfStoneScroll", item_id = "0x1F44" },
+  { item_type = "ArchCureScroll", item_id = "0x1F45" },
+  { item_type = "ArchProtectionScroll", item_id = "0x1F46" },
+  { item_type = "CurseScroll", item_id = "0x1F47" },
+  { item_type = "FireFieldScroll", item_id = "0x1F48" },
+  { item_type = "GreaterHealScroll", item_id = "0x1F49" },
+  { item_type = "LightningScroll", item_id = "0x1F4A" },
+  { item_type = "ManaDrainScroll", item_id = "0x1F4B" },
+  { item_type = "RecallScroll", item_id = "0x1F4C" },
+  { item_type = "BladeSpiritsScroll", item_id = "0x1F4D" },
+  { item_type = "DispelFieldScroll", item_id = "0x1F4E" },
+  { item_type = "IncognitoScroll", item_id = "0x1F4F" },
+  { item_type = "MagicReflectScroll", item_id = "0x1F50" },
+  { item_type = "MindBlastScroll", item_id = "0x1F51" },
+  { item_type = "ParalyzeScroll", item_id = "0x1F52" },
+  { item_type = "PoisonFieldScroll", item_id = "0x1F53" },
+  { item_type = "SummonCreatureScroll", item_id = "0x1F54" },
+  { item_type = "DispelScroll", item_id = "0x1F55" },
+  { item_type = "EnergyBoltScroll", item_id = "0x1F56" },
+  { item_type = "ExplosionScroll", item_id = "0x1F57" },
+  { item_type = "InvisibilityScroll", item_id = "0x1F58" },
+  { item_type = "MarkScroll", item_id = "0x1F59" },
+  { item_type = "MassCurseScroll", item_id = "0x1F5A" },
+  { item_type = "ParalyzeFieldScroll", item_id = "0x1F5B" },
+  { item_type = "RevealScroll", item_id = "0x1F5C" },
+  { item_type = "ChainLightningScroll", item_id = "0x1F5D" },
+  { item_type = "EnergyFieldScroll", item_id = "0x1F5E" },
+  { item_type = "FlameStrikeScroll", item_id = "0x1F5F" },
+  { item_type = "GateTravelScroll", item_id = "0x1F60" },
+  { item_type = "ManaVampireScroll", item_id = "0x1F61" },
+  { item_type = "MassDispelScroll", item_id = "0x1F62" },
+  { item_type = "MeteorSwarmScroll", item_id = "0x1F63" },
+  { item_type = "PolymorphScroll", item_id = "0x1F64" },
+  { item_type = "EarthquakeScroll", item_id = "0x1F65" },
+  { item_type = "EnergyVortexScroll", item_id = "0x1F66" },
+  { item_type = "ResurrectionScroll", item_id = "0x1F67" },
+  { item_type = "SummonAirElementalScroll", item_id = "0x1F68" },
+  { item_type = "SummonDaemonScroll", item_id = "0x1F69" },
+  { item_type = "SummonEarthElementalScroll", item_id = "0x1F6A" },
+  { item_type = "SummonFireElementalScroll", item_id = "0x1F6B" },
+  { item_type = "SummonWaterElementalScroll", item_id = "0x1F6C" },
+  { item_type = "AnimateDeadScroll", item_id = "0x2260" },
+  { item_type = "BloodOathScroll", item_id = "0x2261" },
+  { item_type = "CorpseSkinScroll", item_id = "0x2262" },
+  { item_type = "CurseWeaponScroll", item_id = "0x2263" },
+  { item_type = "EvilOmenScroll", item_id = "0x2264" },
+  { item_type = "HorrificBeastScroll", item_id = "0x2265" },
+  { item_type = "LichFormScroll", item_id = "0x2266" },
+  { item_type = "MindRotScroll", item_id = "0x2267" },
+  { item_type = "PainSpikeScroll", item_id = "0x2268" },
+  { item_type = "PoisonStrikeScroll", item_id = "0x2269" },
+  { item_type = "StrangleScroll", item_id = "0x226A" },
+  { item_type = "SummonFamiliarScroll", item_id = "0x226B" },
+  { item_type = "VampiricEmbraceScroll", item_id = "0x226C" },
+  { item_type = "VengefulSpiritScroll", item_id = "0x226D" },
+  { item_type = "WitherScroll", item_id = "0x226E" },
+  { item_type = "WraithFormScroll", item_id = "0x226F" },
+  { item_type = "Spellbook", item_id = "0xEFA" },
+  { item_type = "NecromancerSpellbook", item_id = "0x2253" },
+  { item_type = "Runebook", item_id = "0x22C5" },
+  { item_type = "RunicAtlas", item_id = "39958,1156443" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "boneset"
+entries = [
+  { item_type = "BoneHelm", item_id = "0x1451" },
+  { item_type = "BoneGloves", item_id = "0x1450" },
+  { item_type = "BoneArms", item_id = "0x144E" },
+  { item_type = "BoneLegs", item_id = "0x1452" },
+  { item_type = "BoneChest", item_id = "0x144F" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "cloth"
+entries = [
+  { item_type = "SkullCap", item_id = "0x1544" },
+  { item_type = "Bandana", item_id = "0x1540" },
+  { item_type = "FloppyHat", item_id = "0x1713" },
+  { item_type = "Cap", item_id = "0x1715" },
+  { item_type = "WideBrimHat", item_id = "0x1714" },
+  { item_type = "StrawHat", item_id = "0x1717" },
+  { item_type = "TallStrawHat", item_id = "0x1716" },
+  { item_type = "WizardsHat", item_id = "0x1718" },
+  { item_type = "Bonnet", item_id = "0x1719" },
+  { item_type = "FeatheredHat", item_id = "0x171A" },
+  { item_type = "TricorneHat", item_id = "0x171B" },
+  { item_type = "JesterHat", item_id = "0x171C" },
+  { item_type = "Doublet", item_id = "0x1F7B" },
+  { item_type = "Shirt", item_id = "0x1517" },
+  { item_type = "FancyShirt", item_id = "0x1EFD" },
+  { item_type = "Tunic", item_id = "0x1FA1" },
+  { item_type = "Surcoat", item_id = "0x1FFD" },
+  { item_type = "PlainDress", item_id = "0x1F01" },
+  { item_type = "FancyDress", item_id = "0x1EFF" },
+  { item_type = "Cloak", item_id = "0x1515" },
+  { item_type = "Robe", item_id = "0x1F03" },
+  { item_type = "JesterSuit", item_id = "0x1F9F" },
+  { item_type = "ShortPants", item_id = "0x152E" },
+  { item_type = "LongPants", item_id = "0x1539" },
+  { item_type = "Kilt", item_id = "0x1537" },
+  { item_type = "Skirt", item_id = "0x1516" },
+  { item_type = "BodySash", item_id = "0x1541" },
+  { item_type = "HalfApron", item_id = "0x153B" },
+  { item_type = "FullApron", item_id = "0x153D" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "farmer"
+entries = [
+  { item_type = "StrawHat", item_id = "0x1717" },
+  { item_type = "Tunic", item_id = "0x1FA1" },
+  { item_type = "LongPants", item_id = "0x1539" },
+  { item_type = "Boots", item_id = "0x170B" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "femaleleatherset"
+entries = [
+  { item_type = "LeatherSkirt", item_id = "0x1C08" },
+  { item_type = "LeatherBustierArms", item_id = "0x1C0A" },
+  { item_type = "LeatherShorts", item_id = "0x1C00" },
+  { item_type = "FemaleLeatherChest", item_id = "0x1C06" },
+  { item_type = "FemaleStuddedChest", item_id = "0x1C02" },
+  { item_type = "StuddedBustierArms", item_id = "0x1C0C" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "fishergirl"
+entries = [
+  { item_type = "FloppyHat", item_id = "0x1713" },
+  { item_type = "FullApron", item_id = "0x153D" },
+  { item_type = "PlainDress", item_id = "0x1F01" },
+  { item_type = "Sandals", item_id = "0x170D" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "gypsy"
+entries = [
+  { item_type = "Bandana", item_id = "0x1540" },
+  { item_type = "Shirt", item_id = "0x1517" },
+  { item_type = "Skirt", item_id = "0x1516" },
+  { item_type = "ThighBoots", item_id = "0x1711" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "hatset"
+entries = [
+  { item_type = "TricorneHat", item_id = "0x171B" },
+  { item_type = "Cap", item_id = "0x1715" },
+  { item_type = "WideBrimHat", item_id = "0x1714" },
+  { item_type = "TallStrawHat", item_id = "0x1716" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "jester"
+entries = [
+  { item_type = "JesterHat", item_id = "0x171C" },
+  { item_type = "JesterSuit", item_id = "0x1F9F" },
+  { item_type = "Cloak", item_id = "0x1515" },
+  { item_type = "Shoes", item_id = "0x170F" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "lady"
+entries = [
+  { item_type = "Bonnet", item_id = "0x1719" },
+  { item_type = "HalfApron", item_id = "0x153B" },
+  { item_type = "FancyDress", item_id = "0x1EFF" },
+  { item_type = "Sandals", item_id = "0x170D" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "leather"
+entries = [
+  { item_type = "LeatherGorget", item_id = "0x13C7" },
+  { item_type = "LeatherCap", item_id = "0x1DB9" },
+  { item_type = "LeatherGloves", item_id = "0x13C6" },
+  { item_type = "LeatherArms", item_id = "0x13CD" },
+  { item_type = "LeatherLegs", item_id = "0x13CB" },
+  { item_type = "LeatherChest", item_id = "0x13CC" },
+  { item_type = "StuddedGorget", item_id = "0x13D6" },
+  { item_type = "StuddedGloves", item_id = "0x13D5" },
+  { item_type = "StuddedArms", item_id = "0x13DC" },
+  { item_type = "StuddedLegs", item_id = "0x13DA" },
+  { item_type = "StuddedChest", item_id = "0x13DB" },
+  { item_type = "LeatherShorts", item_id = "0x1C00" },
+  { item_type = "LeatherSkirt", item_id = "0x1C08" },
+  { item_type = "LeatherBustierArms", item_id = "0x1C0A" },
+  { item_type = "StuddedBustierArms", item_id = "0x1C0C" },
+  { item_type = "FemaleLeatherChest", item_id = "0x1C06" },
+  { item_type = "FemaleStuddedChest", item_id = "0x1C02" },
+  { item_type = "BoneHelm", item_id = "0x1451" },
+  { item_type = "BoneGloves", item_id = "0x1450" },
+  { item_type = "BoneArms", item_id = "0x144E" },
+  { item_type = "BoneLegs", item_id = "0x1452" },
+  { item_type = "BoneChest", item_id = "0x144F" },
+  { item_type = "Boots", item_id = "0x170B" },
+  { item_type = "ThighBoots", item_id = "0x1711" },
+  { item_type = "Shoes", item_id = "0x170F" },
+  { item_type = "Sandals", item_id = "0x170D" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "maleleatherset"
+entries = [
+  { item_type = "LeatherGorget", item_id = "0x13C7" },
+  { item_type = "LeatherCap", item_id = "0x1DB9" },
+  { item_type = "LeatherGloves", item_id = "0x13C6" },
+  { item_type = "LeatherArms", item_id = "0x13CD" },
+  { item_type = "LeatherLegs", item_id = "0x13CB" },
+  { item_type = "LeatherChest", item_id = "0x13CC" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "pirate"
+entries = [
+  { item_type = "SkullCap", item_id = "0x1544" },
+  { item_type = "Doublet", item_id = "0x1F7B" },
+  { item_type = "Kilt", item_id = "0x1537" },
+  { item_type = "Shoes", item_id = "0x170F" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "shoeset"
+entries = [
+  { item_type = "Sandals", item_id = "0x170D" },
+  { item_type = "Shoes", item_id = "0x170F" },
+  { item_type = "Boots", item_id = "0x170B" },
+  { item_type = "ThighBoots", item_id = "0x1711" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "studdedset"
+entries = [
+  { item_type = "StuddedGorget", item_id = "0x13D6" },
+  { item_type = "StuddedGloves", item_id = "0x13D5" },
+  { item_type = "StuddedArms", item_id = "0x13DC" },
+  { item_type = "StuddedLegs", item_id = "0x13DA" },
+  { item_type = "StuddedChest", item_id = "0x13DB" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "towncrier"
+entries = [
+  { item_type = "FeatheredHat", item_id = "0x171A" },
+  { item_type = "Surcoat", item_id = "0x1FFD" },
+  { item_type = "FancyShirt", item_id = "0x1EFD" },
+  { item_type = "ShortPants", item_id = "0x152E" },
+  { item_type = "ThighBoots", item_id = "0x1711" },
+]
+
+[[groups]]
+profession = "Tailoring"
+group = "wizard"
+entries = [
+  { item_type = "WizardsHat", item_id = "0x1718" },
+  { item_type = "BodySash", item_id = "0x1541" },
+  { item_type = "Robe", item_id = "0x1F03" },
+  { item_type = "Boots", item_id = "0x170B" },
+]
+
+[[groups]]
+profession = "Tinkering"
+group = "LargeDining"
+entries = [
+  { item_type = "ButcherKnife", item_id = "0x13F6" },
+  { item_type = "Spoon", item_id = "0x9F8" },
+  { item_type = "Fork", item_id = "0x9F4" },
+  { item_type = "Plate", item_id = "0x9D7" },
+  { item_type = "Knife", item_id = "0x9F6" },
+  { item_type = "Goblet", item_id = "0x99A" },
+]
+
+[[groups]]
+profession = "Tinkering"
+group = "LargeJewelry"
+entries = [
+  { item_type = "GoldRing", item_id = "0x108A,1011207" },
+  { item_type = "GoldBracelet", item_id = "0x1086,1011219" },
+  { item_type = "GoldEarrings", item_id = "0x1087,1011208" },
+]
+
+[[groups]]
+profession = "Tinkering"
+group = "LargeKeyGlobe"
+entries = [
+  { item_type = "KeyRing", item_id = "0x1011" },
+  { item_type = "Key", item_id = "0x1010" },
+  { item_type = "Globe", item_id = "0x1047" },
+  { item_type = "Spyglass", item_id = "0x14F5" },
+]
+
+[[groups]]
+profession = "Tinkering"
+group = "LargeTools"
+entries = [
+  { item_type = "MortarPestle", item_id = "0xE9B" },
+  { item_type = "SmithyHammer", item_id = "0x13E3" },
+  { item_type = "Skillet", item_id = "0x97F" },
+  { item_type = "SewingKit", item_id = "0xF9D" },
+  { item_type = "FletcherTools", item_id = "0x1022" },
+]
+
+[[groups]]
+profession = "Tinkering"
+group = "smalls"
+entries = [
+  { item_type = "GoldRing", item_id = "0x108A,1011207" },
+  { item_type = "GoldBracelet", item_id = "0x1086,1011219" },
+  { item_type = "GoldEarrings", item_id = "0x1087,1011208" },
+  { item_type = "KeyRing", item_id = "0x1011" },
+  { item_type = "Key", item_id = "0x1010" },
+  { item_type = "Globe", item_id = "0x1047" },
+  { item_type = "Spyglass", item_id = "0x14F5" },
+  { item_type = "BarrelTap", item_id = "0x1004" },
+  { item_type = "BarrelHoops", item_id = "0x10E1" },
+  { item_type = "MortarPestle", item_id = "0xE9B" },
+  { item_type = "SmithyHammer", item_id = "0x13E3" },
+  { item_type = "Skillet", item_id = "0x97F,1044567" },
+  { item_type = "SewingKit", item_id = "0xF9D" },
+  { item_type = "FletcherTools", item_id = "0x1022" },
+  { item_type = "ButcherKnife", item_id = "0x13F6" },
+  { item_type = "SpoonLeft", item_id = "0x9F8" },
+  { item_type = "ForkLeft", item_id = "0x9F4" },
+  { item_type = "Plate", item_id = "0x9D7" },
+  { item_type = "KnifeLeft", item_id = "0x9F6" },
+  { item_type = "Goblet", item_id = "0x99A" },
+  { item_type = "PewterMug", item_id = "0xFFF" },
+  { item_type = "Clippers", item_id = "0x0DFC,1112117" },
+  { item_type = "Tongs", item_id = "0xFBB" },
+  { item_type = "SledgeHammer", item_id = "0xFB5" },
+  { item_type = "Saw", item_id = "0x1034" },
+  { item_type = "Froe", item_id = "0x10E5" },
+  { item_type = "FlourSifter", item_id = "0x103E" },
+  { item_type = "Nunchaku", item_id = "0x27AE" },
+  { item_type = "Hatchet", item_id = "0xF43" },
+  { item_type = "Pickaxe", item_id = "0xE86" },
+  { item_type = "Cleaver", item_id = "0xEC3" },
+  { item_type = "Pitchfork", item_id = "0xE87" },
+  { item_type = "Lantern", item_id = "0xA25" },
+  { item_type = "Candelabra", item_id = "0xA27" },
+  { item_type = "Scales", item_id = "0x1852" },
+]
+
+[[groups]]
+profession = "Tinkering"
+group = "smallsregular"
+entries = [
+  { item_type = "Gears", item_id = "0x1053" },
+  { item_type = "Axle", item_id = "0x105B" },
+  { item_type = "Springs", item_id = "0x105D" },
+  { item_type = "AxleGears", item_id = "0x1051" },
+  { item_type = "ClockParts", item_id = "0x104F" },
+  { item_type = "Clock", item_id = "0x104B" },
+  { item_type = "PotionKeg", item_id = "0x1940" },
+  { item_type = "ClockFrame", item_id = "0x104D" },
+  { item_type = "MetalContainerEngraver", item_id = "0x1EB8,1072154,0x48D," },
+  { item_type = "Hinge", item_id = "0x1055,1011202" },
+  { item_type = "SextantParts", item_id = "0x1059" },
+]
+

@@ -1,0 +1,292 @@
+schema_version = 1
+system_key = "bowcraft"
+title = "製弓選單 (Bowcraft/Fletching)"
+skill_name = "Bowcraft/Fletching"
+tool_tag = "fletcher_tools"
+requires_anvil_and_forge = false
+failure_retain_ratio = 0.5
+
+[exceptional_bonus]
+durability_multiplier = 1.25
+damage_bonus = 5
+armor_bonus = 0
+maker_mark_prefix = "+Exceptional+"
+
+[[materials]]
+key = "regular"
+name = "普通木 (Regular Wood)"
+resource_item = "regular_board"
+hue = 0
+min_skill = 0
+success_mod = 0
+exceptional_mod = 0
+durability_bonus = 0
+damage_bonus = 0
+armor_bonus = 0
+physical_resist = 0
+fire_resist = 0
+cold_resist = 0
+poison_resist = 0
+energy_resist = 0
+
+[[materials]]
+key = "oak"
+name = "橡木 (Oak)"
+resource_item = "oak_board"
+hue = 2010
+min_skill = 65
+success_mod = -5
+exceptional_mod = 2
+durability_bonus = 20
+damage_bonus = 1
+armor_bonus = 0
+physical_resist = 0
+fire_resist = 0
+cold_resist = 0
+poison_resist = 0
+energy_resist = 0
+
+[[materials]]
+key = "ash"
+name = "梣木 (Ash)"
+resource_item = "ash_board"
+hue = 1191
+min_skill = 80
+success_mod = -8
+exceptional_mod = 3
+durability_bonus = 30
+damage_bonus = 2
+armor_bonus = 0
+physical_resist = 0
+fire_resist = 0
+cold_resist = 0
+poison_resist = 0
+energy_resist = 3
+
+[[materials]]
+key = "yew"
+name = "紫杉木 (Yew)"
+resource_item = "yew_board"
+hue = 1192
+min_skill = 95
+success_mod = -12
+exceptional_mod = 4
+durability_bonus = 40
+damage_bonus = 3
+armor_bonus = 0
+physical_resist = 2
+fire_resist = 0
+cold_resist = 0
+poison_resist = 2
+energy_resist = 0
+
+[[materials]]
+key = "heartwood"
+name = "心木 (Heartwood)"
+resource_item = "heartwood_board"
+hue = 1193
+min_skill = 100
+success_mod = -15
+exceptional_mod = 5
+durability_bonus = 55
+damage_bonus = 4
+armor_bonus = 0
+physical_resist = 2
+fire_resist = 2
+cold_resist = 2
+poison_resist = 2
+energy_resist = 2
+
+[[materials]]
+key = "bloodwood"
+name = "血木 (Bloodwood)"
+resource_item = "bloodwood_board"
+hue = 1194
+min_skill = 100
+success_mod = -15
+exceptional_mod = 5
+durability_bonus = 50
+damage_bonus = 4
+armor_bonus = 0
+physical_resist = 2
+fire_resist = 5
+cold_resist = 0
+poison_resist = 2
+energy_resist = 0
+
+[[materials]]
+key = "frostwood"
+name = "霜木 (Frostwood)"
+resource_item = "frostwood_board"
+hue = 1151
+min_skill = 100
+success_mod = -15
+exceptional_mod = 5
+durability_bonus = 55
+damage_bonus = 4
+armor_bonus = 0
+physical_resist = 2
+fire_resist = 0
+cold_resist = 6
+poison_resist = 0
+energy_resist = 2
+
+[[categories]]
+key = "ammunition"
+name = "箭矢與箭桿 (Ammunition & Shafts)"
+
+[[categories.recipes]]
+id = "arrow_shaft"
+name = "箭桿 (Arrow Shaft)"
+item_type = "arrow_shaft"
+min_skill = 0
+max_skill = 40
+base_durability = 1
+base_damage = 0
+base_armor = 0
+batch = true
+max_batch = 500
+use_selected_material = false
+ingredients = [
+  { key = "regular_board", name = "木板", amount = 1, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "arrow"
+name = "弓箭 (Arrow)"
+item_type = "arrow"
+min_skill = 0
+max_skill = 40
+base_durability = 1
+base_damage = 0
+base_armor = 0
+batch = true
+max_batch = 500
+use_selected_material = false
+ingredients = [
+  { key = "arrow_shaft", name = "箭桿", amount = 1, use_selected_material = false },
+  { key = "feather", name = "羽毛", amount = 1, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "crossbow_bolt"
+name = "弩箭 (Crossbow Bolt)"
+item_type = "crossbow_bolt"
+min_skill = 0
+max_skill = 40
+base_durability = 1
+base_damage = 0
+base_armor = 0
+batch = true
+max_batch = 500
+use_selected_material = false
+ingredients = [
+  { key = "arrow_shaft", name = "箭桿", amount = 1, use_selected_material = false },
+  { key = "feather", name = "羽毛", amount = 1, use_selected_material = false }
+]
+
+[[categories]]
+key = "bows"
+name = "弓類 (Bows)"
+
+[[categories.recipes]]
+id = "bow"
+name = "長弓 (Bow)"
+item_type = "bow"
+min_skill = 30
+max_skill = 80
+base_durability = 50
+base_damage = 16
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 7, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "composite_bow"
+name = "複合弓 (Composite Bow)"
+item_type = "composite_bow"
+min_skill = 70
+max_skill = 110
+base_durability = 65
+base_damage = 18
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 7, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "magical_shortbow"
+name = "魔法短弓 (Magical Shortbow)"
+item_type = "magical_shortbow"
+min_skill = 85
+max_skill = 115
+base_durability = 70
+base_damage = 15
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 15, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "elven_composite_longbow"
+name = "精靈複合長弓 (Elven Composite Longbow)"
+item_type = "elven_composite_longbow"
+min_skill = 95
+max_skill = 120
+base_durability = 75
+base_damage = 20
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 20, use_selected_material = true }
+]
+
+[[categories]]
+key = "crossbows"
+name = "弩類 (Crossbows)"
+
+[[categories.recipes]]
+id = "crossbow"
+name = "輕弩 (Crossbow)"
+item_type = "crossbow"
+min_skill = 60
+max_skill = 100
+base_durability = 60
+base_damage = 18
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 7, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "heavy_crossbow"
+name = "重弩 (Heavy Crossbow)"
+item_type = "heavy_crossbow"
+min_skill = 80
+max_skill = 115
+base_durability = 75
+base_damage = 22
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 10, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "repeating_crossbow"
+name = "連發弩 (Repeating Crossbow)"
+item_type = "repeating_crossbow"
+min_skill = 90
+max_skill = 120
+base_durability = 70
+base_damage = 17
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 10, use_selected_material = true }
+]

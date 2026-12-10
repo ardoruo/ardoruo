@@ -1,0 +1,913 @@
+# Ilshenar (Map 2) — NPC配置
+# 檔案：data/world/ilshenar/npcs.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "ilshenar_shrine_of_valor_npc"
+map_id = 2
+x = 529
+y = 204
+z = -46
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_5_44aildqo0kve_npc"
+map_id = 2
+x = 1226
+y = 554
+z = -12
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "gypsybanker"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_o2l3y6gq6a69_npc"
+map_id = 2
+x = 928
+y = 501
+z = -60
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_9yksbisme7dp_npc"
+map_id = 2
+x = 575
+y = 537
+z = -69
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_5_jn2zxa4z0fmk_npc"
+map_id = 2
+x = 1253
+y = 588
+z = -10
+max_count = 1
+home_range = 5
+min_delay_s = 150
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "TinkerGuildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_justice_ihll2yozgnh0_npc"
+map_id = 2
+x = 978
+y = 1012
+z = -41
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_aypojslaarrs_npc"
+map_id = 2
+x = 858
+y = 1316
+z = -71
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_1_cvcpcgb63hto_npc"
+map_id = 2
+x = 1505
+y = 611
+z = -19
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_i1ffgamwdfdw_npc"
+map_id = 2
+x = 23
+y = 1186
+z = -26
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_2_zwu18bgijn8i_npc"
+map_id = 2
+x = 1620
+y = 554
+z = -20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_tp99suvhlc75_npc"
+map_id = 2
+x = 555
+y = 464
+z = -55
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_npc"
+map_id = 2
+x = 838
+y = 813
+z = -80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_npc"
+map_id = 2
+x = 1116
+y = 655
+z = -80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_entrance_to_rock_dungeon_npc"
+map_id = 2
+x = 1785
+y = 572
+z = 70
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_mushroom_cave_npc"
+map_id = 2
+x = 1451
+y = 1474
+z = -25
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_npc"
+map_id = 2
+x = 1144
+y = 654
+z = -80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_justice_zti8zm3ri6ma_npc"
+map_id = 2
+x = 1083
+y = 968
+z = -38
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_5_xzu20tgyzuv8_npc"
+map_id = 2
+x = 1253
+y = 588
+z = -10
+max_count = 2
+home_range = 5
+min_delay_s = 150
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ilshenar_sacrifice_npc"
+map_id = 2
+x = 1186
+y = 1223
+z = -20
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Bankercamp"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_passage_q5dkv0guiyjv_npc"
+map_id = 2
+x = 369
+y = 1432
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_6_az2duai9besp_npc"
+map_id = 2
+x = 1405
+y = 439
+z = 2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "gypsybanker"
+
+[[spawners]]
+spawn_id = "ilshenar_alexandrettas_bowl_npc"
+map_id = 2
+x = 1358
+y = 498
+z = 3
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Healercamp"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_qiot7jtmlo0j_npc"
+map_id = 2
+x = 999
+y = 470
+z = -78
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_justice_4zmqz5xp8xw7_npc"
+map_id = 2
+x = 961
+y = 924
+z = -37
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Bankercamp"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_5_73kwnyepeqg3_npc"
+map_id = 2
+x = 1261
+y = 582
+z = -18
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_sheep_farm_npc"
+map_id = 2
+x = 1318
+y = 1328
+z = -14
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "ilshenar_shrine_of_honor_npc"
+map_id = 2
+x = 752
+y = 730
+z = -29
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_npc"
+map_id = 2
+x = 1707
+y = 198
+z = 108
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_nj7ey3jkclht_npc"
+map_id = 2
+x = 11
+y = 900
+z = -27
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_1_e10cu22xe668_npc"
+map_id = 2
+x = 1514
+y = 611
+z = -14
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ilshenar_shrine_of_sacrifice_npc"
+map_id = 2
+x = 1182
+y = 1286
+z = -30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_1_gawzyu8phpfn_npc"
+map_id = 2
+x = 1518
+y = 619
+z = -19
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_valor_npc"
+map_id = 2
+x = 682
+y = 297
+z = -41
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_mistas_0yare36v25eh_npc"
+map_id = 2
+x = 774
+y = 1144
+z = -30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_1_0qsdrorag0i2_npc"
+map_id = 2
+x = 1499
+y = 619
+z = -19
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "ilshenar_mistas_l053knhtmgmk_npc"
+map_id = 2
+x = 770
+y = 1160
+z = -30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_1_f061wczceu89_npc"
+map_id = 2
+x = 1497
+y = 614
+z = -14
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_2_sdpb81irhjkv_npc"
+map_id = 2
+x = 1598
+y = 539
+z = -19
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_2_38jrtfaq5uku_npc"
+map_id = 2
+x = 1628
+y = 548
+z = -11
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_shrine_of_compassion_npc"
+map_id = 2
+x = 1208
+y = 480
+z = -13
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_6_inghxx9kay5s_npc"
+map_id = 2
+x = 1388
+y = 428
+z = -23
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "gypsyanimaltrainer"
+
+[[spawners]]
+spawn_id = "ilshenar_twin_oaks_npc"
+map_id = 2
+x = 1566
+y = 1049
+z = -8
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_npc"
+map_id = 2
+x = 1739
+y = 1160
+z = -6
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_npc"
+map_id = 2
+x = 575
+y = 1142
+z = -100
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_2_6ppdl7b4f7an_npc"
+map_id = 2
+x = 1600
+y = 552
+z = -16
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_vinculum_inn_npc"
+map_id = 2
+x = 665
+y = 665
+z = -35
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_passage_juzklhe6y55m_npc"
+map_id = 2
+x = 312
+y = 1388
+z = -15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_5_sw5ny54o6zzd_npc"
+map_id = 2
+x = 1225
+y = 563
+z = -18
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "gypsyanimaltrainer"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_2_5gcr6g1t2w27_npc"
+map_id = 2
+x = 1610
+y = 556
+z = -19
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_npc"
+map_id = 2
+x = 1519
+y = 1019
+z = -6
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Healercamp"
+
+[[spawners]]
+spawn_id = "ilshenar_wilderness_npc"
+map_id = 2
+x = 284
+y = 536
+z = -24
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_chaos_shrine_npc"
+map_id = 2
+x = 1754
+y = 236
+z = 58
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_2_btey9pkh8ibr_npc"
+map_id = 2
+x = 1605
+y = 541
+z = -13
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "ilshenar_justice_jpqkilo028la_npc"
+map_id = 2
+x = 1093
+y = 955
+z = -38
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_5_7ewilnc2j69p_npc"
+map_id = 2
+x = 1253
+y = 588
+z = -19
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_os080gtl9yov_npc"
+map_id = 2
+x = 642
+y = 1300
+z = -58
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"

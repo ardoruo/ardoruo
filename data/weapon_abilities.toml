@@ -1,0 +1,272 @@
+# ArdorUO 武器戰技登記表（[W-42]）
+# 對應 Core Offense 輸出包：Armor Ignore、Bleed Attack、Concussion Blow、
+# Double Strike、Mortal Strike、Whirlwind Attack、Moving Shot、Armor Pierce。
+# ability_id 對齊 ClassicUO MoveableAbility（0..=11）；script_handler 對齊
+# scripts/skills/abilities/core_offense.rhai 下的 on_cast 分支。
+
+# ── 武器戰技：輸出核心包 ──
+[[abilities]]
+ability_id = 0
+name = "Armor Ignore"
+discipline = "Weapon"
+mana_cost = 8
+stamina_cost = 5
+duration_secs = 300
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = true
+script_handler = "on_cast_armor_ignore"
+
+[[abilities]]
+ability_id = 1
+name = "Bleed Attack"
+discipline = "Weapon"
+mana_cost = 6
+stamina_cost = 5
+duration_secs = 10
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = true
+script_handler = "on_cast_bleed_attack"
+
+[[abilities]]
+ability_id = 2
+name = "Concussion Blow"
+discipline = "Weapon"
+mana_cost = 8
+stamina_cost = 5
+duration_secs = 5
+hit_chance_bonus = -0.10
+damage_multiplier = 1.25
+consumed_on_hit = true
+script_handler = "on_cast_concussion_blow"
+
+[[abilities]]
+ability_id = 3
+name = "Disarm"
+discipline = "Weapon"
+mana_cost = 10
+stamina_cost = 10
+duration_secs = 10
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = false
+script_handler = "on_cast_disarm"
+
+[[abilities]]
+ability_id = 4
+name = "Dismount"
+discipline = "Weapon"
+mana_cost = 10
+stamina_cost = 15
+duration_secs = 0
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = true
+script_handler = "on_cast_dismount"
+
+[[abilities]]
+ability_id = 5
+name = "Double Strike"
+discipline = "Weapon"
+mana_cost = 8
+stamina_cost = 10
+duration_secs = 30
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = true
+script_handler = "on_cast_double_strike"
+
+[[abilities]]
+ability_id = 6
+name = "Infectious Strike"
+discipline = "Weapon"
+mana_cost = 8
+stamina_cost = 5
+duration_secs = 10
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = true
+script_handler = "on_cast_infectious_strike"
+
+[[abilities]]
+ability_id = 7
+name = "Mortal Strike"
+discipline = "Weapon"
+mana_cost = 10
+stamina_cost = 10
+duration_secs = 6
+hit_chance_bonus = 0.0
+damage_multiplier = 1.2
+consumed_on_hit = true
+script_handler = "on_cast_mortal_strike"
+
+[[abilities]]
+ability_id = 8
+name = "Paralyzing Blow"
+discipline = "Weapon"
+mana_cost = 12
+stamina_cost = 10
+duration_secs = 5
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = true
+script_handler = "on_cast_paralyzing_blow"
+
+[[abilities]]
+ability_id = 9
+name = "Serpent Arrow"
+discipline = "Weapon"
+mana_cost = 8
+stamina_cost = 5
+duration_secs = 10
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = true
+script_handler = "on_cast_serpent_arrow"
+
+[[abilities]]
+ability_id = 10
+name = "Whirlwind Attack"
+discipline = "Weapon"
+mana_cost = 15
+stamina_cost = 20
+duration_secs = 0
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = false
+script_handler = "on_cast_whirlwind_attack"
+
+[[abilities]]
+ability_id = 11
+name = "Armor Pierce"
+discipline = "Weapon"
+mana_cost = 8
+stamina_cost = 5
+duration_secs = 8
+hit_chance_bonus = 0.0
+damage_multiplier = 1.35
+consumed_on_hit = true
+script_handler = "on_cast_armor_pierce"
+
+# 非 MoveableAbility 戰技（伺服器擴充）
+[[abilities]]
+ability_id = 100
+name = "Moving Shot"
+discipline = "Weapon"
+mana_cost = 6
+stamina_cost = 5
+duration_secs = 300
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = false
+script_handler = "on_cast_moving_shot"
+
+# ── 武器戰技：控場與擴充包（[W-43]） ──
+[[abilities]]
+ability_id = 108
+name = "Shadow Strike"
+discipline = "Weapon"
+mana_cost = 12
+stamina_cost = 10
+duration_secs = 5
+hit_chance_bonus = 0.0
+damage_multiplier = 1.25
+consumed_on_hit = true
+script_handler = "on_cast_shadow_strike"
+
+[[abilities]]
+ability_id = 109
+name = "Nerve Strike"
+discipline = "Weapon"
+mana_cost = 10
+stamina_cost = 10
+duration_secs = 2
+hit_chance_bonus = 0.0
+damage_multiplier = 1.15
+consumed_on_hit = true
+script_handler = "on_cast_nerve_strike"
+
+[[abilities]]
+ability_id = 110
+name = "Talon Strike"
+discipline = "Weapon"
+mana_cost = 10
+stamina_cost = 10
+duration_secs = 5
+hit_chance_bonus = 0.0
+damage_multiplier = 1.20
+consumed_on_hit = true
+script_handler = "on_cast_talon_strike"
+
+[[abilities]]
+ability_id = 111
+name = "Feint"
+discipline = "Weapon"
+mana_cost = 10
+stamina_cost = 10
+duration_secs = 6
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = true
+script_handler = "on_cast_feint"
+
+[[abilities]]
+ability_id = 112
+name = "Defense Mastery"
+discipline = "Weapon"
+mana_cost = 8
+stamina_cost = 10
+duration_secs = 3
+hit_chance_bonus = 0.0
+damage_multiplier = 0.8
+consumed_on_hit = false
+script_handler = "on_cast_defense_mastery"
+
+[[abilities]]
+ability_id = 113
+name = "Force Arrow"
+discipline = "Weapon"
+mana_cost = 10
+stamina_cost = 10
+duration_secs = 3
+hit_chance_bonus = 0.0
+damage_multiplier = 1.15
+consumed_on_hit = true
+script_handler = "on_cast_force_arrow"
+
+[[abilities]]
+ability_id = 114
+name = "Psychic Attack"
+discipline = "Weapon"
+mana_cost = 12
+stamina_cost = 10
+duration_secs = 6
+hit_chance_bonus = 0.0
+damage_multiplier = 1.15
+consumed_on_hit = true
+script_handler = "on_cast_psychic_attack"
+
+[[abilities]]
+ability_id = 115
+name = "Block"
+discipline = "Weapon"
+mana_cost = 8
+stamina_cost = 10
+duration_secs = 6
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = false
+script_handler = "on_cast_block"
+
+[[abilities]]
+ability_id = 116
+name = "Dual Wield"
+discipline = "Weapon"
+mana_cost = 8
+stamina_cost = 10
+duration_secs = 8
+hit_chance_bonus = 0.0
+damage_multiplier = 1.0
+consumed_on_hit = false
+script_handler = "on_cast_dual_wield"
