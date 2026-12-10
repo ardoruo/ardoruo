@@ -1,0 +1,3429 @@
+# Trammel (Map 1) — 傳送觸發器（轉換自 ServUO Data/teleporters.csv）
+
+[[bidirectional]]
+forward_id = 110000
+reverse_id = 110001
+name = "servuo_trammel_tp_512_1559_to_5394_127_0"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 512, max_x = 512, min_y = 1559, max_y = 1559 }
+dest_a_to_b = { map = 1, x = 5394, y = 127, z = 0 }
+b = { map = 1, min_x = 5394, max_x = 5394, min_y = 127, max_y = 127 }
+dest_b_to_a = { map = 1, x = 512, y = 1559, z = 0 }
+
+[[bidirectional]]
+forward_id = 110002
+reverse_id = 110003
+name = "servuo_trammel_tp_513_1559_to_5395_127_1"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 513, max_x = 513, min_y = 1559, max_y = 1559 }
+dest_a_to_b = { map = 1, x = 5395, y = 127, z = 0 }
+b = { map = 1, min_x = 5395, max_x = 5395, min_y = 127, max_y = 127 }
+dest_b_to_a = { map = 1, x = 513, y = 1559, z = 0 }
+
+[[bidirectional]]
+forward_id = 110004
+reverse_id = 110005
+name = "servuo_trammel_tp_514_1559_to_5396_127_2"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 514, max_x = 514, min_y = 1559, max_y = 1559 }
+dest_a_to_b = { map = 1, x = 5396, y = 127, z = 0 }
+b = { map = 1, min_x = 5396, max_x = 5396, min_y = 127, max_y = 127 }
+dest_b_to_a = { map = 1, x = 514, y = 1559, z = 0 }
+
+[[bidirectional]]
+forward_id = 110006
+reverse_id = 110007
+name = "servuo_trammel_tp_5490_19_to_5514_10_3"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5490, max_x = 5490, min_y = 19, max_y = 19 }
+dest_a_to_b = { map = 1, x = 5514, y = 10, z = 5 }
+b = { map = 1, min_x = 5514, max_x = 5514, min_y = 10, max_y = 10 }
+dest_b_to_a = { map = 1, x = 5490, y = 19, z = -25 }
+
+[[bidirectional]]
+forward_id = 110008
+reverse_id = 110009
+name = "servuo_trammel_tp_5875_19_to_5507_162_4"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5875, max_x = 5875, min_y = 19, max_y = 19 }
+dest_a_to_b = { map = 1, x = 5507, y = 162, z = 5 }
+b = { map = 1, min_x = 5507, max_x = 5507, min_y = 162, max_y = 162 }
+dest_b_to_a = { map = 1, x = 5875, y = 19, z = -5 }
+
+[[bidirectional]]
+forward_id = 110010
+reverse_id = 110011
+name = "servuo_trammel_tp_5604_102_to_5514_147_5"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5604, max_x = 5604, min_y = 102, max_y = 102 }
+dest_a_to_b = { map = 1, x = 5514, y = 147, z = 25 }
+b = { map = 1, min_x = 5514, max_x = 5514, min_y = 147, max_y = 147 }
+dest_b_to_a = { map = 1, x = 5604, y = 102, z = 5 }
+
+[[teleporters]]
+id = 110012
+name = "servuo_trammel_tp_5513_176_to_5540_187_6"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5513, max_x = 5513, min_y = 176, max_y = 176 }
+dest = { map = 1, x = 5540, y = 187, z = 0 }
+
+[[teleporters]]
+id = 110013
+name = "servuo_trammel_tp_5538_170_to_5517_176_7"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5538, max_x = 5538, min_y = 170, max_y = 170 }
+dest = { map = 1, x = 5517, y = 176, z = 0 }
+
+[[bidirectional]]
+forward_id = 110014
+reverse_id = 110015
+name = "servuo_trammel_tp_4721_3813_to_5904_16_8"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 4721, max_x = 4721, min_y = 3813, max_y = 3813 }
+dest_a_to_b = { map = 1, x = 5904, y = 16, z = 64 }
+b = { map = 1, min_x = 5904, max_x = 5904, min_y = 16, max_y = 16 }
+dest_b_to_a = { map = 1, x = 4721, y = 3813, z = 0 }
+
+[[bidirectional]]
+forward_id = 110016
+reverse_id = 110017
+name = "servuo_trammel_tp_4722_3813_to_5905_16_9"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 4722, max_x = 4722, min_y = 3813, max_y = 3813 }
+dest_a_to_b = { map = 1, x = 5905, y = 16, z = 64 }
+b = { map = 1, min_x = 5905, max_x = 5905, min_y = 16, max_y = 16 }
+dest_b_to_a = { map = 1, x = 4722, y = 3813, z = 0 }
+
+[[bidirectional]]
+forward_id = 110018
+reverse_id = 110019
+name = "servuo_trammel_tp_4723_3813_to_5906_16_10"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 4723, max_x = 4723, min_y = 3813, max_y = 3813 }
+dest_a_to_b = { map = 1, x = 5906, y = 16, z = 64 }
+b = { map = 1, min_x = 5906, max_x = 5906, min_y = 16, max_y = 16 }
+dest_b_to_a = { map = 1, x = 4723, y = 3813, z = 0 }
+
+[[bidirectional]]
+forward_id = 110020
+reverse_id = 110021
+name = "servuo_trammel_tp_6040_192_to_6059_88_11"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 6040, max_x = 6040, min_y = 192, max_y = 192 }
+dest_a_to_b = { map = 1, x = 6059, y = 88, z = 24 }
+b = { map = 1, min_x = 6059, max_x = 6059, min_y = 88, max_y = 88 }
+dest_b_to_a = { map = 1, x = 6040, y = 192, z = 12 }
+
+[[bidirectional]]
+forward_id = 110022
+reverse_id = 110023
+name = "servuo_trammel_tp_6040_193_to_6059_89_12"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 6040, max_x = 6040, min_y = 193, max_y = 193 }
+dest_a_to_b = { map = 1, x = 6059, y = 89, z = 24 }
+b = { map = 1, min_x = 6059, max_x = 6059, min_y = 89, max_y = 89 }
+dest_b_to_a = { map = 1, x = 6040, y = 193, z = 12 }
+
+[[bidirectional]]
+forward_id = 110024
+reverse_id = 110025
+name = "servuo_trammel_tp_6040_194_to_6059_90_13"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 6040, max_x = 6040, min_y = 194, max_y = 194 }
+dest_a_to_b = { map = 1, x = 6059, y = 90, z = 24 }
+b = { map = 1, min_x = 6059, max_x = 6059, min_y = 90, max_y = 90 }
+dest_b_to_a = { map = 1, x = 6040, y = 194, z = 12 }
+
+[[teleporters]]
+id = 110026
+name = "servuo_trammel_tp_5920_168_to_6083_144_14"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5920, max_x = 5920, min_y = 168, max_y = 168 }
+dest = { map = 1, x = 6083, y = 144, z = -20 }
+
+[[teleporters]]
+id = 110027
+name = "servuo_trammel_tp_5920_169_to_6083_145_15"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5920, max_x = 5920, min_y = 169, max_y = 169 }
+dest = { map = 1, x = 6083, y = 145, z = -20 }
+
+[[teleporters]]
+id = 110028
+name = "servuo_trammel_tp_5920_170_to_6083_146_16"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5920, max_x = 5920, min_y = 170, max_y = 170 }
+dest = { map = 1, x = 6083, y = 146, z = -20 }
+
+[[teleporters]]
+id = 110029
+name = "servuo_trammel_tp_6083_144_to_5920_168_17"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6083, max_x = 6083, min_y = 144, max_y = 144 }
+dest = { map = 1, x = 5920, y = 168, z = 22 }
+
+[[teleporters]]
+id = 110030
+name = "servuo_trammel_tp_6083_145_to_5920_169_18"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6083, max_x = 6083, min_y = 145, max_y = 145 }
+dest = { map = 1, x = 5920, y = 169, z = 22 }
+
+[[teleporters]]
+id = 110031
+name = "servuo_trammel_tp_6083_146_to_5920_170_19"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6083, max_x = 6083, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5920, y = 170, z = 22 }
+
+[[teleporters]]
+id = 110032
+name = "servuo_trammel_tp_5972_168_to_5905_100_20"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5972, max_x = 5972, min_y = 168, max_y = 168 }
+dest = { map = 1, x = 5905, y = 100, z = 0 }
+
+[[teleporters]]
+id = 110033
+name = "servuo_trammel_tp_5906_96_to_5977_169_21"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5906, max_x = 5906, min_y = 96, max_y = 96 }
+dest = { map = 1, x = 5977, y = 169, z = 0 }
+
+[[bidirectional]]
+forward_id = 110034
+reverse_id = 110035
+name = "servuo_trammel_tp_2498_916_to_5455_1864_22"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2498, max_x = 2498, min_y = 916, max_y = 916 }
+dest_a_to_b = { map = 1, x = 5455, y = 1864, z = 0 }
+b = { map = 1, min_x = 5455, max_x = 5455, min_y = 1864, max_y = 1864 }
+dest_b_to_a = { map = 1, x = 2498, y = 916, z = 0 }
+
+[[bidirectional]]
+forward_id = 110036
+reverse_id = 110037
+name = "servuo_trammel_tp_2499_916_to_5456_1864_23"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2499, max_x = 2499, min_y = 916, max_y = 916 }
+dest_a_to_b = { map = 1, x = 5456, y = 1864, z = 0 }
+b = { map = 1, min_x = 5456, max_x = 5456, min_y = 1864, max_y = 1864 }
+dest_b_to_a = { map = 1, x = 2499, y = 916, z = 0 }
+
+[[bidirectional]]
+forward_id = 110038
+reverse_id = 110039
+name = "servuo_trammel_tp_2500_916_to_5457_1864_24"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2500, max_x = 2500, min_y = 916, max_y = 916 }
+dest_a_to_b = { map = 1, x = 5457, y = 1864, z = 0 }
+b = { map = 1, min_x = 5457, max_x = 5457, min_y = 1864, max_y = 1864 }
+dest_b_to_a = { map = 1, x = 2500, y = 916, z = 0 }
+
+[[bidirectional]]
+forward_id = 110040
+reverse_id = 110041
+name = "servuo_trammel_tp_2384_836_to_5615_1996_25"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2384, max_x = 2384, min_y = 836, max_y = 836 }
+dest_a_to_b = { map = 1, x = 5615, y = 1996, z = 0 }
+b = { map = 1, min_x = 5615, max_x = 5615, min_y = 1996, max_y = 1996 }
+dest_b_to_a = { map = 1, x = 2384, y = 836, z = 0 }
+
+[[bidirectional]]
+forward_id = 110042
+reverse_id = 110043
+name = "servuo_trammel_tp_2384_837_to_5615_1997_26"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2384, max_x = 2384, min_y = 837, max_y = 837 }
+dest_a_to_b = { map = 1, x = 5615, y = 1997, z = 0 }
+b = { map = 1, min_x = 5615, max_x = 5615, min_y = 1997, max_y = 1997 }
+dest_b_to_a = { map = 1, x = 2384, y = 837, z = 0 }
+
+[[bidirectional]]
+forward_id = 110044
+reverse_id = 110045
+name = "servuo_trammel_tp_2384_838_to_5615_1998_27"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2384, max_x = 2384, min_y = 838, max_y = 838 }
+dest_a_to_b = { map = 1, x = 5615, y = 1998, z = 0 }
+b = { map = 1, min_x = 5615, max_x = 5615, min_y = 1998, max_y = 1998 }
+dest_b_to_a = { map = 1, x = 2384, y = 838, z = 0 }
+
+[[bidirectional]]
+forward_id = 110046
+reverse_id = 110047
+name = "servuo_trammel_tp_2420_883_to_5392_1959_28"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2420, max_x = 2420, min_y = 883, max_y = 883 }
+dest_a_to_b = { map = 1, x = 5392, y = 1959, z = 0 }
+b = { map = 1, min_x = 5392, max_x = 5392, min_y = 1959, max_y = 1959 }
+dest_b_to_a = { map = 1, x = 2420, y = 883, z = 0 }
+
+[[bidirectional]]
+forward_id = 110048
+reverse_id = 110049
+name = "servuo_trammel_tp_2421_883_to_5393_1959_29"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2421, max_x = 2421, min_y = 883, max_y = 883 }
+dest_a_to_b = { map = 1, x = 5393, y = 1959, z = 0 }
+b = { map = 1, min_x = 5393, max_x = 5393, min_y = 1959, max_y = 1959 }
+dest_b_to_a = { map = 1, x = 2421, y = 883, z = 0 }
+
+[[bidirectional]]
+forward_id = 110050
+reverse_id = 110051
+name = "servuo_trammel_tp_2422_883_to_5394_1959_30"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2422, max_x = 2422, min_y = 883, max_y = 883 }
+dest_a_to_b = { map = 1, x = 5394, y = 1959, z = 0 }
+b = { map = 1, min_x = 5394, max_x = 5394, min_y = 1959, max_y = 1959 }
+dest_b_to_a = { map = 1, x = 2422, y = 883, z = 0 }
+
+[[bidirectional]]
+forward_id = 110052
+reverse_id = 110053
+name = "servuo_trammel_tp_2455_858_to_5388_2027_31"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2455, max_x = 2455, min_y = 858, max_y = 858 }
+dest_a_to_b = { map = 1, x = 5388, y = 2027, z = 0 }
+b = { map = 1, min_x = 5388, max_x = 5388, min_y = 2027, max_y = 2027 }
+dest_b_to_a = { map = 1, x = 2455, y = 858, z = 0 }
+
+[[bidirectional]]
+forward_id = 110054
+reverse_id = 110055
+name = "servuo_trammel_tp_2456_858_to_5389_2027_32"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2456, max_x = 2456, min_y = 858, max_y = 858 }
+dest_a_to_b = { map = 1, x = 5389, y = 2027, z = 0 }
+b = { map = 1, min_x = 5389, max_x = 5389, min_y = 2027, max_y = 2027 }
+dest_b_to_a = { map = 1, x = 2456, y = 858, z = 0 }
+
+[[bidirectional]]
+forward_id = 110056
+reverse_id = 110057
+name = "servuo_trammel_tp_2457_858_to_5390_2027_33"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2457, max_x = 2457, min_y = 858, max_y = 858 }
+dest_a_to_b = { map = 1, x = 5390, y = 2027, z = 0 }
+b = { map = 1, min_x = 5390, max_x = 5390, min_y = 2027, max_y = 2027 }
+dest_b_to_a = { map = 1, x = 2457, y = 858, z = 0 }
+
+[[bidirectional]]
+forward_id = 110058
+reverse_id = 110059
+name = "servuo_trammel_tp_2544_850_to_5578_1927_34"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2544, max_x = 2544, min_y = 850, max_y = 850 }
+dest_a_to_b = { map = 1, x = 5578, y = 1927, z = 0 }
+b = { map = 1, min_x = 5578, max_x = 5578, min_y = 1927, max_y = 1927 }
+dest_b_to_a = { map = 1, x = 2544, y = 850, z = 0 }
+
+[[bidirectional]]
+forward_id = 110060
+reverse_id = 110061
+name = "servuo_trammel_tp_2545_850_to_5579_1927_35"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2545, max_x = 2545, min_y = 850, max_y = 850 }
+dest_a_to_b = { map = 1, x = 5579, y = 1927, z = 0 }
+b = { map = 1, min_x = 5579, max_x = 5579, min_y = 1927, max_y = 1927 }
+dest_b_to_a = { map = 1, x = 2545, y = 850, z = 0 }
+
+[[bidirectional]]
+forward_id = 110062
+reverse_id = 110063
+name = "servuo_trammel_tp_2546_850_to_5580_1927_36"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2546, max_x = 2546, min_y = 850, max_y = 850 }
+dest_a_to_b = { map = 1, x = 5580, y = 1927, z = 0 }
+b = { map = 1, min_x = 5580, max_x = 5580, min_y = 1927, max_y = 1927 }
+dest_b_to_a = { map = 1, x = 2546, y = 850, z = 0 }
+
+[[teleporters]]
+id = 110064
+name = "servuo_trammel_tp_5551_1805_to_5556_1825_37"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5551, max_x = 5551, min_y = 1805, max_y = 1805 }
+dest = { map = 1, x = 5556, y = 1825, z = -3 }
+
+[[teleporters]]
+id = 110065
+name = "servuo_trammel_tp_5552_1805_to_5557_1825_38"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5552, max_x = 5552, min_y = 1805, max_y = 1805 }
+dest = { map = 1, x = 5557, y = 1825, z = -3 }
+
+[[teleporters]]
+id = 110066
+name = "servuo_trammel_tp_5553_1805_to_5557_1825_39"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5553, max_x = 5553, min_y = 1805, max_y = 1805 }
+dest = { map = 1, x = 5557, y = 1825, z = -3 }
+
+[[teleporters]]
+id = 110067
+name = "servuo_trammel_tp_5556_1826_to_5551_1806_40"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5556, max_x = 5556, min_y = 1826, max_y = 1826 }
+dest = { map = 1, x = 5551, y = 1806, z = 7 }
+
+[[teleporters]]
+id = 110068
+name = "servuo_trammel_tp_5557_1826_to_5552_1806_41"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5557, max_x = 5557, min_y = 1826, max_y = 1826 }
+dest = { map = 1, x = 5552, y = 1806, z = 7 }
+
+[[teleporters]]
+id = 110069
+name = "servuo_trammel_tp_5466_1804_to_5593_1840_42"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5466, max_x = 5466, min_y = 1804, max_y = 1804 }
+dest = { map = 1, x = 5593, y = 1840, z = -3 }
+
+[[teleporters]]
+id = 110070
+name = "servuo_trammel_tp_5466_1805_to_5593_1841_43"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5466, max_x = 5466, min_y = 1805, max_y = 1805 }
+dest = { map = 1, x = 5593, y = 1841, z = -3 }
+
+[[teleporters]]
+id = 110071
+name = "servuo_trammel_tp_5466_1806_to_5593_1842_44"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5466, max_x = 5466, min_y = 1806, max_y = 1806 }
+dest = { map = 1, x = 5593, y = 1842, z = -3 }
+
+[[teleporters]]
+id = 110072
+name = "servuo_trammel_tp_5594_1840_to_5467_1804_45"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5594, max_x = 5594, min_y = 1840, max_y = 1840 }
+dest = { map = 1, x = 5467, y = 1804, z = 7 }
+
+[[teleporters]]
+id = 110073
+name = "servuo_trammel_tp_5594_1841_to_5467_1805_46"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5594, max_x = 5594, min_y = 1841, max_y = 1841 }
+dest = { map = 1, x = 5467, y = 1805, z = 7 }
+
+[[bidirectional]]
+forward_id = 110074
+reverse_id = 110075
+name = "servuo_trammel_tp_5824_631_to_2041_215_47"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5824, max_x = 5824, min_y = 631, max_y = 631 }
+dest_a_to_b = { map = 1, x = 2041, y = 215, z = 14 }
+b = { map = 1, min_x = 2041, max_x = 2041, min_y = 215, max_y = 215 }
+dest_b_to_a = { map = 1, x = 5824, y = 631, z = 5 }
+
+[[bidirectional]]
+forward_id = 110076
+reverse_id = 110077
+name = "servuo_trammel_tp_5825_631_to_2042_215_48"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5825, max_x = 5825, min_y = 631, max_y = 631 }
+dest_a_to_b = { map = 1, x = 2042, y = 215, z = 14 }
+b = { map = 1, min_x = 2042, max_x = 2042, min_y = 215, max_y = 215 }
+dest_b_to_a = { map = 1, x = 5825, y = 631, z = 5 }
+
+[[bidirectional]]
+forward_id = 110078
+reverse_id = 110079
+name = "servuo_trammel_tp_5825_631_to_2043_215_49"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5825, max_x = 5825, min_y = 631, max_y = 631 }
+dest_a_to_b = { map = 1, x = 2043, y = 215, z = 14 }
+b = { map = 1, min_x = 2043, max_x = 2043, min_y = 215, max_y = 215 }
+dest_b_to_a = { map = 1, x = 5825, y = 631, z = 5 }
+
+[[teleporters]]
+id = 110080
+name = "servuo_trammel_tp_5698_662_to_5793_527_50"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5698, max_x = 5698, min_y = 662, max_y = 662 }
+dest = { map = 1, x = 5793, y = 527, z = 10 }
+
+[[teleporters]]
+id = 110081
+name = "servuo_trammel_tp_4110_430_to_5187_639_51"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4110, max_x = 4110, min_y = 430, max_y = 430 }
+dest = { map = 1, x = 5187, y = 639, z = 0 }
+
+[[teleporters]]
+id = 110082
+name = "servuo_trammel_tp_4111_430_to_5188_639_52"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4111, max_x = 4111, min_y = 430, max_y = 430 }
+dest = { map = 1, x = 5188, y = 639, z = 0 }
+
+[[teleporters]]
+id = 110083
+name = "servuo_trammel_tp_4112_430_to_5189_639_53"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4112, max_x = 4112, min_y = 430, max_y = 430 }
+dest = { map = 1, x = 5189, y = 639, z = 0 }
+
+[[teleporters]]
+id = 110084
+name = "servuo_trammel_tp_5187_639_to_4110_430_54"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5187, max_x = 5187, min_y = 639, max_y = 639 }
+dest = { map = 1, x = 4110, y = 430, z = 5 }
+
+[[teleporters]]
+id = 110085
+name = "servuo_trammel_tp_5188_639_to_4111_430_55"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5188, max_x = 5188, min_y = 639, max_y = 639 }
+dest = { map = 1, x = 4111, y = 430, z = 5 }
+
+[[teleporters]]
+id = 110086
+name = "servuo_trammel_tp_5189_639_to_4112_430_56"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5189, max_x = 5189, min_y = 639, max_y = 639 }
+dest = { map = 1, x = 4112, y = 430, z = 5 }
+
+[[teleporters]]
+id = 110087
+name = "servuo_trammel_tp_5216_586_to_5304_533_57"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5216, max_x = 5216, min_y = 586, max_y = 586 }
+dest = { map = 1, x = 5304, y = 533, z = 2 }
+
+[[teleporters]]
+id = 110088
+name = "servuo_trammel_tp_5217_586_to_5305_533_58"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5217, max_x = 5217, min_y = 586, max_y = 586 }
+dest = { map = 1, x = 5305, y = 533, z = 2 }
+
+[[teleporters]]
+id = 110089
+name = "servuo_trammel_tp_5218_586_to_5306_533_59"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5218, max_x = 5218, min_y = 586, max_y = 586 }
+dest = { map = 1, x = 5306, y = 533, z = 2 }
+
+[[teleporters]]
+id = 110090
+name = "servuo_trammel_tp_5304_532_to_5216_585_60"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5304, max_x = 5304, min_y = 532, max_y = 532 }
+dest = { map = 1, x = 5216, y = 585, z = -8 }
+
+[[teleporters]]
+id = 110091
+name = "servuo_trammel_tp_5305_532_to_5217_585_61"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5305, max_x = 5305, min_y = 532, max_y = 532 }
+dest = { map = 1, x = 5217, y = 585, z = -8 }
+
+[[teleporters]]
+id = 110092
+name = "servuo_trammel_tp_5306_532_to_5218_585_62"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5306, max_x = 5306, min_y = 532, max_y = 532 }
+dest = { map = 1, x = 5218, y = 585, z = -8 }
+
+[[teleporters]]
+id = 110093
+name = "servuo_trammel_tp_5218_761_to_5305_651_63"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5218, max_x = 5218, min_y = 761, max_y = 761 }
+dest = { map = 1, x = 5305, y = 651, z = 7 }
+
+[[teleporters]]
+id = 110094
+name = "servuo_trammel_tp_5219_761_to_5306_651_64"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5219, max_x = 5219, min_y = 761, max_y = 761 }
+dest = { map = 1, x = 5306, y = 651, z = 7 }
+
+[[teleporters]]
+id = 110095
+name = "servuo_trammel_tp_5305_650_to_5218_760_65"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5305, max_x = 5305, min_y = 650, max_y = 650 }
+dest = { map = 1, x = 5218, y = 760, z = -23 }
+
+[[teleporters]]
+id = 110096
+name = "servuo_trammel_tp_5306_650_to_5219_760_66"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5306, max_x = 5306, min_y = 650, max_y = 650 }
+dest = { map = 1, x = 5219, y = 760, z = -23 }
+
+[[bidirectional]]
+forward_id = 110097
+reverse_id = 110098
+name = "servuo_trammel_tp_5346_578_to_5137_649_67"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5346, max_x = 5346, min_y = 578, max_y = 578 }
+dest_a_to_b = { map = 1, x = 5137, y = 649, z = 5 }
+b = { map = 1, min_x = 5137, max_x = 5137, min_y = 649, max_y = 649 }
+dest_b_to_a = { map = 1, x = 5346, y = 578, z = 5 }
+
+[[teleporters]]
+id = 110099
+name = "servuo_trammel_tp_5186_639_to_4110_430_68"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5186, max_x = 5186, min_y = 639, max_y = 639 }
+dest = { map = 1, x = 4110, y = 430, z = 5 }
+
+[[teleporters]]
+id = 110100
+name = "servuo_trammel_tp_5504_569_to_5574_628_69"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5504, max_x = 5504, min_y = 569, max_y = 569 }
+dest = { map = 1, x = 5574, y = 628, z = 37 }
+
+[[teleporters]]
+id = 110101
+name = "servuo_trammel_tp_5504_570_to_5574_629_70"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5504, max_x = 5504, min_y = 570, max_y = 570 }
+dest = { map = 1, x = 5574, y = 629, z = 37 }
+
+[[teleporters]]
+id = 110102
+name = "servuo_trammel_tp_5504_571_to_5574_630_71"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5504, max_x = 5504, min_y = 571, max_y = 571 }
+dest = { map = 1, x = 5574, y = 630, z = 37 }
+
+[[teleporters]]
+id = 110103
+name = "servuo_trammel_tp_5572_632_to_5521_672_72"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5572, max_x = 5572, min_y = 632, max_y = 632 }
+dest = { map = 1, x = 5521, y = 672, z = 27 }
+
+[[teleporters]]
+id = 110104
+name = "servuo_trammel_tp_5572_633_to_5521_673_73"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5572, max_x = 5572, min_y = 633, max_y = 633 }
+dest = { map = 1, x = 5521, y = 673, z = 27 }
+
+[[teleporters]]
+id = 110105
+name = "servuo_trammel_tp_5572_634_to_5521_674_74"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5572, max_x = 5572, min_y = 634, max_y = 634 }
+dest = { map = 1, x = 5521, y = 674, z = 27 }
+
+[[teleporters]]
+id = 110106
+name = "servuo_trammel_tp_5573_628_to_5503_569_75"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5573, max_x = 5573, min_y = 628, max_y = 628 }
+dest = { map = 1, x = 5503, y = 569, z = 51 }
+
+[[teleporters]]
+id = 110107
+name = "servuo_trammel_tp_5573_629_to_5503_570_76"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5573, max_x = 5573, min_y = 629, max_y = 629 }
+dest = { map = 1, x = 5503, y = 570, z = 51 }
+
+[[teleporters]]
+id = 110108
+name = "servuo_trammel_tp_5573_630_to_5503_571_77"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5573, max_x = 5573, min_y = 630, max_y = 630 }
+dest = { map = 1, x = 5503, y = 571, z = 51 }
+
+[[bidirectional]]
+forward_id = 110109
+reverse_id = 110110
+name = "servuo_trammel_tp_5588_632_to_1296_1082_78"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5588, max_x = 5588, min_y = 632, max_y = 632 }
+dest_a_to_b = { map = 1, x = 1296, y = 1082, z = 0 }
+b = { map = 1, min_x = 1296, max_x = 1296, min_y = 1082, max_y = 1082 }
+dest_b_to_a = { map = 1, x = 5588, y = 632, z = 30 }
+
+[[bidirectional]]
+forward_id = 110111
+reverse_id = 110112
+name = "servuo_trammel_tp_5588_630_to_1296_1080_79"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5588, max_x = 5588, min_y = 630, max_y = 630 }
+dest_a_to_b = { map = 1, x = 1296, y = 1080, z = 0 }
+b = { map = 1, min_x = 1296, max_x = 1296, min_y = 1080, max_y = 1080 }
+dest_b_to_a = { map = 1, x = 5588, y = 630, z = 30 }
+
+[[bidirectional]]
+forward_id = 110113
+reverse_id = 110114
+name = "servuo_trammel_tp_5588_631_to_1296_1081_80"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5588, max_x = 5588, min_y = 631, max_y = 631 }
+dest_a_to_b = { map = 1, x = 1296, y = 1081, z = 0 }
+b = { map = 1, min_x = 1296, max_x = 1296, min_y = 1081, max_y = 1081 }
+dest_b_to_a = { map = 1, x = 5588, y = 631, z = 30 }
+
+[[teleporters]]
+id = 110115
+name = "servuo_trammel_tp_5522_672_to_5573_632_81"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5522, max_x = 5522, min_y = 672, max_y = 672 }
+dest = { map = 1, x = 5573, y = 632, z = 22 }
+
+[[teleporters]]
+id = 110116
+name = "servuo_trammel_tp_5522_673_to_5573_633_82"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5522, max_x = 5522, min_y = 673, max_y = 673 }
+dest = { map = 1, x = 5573, y = 633, z = 22 }
+
+[[teleporters]]
+id = 110117
+name = "servuo_trammel_tp_5522_674_to_5573_634_83"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5522, max_x = 5522, min_y = 674, max_y = 674 }
+dest = { map = 1, x = 5573, y = 634, z = 22 }
+
+[[teleporters]]
+id = 110118
+name = "servuo_trammel_tp_5386_756_to_5408_859_84"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5386, max_x = 5386, min_y = 756, max_y = 756 }
+dest = { map = 1, x = 5408, y = 859, z = 47 }
+
+[[teleporters]]
+id = 110119
+name = "servuo_trammel_tp_5386_757_to_5408_860_85"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5386, max_x = 5386, min_y = 757, max_y = 757 }
+dest = { map = 1, x = 5408, y = 860, z = 47 }
+
+[[teleporters]]
+id = 110120
+name = "servuo_trammel_tp_5386_755_to_5408_858_86"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5386, max_x = 5386, min_y = 755, max_y = 755 }
+dest = { map = 1, x = 5408, y = 858, z = 47 }
+
+[[bidirectional]]
+forward_id = 110121
+reverse_id = 110122
+name = "servuo_trammel_tp_5242_1007_to_1175_2635_87"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5242, max_x = 5242, min_y = 1007, max_y = 1007 }
+dest_a_to_b = { map = 1, x = 1175, y = 2635, z = 0 }
+b = { map = 1, min_x = 1175, max_x = 1175, min_y = 2635, max_y = 2635 }
+dest_b_to_a = { map = 1, x = 5242, y = 1007, z = 0 }
+
+[[bidirectional]]
+forward_id = 110123
+reverse_id = 110124
+name = "servuo_trammel_tp_5243_1007_to_1176_2635_88"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5243, max_x = 5243, min_y = 1007, max_y = 1007 }
+dest_a_to_b = { map = 1, x = 1176, y = 2635, z = 0 }
+b = { map = 1, min_x = 1176, max_x = 1176, min_y = 2635, max_y = 2635 }
+dest_b_to_a = { map = 1, x = 5243, y = 1007, z = 0 }
+
+[[bidirectional]]
+forward_id = 110125
+reverse_id = 110126
+name = "servuo_trammel_tp_5244_1007_to_1177_2635_89"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5244, max_x = 5244, min_y = 1007, max_y = 1007 }
+dest_a_to_b = { map = 1, x = 1177, y = 2635, z = 0 }
+b = { map = 1, min_x = 1177, max_x = 1177, min_y = 2635, max_y = 2635 }
+dest_b_to_a = { map = 1, x = 5244, y = 1007, z = 0 }
+
+[[teleporters]]
+id = 110127
+name = "servuo_trammel_tp_5142_797_to_5129_908_90"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5142, max_x = 5142, min_y = 797, max_y = 797 }
+dest = { map = 1, x = 5129, y = 908, z = -23 }
+
+[[teleporters]]
+id = 110128
+name = "servuo_trammel_tp_5143_797_to_5130_908_91"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5143, max_x = 5143, min_y = 797, max_y = 797 }
+dest = { map = 1, x = 5130, y = 908, z = -23 }
+
+[[teleporters]]
+id = 110129
+name = "servuo_trammel_tp_5144_797_to_5131_908_92"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5144, max_x = 5144, min_y = 797, max_y = 797 }
+dest = { map = 1, x = 5131, y = 908, z = -23 }
+
+[[teleporters]]
+id = 110130
+name = "servuo_trammel_tp_5145_797_to_5132_908_93"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5145, max_x = 5145, min_y = 797, max_y = 797 }
+dest = { map = 1, x = 5132, y = 908, z = -23 }
+
+[[teleporters]]
+id = 110131
+name = "servuo_trammel_tp_5153_808_to_5134_984_94"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5153, max_x = 5153, min_y = 808, max_y = 808 }
+dest = { map = 1, x = 5134, y = 984, z = 17 }
+
+[[teleporters]]
+id = 110132
+name = "servuo_trammel_tp_5153_809_to_5134_985_95"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5153, max_x = 5153, min_y = 809, max_y = 809 }
+dest = { map = 1, x = 5134, y = 985, z = 17 }
+
+[[teleporters]]
+id = 110133
+name = "servuo_trammel_tp_5153_810_to_5134_986_96"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5153, max_x = 5153, min_y = 810, max_y = 810 }
+dest = { map = 1, x = 5134, y = 986, z = 17 }
+
+[[teleporters]]
+id = 110134
+name = "servuo_trammel_tp_5153_811_to_5134_987_97"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5153, max_x = 5153, min_y = 811, max_y = 811 }
+dest = { map = 1, x = 5134, y = 987, z = 17 }
+
+[[teleporters]]
+id = 110135
+name = "servuo_trammel_tp_5129_909_to_5142_798_98"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5129, max_x = 5129, min_y = 909, max_y = 909 }
+dest = { map = 1, x = 5142, y = 798, z = 17 }
+
+[[teleporters]]
+id = 110136
+name = "servuo_trammel_tp_5130_909_to_5143_798_99"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5130, max_x = 5130, min_y = 909, max_y = 909 }
+dest = { map = 1, x = 5143, y = 798, z = 17 }
+
+[[teleporters]]
+id = 110137
+name = "servuo_trammel_tp_5131_909_to_5144_798_100"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5131, max_x = 5131, min_y = 909, max_y = 909 }
+dest = { map = 1, x = 5144, y = 798, z = 17 }
+
+[[teleporters]]
+id = 110138
+name = "servuo_trammel_tp_5132_909_to_5145_798_101"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5132, max_x = 5132, min_y = 909, max_y = 909 }
+dest = { map = 1, x = 5145, y = 798, z = 17 }
+
+[[teleporters]]
+id = 110139
+name = "servuo_trammel_tp_5133_984_to_5152_808_102"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5133, max_x = 5133, min_y = 984, max_y = 984 }
+dest = { map = 1, x = 5152, y = 808, z = -19 }
+
+[[teleporters]]
+id = 110140
+name = "servuo_trammel_tp_5133_985_to_5152_809_103"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5133, max_x = 5133, min_y = 985, max_y = 985 }
+dest = { map = 1, x = 5152, y = 809, z = -19 }
+
+[[teleporters]]
+id = 110141
+name = "servuo_trammel_tp_5133_986_to_5152_810_104"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5133, max_x = 5133, min_y = 986, max_y = 986 }
+dest = { map = 1, x = 5152, y = 810, z = -19 }
+
+[[teleporters]]
+id = 110142
+name = "servuo_trammel_tp_5133_987_to_5152_811_105"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5133, max_x = 5133, min_y = 987, max_y = 987 }
+dest = { map = 1, x = 5152, y = 811, z = -19 }
+
+[[teleporters]]
+id = 110143
+name = "servuo_trammel_tp_2603_2121_to_2605_2130_106"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2603, max_x = 2603, min_y = 2121, max_y = 2121 }
+dest = { map = 1, x = 2605, y = 2130, z = 8 }
+
+[[teleporters]]
+id = 110144
+name = "servuo_trammel_tp_2603_2120_to_2605_2130_107"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2603, max_x = 2603, min_y = 2120, max_y = 2120 }
+dest = { map = 1, x = 2605, y = 2130, z = 8 }
+
+[[teleporters]]
+id = 110145
+name = "servuo_trammel_tp_2669_2071_to_2666_2099_108"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2669, max_x = 2669, min_y = 2071, max_y = 2071 }
+dest = { map = 1, x = 2666, y = 2099, z = 3 }
+
+[[teleporters]]
+id = 110146
+name = "servuo_trammel_tp_2669_2072_to_2666_2099_109"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2669, max_x = 2669, min_y = 2072, max_y = 2072 }
+dest = { map = 1, x = 2666, y = 2099, z = 3 }
+
+[[teleporters]]
+id = 110147
+name = "servuo_trammel_tp_2669_2073_to_2666_2099_110"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2669, max_x = 2669, min_y = 2073, max_y = 2073 }
+dest = { map = 1, x = 2666, y = 2099, z = 3 }
+
+[[teleporters]]
+id = 110148
+name = "servuo_trammel_tp_2676_2241_to_2691_2234_111"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2676, max_x = 2676, min_y = 2241, max_y = 2241 }
+dest = { map = 1, x = 2691, y = 2234, z = 2 }
+
+[[teleporters]]
+id = 110149
+name = "servuo_trammel_tp_2676_2242_to_2691_2234_112"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2676, max_x = 2676, min_y = 2242, max_y = 2242 }
+dest = { map = 1, x = 2691, y = 2234, z = 2 }
+
+[[teleporters]]
+id = 110150
+name = "servuo_trammel_tp_2758_2092_to_2756_2097_113"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2758, max_x = 2758, min_y = 2092, max_y = 2092 }
+dest = { map = 1, x = 2756, y = 2097, z = 38 }
+
+[[teleporters]]
+id = 110151
+name = "servuo_trammel_tp_2759_2092_to_2756_2097_114"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2759, max_x = 2759, min_y = 2092, max_y = 2092 }
+dest = { map = 1, x = 2756, y = 2097, z = 38 }
+
+[[teleporters]]
+id = 110152
+name = "servuo_trammel_tp_2685_2063_to_2685_2063_115"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2685, max_x = 2685, min_y = 2063, max_y = 2063 }
+dest = { map = 1, x = 2685, y = 2063, z = -20 }
+
+[[teleporters]]
+id = 110153
+name = "servuo_trammel_tp_5217_18_to_5204_74_116"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5217, max_x = 5217, min_y = 18, max_y = 18 }
+dest = { map = 1, x = 5204, y = 74, z = 17 }
+
+[[teleporters]]
+id = 110154
+name = "servuo_trammel_tp_5200_71_to_5211_22_117"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5200, max_x = 5200, min_y = 71, max_y = 71 }
+dest = { map = 1, x = 5211, y = 22, z = 15 }
+
+[[teleporters]]
+id = 110155
+name = "servuo_trammel_tp_1997_81_to_5881_242_118"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1997, max_x = 1997, min_y = 81, max_y = 81 }
+dest = { map = 1, x = 5881, y = 242, z = 0 }
+
+[[teleporters]]
+id = 110156
+name = "servuo_trammel_tp_5705_146_to_5705_305_119"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5705, max_x = 5705, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5705, y = 305, z = 7 }
+
+[[teleporters]]
+id = 110157
+name = "servuo_trammel_tp_5705_147_to_5705_306_120"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5705, max_x = 5705, min_y = 147, max_y = 147 }
+dest = { map = 1, x = 5705, y = 306, z = 7 }
+
+[[teleporters]]
+id = 110158
+name = "servuo_trammel_tp_5874_146_to_5208_2323_121"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5874, max_x = 5874, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5208, y = 2323, z = 31 }
+
+[[teleporters]]
+id = 110159
+name = "servuo_trammel_tp_5875_146_to_5208_2322_122"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5875, max_x = 5875, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5208, y = 2322, z = 32 }
+
+[[teleporters]]
+id = 110160
+name = "servuo_trammel_tp_5876_146_to_5208_2322_123"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5876, max_x = 5876, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5208, y = 2322, z = 32 }
+
+[[teleporters]]
+id = 110161
+name = "servuo_trammel_tp_5877_146_to_5208_2322_124"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5877, max_x = 5877, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5208, y = 2322, z = 32 }
+
+[[teleporters]]
+id = 110162
+name = "servuo_trammel_tp_2399_198_to_5753_436_125"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2399, max_x = 2399, min_y = 198, max_y = 198 }
+dest = { map = 1, x = 5753, y = 436, z = 79 }
+
+[[teleporters]]
+id = 110163
+name = "servuo_trammel_tp_2400_198_to_5754_436_126"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2400, max_x = 2400, min_y = 198, max_y = 198 }
+dest = { map = 1, x = 5754, y = 436, z = 80 }
+
+[[teleporters]]
+id = 110164
+name = "servuo_trammel_tp_5191_152_to_1367_891_127"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5191, max_x = 5191, min_y = 152, max_y = 152 }
+dest = { map = 1, x = 1367, y = 891, z = 0 }
+
+[[teleporters]]
+id = 110165
+name = "servuo_trammel_tp_5849_239_to_5831_324_128"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5849, max_x = 5849, min_y = 239, max_y = 239 }
+dest = { map = 1, x = 5831, y = 324, z = 27 }
+
+[[teleporters]]
+id = 110166
+name = "servuo_trammel_tp_5850_239_to_5832_324_129"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5850, max_x = 5850, min_y = 239, max_y = 239 }
+dest = { map = 1, x = 5832, y = 324, z = 26 }
+
+[[teleporters]]
+id = 110167
+name = "servuo_trammel_tp_5851_239_to_5833_324_130"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5851, max_x = 5851, min_y = 239, max_y = 239 }
+dest = { map = 1, x = 5833, y = 324, z = 28 }
+
+[[teleporters]]
+id = 110168
+name = "servuo_trammel_tp_5852_239_to_5834_324_131"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5852, max_x = 5852, min_y = 239, max_y = 239 }
+dest = { map = 1, x = 5834, y = 324, z = 27 }
+
+[[teleporters]]
+id = 110169
+name = "servuo_trammel_tp_5853_239_to_5835_324_132"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5853, max_x = 5853, min_y = 239, max_y = 239 }
+dest = { map = 1, x = 5835, y = 324, z = 27 }
+
+[[teleporters]]
+id = 110170
+name = "servuo_trammel_tp_5882_241_to_1998_81_133"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5882, max_x = 5882, min_y = 241, max_y = 241 }
+dest = { map = 1, x = 1998, y = 81, z = 5 }
+
+[[teleporters]]
+id = 110171
+name = "servuo_trammel_tp_5882_242_to_1998_81_134"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5882, max_x = 5882, min_y = 242, max_y = 242 }
+dest = { map = 1, x = 1998, y = 81, z = 5 }
+
+[[teleporters]]
+id = 110172
+name = "servuo_trammel_tp_5882_243_to_1998_81_135"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5882, max_x = 5882, min_y = 243, max_y = 243 }
+dest = { map = 1, x = 1998, y = 81, z = 5 }
+
+[[teleporters]]
+id = 110173
+name = "servuo_trammel_tp_5706_305_to_5705_146_136"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5706, max_x = 5706, min_y = 305, max_y = 305 }
+dest = { map = 1, x = 5705, y = 146, z = -45 }
+
+[[teleporters]]
+id = 110174
+name = "servuo_trammel_tp_5706_306_to_5705_147_137"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5706, max_x = 5706, min_y = 306, max_y = 306 }
+dest = { map = 1, x = 5705, y = 147, z = -45 }
+
+[[teleporters]]
+id = 110175
+name = "servuo_trammel_tp_5748_362_to_313_786_138"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5748, max_x = 5748, min_y = 362, max_y = 362 }
+dest = { map = 1, x = 313, y = 786, z = -24 }
+
+[[teleporters]]
+id = 110176
+name = "servuo_trammel_tp_5749_362_to_313_786_139"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5749, max_x = 5749, min_y = 362, max_y = 362 }
+dest = { map = 1, x = 313, y = 786, z = -24 }
+
+[[teleporters]]
+id = 110177
+name = "servuo_trammel_tp_5750_362_to_314_786_140"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5750, max_x = 5750, min_y = 362, max_y = 362 }
+dest = { map = 1, x = 314, y = 786, z = -24 }
+
+[[teleporters]]
+id = 110178
+name = "servuo_trammel_tp_5753_324_to_5670_2391_141"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5753, max_x = 5753, min_y = 324, max_y = 324 }
+dest = { map = 1, x = 5670, y = 2391, z = 40 }
+
+[[teleporters]]
+id = 110179
+name = "servuo_trammel_tp_5831_323_to_5849_238_142"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5831, max_x = 5831, min_y = 323, max_y = 323 }
+dest = { map = 1, x = 5849, y = 238, z = -25 }
+
+[[teleporters]]
+id = 110180
+name = "servuo_trammel_tp_5832_323_to_5850_238_143"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5832, max_x = 5832, min_y = 323, max_y = 323 }
+dest = { map = 1, x = 5850, y = 238, z = -25 }
+
+[[teleporters]]
+id = 110181
+name = "servuo_trammel_tp_5833_323_to_5851_238_144"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5833, max_x = 5833, min_y = 323, max_y = 323 }
+dest = { map = 1, x = 5851, y = 238, z = -25 }
+
+[[teleporters]]
+id = 110182
+name = "servuo_trammel_tp_5834_323_to_5852_238_145"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5834, max_x = 5834, min_y = 323, max_y = 323 }
+dest = { map = 1, x = 5852, y = 238, z = -25 }
+
+[[teleporters]]
+id = 110183
+name = "servuo_trammel_tp_5835_323_to_5853_238_146"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5835, max_x = 5835, min_y = 323, max_y = 323 }
+dest = { map = 1, x = 5853, y = 238, z = -23 }
+
+[[teleporters]]
+id = 110184
+name = "servuo_trammel_tp_5658_423_to_5697_3659_147"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5658, max_x = 5658, min_y = 423, max_y = 423 }
+dest = { map = 1, x = 5697, y = 3659, z = 2 }
+
+[[teleporters]]
+id = 110185
+name = "servuo_trammel_tp_5686_385_to_2777_894_148"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5686, max_x = 5686, min_y = 385, max_y = 385 }
+dest = { map = 1, x = 2777, y = 894, z = -23 }
+
+[[teleporters]]
+id = 110186
+name = "servuo_trammel_tp_5686_386_to_2777_894_149"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5686, max_x = 5686, min_y = 386, max_y = 386 }
+dest = { map = 1, x = 2777, y = 894, z = -23 }
+
+[[teleporters]]
+id = 110187
+name = "servuo_trammel_tp_5686_387_to_2777_895_150"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5686, max_x = 5686, min_y = 387, max_y = 387 }
+dest = { map = 1, x = 2777, y = 895, z = -23 }
+
+[[teleporters]]
+id = 110188
+name = "servuo_trammel_tp_5731_445_to_6087_3676_151"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5731, max_x = 5731, min_y = 445, max_y = 445 }
+dest = { map = 1, x = 6087, y = 3676, z = 18 }
+
+[[teleporters]]
+id = 110189
+name = "servuo_trammel_tp_5753_437_to_2400_199_152"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5753, max_x = 5753, min_y = 437, max_y = 437 }
+dest = { map = 1, x = 2400, y = 199, z = 0 }
+
+[[teleporters]]
+id = 110190
+name = "servuo_trammel_tp_5850_432_to_5127_3143_153"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5850, max_x = 5850, min_y = 432, max_y = 432 }
+dest = { map = 1, x = 5127, y = 3143, z = 97 }
+
+[[teleporters]]
+id = 110191
+name = "servuo_trammel_tp_5850_433_to_5127_3143_154"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5850, max_x = 5850, min_y = 433, max_y = 433 }
+dest = { map = 1, x = 5127, y = 3143, z = 97 }
+
+[[teleporters]]
+id = 110192
+name = "servuo_trammel_tp_5850_434_to_5127_3143_155"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5850, max_x = 5850, min_y = 434, max_y = 434 }
+dest = { map = 1, x = 5127, y = 3143, z = 97 }
+
+[[teleporters]]
+id = 110193
+name = "servuo_trammel_tp_5850_431_to_5127_3143_156"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5850, max_x = 5850, min_y = 431, max_y = 431 }
+dest = { map = 1, x = 5127, y = 3143, z = 97 }
+
+[[teleporters]]
+id = 110194
+name = "servuo_trammel_tp_5826_465_to_1987_2063_157"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5826, max_x = 5826, min_y = 465, max_y = 465 }
+dest = { map = 1, x = 1987, y = 2063, z = -40 }
+
+[[teleporters]]
+id = 110195
+name = "servuo_trammel_tp_5827_465_to_1988_2063_158"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5827, max_x = 5827, min_y = 465, max_y = 465 }
+dest = { map = 1, x = 1988, y = 2063, z = -40 }
+
+[[teleporters]]
+id = 110196
+name = "servuo_trammel_tp_5828_465_to_1989_2063_159"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5828, max_x = 5828, min_y = 465, max_y = 465 }
+dest = { map = 1, x = 1989, y = 2063, z = -40 }
+
+[[teleporters]]
+id = 110197
+name = "servuo_trammel_tp_313_786_to_5748_361_160"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 313, max_x = 313, min_y = 786, max_y = 786 }
+dest = { map = 1, x = 5748, y = 361, z = 2 }
+
+[[teleporters]]
+id = 110198
+name = "servuo_trammel_tp_314_786_to_5749_361_161"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 314, max_x = 314, min_y = 786, max_y = 786 }
+dest = { map = 1, x = 5749, y = 361, z = 2 }
+
+[[teleporters]]
+id = 110199
+name = "servuo_trammel_tp_2776_895_to_5685_387_162"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2776, max_x = 2776, min_y = 895, max_y = 895 }
+dest = { map = 1, x = 5685, y = 387, z = 2 }
+
+[[teleporters]]
+id = 110200
+name = "servuo_trammel_tp_4540_898_to_4442_1122_163"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4540, max_x = 4540, min_y = 898, max_y = 898 }
+dest = { map = 1, x = 4442, y = 1122, z = 5 }
+
+[[teleporters]]
+id = 110201
+name = "servuo_trammel_tp_4300_968_to_4442_1122_164"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4300, max_x = 4300, min_y = 968, max_y = 968 }
+dest = { map = 1, x = 4442, y = 1122, z = 5 }
+
+[[teleporters]]
+id = 110202
+name = "servuo_trammel_tp_4436_1107_to_4300_992_165"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4436, max_x = 4436, min_y = 1107, max_y = 1107 }
+dest = { map = 1, x = 4300, y = 992, z = 5 }
+
+[[teleporters]]
+id = 110203
+name = "servuo_trammel_tp_4443_1137_to_4487_1475_166"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4443, max_x = 4443, min_y = 1137, max_y = 1137 }
+dest = { map = 1, x = 4487, y = 1475, z = 5 }
+
+[[teleporters]]
+id = 110204
+name = "servuo_trammel_tp_4449_1107_to_4539_890_167"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4449, max_x = 4449, min_y = 1107, max_y = 1107 }
+dest = { map = 1, x = 4539, y = 890, z = 28 }
+
+[[teleporters]]
+id = 110205
+name = "servuo_trammel_tp_4449_1115_to_4671_1135_168"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4449, max_x = 4449, min_y = 1115, max_y = 1115 }
+dest = { map = 1, x = 4671, y = 1135, z = 10 }
+
+[[teleporters]]
+id = 110206
+name = "servuo_trammel_tp_4663_1134_to_4442_1122_169"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4663, max_x = 4663, min_y = 1134, max_y = 1134 }
+dest = { map = 1, x = 4442, y = 1122, z = 5 }
+
+[[teleporters]]
+id = 110207
+name = "servuo_trammel_tp_5701_1320_to_5786_1336_170"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5701, max_x = 5701, min_y = 1320, max_y = 1320 }
+dest = { map = 1, x = 5786, y = 1336, z = -8 }
+
+[[teleporters]]
+id = 110208
+name = "servuo_trammel_tp_5702_1320_to_5787_1336_171"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5702, max_x = 5702, min_y = 1320, max_y = 1320 }
+dest = { map = 1, x = 5787, y = 1336, z = -8 }
+
+[[teleporters]]
+id = 110209
+name = "servuo_trammel_tp_5703_1320_to_5788_1336_172"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5703, max_x = 5703, min_y = 1320, max_y = 1320 }
+dest = { map = 1, x = 5788, y = 1336, z = -8 }
+
+[[teleporters]]
+id = 110210
+name = "servuo_trammel_tp_5786_1335_to_5701_1319_173"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5786, max_x = 5786, min_y = 1335, max_y = 1335 }
+dest = { map = 1, x = 5701, y = 1319, z = 13 }
+
+[[teleporters]]
+id = 110211
+name = "servuo_trammel_tp_5787_1335_to_5702_1319_174"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5787, max_x = 5787, min_y = 1335, max_y = 1335 }
+dest = { map = 1, x = 5702, y = 1319, z = 13 }
+
+[[teleporters]]
+id = 110212
+name = "servuo_trammel_tp_5788_1335_to_5703_1319_175"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5788, max_x = 5788, min_y = 1335, max_y = 1335 }
+dest = { map = 1, x = 5703, y = 1319, z = 13 }
+
+[[teleporters]]
+id = 110213
+name = "servuo_trammel_tp_6005_1380_to_5151_4063_176"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6005, max_x = 6005, min_y = 1380, max_y = 1380 }
+dest = { map = 1, x = 5151, y = 4063, z = 37 }
+
+[[teleporters]]
+id = 110214
+name = "servuo_trammel_tp_6005_1378_to_5151_4062_177"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6005, max_x = 6005, min_y = 1378, max_y = 1378 }
+dest = { map = 1, x = 5151, y = 4062, z = 37 }
+
+[[teleporters]]
+id = 110215
+name = "servuo_trammel_tp_6005_1379_to_5151_4062_178"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6005, max_x = 6005, min_y = 1379, max_y = 1379 }
+dest = { map = 1, x = 5151, y = 4062, z = 37 }
+
+[[teleporters]]
+id = 110216
+name = "servuo_trammel_tp_6025_1344_to_5137_3664_179"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6025, max_x = 6025, min_y = 1344, max_y = 1344 }
+dest = { map = 1, x = 5137, y = 3664, z = 27 }
+
+[[teleporters]]
+id = 110217
+name = "servuo_trammel_tp_6025_1345_to_5137_3664_180"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6025, max_x = 6025, min_y = 1345, max_y = 1345 }
+dest = { map = 1, x = 5137, y = 3664, z = 27 }
+
+[[teleporters]]
+id = 110218
+name = "servuo_trammel_tp_6025_1346_to_5137_3665_181"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6025, max_x = 6025, min_y = 1346, max_y = 1346 }
+dest = { map = 1, x = 5137, y = 3665, z = 31 }
+
+[[teleporters]]
+id = 110219
+name = "servuo_trammel_tp_5687_1424_to_2923_3406_182"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5687, max_x = 5687, min_y = 1424, max_y = 1424 }
+dest = { map = 1, x = 2923, y = 3406, z = 8 }
+
+[[teleporters]]
+id = 110220
+name = "servuo_trammel_tp_5792_1416_to_5758_2908_183"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5792, max_x = 5792, min_y = 1416, max_y = 1416 }
+dest = { map = 1, x = 5758, y = 2908, z = 15 }
+
+[[teleporters]]
+id = 110221
+name = "servuo_trammel_tp_5792_1417_to_5758_2909_184"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5792, max_x = 5792, min_y = 1417, max_y = 1417 }
+dest = { map = 1, x = 5758, y = 2909, z = 15 }
+
+[[teleporters]]
+id = 110222
+name = "servuo_trammel_tp_5792_1415_to_5758_2907_185"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5792, max_x = 5792, min_y = 1415, max_y = 1415 }
+dest = { map = 1, x = 5758, y = 2907, z = 15 }
+
+[[teleporters]]
+id = 110223
+name = "servuo_trammel_tp_5899_1411_to_1630_3320_186"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5899, max_x = 5899, min_y = 1411, max_y = 1411 }
+dest = { map = 1, x = 1630, y = 3320, z = 0 }
+
+[[teleporters]]
+id = 110224
+name = "servuo_trammel_tp_5900_1411_to_1630_3320_187"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5900, max_x = 5900, min_y = 1411, max_y = 1411 }
+dest = { map = 1, x = 1630, y = 3320, z = 0 }
+
+[[teleporters]]
+id = 110225
+name = "servuo_trammel_tp_5918_1412_to_5961_1409_188"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5918, max_x = 5918, min_y = 1412, max_y = 1412 }
+dest = { map = 1, x = 5961, y = 1409, z = 59 }
+
+[[teleporters]]
+id = 110226
+name = "servuo_trammel_tp_5918_1410_to_5961_1408_189"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5918, max_x = 5918, min_y = 1410, max_y = 1410 }
+dest = { map = 1, x = 5961, y = 1408, z = 59 }
+
+[[teleporters]]
+id = 110227
+name = "servuo_trammel_tp_5918_1411_to_5961_1408_190"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5918, max_x = 5918, min_y = 1411, max_y = 1411 }
+dest = { map = 1, x = 5961, y = 1408, z = 59 }
+
+[[teleporters]]
+id = 110228
+name = "servuo_trammel_tp_5961_1408_to_5918_1411_191"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5961, max_x = 5961, min_y = 1408, max_y = 1408 }
+dest = { map = 1, x = 5918, y = 1411, z = -29 }
+
+[[teleporters]]
+id = 110229
+name = "servuo_trammel_tp_5961_1409_to_5918_1412_192"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5961, max_x = 5961, min_y = 1409, max_y = 1409 }
+dest = { map = 1, x = 5918, y = 1412, z = -29 }
+
+[[teleporters]]
+id = 110230
+name = "servuo_trammel_tp_6125_1411_to_6075_3332_193"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6125, max_x = 6125, min_y = 1411, max_y = 1411 }
+dest = { map = 1, x = 6075, y = 3332, z = 4 }
+
+[[teleporters]]
+id = 110231
+name = "servuo_trammel_tp_6126_1411_to_6075_3332_194"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6126, max_x = 6126, min_y = 1411, max_y = 1411 }
+dest = { map = 1, x = 6075, y = 3332, z = 4 }
+
+[[teleporters]]
+id = 110232
+name = "servuo_trammel_tp_6127_1411_to_6075_3332_195"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6127, max_x = 6127, min_y = 1411, max_y = 1411 }
+dest = { map = 1, x = 6075, y = 3332, z = 4 }
+
+[[teleporters]]
+id = 110233
+name = "servuo_trammel_tp_6137_1409_to_6140_1432_196"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6137, max_x = 6137, min_y = 1409, max_y = 1409 }
+dest = { map = 1, x = 6140, y = 1432, z = 4 }
+
+[[teleporters]]
+id = 110234
+name = "servuo_trammel_tp_6138_1409_to_6140_1432_197"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6138, max_x = 6138, min_y = 1409, max_y = 1409 }
+dest = { map = 1, x = 6140, y = 1432, z = 4 }
+
+[[teleporters]]
+id = 110235
+name = "servuo_trammel_tp_6140_1431_to_6137_1408_198"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6140, max_x = 6140, min_y = 1431, max_y = 1431 }
+dest = { map = 1, x = 6137, y = 1408, z = 2 }
+
+[[teleporters]]
+id = 110236
+name = "servuo_trammel_tp_4496_1475_to_4442_1122_199"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4496, max_x = 4496, min_y = 1475, max_y = 1475 }
+dest = { map = 1, x = 4442, y = 1122, z = 5 }
+
+[[teleporters]]
+id = 110237
+name = "servuo_trammel_tp_6031_1501_to_1491_1642_200"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6031, max_x = 6031, min_y = 1501, max_y = 1501 }
+dest = { map = 1, x = 1491, y = 1642, z = 24 }
+
+[[teleporters]]
+id = 110238
+name = "servuo_trammel_tp_6031_1499_to_1491_1640_201"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6031, max_x = 6031, min_y = 1499, max_y = 1499 }
+dest = { map = 1, x = 1491, y = 1640, z = 24 }
+
+[[teleporters]]
+id = 110239
+name = "servuo_trammel_tp_1491_1640_to_6032_1499_202"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1491, max_x = 1491, min_y = 1640, max_y = 1640 }
+dest = { map = 1, x = 6032, y = 1499, z = 31 }
+
+[[teleporters]]
+id = 110240
+name = "servuo_trammel_tp_1491_1642_to_6032_1501_203"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1491, max_x = 1491, min_y = 1642, max_y = 1642 }
+dest = { map = 1, x = 6032, y = 1501, z = 31 }
+
+[[teleporters]]
+id = 110241
+name = "servuo_trammel_tp_5340_1599_to_5426_3122_204"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5340, max_x = 5340, min_y = 1599, max_y = 1599 }
+dest = { map = 1, x = 5426, y = 3122, z = -74 }
+
+[[teleporters]]
+id = 110242
+name = "servuo_trammel_tp_5341_1599_to_5426_3122_205"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5341, max_x = 5341, min_y = 1599, max_y = 1599 }
+dest = { map = 1, x = 5426, y = 3122, z = -74 }
+
+[[teleporters]]
+id = 110243
+name = "servuo_trammel_tp_1987_2062_to_5826_464_206"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1987, max_x = 1987, min_y = 2062, max_y = 2062 }
+dest = { map = 1, x = 5826, y = 464, z = 0 }
+
+[[teleporters]]
+id = 110244
+name = "servuo_trammel_tp_1988_2062_to_5827_464_207"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1988, max_x = 1988, min_y = 2062, max_y = 2062 }
+dest = { map = 1, x = 5827, y = 464, z = -1 }
+
+[[teleporters]]
+id = 110245
+name = "servuo_trammel_tp_1989_2062_to_5828_464_208"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1989, max_x = 1989, min_y = 2062, max_y = 2062 }
+dest = { map = 1, x = 5828, y = 464, z = -1 }
+
+[[teleporters]]
+id = 110246
+name = "servuo_trammel_tp_5203_2327_to_5876_147_209"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5203, max_x = 5203, min_y = 2327, max_y = 2327 }
+dest = { map = 1, x = 5876, y = 147, z = 25 }
+
+[[teleporters]]
+id = 110247
+name = "servuo_trammel_tp_5207_2322_to_5877_147_210"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5207, max_x = 5207, min_y = 2322, max_y = 2322 }
+dest = { map = 1, x = 5877, y = 147, z = 25 }
+
+[[teleporters]]
+id = 110248
+name = "servuo_trammel_tp_5207_2323_to_5876_147_211"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5207, max_x = 5207, min_y = 2323, max_y = 2323 }
+dest = { map = 1, x = 5876, y = 147, z = 25 }
+
+[[teleporters]]
+id = 110249
+name = "servuo_trammel_tp_5670_2391_to_5753_325_212"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5670, max_x = 5670, min_y = 2391, max_y = 2391 }
+dest = { map = 1, x = 5753, y = 325, z = 10 }
+
+[[teleporters]]
+id = 110250
+name = "servuo_trammel_tp_5974_2697_to_2985_2890_213"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5974, max_x = 5974, min_y = 2697, max_y = 2697 }
+dest = { map = 1, x = 2985, y = 2890, z = 35 }
+
+[[teleporters]]
+id = 110251
+name = "servuo_trammel_tp_5267_2757_to_424_3283_214"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5267, max_x = 5267, min_y = 2757, max_y = 2757 }
+dest = { map = 1, x = 424, y = 3283, z = 35 }
+
+[[teleporters]]
+id = 110252
+name = "servuo_trammel_tp_5757_2908_to_5791_1416_215"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5757, max_x = 5757, min_y = 2908, max_y = 2908 }
+dest = { map = 1, x = 5791, y = 1416, z = 38 }
+
+[[teleporters]]
+id = 110253
+name = "servuo_trammel_tp_5757_2909_to_5791_1417_216"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5757, max_x = 5757, min_y = 2909, max_y = 2909 }
+dest = { map = 1, x = 5791, y = 1417, z = 40 }
+
+[[teleporters]]
+id = 110254
+name = "servuo_trammel_tp_5757_2907_to_5791_1415_217"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5757, max_x = 5757, min_y = 2907, max_y = 2907 }
+dest = { map = 1, x = 5791, y = 1415, z = 38 }
+
+[[teleporters]]
+id = 110255
+name = "servuo_trammel_tp_1653_2963_to_1677_2987_218"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1653, max_x = 1653, min_y = 2963, max_y = 2963 }
+dest = { map = 1, x = 1677, y = 2987, z = 0 }
+
+[[teleporters]]
+id = 110256
+name = "servuo_trammel_tp_1677_2987_to_1675_2987_219"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1677, max_x = 1677, min_y = 2987, max_y = 2987 }
+dest = { map = 1, x = 1675, y = 2987, z = 20 }
+
+[[teleporters]]
+id = 110257
+name = "servuo_trammel_tp_5426_3123_to_5341_1602_220"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5426, max_x = 5426, min_y = 3123, max_y = 3123 }
+dest = { map = 1, x = 5341, y = 1602, z = 0 }
+
+[[teleporters]]
+id = 110258
+name = "servuo_trammel_tp_5126_3143_to_5849_432_221"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5126, max_x = 5126, min_y = 3143, max_y = 3143 }
+dest = { map = 1, x = 5849, y = 432, z = 1 }
+
+[[teleporters]]
+id = 110259
+name = "servuo_trammel_tp_424_3283_to_5267_2757_222"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 424, max_x = 424, min_y = 3283, max_y = 3283 }
+dest = { map = 1, x = 5267, y = 2757, z = 35 }
+
+[[teleporters]]
+id = 110260
+name = "servuo_trammel_tp_1629_3320_to_5899_1411_223"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1629, max_x = 1629, min_y = 3320, max_y = 3320 }
+dest = { map = 1, x = 5899, y = 1411, z = 43 }
+
+[[teleporters]]
+id = 110261
+name = "servuo_trammel_tp_6075_3332_to_6126_1410_224"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6075, max_x = 6075, min_y = 3332, max_y = 3332 }
+dest = { map = 1, x = 6126, y = 1410, z = 15 }
+
+[[teleporters]]
+id = 110262
+name = "servuo_trammel_tp_2923_3405_to_5687_1423_225"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2923, max_x = 2923, min_y = 3405, max_y = 3405 }
+dest = { map = 1, x = 5687, y = 1423, z = 39 }
+
+[[teleporters]]
+id = 110263
+name = "servuo_trammel_tp_1142_3621_to_1414_3828_226"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1142, max_x = 1142, min_y = 3621, max_y = 3621 }
+dest = { map = 1, x = 1414, y = 3828, z = 5 }
+
+[[teleporters]]
+id = 110264
+name = "servuo_trammel_tp_5137_3664_to_6025_1344_227"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5137, max_x = 5137, min_y = 3664, max_y = 3664 }
+dest = { map = 1, x = 6025, y = 1344, z = -26 }
+
+[[teleporters]]
+id = 110265
+name = "servuo_trammel_tp_5137_3665_to_6025_1345_228"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5137, max_x = 5137, min_y = 3665, max_y = 3665 }
+dest = { map = 1, x = 6025, y = 1345, z = -26 }
+
+[[teleporters]]
+id = 110266
+name = "servuo_trammel_tp_5697_3660_to_5658_424_229"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5697, max_x = 5697, min_y = 3660, max_y = 3660 }
+dest = { map = 1, x = 5658, y = 424, z = 0 }
+
+[[teleporters]]
+id = 110267
+name = "servuo_trammel_tp_6086_3676_to_5731_446_230"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6086, max_x = 6086, min_y = 3676, max_y = 3676 }
+dest = { map = 1, x = 5731, y = 446, z = -16 }
+
+[[teleporters]]
+id = 110268
+name = "servuo_trammel_tp_1409_3824_to_1124_3623_231"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1409, max_x = 1409, min_y = 3824, max_y = 3824 }
+dest = { map = 1, x = 1124, y = 3623, z = 5 }
+
+[[teleporters]]
+id = 110269
+name = "servuo_trammel_tp_1419_3832_to_1466_4015_232"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1419, max_x = 1419, min_y = 3832, max_y = 3832 }
+dest = { map = 1, x = 1466, y = 4015, z = 5 }
+
+[[teleporters]]
+id = 110270
+name = "servuo_trammel_tp_1406_3996_to_1414_3828_233"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1406, max_x = 1406, min_y = 3996, max_y = 3996 }
+dest = { map = 1, x = 1414, y = 3828, z = 5 }
+
+[[teleporters]]
+id = 110271
+name = "servuo_trammel_tp_5150_4062_to_6005_1378_234"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5150, max_x = 5150, min_y = 4062, max_y = 4062 }
+dest = { map = 1, x = 6005, y = 1378, z = 0 }
+
+[[teleporters]]
+id = 110272
+name = "servuo_trammel_tp_5150_4063_to_6005_1380_235"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5150, max_x = 5150, min_y = 4063, max_y = 4063 }
+dest = { map = 1, x = 6005, y = 1380, z = 1 }
+
+[[bidirectional]]
+forward_id = 110273
+reverse_id = 110274
+name = "servuo_trammel_tp_5906_4069_to_2494_3576_236"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5906, max_x = 5906, min_y = 4069, max_y = 4069 }
+dest_a_to_b = { map = 1, x = 2494, y = 3576, z = 5 }
+b = { map = 1, min_x = 2494, max_x = 2494, min_y = 3576, max_y = 3576 }
+dest_b_to_a = { map = 1, x = 5906, y = 4069, z = 26 }
+
+[[teleporters]]
+id = 110275
+name = "servuo_trammel_tp_2985_2890_to_5974_2697_237"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 2985, max_x = 2985, min_y = 2890, max_y = 2890 }
+dest = { map = 1, x = 5974, y = 2697, z = 35 }
+
+[[teleporters]]
+id = 110276
+name = "servuo_trammel_tp_6172_21_to_765_1645_238"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6172, max_x = 6172, min_y = 21, max_y = 21 }
+dest = { map = 1, x = 765, y = 1645, z = 0 }
+
+[[teleporters]]
+id = 110277
+name = "servuo_trammel_tp_6172_22_to_765_1646_239"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6172, max_x = 6172, min_y = 22, max_y = 22 }
+dest = { map = 1, x = 765, y = 1646, z = 0 }
+
+[[teleporters]]
+id = 110278
+name = "servuo_trammel_tp_6172_23_to_765_1647_240"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6172, max_x = 6172, min_y = 23, max_y = 23 }
+dest = { map = 1, x = 765, y = 1647, z = 0 }
+
+[[teleporters]]
+id = 110279
+name = "servuo_trammel_tp_766_1645_to_6174_21_241"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 766, max_x = 766, min_y = 1645, max_y = 1645 }
+dest = { map = 1, x = 6174, y = 21, z = 0 }
+
+[[teleporters]]
+id = 110280
+name = "servuo_trammel_tp_766_1646_to_6174_22_242"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 766, max_x = 766, min_y = 1646, max_y = 1646 }
+dest = { map = 1, x = 6174, y = 22, z = 0 }
+
+[[teleporters]]
+id = 110281
+name = "servuo_trammel_tp_766_1647_to_6174_23_243"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 766, max_x = 766, min_y = 1647, max_y = 1647 }
+dest = { map = 1, x = 6174, y = 23, z = 0 }
+
+[[teleporters]]
+id = 110282
+name = "servuo_trammel_tp_6173_176_to_6233_15_244"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6173, max_x = 6173, min_y = 176, max_y = 176 }
+dest = { map = 1, x = 6233, y = 15, z = -10 }
+
+[[teleporters]]
+id = 110283
+name = "servuo_trammel_tp_6174_176_to_6234_15_245"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6174, max_x = 6174, min_y = 176, max_y = 176 }
+dest = { map = 1, x = 6234, y = 15, z = -10 }
+
+[[teleporters]]
+id = 110284
+name = "servuo_trammel_tp_6175_176_to_6235_15_246"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6175, max_x = 6175, min_y = 176, max_y = 176 }
+dest = { map = 1, x = 6235, y = 15, z = -10 }
+
+[[teleporters]]
+id = 110285
+name = "servuo_trammel_tp_6176_176_to_6236_15_247"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6176, max_x = 6176, min_y = 176, max_y = 176 }
+dest = { map = 1, x = 6236, y = 15, z = -10 }
+
+[[teleporters]]
+id = 110286
+name = "servuo_trammel_tp_6177_176_to_6237_15_248"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6177, max_x = 6177, min_y = 176, max_y = 176 }
+dest = { map = 1, x = 6237, y = 15, z = -10 }
+
+[[teleporters]]
+id = 110287
+name = "servuo_trammel_tp_6178_176_to_6238_15_249"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6178, max_x = 6178, min_y = 176, max_y = 176 }
+dest = { map = 1, x = 6238, y = 15, z = -10 }
+
+[[teleporters]]
+id = 110288
+name = "servuo_trammel_tp_6179_176_to_6239_15_250"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6179, max_x = 6179, min_y = 176, max_y = 176 }
+dest = { map = 1, x = 6239, y = 15, z = -10 }
+
+[[teleporters]]
+id = 110289
+name = "servuo_trammel_tp_6233_14_to_6172_174_251"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6233, max_x = 6233, min_y = 14, max_y = 14 }
+dest = { map = 1, x = 6172, y = 174, z = -10 }
+
+[[teleporters]]
+id = 110290
+name = "servuo_trammel_tp_6234_14_to_6173_174_252"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6234, max_x = 6234, min_y = 14, max_y = 14 }
+dest = { map = 1, x = 6173, y = 174, z = -10 }
+
+[[teleporters]]
+id = 110291
+name = "servuo_trammel_tp_6235_14_to_6174_174_253"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6235, max_x = 6235, min_y = 14, max_y = 14 }
+dest = { map = 1, x = 6174, y = 174, z = -10 }
+
+[[teleporters]]
+id = 110292
+name = "servuo_trammel_tp_6236_14_to_6175_174_254"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6236, max_x = 6236, min_y = 14, max_y = 14 }
+dest = { map = 1, x = 6175, y = 174, z = -10 }
+
+[[teleporters]]
+id = 110293
+name = "servuo_trammel_tp_6237_14_to_6176_174_255"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6237, max_x = 6237, min_y = 14, max_y = 14 }
+dest = { map = 1, x = 6176, y = 174, z = -10 }
+
+[[teleporters]]
+id = 110294
+name = "servuo_trammel_tp_6238_14_to_6177_174_256"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6238, max_x = 6238, min_y = 14, max_y = 14 }
+dest = { map = 1, x = 6177, y = 174, z = -10 }
+
+[[teleporters]]
+id = 110295
+name = "servuo_trammel_tp_6239_14_to_6177_174_257"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6239, max_x = 6239, min_y = 14, max_y = 14 }
+dest = { map = 1, x = 6177, y = 174, z = -10 }
+
+[[teleporters]]
+id = 110296
+name = "servuo_trammel_tp_6240_14_to_6178_174_258"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6240, max_x = 6240, min_y = 14, max_y = 14 }
+dest = { map = 1, x = 6178, y = 174, z = -10 }
+
+[[teleporters]]
+id = 110297
+name = "servuo_trammel_tp_6256_97_to_6257_95_259"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6256, max_x = 6256, min_y = 97, max_y = 97 }
+dest = { map = 1, x = 6257, y = 95, z = -10 }
+
+[[teleporters]]
+id = 110298
+name = "servuo_trammel_tp_6260_97_to_6260_95_260"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6260, max_x = 6260, min_y = 97, max_y = 97 }
+dest = { map = 1, x = 6260, y = 95, z = -10 }
+
+[[teleporters]]
+id = 110299
+name = "servuo_trammel_tp_6263_97_to_6262_95_261"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6263, max_x = 6263, min_y = 97, max_y = 97 }
+dest = { map = 1, x = 6262, y = 95, z = -10 }
+
+[[teleporters]]
+id = 110300
+name = "servuo_trammel_tp_6269_97_to_6269_95_262"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6269, max_x = 6269, min_y = 97, max_y = 97 }
+dest = { map = 1, x = 6269, y = 95, z = -10 }
+
+[[teleporters]]
+id = 110301
+name = "servuo_trammel_tp_6273_97_to_6272_95_263"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6273, max_x = 6273, min_y = 97, max_y = 97 }
+dest = { map = 1, x = 6272, y = 95, z = -10 }
+
+[[teleporters]]
+id = 110302
+name = "servuo_trammel_tp_6262_95_to_6262_99_264"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6262, max_x = 6262, min_y = 95, max_y = 95 }
+dest = { map = 1, x = 6262, y = 99, z = -10 }
+
+[[teleporters]]
+id = 110303
+name = "servuo_trammel_tp_6159_130_to_6317_63_265"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6159, max_x = 6159, min_y = 130, max_y = 130 }
+dest = { map = 1, x = 6317, y = 63, z = -20 }
+
+[[teleporters]]
+id = 110304
+name = "servuo_trammel_tp_6164_73_to_6320_22_266"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6164, max_x = 6164, min_y = 73, max_y = 73 }
+dest = { map = 1, x = 6320, y = 22, z = -20 }
+
+[[teleporters]]
+id = 110305
+name = "servuo_trammel_tp_6161_163_to_6321_106_267"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6161, max_x = 6161, min_y = 163, max_y = 163 }
+dest = { map = 1, x = 6321, y = 106, z = -20 }
+
+[[teleporters]]
+id = 110306
+name = "servuo_trammel_tp_6276_40_to_6374_124_268"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6276, max_x = 6276, min_y = 40, max_y = 40 }
+dest = { map = 1, x = 6374, y = 124, z = -20 }
+
+[[teleporters]]
+id = 110307
+name = "servuo_trammel_tp_6211_106_to_6355_34_269"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6211, max_x = 6211, min_y = 106, max_y = 106 }
+dest = { map = 1, x = 6355, y = 34, z = -20 }
+
+[[teleporters]]
+id = 110308
+name = "servuo_trammel_tp_6316_62_to_6160_131_270"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6316, max_x = 6316, min_y = 62, max_y = 62 }
+dest = { map = 1, x = 6160, y = 131, z = 0 }
+
+[[teleporters]]
+id = 110309
+name = "servuo_trammel_tp_6319_19_to_6165_74_271"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6319, max_x = 6319, min_y = 19, max_y = 19 }
+dest = { map = 1, x = 6165, y = 74, z = 0 }
+
+[[teleporters]]
+id = 110310
+name = "servuo_trammel_tp_6356_32_to_6210_105_272"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6356, max_x = 6356, min_y = 32, max_y = 32 }
+dest = { map = 1, x = 6210, y = 105, z = 0 }
+
+[[teleporters]]
+id = 110311
+name = "servuo_trammel_tp_6374_125_to_6277_41_273"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6374, max_x = 6374, min_y = 125, max_y = 125 }
+dest = { map = 1, x = 6277, y = 41, z = -10 }
+
+[[teleporters]]
+id = 110312
+name = "servuo_trammel_tp_6373_49_to_801_1682_274"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6373, max_x = 6373, min_y = 49, max_y = 49 }
+dest = { map = 1, x = 801, y = 1682, z = 0 }
+
+[[teleporters]]
+id = 110313
+name = "servuo_trammel_tp_6374_49_to_801_1682_275"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6374, max_x = 6374, min_y = 49, max_y = 49 }
+dest = { map = 1, x = 801, y = 1682, z = 0 }
+
+[[teleporters]]
+id = 110314
+name = "servuo_trammel_tp_6375_49_to_801_1682_276"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6375, max_x = 6375, min_y = 49, max_y = 49 }
+dest = { map = 1, x = 801, y = 1682, z = 0 }
+
+[[teleporters]]
+id = 110315
+name = "servuo_trammel_tp_6376_49_to_801_1682_277"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6376, max_x = 6376, min_y = 49, max_y = 49 }
+dest = { map = 1, x = 801, y = 1682, z = 0 }
+
+[[teleporters]]
+id = 110316
+name = "servuo_trammel_tp_6377_49_to_801_1682_278"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6377, max_x = 6377, min_y = 49, max_y = 49 }
+dest = { map = 1, x = 801, y = 1682, z = 0 }
+
+[[teleporters]]
+id = 110317
+name = "servuo_trammel_tp_1714_2996_to_6308_892_279"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1714, max_x = 1714, min_y = 2996, max_y = 2996 }
+dest = { map = 1, x = 6308, y = 892, z = 0 }
+
+[[teleporters]]
+id = 110318
+name = "servuo_trammel_tp_1714_2997_to_6308_892_280"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1714, max_x = 1714, min_y = 2997, max_y = 2997 }
+dest = { map = 1, x = 6308, y = 892, z = 0 }
+
+[[teleporters]]
+id = 110319
+name = "servuo_trammel_tp_6310_890_to_1716_2997_281"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6310, max_x = 6310, min_y = 890, max_y = 890 }
+dest = { map = 1, x = 1716, y = 2997, z = 0 }
+
+[[teleporters]]
+id = 110320
+name = "servuo_trammel_tp_6310_891_to_1716_2997_282"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6310, max_x = 6310, min_y = 891, max_y = 891 }
+dest = { map = 1, x = 1716, y = 2997, z = 0 }
+
+[[teleporters]]
+id = 110321
+name = "servuo_trammel_tp_6310_892_to_1716_2997_283"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6310, max_x = 6310, min_y = 892, max_y = 892 }
+dest = { map = 1, x = 1716, y = 2997, z = 0 }
+
+[[teleporters]]
+id = 110322
+name = "servuo_trammel_tp_6310_893_to_1716_2997_284"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6310, max_x = 6310, min_y = 893, max_y = 893 }
+dest = { map = 1, x = 1716, y = 2997, z = 0 }
+
+[[bidirectional]]
+forward_id = 110323
+reverse_id = 110324
+name = "servuo_trammel_tp_3508_2777_to_5912_355_285"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 3508, max_x = 3508, min_y = 2777, max_y = 2777 }
+dest_a_to_b = { map = 1, x = 5912, y = 355, z = 0 }
+b = { map = 1, min_x = 5912, max_x = 5912, min_y = 355, max_y = 355 }
+dest_b_to_a = { map = 1, x = 3508, y = 2777, z = 26 }
+
+[[teleporters]]
+id = 110325
+name = "servuo_trammel_tp_6141_1431_to_6138_1408_286"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6141, max_x = 6141, min_y = 1431, max_y = 1431 }
+dest = { map = 1, x = 6138, y = 1408, z = 2 }
+
+[[bidirectional]]
+forward_id = 110326
+reverse_id = 110327
+name = "servuo_trammel_tp_2618_977_to_2727_2133_287"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 2618, max_x = 2618, min_y = 977, max_y = 977 }
+dest_a_to_b = { map = 1, x = 2727, y = 2133, z = 5 }
+b = { map = 1, min_x = 2727, max_x = 2727, min_y = 2133, max_y = 2133 }
+dest_b_to_a = { map = 1, x = 2618, y = 977, z = 5 }
+
+[[teleporters]]
+id = 110328
+name = "servuo_trammel_tp_4619_1203_to_4622_1204_288"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4619, max_x = 4619, min_y = 1203, max_y = 1203 }
+dest = { map = 1, x = 4622, y = 1204, z = 23 }
+
+[[teleporters]]
+id = 110329
+name = "servuo_trammel_tp_4627_1207_to_4633_1202_289"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4627, max_x = 4627, min_y = 1207, max_y = 1207 }
+dest = { map = 1, x = 4633, y = 1202, z = 0 }
+
+[[teleporters]]
+id = 110330
+name = "servuo_trammel_tp_1593_2488_to_1600_2489_290"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1593, max_x = 1593, min_y = 2488, max_y = 2488 }
+dest = { map = 1, x = 1600, y = 2489, z = 12 }
+
+[[teleporters]]
+id = 110331
+name = "servuo_trammel_tp_1594_2488_to_1600_2489_291"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1594, max_x = 1594, min_y = 2488, max_y = 2488 }
+dest = { map = 1, x = 1600, y = 2489, z = 12 }
+
+[[teleporters]]
+id = 110332
+name = "servuo_trammel_tp_1595_2488_to_1600_2489_292"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1595, max_x = 1595, min_y = 2488, max_y = 2488 }
+dest = { map = 1, x = 1600, y = 2489, z = 12 }
+
+[[bidirectional]]
+forward_id = 110333
+reverse_id = 110334
+name = "servuo_trammel_tp_5691_1348_to_5690_1352_293"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+a = { map = 1, min_x = 5691, max_x = 5691, min_y = 1348, max_y = 1348 }
+dest_a_to_b = { map = 1, x = 5690, y = 1352, z = -26 }
+b = { map = 1, min_x = 5690, max_x = 5690, min_y = 1352, max_y = 1352 }
+dest_b_to_a = { map = 1, x = 5691, y = 1348, z = 0 }
+
+[[teleporters]]
+id = 110335
+name = "servuo_trammel_tp_1166_2237_to_1163_2205_294"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1166, max_x = 1166, min_y = 2237, max_y = 2237 }
+dest = { map = 1, x = 1163, y = 2205, z = 0 }
+
+[[teleporters]]
+id = 110336
+name = "servuo_trammel_tp_1165_2204_to_1163_2211_295"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1165, max_x = 1165, min_y = 2204, max_y = 2204 }
+dest = { map = 1, x = 1163, y = 2211, z = 60 }
+
+[[teleporters]]
+id = 110337
+name = "servuo_trammel_tp_1163_2208_to_1165_2214_296"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1163, max_x = 1163, min_y = 2208, max_y = 2208 }
+dest = { map = 1, x = 1165, y = 2214, z = 19 }
+
+[[teleporters]]
+id = 110338
+name = "servuo_trammel_tp_1163_2204_to_1171_2202_297"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1163, max_x = 1163, min_y = 2204, max_y = 2204 }
+dest = { map = 1, x = 1171, y = 2202, z = 0 }
+
+[[teleporters]]
+id = 110339
+name = "servuo_trammel_tp_5926_145_to_5970_147_298"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5926, max_x = 5926, min_y = 145, max_y = 145 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110340
+name = "servuo_trammel_tp_5926_146_to_5970_147_299"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5926, max_x = 5926, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110341
+name = "servuo_trammel_tp_5926_147_to_5970_147_300"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5926, max_x = 5926, min_y = 147, max_y = 147 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110342
+name = "servuo_trammel_tp_5926_148_to_5970_147_301"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5926, max_x = 5926, min_y = 148, max_y = 148 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110343
+name = "servuo_trammel_tp_5926_149_to_5970_147_302"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5926, max_x = 5926, min_y = 149, max_y = 149 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110344
+name = "servuo_trammel_tp_5933_146_to_5970_147_303"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5933, max_x = 5933, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110345
+name = "servuo_trammel_tp_5933_145_to_5970_147_304"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5933, max_x = 5933, min_y = 145, max_y = 145 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110346
+name = "servuo_trammel_tp_5933_149_to_5970_147_305"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5933, max_x = 5933, min_y = 149, max_y = 149 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110347
+name = "servuo_trammel_tp_5944_148_to_5970_147_306"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5944, max_x = 5944, min_y = 148, max_y = 148 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110348
+name = "servuo_trammel_tp_5944_147_to_5970_147_307"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5944, max_x = 5944, min_y = 147, max_y = 147 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110349
+name = "servuo_trammel_tp_5944_146_to_5970_147_308"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5944, max_x = 5944, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110350
+name = "servuo_trammel_tp_5944_145_to_5970_147_309"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5944, max_x = 5944, min_y = 145, max_y = 145 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110351
+name = "servuo_trammel_tp_5944_144_to_5970_147_310"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5944, max_x = 5944, min_y = 144, max_y = 144 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110352
+name = "servuo_trammel_tp_5955_148_to_5970_147_311"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5955, max_x = 5955, min_y = 148, max_y = 148 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110353
+name = "servuo_trammel_tp_5955_146_to_5970_147_312"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5955, max_x = 5955, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110354
+name = "servuo_trammel_tp_5955_145_to_5970_147_313"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5955, max_x = 5955, min_y = 145, max_y = 145 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110355
+name = "servuo_trammel_tp_5955_144_to_5970_147_314"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5955, max_x = 5955, min_y = 144, max_y = 144 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110356
+name = "servuo_trammel_tp_5955_149_to_5970_147_315"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5955, max_x = 5955, min_y = 149, max_y = 149 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110357
+name = "servuo_trammel_tp_5955_150_to_5970_147_316"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5955, max_x = 5955, min_y = 150, max_y = 150 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110358
+name = "servuo_trammel_tp_5963_146_to_5970_147_317"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5963, max_x = 5963, min_y = 146, max_y = 146 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110359
+name = "servuo_trammel_tp_5963_145_to_5970_147_318"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5963, max_x = 5963, min_y = 145, max_y = 145 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110360
+name = "servuo_trammel_tp_5963_144_to_5970_147_319"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5963, max_x = 5963, min_y = 144, max_y = 144 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110361
+name = "servuo_trammel_tp_5933_147_to_5970_147_320"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5933, max_x = 5933, min_y = 147, max_y = 147 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110362
+name = "servuo_trammel_tp_5963_148_to_5970_147_321"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5963, max_x = 5963, min_y = 148, max_y = 148 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110363
+name = "servuo_trammel_tp_5963_147_to_5970_147_322"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5963, max_x = 5963, min_y = 147, max_y = 147 }
+dest = { map = 1, x = 5970, y = 147, z = 22 }
+
+[[teleporters]]
+id = 110364
+name = "servuo_trammel_tp_6044_226_to_6041_204_323"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6044, max_x = 6044, min_y = 226, max_y = 226 }
+dest = { map = 1, x = 6041, y = 204, z = 22 }
+
+[[teleporters]]
+id = 110365
+name = "servuo_trammel_tp_6039_204_to_6050_227_324"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6039, max_x = 6039, min_y = 204, max_y = 204 }
+dest = { map = 1, x = 6050, y = 227, z = 44 }
+
+[[teleporters]]
+id = 110366
+name = "servuo_trammel_tp_6115_176_to_6107_176_325"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6115, max_x = 6115, min_y = 176, max_y = 176 }
+dest = { map = 1, x = 6107, y = 176, z = 0 }
+
+[[teleporters]]
+id = 110367
+name = "servuo_trammel_tp_6107_179_to_6124_155_326"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6107, max_x = 6107, min_y = 179, max_y = 179 }
+dest = { map = 1, x = 6124, y = 155, z = 0 }
+
+[[teleporters]]
+id = 110368
+name = "servuo_trammel_tp_1013_1433_to_5138_2016_327"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1013, max_x = 1013, min_y = 1433, max_y = 1433 }
+dest = { map = 1, x = 5138, y = 2016, z = 0 }
+
+[[teleporters]]
+id = 110369
+name = "servuo_trammel_tp_1013_1434_to_5138_2016_328"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1013, max_x = 1013, min_y = 1434, max_y = 1434 }
+dest = { map = 1, x = 5138, y = 2016, z = 0 }
+
+[[teleporters]]
+id = 110370
+name = "servuo_trammel_tp_5139_2015_to_1014_1434_329"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5139, max_x = 5139, min_y = 2015, max_y = 2015 }
+dest = { map = 1, x = 1014, y = 1434, z = 0 }
+
+[[teleporters]]
+id = 110371
+name = "servuo_trammel_tp_5139_2016_to_1014_1434_330"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5139, max_x = 5139, min_y = 2016, max_y = 2016 }
+dest = { map = 1, x = 1014, y = 1434, z = 0 }
+
+[[teleporters]]
+id = 110372
+name = "servuo_trammel_tp_5139_2017_to_1014_1434_331"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5139, max_x = 5139, min_y = 2017, max_y = 2017 }
+dest = { map = 1, x = 1014, y = 1434, z = 0 }
+
+[[teleporters]]
+id = 110373
+name = "servuo_trammel_tp_5132_1946_to_5332_1379_332"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5132, max_x = 5132, min_y = 1946, max_y = 1946 }
+dest = { map = 1, x = 5332, y = 1379, z = 0 }
+
+[[teleporters]]
+id = 110374
+name = "servuo_trammel_tp_5133_1946_to_5332_1379_333"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5133, max_x = 5133, min_y = 1946, max_y = 1946 }
+dest = { map = 1, x = 5332, y = 1379, z = 0 }
+
+[[teleporters]]
+id = 110375
+name = "servuo_trammel_tp_5134_1946_to_5332_1379_334"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5134, max_x = 5134, min_y = 1946, max_y = 1946 }
+dest = { map = 1, x = 5332, y = 1379, z = 0 }
+
+[[teleporters]]
+id = 110376
+name = "servuo_trammel_tp_5135_1946_to_5332_1379_335"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5135, max_x = 5135, min_y = 1946, max_y = 1946 }
+dest = { map = 1, x = 5332, y = 1379, z = 0 }
+
+[[teleporters]]
+id = 110377
+name = "servuo_trammel_tp_5329_1381_to_5134_1947_336"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5329, max_x = 5329, min_y = 1381, max_y = 1381 }
+dest = { map = 1, x = 5134, y = 1947, z = 0 }
+
+[[teleporters]]
+id = 110378
+name = "servuo_trammel_tp_5330_1381_to_5134_1947_337"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5330, max_x = 5330, min_y = 1381, max_y = 1381 }
+dest = { map = 1, x = 5134, y = 1947, z = 0 }
+
+[[teleporters]]
+id = 110379
+name = "servuo_trammel_tp_5331_1381_to_5134_1947_338"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5331, max_x = 5331, min_y = 1381, max_y = 1381 }
+dest = { map = 1, x = 5134, y = 1947, z = 0 }
+
+[[teleporters]]
+id = 110380
+name = "servuo_trammel_tp_5332_1381_to_5134_1947_339"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5332, max_x = 5332, min_y = 1381, max_y = 1381 }
+dest = { map = 1, x = 5134, y = 1947, z = 0 }
+
+[[teleporters]]
+id = 110381
+name = "servuo_trammel_tp_5333_1381_to_5134_1947_340"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5333, max_x = 5333, min_y = 1381, max_y = 1381 }
+dest = { map = 1, x = 5134, y = 1947, z = 0 }
+
+[[teleporters]]
+id = 110382
+name = "servuo_trammel_tp_5334_1381_to_5134_1947_341"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5334, max_x = 5334, min_y = 1381, max_y = 1381 }
+dest = { map = 1, x = 5134, y = 1947, z = 0 }
+
+[[teleporters]]
+id = 110383
+name = "servuo_trammel_tp_5363_1289_to_5272_2041_342"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5363, max_x = 5363, min_y = 1289, max_y = 1289 }
+dest = { map = 1, x = 5272, y = 2041, z = 4 }
+
+[[teleporters]]
+id = 110384
+name = "servuo_trammel_tp_5364_1289_to_5272_2041_343"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5364, max_x = 5364, min_y = 1289, max_y = 1289 }
+dest = { map = 1, x = 5272, y = 2041, z = 4 }
+
+[[teleporters]]
+id = 110385
+name = "servuo_trammel_tp_5272_2043_to_5363_1290_344"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5272, max_x = 5272, min_y = 2043, max_y = 2043 }
+dest = { map = 1, x = 5363, y = 1290, z = 4 }
+
+[[teleporters]]
+id = 110386
+name = "servuo_trammel_tp_5273_2043_to_5363_1290_345"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5273, max_x = 5273, min_y = 2043, max_y = 2043 }
+dest = { map = 1, x = 5363, y = 1290, z = 4 }
+
+[[teleporters]]
+id = 110387
+name = "servuo_trammel_tp_5827_593_to_5690_569_346"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5827, max_x = 5827, min_y = 593, max_y = 593 }
+dest = { map = 1, x = 5690, y = 569, z = 25 }
+
+[[teleporters]]
+id = 110388
+name = "servuo_trammel_tp_5829_593_to_5690_569_347"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5829, max_x = 5829, min_y = 593, max_y = 593 }
+dest = { map = 1, x = 5690, y = 569, z = 25 }
+
+[[teleporters]]
+id = 110389
+name = "servuo_trammel_tp_5871_531_to_5690_569_348"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5871, max_x = 5871, min_y = 531, max_y = 531 }
+dest = { map = 1, x = 5690, y = 569, z = 25 }
+
+[[teleporters]]
+id = 110390
+name = "servuo_trammel_tp_5870_530_to_5690_569_349"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5870, max_x = 5870, min_y = 530, max_y = 530 }
+dest = { map = 1, x = 5690, y = 569, z = 25 }
+
+[[teleporters]]
+id = 110391
+name = "servuo_trammel_tp_5871_530_to_5690_569_350"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5871, max_x = 5871, min_y = 530, max_y = 530 }
+dest = { map = 1, x = 5690, y = 569, z = 25 }
+
+[[teleporters]]
+id = 110392
+name = "servuo_trammel_tp_5870_531_to_5690_569_351"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5870, max_x = 5870, min_y = 531, max_y = 531 }
+dest = { map = 1, x = 5690, y = 569, z = 25 }
+
+[[teleporters]]
+id = 110393
+name = "servuo_trammel_tp_5867_528_to_5703_639_352"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5867, max_x = 5867, min_y = 528, max_y = 528 }
+dest = { map = 1, x = 5703, y = 639, z = 0 }
+
+[[teleporters]]
+id = 110394
+name = "servuo_trammel_tp_5868_528_to_5703_639_353"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5868, max_x = 5868, min_y = 528, max_y = 528 }
+dest = { map = 1, x = 5703, y = 639, z = 0 }
+
+[[teleporters]]
+id = 110395
+name = "servuo_trammel_tp_5868_529_to_5703_639_354"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5868, max_x = 5868, min_y = 529, max_y = 529 }
+dest = { map = 1, x = 5703, y = 639, z = 0 }
+
+[[teleporters]]
+id = 110396
+name = "servuo_trammel_tp_5867_529_to_5703_639_355"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5867, max_x = 5867, min_y = 529, max_y = 529 }
+dest = { map = 1, x = 5703, y = 639, z = 0 }
+
+[[teleporters]]
+id = 110397
+name = "servuo_trammel_tp_5705_625_to_5703_639_356"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5705, max_x = 5705, min_y = 625, max_y = 625 }
+dest = { map = 1, x = 5703, y = 639, z = 0 }
+
+[[teleporters]]
+id = 110398
+name = "servuo_trammel_tp_5733_554_to_5829_595_357"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5733, max_x = 5733, min_y = 554, max_y = 554 }
+dest = { map = 1, x = 5829, y = 595, z = 0 }
+
+[[teleporters]]
+id = 110399
+name = "servuo_trammel_tp_5690_569_to_5829_595_358"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5690, max_x = 5690, min_y = 569, max_y = 569 }
+dest = { map = 1, x = 5829, y = 595, z = 0 }
+
+[[teleporters]]
+id = 110400
+name = "servuo_trammel_tp_6577_159_to_6577_177_359"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6577, max_x = 6577, min_y = 159, max_y = 159 }
+dest = { map = 1, x = 6577, y = 177, z = 30 }
+
+[[teleporters]]
+id = 110401
+name = "servuo_trammel_tp_6578_159_to_6577_177_360"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6578, max_x = 6578, min_y = 159, max_y = 159 }
+dest = { map = 1, x = 6577, y = 177, z = 30 }
+
+[[teleporters]]
+id = 110402
+name = "servuo_trammel_tp_6579_159_to_6577_177_361"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6579, max_x = 6579, min_y = 159, max_y = 159 }
+dest = { map = 1, x = 6577, y = 177, z = 30 }
+
+[[teleporters]]
+id = 110403
+name = "servuo_trammel_tp_6582_109_to_6553_142_362"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6582, max_x = 6582, min_y = 109, max_y = 109 }
+dest = { map = 1, x = 6553, y = 142, z = 0 }
+
+[[teleporters]]
+id = 110404
+name = "servuo_trammel_tp_6554_104_to_6555_116_363"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6554, max_x = 6554, min_y = 104, max_y = 104 }
+dest = { map = 1, x = 6555, y = 116, z = 0 }
+
+[[teleporters]]
+id = 110405
+name = "servuo_trammel_tp_6469_97_to_6503_88_364"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6469, max_x = 6469, min_y = 97, max_y = 97 }
+dest = { map = 1, x = 6503, y = 88, z = 0 }
+
+[[teleporters]]
+id = 110406
+name = "servuo_trammel_tp_6568_77_to_6576_73_365"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6568, max_x = 6568, min_y = 77, max_y = 77 }
+dest = { map = 1, x = 6576, y = 73, z = 0 }
+
+[[teleporters]]
+id = 110407
+name = "servuo_trammel_tp_6589_178_to_6519_116_366"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6589, max_x = 6589, min_y = 178, max_y = 178 }
+dest = { map = 1, x = 6519, y = 116, z = -20 }
+
+[[teleporters]]
+id = 110408
+name = "servuo_trammel_tp_6540_116_to_6537_138_367"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6540, max_x = 6540, min_y = 116, max_y = 116 }
+dest = { map = 1, x = 6537, y = 138, z = -20 }
+
+[[teleporters]]
+id = 110409
+name = "servuo_trammel_tp_6540_117_to_6537_139_368"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6540, max_x = 6540, min_y = 117, max_y = 117 }
+dest = { map = 1, x = 6537, y = 139, z = -20 }
+
+[[teleporters]]
+id = 110410
+name = "servuo_trammel_tp_6488_849_to_6587_867_369"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6488, max_x = 6488, min_y = 849, max_y = 849 }
+dest = { map = 1, x = 6587, y = 867, z = 0 }
+
+[[teleporters]]
+id = 110411
+name = "servuo_trammel_tp_6488_850_to_6587_868_370"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6488, max_x = 6488, min_y = 850, max_y = 850 }
+dest = { map = 1, x = 6587, y = 868, z = 0 }
+
+[[teleporters]]
+id = 110412
+name = "servuo_trammel_tp_6575_889_to_6473_869_371"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6575, max_x = 6575, min_y = 889, max_y = 889 }
+dest = { map = 1, x = 6473, y = 869, z = 20 }
+
+[[teleporters]]
+id = 110413
+name = "servuo_trammel_tp_6574_889_to_6472_869_372"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6574, max_x = 6574, min_y = 889, max_y = 889 }
+dest = { map = 1, x = 6472, y = 869, z = 20 }
+
+[[teleporters]]
+id = 110414
+name = "servuo_trammel_tp_6588_867_to_6489_849_373"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6588, max_x = 6588, min_y = 867, max_y = 867 }
+dest = { map = 1, x = 6489, y = 849, z = 39 }
+
+[[teleporters]]
+id = 110415
+name = "servuo_trammel_tp_589_1637_to_6575_888_374"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 589, max_x = 589, min_y = 1637, max_y = 1637 }
+dest = { map = 1, x = 6575, y = 888, z = 0 }
+
+[[teleporters]]
+id = 110416
+name = "servuo_trammel_tp_1714_2997_to_6309_892_375"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1714, max_x = 1714, min_y = 2997, max_y = 2997 }
+dest = { map = 1, x = 6309, y = 892, z = 0 }
+
+[[teleporters]]
+id = 110417
+name = "servuo_trammel_tp_1714_2996_to_6309_891_376"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1714, max_x = 1714, min_y = 2996, max_y = 2996 }
+dest = { map = 1, x = 6309, y = 891, z = 0 }
+
+[[teleporters]]
+id = 110418
+name = "servuo_trammel_tp_6310_893_to_1715_2997_377"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6310, max_x = 6310, min_y = 893, max_y = 893 }
+dest = { map = 1, x = 1715, y = 2997, z = 0 }
+
+[[teleporters]]
+id = 110419
+name = "servuo_trammel_tp_6310_890_to_1715_2996_378"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6310, max_x = 6310, min_y = 890, max_y = 890 }
+dest = { map = 1, x = 1715, y = 2996, z = 0 }
+
+[[teleporters]]
+id = 110420
+name = "servuo_trammel_tp_6310_892_to_1715_2997_379"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6310, max_x = 6310, min_y = 892, max_y = 892 }
+dest = { map = 1, x = 1715, y = 2997, z = 0 }
+
+[[teleporters]]
+id = 110421
+name = "servuo_trammel_tp_6310_891_to_1715_2996_380"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6310, max_x = 6310, min_y = 891, max_y = 891 }
+dest = { map = 1, x = 1715, y = 2996, z = 0 }
+
+[[teleporters]]
+id = 110422
+name = "servuo_trammel_tp_6440_2677_to_1477_1471_381"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6440, max_x = 6440, min_y = 2677, max_y = 2677 }
+dest = { map = 1, x = 1477, y = 1471, z = -8 }
+
+[[teleporters]]
+id = 110423
+name = "servuo_trammel_tp_6440_2678_to_1477_1472_382"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6440, max_x = 6440, min_y = 2678, max_y = 2678 }
+dest = { map = 1, x = 1477, y = 1472, z = -8 }
+
+[[teleporters]]
+id = 110424
+name = "servuo_trammel_tp_6440_2679_to_1477_1473_383"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6440, max_x = 6440, min_y = 2679, max_y = 2679 }
+dest = { map = 1, x = 1477, y = 1473, z = -8 }
+
+[[teleporters]]
+id = 110425
+name = "servuo_trammel_tp_6440_2680_to_1477_1474_384"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6440, max_x = 6440, min_y = 2680, max_y = 2680 }
+dest = { map = 1, x = 1477, y = 1474, z = -8 }
+
+[[teleporters]]
+id = 110426
+name = "servuo_trammel_tp_6440_2681_to_1477_1475_385"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6440, max_x = 6440, min_y = 2681, max_y = 2681 }
+dest = { map = 1, x = 1477, y = 1475, z = -8 }
+
+[[teleporters]]
+id = 110427
+name = "servuo_trammel_tp_1477_1471_to_6432_2677_386"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1477, max_x = 1477, min_y = 1471, max_y = 1471 }
+dest = { map = 1, x = 6432, y = 2677, z = 0 }
+
+[[teleporters]]
+id = 110428
+name = "servuo_trammel_tp_1477_1472_to_6432_2678_387"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1477, max_x = 1477, min_y = 1472, max_y = 1472 }
+dest = { map = 1, x = 6432, y = 2678, z = 0 }
+
+[[teleporters]]
+id = 110429
+name = "servuo_trammel_tp_1477_1473_to_6432_2679_388"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1477, max_x = 1477, min_y = 1473, max_y = 1473 }
+dest = { map = 1, x = 6432, y = 2679, z = 0 }
+
+[[teleporters]]
+id = 110430
+name = "servuo_trammel_tp_1477_1474_to_6432_2680_389"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1477, max_x = 1477, min_y = 1474, max_y = 1474 }
+dest = { map = 1, x = 6432, y = 2680, z = 0 }
+
+[[teleporters]]
+id = 110431
+name = "servuo_trammel_tp_1477_1475_to_6432_2681_390"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 1477, max_x = 1477, min_y = 1475, max_y = 1475 }
+dest = { map = 1, x = 6432, y = 2681, z = 0 }
+
+[[teleporters]]
+id = 110432
+name = "servuo_trammel_tp_5260_1841_to_3613_2592_391"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5260, max_x = 5260, min_y = 1841, max_y = 1841 }
+dest = { map = 1, x = 3613, y = 2592, z = 0 }
+
+[[teleporters]]
+id = 110433
+name = "servuo_trammel_tp_311_786_to_5750_350_392"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 311, max_x = 311, min_y = 786, max_y = 786 }
+dest = { map = 1, x = 5750, y = 350, z = 5 }
+
+[[teleporters]]
+id = 110434
+name = "servuo_trammel_tp_311_786_to_314_784_393"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 311, max_x = 311, min_y = 786, max_y = 786 }
+dest = { map = 1, x = 314, y = 784, z = 0 }
+
+[[teleporters]]
+id = 110435
+name = "servuo_trammel_tp_4194_3260_to_1127_1215_394"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4194, max_x = 4194, min_y = 3260, max_y = 3260 }
+dest = { map = 5, x = 1127, y = 1215, z = 5 }
+
+[[teleporters]]
+id = 110436
+name = "servuo_trammel_tp_4195_3260_to_1129_1215_395"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 4195, max_x = 4195, min_y = 3260, max_y = 3260 }
+dest = { map = 5, x = 1129, y = 1215, z = 5 }
+
+[[teleporters]]
+id = 110437
+name = "servuo_trammel_tp_5571_1299_to_6012_3786_396"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5571, max_x = 5571, min_y = 1299, max_y = 1299 }
+dest = { map = 1, x = 6012, y = 3786, z = 25 }
+
+[[teleporters]]
+id = 110438
+name = "servuo_trammel_tp_5572_1299_to_6013_3786_397"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5572, max_x = 5572, min_y = 1299, max_y = 1299 }
+dest = { map = 1, x = 6013, y = 3786, z = 25 }
+
+[[teleporters]]
+id = 110439
+name = "servuo_trammel_tp_6011_3787_to_5570_1300_398"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6011, max_x = 6011, min_y = 3787, max_y = 3787 }
+dest = { map = 1, x = 5570, y = 1300, z = 0 }
+
+[[teleporters]]
+id = 110440
+name = "servuo_trammel_tp_6012_3787_to_5571_1300_399"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6012, max_x = 6012, min_y = 3787, max_y = 3787 }
+dest = { map = 1, x = 5571, y = 1300, z = 0 }
+
+[[teleporters]]
+id = 110441
+name = "servuo_trammel_tp_6013_3787_to_5572_1300_400"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6013, max_x = 6013, min_y = 3787, max_y = 3787 }
+dest = { map = 1, x = 5572, y = 1300, z = 0 }
+
+[[teleporters]]
+id = 110442
+name = "servuo_trammel_tp_6014_3787_to_5573_1300_401"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 6014, max_x = 6014, min_y = 3787, max_y = 3787 }
+dest = { map = 1, x = 5573, y = 1300, z = 0 }
+
+[[teleporters]]
+id = 110443
+name = "servuo_trammel_tp_5878_3817_to_5399_1289_402"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5878, max_x = 5878, min_y = 3817, max_y = 3817 }
+dest = { map = 1, x = 5399, y = 1289, z = 0 }
+
+[[teleporters]]
+id = 110444
+name = "servuo_trammel_tp_5878_3818_to_5399_1290_403"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5878, max_x = 5878, min_y = 3818, max_y = 3818 }
+dest = { map = 1, x = 5399, y = 1290, z = 0 }
+
+[[teleporters]]
+id = 110445
+name = "servuo_trammel_tp_5400_1288_to_5879_3817_404"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5400, max_x = 5400, min_y = 1288, max_y = 1288 }
+dest = { map = 1, x = 5879, y = 3817, z = 0 }
+
+[[teleporters]]
+id = 110446
+name = "servuo_trammel_tp_5400_1289_to_5879_3817_405"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5400, max_x = 5400, min_y = 1289, max_y = 1289 }
+dest = { map = 1, x = 5879, y = 3817, z = 0 }
+
+[[teleporters]]
+id = 110447
+name = "servuo_trammel_tp_5400_1290_to_5879_3818_406"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5400, max_x = 5400, min_y = 1290, max_y = 1290 }
+dest = { map = 1, x = 5879, y = 3818, z = 0 }
+
+[[teleporters]]
+id = 110448
+name = "servuo_trammel_tp_5543_1355_to_5572_1307_407"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5543, max_x = 5543, min_y = 1355, max_y = 1355 }
+dest = { map = 1, x = 5572, y = 1307, z = 0 }
+
+[[teleporters]]
+id = 110449
+name = "servuo_trammel_tp_5527_1340_to_5412_1396_408"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5527, max_x = 5527, min_y = 1340, max_y = 1340 }
+dest = { map = 1, x = 5412, y = 1396, z = 0 }
+
+[[teleporters]]
+id = 110450
+name = "servuo_trammel_tp_5557_1317_to_5396_1297_409"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5557, max_x = 5557, min_y = 1317, max_y = 1317 }
+dest = { map = 1, x = 5396, y = 1297, z = 0 }
+
+[[teleporters]]
+id = 110451
+name = "servuo_trammel_tp_5566_1337_to_5620_1341_410"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5566, max_x = 5566, min_y = 1337, max_y = 1337 }
+dest = { map = 1, x = 5620, y = 1341, z = 0 }
+
+[[teleporters]]
+id = 110452
+name = "servuo_trammel_tp_5451_1360_to_5435_1341_411"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5451, max_x = 5451, min_y = 1360, max_y = 1360 }
+dest = { map = 1, x = 5435, y = 1341, z = 0 }
+
+[[teleporters]]
+id = 110453
+name = "servuo_trammel_tp_5453_1360_to_5436_1341_412"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 1, min_x = 5453, max_x = 5453, min_y = 1360, max_y = 1360 }
+dest = { map = 1, x = 5436, y = 1341, z = 0 }
+

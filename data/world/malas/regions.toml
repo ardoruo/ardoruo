@@ -1,0 +1,239 @@
+# Malas (Map 3) — 區域定義（轉換自 ServUO Data/Regions.xml）
+
+enabled = true
+map_id = 3
+
+[[regions]]
+name = "Gravewater Lake [Underwater]"
+region_type = "Underwater"
+priority = 50
+rects = [
+  { x = 1698, y = 1567, width = 5, height = 60 },
+  { x = 1687, y = 1627, width = 26, height = 26 },
+]
+
+[[regions]]
+name = "Gravewater Dock"
+region_type = "MondainRegion"
+priority = 50
+rects = [
+  { x = 1692, y = 1551, width = 16, height = 16 },
+]
+
+[[regions]]
+name = "Bedlam"
+region_type = "MondainRegion"
+priority = 50
+go_x = 117
+go_y = 1681
+go_z = 0
+music = "GrizzleDungeon"
+rects = [
+  { x = 80, y = 1590, width = 130, height = 100 },
+]
+
+[[regions]]
+name = "Labyrinth"
+region_type = "MondainRegion"
+priority = 50
+go_x = 331
+go_y = 1973
+go_z = 0
+music = "Dungeon9"
+rects = [
+  { x = 255, y = 1791, width = 256, height = 256 },
+]
+
+[[regions]]
+name = "TheCitadel"
+region_type = "MondainRegion"
+priority = 50
+go_x = 106
+go_y = 1884
+go_z = 0
+music = "Dungeon9"
+rects = [
+  { x = 65, y = 1865, width = 130, height = 125 },
+]
+
+[[regions]]
+name = "Luna"
+region_type = "TownRegion"
+priority = 50
+go_x = 989
+go_y = 520
+go_z = -50
+music = "tavern04"
+rects = [
+  { x = 945, y = 490, width = 91, height = 61 },
+  { x = 986, y = 509, width = 18, height = 21 },
+]
+
+[[regions]]
+name = "Umbra"
+region_type = "TownRegion"
+priority = 50
+go_x = 2049
+go_y = 1344
+go_z = -85
+rects = [
+  { x = 2042, y = 1265, width = 48, height = 13 },
+  { x = 1960, y = 1278, width = 146, height = 135 },
+  { x = 2004, y = 1413, width = 36, height = 6 },
+  { x = 2031, y = 1311, width = 15, height = 14 },
+]
+
+[[regions]]
+name = "Doom Guardian Room"
+region_type = "DoomGuardianRegion"
+priority = 50
+rects = [
+  { x = 355, y = 5, width = 20, height = 20 },
+]
+
+[[regions]]
+name = "Doom"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 2366
+go_y = 1268
+go_z = -85
+music = "Dungeon9"
+rects = [
+  { x = 256, y = 0, width = 256, height = 304 },
+]
+
+[[regions]]
+name = "Doom Gauntlet"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 429
+go_y = 340
+go_z = -1
+music = "Dungeon9"
+rects = [
+  { x = 256, y = 304, width = 256, height = 256 },
+]
+
+[[regions]]
+name = "Orc Fortress"
+region_type = "Region"
+priority = 50
+go_x = 1340
+go_y = 1226
+go_z = -90
+rects = [
+  { x = 1295, y = 1189, width = 100, height = 105 },
+]
+
+[[regions]]
+name = "Crystal Cave Entrance"
+region_type = "NoHousingRegion"
+priority = 50
+go_x = 1195
+go_y = 515
+go_z = -90
+rects = [
+  { x = 1176, y = 509, width = 43, height = 13 },
+]
+
+[[regions]]
+name = "Protected Island"
+region_type = "NoHousingRegion"
+priority = 50
+go_x = 2104
+go_y = 380
+go_z = -90
+rects = [
+  { x = 1976, y = 101, width = 472, height = 244 },
+  { x = 2051, y = 345, width = 305, height = 37 },
+  { x = 2026, y = 345, width = 25, height = 25 },
+  { x = 2069, y = 382, width = 75, height = 14 },
+  { x = 2254, y = 382, width = 98, height = 38 },
+  { x = 2222, y = 382, width = 32, height = 20 },
+]
+
+[[regions]]
+name = "Grand Arena"
+region_type = "NoHousingRegion"
+priority = 50
+go_x = 961
+go_y = 637
+go_z = -90
+rects = [
+  { x = 919, y = 622, width = 43, height = 30 },
+]
+
+[[regions]]
+name = "Hanse's Hostel"
+region_type = "Region"
+priority = 50
+go_x = 1063
+go_y = 1435
+go_z = -90
+rects = [
+  { x = 1049, y = 1420, width = 13, height = 25 },
+  { x = 1062, y = 1420, width = 3, height = 11 },
+  { x = 1062, y = 1439, width = 3, height = 6 },
+]
+
+[[regions]]
+name = "Yomotsu Mines"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 6
+go_y = 118
+go_z = 0
+music = "TokunoDungeon"
+rects = [
+  { x = 0, y = 0, width = 129, height = 129 },
+]
+
+[[regions]]
+name = "Fan Dancer's Dojo"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 71
+go_y = 337
+go_z = 0
+music = "TokunoDungeon"
+rects = [
+  { x = 40, y = 320, width = 170, height = 400 },
+]
+
+[[regions]]
+name = "Samurai start location"
+region_type = "Region"
+priority = 50
+music = "Zento"
+rects = [
+  { x = 320, y = 690, width = 115, height = 100 },
+]
+
+[[regions]]
+name = "Ninja start location"
+region_type = "Region"
+priority = 50
+music = "Zento"
+rects = [
+  { x = 360, y = 795, width = 80, height = 40 },
+]
+
+[[regions]]
+name = "Ninja cave"
+region_type = "Region"
+priority = 50
+rects = [
+  { x = 360, y = 960, width = 100, height = 215 },
+]
+
+[[regions]]
+name = "Isle of the Divide"
+region_type = "NoHousingRegion"
+priority = 50
+go_x = 1731
+go_y = 982
+go_z = -80
+rects = [
+  { x = 1533, y = 849, width = 295, height = 195 },
+]

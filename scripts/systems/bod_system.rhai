@@ -1,0 +1,1163 @@
+//! [W-66] 工匠訂單系統（BOD：Small/Large Bulk Order Deeds）
+//!
+//! 職責：
+//! - 從工匠 NPC（Blacksmithy / Tailoring）領取 Small / Large BOD，並強制冷卻時間。
+//! - 雙擊 BOD 填入成品時的品項、材質與卓越品質（Exceptional）驗證。
+//! - 支援將已完成的 Small BOD 填入對應的 Large BOD 槽位。
+//! - 交回已完成 BOD 給工匠 NPC 兌換積分與對應工匠獎勵。
+//! - 所有公開函式對缺參與無效輸入採取防禦性檢查，僅透過 ScriptHostBridge API 互動。
+
+/// 預設領取冷卻秒數（6 小時 = 21600 秒）
+fn bod_default_cooldown_seconds() {
+    21600
+}
+
+/// 取得 BOD 系統預設設定（材質表、品項池、獎勵階梯）
+fn bod_default_config() {
+    #{
+        cooldown_seconds: 21600,
+        skills: #{
+            Blacksmithy: #{
+                min_skill: 0.0,
+                materials: [
+                    #{ key: "iron", name: "鐵 (Iron)", tier: 0, points_bonus: 0, min_skill: 0.0 },
+                    #{ key: "dull_copper", name: "暗銅 (Dull Copper)", tier: 1, points_bonus: 200, min_skill: 65.0 },
+                    #{ key: "shadow_iron", name: "暗影鐵 (Shadow Iron)", tier: 2, points_bonus: 250, min_skill: 70.0 },
+                    #{ key: "copper", name: "銅 (Copper)", tier: 3, points_bonus: 300, min_skill: 75.0 },
+                    #{ key: "bronze", name: "青銅 (Bronze)", tier: 4, points_bonus: 350, min_skill: 80.0 },
+                    #{ key: "gold", name: "黃金 (Gold)", tier: 5, points_bonus: 400, min_skill: 85.0 },
+                    #{ key: "agapite", name: "瑪瑙 (Agapite)", tier: 6, points_bonus: 450, min_skill: 90.0 },
+                    #{ key: "verite", name: "翠綠礦 (Verite)", tier: 7, points_bonus: 500, min_skill: 95.0 },
+                    #{ key: "valorite", name: "瓦洛瑞特 (Valorite)", tier: 8, points_bonus: 550, min_skill: 99.0 }
+                ],
+                small_recipes: [
+                    #{ recipe_id: "dagger", name: "匕首 (Dagger)", item_type: "dagger" },
+                    #{ recipe_id: "katana", name: "武士刀 (Katana)", item_type: "katana" },
+                    #{ recipe_id: "broadsword", name: "闊劍 (Broadsword)", item_type: "broadsword" },
+                    #{ recipe_id: "longsword", name: "長劍 (Longsword)", item_type: "longsword" },
+                    #{ recipe_id: "heater_shield", name: "大盾 (Heater Shield)", item_type: "heater_shield" },
+                    #{ recipe_id: "platemail_gorget", name: "鎧甲護頸 (Platemail Gorget)", item_type: "platemail_gorget" },
+                    #{ recipe_id: "platemail_gloves", name: "鎧甲手套 (Platemail Gloves)", item_type: "platemail_gloves" },
+                    #{ recipe_id: "platemail_legs", name: "鎧甲護腿 (Platemail Legs)", item_type: "platemail_legs" },
+                    #{ recipe_id: "platemail_tunic", name: "鎧甲胸甲 (Platemail Tunic)", item_type: "platemail_tunic" }
+                ],
+                large_sets: [
+                    #{
+                        set_id: "platemail_set",
+                        name: "全套鎧甲訂單 (Platemail Set)",
+                        recipes: ["platemail_gorget", "platemail_gloves", "platemail_legs", "platemail_tunic"]
+                    },
+                    #{
+                        set_id: "blades_set",
+                        name: "名劍組合訂單 (Blades Set)",
+                        recipes: ["dagger", "katana", "broadsword", "longsword"]
+                    }
+                ]
+            },
+            Tailoring: #{
+                min_skill: 0.0,
+                materials: [
+                    #{ key: "cloth", name: "布匹 (Cloth)", tier: 0, points_bonus: 0, min_skill: 0.0 },
+                    #{ key: "leather", name: "普通皮革 (Leather)", tier: 0, points_bonus: 0, min_skill: 0.0 },
+                    #{ key: "spined", name: "棘皮 (Spined Leather)", tier: 1, points_bonus: 200, min_skill: 65.0 },
+                    #{ key: "horned", name: "角皮 (Horned Leather)", tier: 2, points_bonus: 300, min_skill: 80.0 },
+                    #{ key: "barbed", name: "倒鉤皮 (Barbed Leather)", tier: 3, points_bonus: 450, min_skill: 95.0 }
+                ],
+                small_recipes: [
+                    #{ recipe_id: "fancy_shirt", name: "華麗襯衫 (Fancy Shirt)", item_type: "fancy_shirt" },
+                    #{ recipe_id: "doublet", name: "緊身短衣 (Doublet)", item_type: "doublet" },
+                    #{ recipe_id: "robe", name: "長袍 (Robe)", item_type: "robe" },
+                    #{ recipe_id: "cloak", name: "披風 (Cloak)", item_type: "cloak" },
+                    #{ recipe_id: "leather_cap", name: "皮帽 (Leather Cap)", item_type: "leather_cap" },
+                    #{ recipe_id: "leather_gorget", name: "皮護頸 (Leather Gorget)", item_type: "leather_gorget" },
+                    #{ recipe_id: "leather_gloves", name: "皮手套 (Leather Gloves)", item_type: "leather_gloves" },
+                    #{ recipe_id: "leather_sleeves", name: "皮護臂 (Leather Sleeves)", item_type: "leather_sleeves" }
+                ],
+                large_sets: [
+                    #{
+                        set_id: "leather_armor_set",
+                        name: "全套皮甲訂單 (Leather Armor Set)",
+                        recipes: ["leather_cap", "leather_gorget", "leather_gloves", "leather_sleeves"]
+                    },
+                    #{
+                        set_id: "townsfolk_cloth_set",
+                        name: "城鎮服飾訂單 (Townsfolk Cloth Set)",
+                        recipes: ["fancy_shirt", "doublet", "robe", "cloak"]
+                    }
+                ]
+            }
+        }
+    }
+}
+
+/// 安全轉換動態值為 i64，失敗回傳 fallback（預設 -1）
+fn bod_to_id(value, fallback) {
+    if type_of(value) == "i64" {
+        return value;
+    }
+    if type_of(value) == "f64" {
+        return value.to_int();
+    }
+    if type_of(value) == "string" {
+        let trimmed = value;
+        trimmed.trim();
+        if trimmed != "" {
+            try {
+                return parse_int(trimmed);
+            } catch (_err) {
+                Base::log_warn(`bod_system：無法解析整數參數 "${value}"`);
+            }
+        }
+    }
+    fallback
+}
+
+/// 安全轉換為字串
+fn bod_to_str(value) {
+    if type_of(value) == "string" {
+        let s = value;
+        s.trim();
+        s
+    } else {
+        ""
+    }
+}
+
+/// 安全轉換為布林值
+fn bod_to_bool(value, fallback) {
+    if type_of(value) == "bool" {
+        value
+    } else {
+        fallback
+    }
+}
+
+/// 取得目標玩家用於系統訊息的序號
+fn bod_target_serial(entity_id) {
+    let ser = Entity::get_serial(entity_id);
+    if type_of(ser) == "i64" && ser > 0 {
+        ser
+    } else {
+        entity_id
+    }
+}
+
+/// 透過 ScriptHostBridge 發送系統訊息給玩家
+fn bod_notice(player_id, message) {
+    let id = bod_to_id(player_id, -1);
+    if id > 0 {
+        World::send_sys_message(bod_target_serial(id), message);
+    }
+}
+
+/// 檢查實體是否存活
+fn bod_is_alive(entity_id) {
+    let id = bod_to_id(entity_id, -1);
+    if id <= 0 {
+        return false;
+    }
+    let alive = Entity::is_entity_alive(id);
+    type_of(alive) == "bool" && alive
+}
+
+/// 取得設定（若未提供則使用預設設定）
+fn bod_resolve_config(config) {
+    if type_of(config) == "map" && ("skills" in config) {
+        config
+    } else {
+        bod_default_config()
+    }
+}
+
+/// 正規化並驗證工匠技能類型（僅接受 Blacksmithy / Tailoring）
+fn bod_normalize_skill(skill_type) {
+    let raw = bod_to_str(skill_type);
+    if raw == "" {
+        return "";
+    }
+    let lower = raw;
+    lower.make_lower();
+    if lower == "blacksmithy" || lower == "smith" || lower == "blacksmith" {
+        return "Blacksmithy";
+    }
+    if lower == "tailoring" || lower == "tailor" {
+        return "Tailoring";
+    }
+    ""
+}
+
+/// 正規化 player_state 結構
+fn bod_normalize_player_state(player_state) {
+    let state = if type_of(player_state) == "map" {
+        player_state
+    } else {
+        #{}
+    };
+    if !("cooldowns" in state) || type_of(state["cooldowns"]) != "map" {
+        state["cooldowns"] = #{};
+    }
+    if !("points" in state) || type_of(state["points"]) != "i64" {
+        state["points"] = bod_to_id(state["points"], 0);
+    }
+    if !("points_by_skill" in state) || type_of(state["points_by_skill"]) != "map" {
+        state["points_by_skill"] = #{};
+    }
+    if !("redeemed_count" in state) || type_of(state["redeemed_count"]) != "i64" {
+        state["redeemed_count"] = bod_to_id(state["redeemed_count"], 0);
+    }
+    state
+}
+
+/// 取得玩家某技能的等級（0.0 ~ 120.0）
+fn bod_get_skill_value(player_id, skill_name) {
+    let lvl = Skill::get_skill_level(player_id, skill_name);
+    if type_of(lvl) == "i64" {
+        lvl.to_float()
+    } else if type_of(lvl) == "f64" {
+        lvl
+    } else {
+        0.0
+    }
+}
+
+/// 依材質 key 在技能設定中尋找材質定義
+fn bod_find_material(skill_cfg, material_key) {
+    let target = bod_to_str(material_key);
+    target.make_lower();
+    let mats = skill_cfg["materials"];
+    for i in 0..mats.len() {
+        let m = mats[i];
+        let mk = bod_to_str(m["key"]);
+        mk.make_lower();
+        if mk == target {
+            return m;
+        }
+    }
+    ()
+}
+
+/// 依 recipe_id 在技能設定中尋找品項定義
+fn bod_find_recipe(skill_cfg, recipe_id) {
+    let target = bod_to_str(recipe_id);
+    target.make_lower();
+    let recipes = skill_cfg["small_recipes"];
+    for i in 0..recipes.len() {
+        let r = recipes[i];
+        let rk = bod_to_str(r["recipe_id"]);
+        rk.make_lower();
+        if rk == target {
+            return r;
+        }
+    }
+    ()
+}
+
+/// 檢查玩家是否可向工匠 NPC 領取該技能的 BOD（包含冷卻檢查）
+fn can_claim_bod(player_id, npc_id, skill_type, player_state, now_ts, config) {
+    let pid = bod_to_id(player_id, -1);
+    let nid = bod_to_id(npc_id, -1);
+    if pid <= 0 || nid <= 0 {
+        Base::log_warn("bod_system::can_claim_bod：無效的 player_id 或 npc_id");
+        return #{
+            ok: false,
+            reason: "invalid_entity",
+            message: "無效的玩家或工匠 NPC 識別碼。"
+        };
+    }
+    if !bod_is_alive(pid) {
+        return #{
+            ok: false,
+            reason: "player_not_alive",
+            message: "你必須在存活狀態下才能領取工匠訂單。"
+        };
+    }
+    if !bod_is_alive(nid) {
+        return #{
+            ok: false,
+            reason: "npc_not_alive",
+            message: "工匠 NPC 目前無法提供訂單。"
+        };
+    }
+
+    let skill_name = bod_normalize_skill(skill_type);
+    if skill_name == "" {
+        Base::log_warn(`bod_system::can_claim_bod：不支援的技能類型 "${skill_type}"`);
+        return #{
+            ok: false,
+            reason: "invalid_skill",
+            message: "不支援的工匠訂單技能類型。"
+        };
+    }
+
+    let cfg = bod_resolve_config(config);
+    if !(skill_name in cfg["skills"]) {
+        return #{
+            ok: false,
+            reason: "skill_not_configured",
+            message: `找不到 ${skill_name} 的訂單設定。`
+        };
+    }
+
+    let ts = bod_to_id(now_ts, -1);
+    if ts < 0 {
+        ts = World::get_current_time();
+        if ts < 0 {
+            ts = 0;
+        }
+    }
+
+    let cooldown_secs = if ("cooldown_seconds" in cfg) {
+        bod_to_id(cfg["cooldown_seconds"], bod_default_cooldown_seconds())
+    } else {
+        bod_default_cooldown_seconds()
+    };
+    if cooldown_secs < 0 {
+        cooldown_secs = 0;
+    }
+
+    let state = bod_normalize_player_state(player_state);
+    let cooldowns = state["cooldowns"];
+    if skill_name in cooldowns {
+        let last_ts = bod_to_id(cooldowns[skill_name], -1);
+        if last_ts >= 0 {
+            let elapsed = ts - last_ts;
+            if elapsed < cooldown_secs {
+                let remaining = cooldown_secs - elapsed;
+                return #{
+                    ok: false,
+                    reason: "cooldown_active",
+                    remaining_seconds: remaining,
+                    cooldown_seconds: cooldown_secs,
+                    skill_type: skill_name,
+                    message: `你目前尚在冷卻中，需再等待 ${remaining} 秒才能領取下一份 ${skill_name} 訂單。`
+                };
+            }
+        }
+    }
+
+    #{
+        ok: true,
+        skill_type: skill_name,
+        now_ts: ts,
+        cooldown_seconds: cooldown_secs
+    }
+}
+
+/// 從工匠 NPC 領取 Small 或 Large BOD（支援 deterministic `rolls` 供測試使用）
+///
+/// `rolls` 可選欄位：
+/// - `kind`: `"small"` 或 `"large"`
+/// - `large_roll`: `1..=100`（若未指定 kind，<= 20 產出 Large BOD）
+/// - `amount`: `10` / `15` / `20`
+/// - `exceptional_required`: `bool`
+/// - `material_key`: 指定材質 key
+/// - `recipe_index`: 指定品項索引
+/// - `set_index`: 指定 Large BOD 組合索引
+fn claim_bod(player_id, npc_id, skill_type, player_state, now_ts, rolls, config) {
+    let check = can_claim_bod(player_id, npc_id, skill_type, player_state, now_ts, config);
+    if !check["ok"] {
+        let pid = bod_to_id(player_id, -1);
+        if pid > 0 {
+            bod_notice(pid, check["message"]);
+        }
+        return check;
+    }
+
+    let pid = bod_to_id(player_id, -1);
+    let nid = bod_to_id(npc_id, -1);
+    let skill_name = check["skill_type"];
+    let ts = check["now_ts"];
+    let cfg = bod_resolve_config(config);
+    let skill_cfg = cfg["skills"][skill_name];
+    let skill_val = bod_get_skill_value(pid, skill_name);
+    let r_map = if type_of(rolls) == "map" { rolls } else { #{} };
+
+    // 決定訂單大小（Small / Large）
+    let kind = bod_to_str(if ("kind" in r_map) { r_map["kind"] } else { "" });
+    kind.make_lower();
+    if kind != "small" && kind != "large" {
+        let large_roll = if ("large_roll" in r_map) {
+            bod_to_id(r_map["large_roll"], 50)
+        } else {
+            Base::random(1, 100)
+        };
+        kind = if skill_val >= 70.0 && large_roll <= 20 { "large" } else { "small" };
+    }
+
+    // 決定目標數量（10 / 15 / 20）
+    let amount = if ("amount" in r_map) {
+        let a = bod_to_id(r_map["amount"], 10);
+        if a == 10 || a == 15 || a == 20 { a } else { 10 }
+    } else {
+        let tiers = [10, 15, 20];
+        let idx = Base::random(0, 2);
+        tiers[idx]
+    };
+
+    // 決定是否要求卓越品質
+    let exc_required = if ("exceptional_required" in r_map) && type_of(r_map["exceptional_required"]) == "bool" {
+        r_map["exceptional_required"]
+    } else {
+        skill_val >= 70.0 && Base::random(1, 100) <= 50
+    };
+
+    // 決定材質
+    let chosen_mat = ();
+    if ("material_key" in r_map) {
+        chosen_mat = bod_find_material(skill_cfg, r_map["material_key"]);
+    }
+    if type_of(chosen_mat) == "()" {
+        let eligible_mats = [];
+        let all_mats = skill_cfg["materials"];
+        for i in 0..all_mats.len() {
+            let m = all_mats[i];
+            let req_sk = if type_of(m["min_skill"]) == "f64" {
+                m["min_skill"]
+            } else if type_of(m["min_skill"]) == "i64" {
+                m["min_skill"].to_float()
+            } else {
+                0.0
+            };
+            if skill_val >= req_sk {
+                eligible_mats.push(m);
+            }
+        }
+        if eligible_mats.len() > 0 {
+            let m_idx = Base::random(0, eligible_mats.len() - 1);
+            chosen_mat = eligible_mats[m_idx];
+        } else {
+            chosen_mat = all_mats[0];
+        }
+    }
+
+    // 組裝訂單
+    let bod = if kind == "large" {
+        let sets = skill_cfg["large_sets"];
+        let s_idx = if ("set_index" in r_map) {
+            let raw_idx = bod_to_id(r_map["set_index"], 0);
+            if raw_idx >= 0 && raw_idx < sets.len() { raw_idx } else { 0 }
+        } else {
+            Base::random(0, sets.len() - 1)
+        };
+        let set_def = sets[s_idx];
+        let set_recipes = set_def["recipes"];
+        let entries = [];
+        for i in 0..set_recipes.len() {
+            let r_id = set_recipes[i];
+            let r_def = bod_find_recipe(skill_cfg, r_id);
+            let r_name = if type_of(r_def) == "map" { r_def["name"] } else { r_id };
+            entries.push(#{
+                recipe_id: r_id,
+                item_name: r_name,
+                amount_required: amount,
+                amount_filled: 0,
+                completed: false
+            });
+        }
+        #{
+            bod_id: `bod_${skill_name}_large_${ts}`,
+            kind: "large",
+            skill_type: skill_name,
+            set_id: set_def["set_id"],
+            title: set_def["name"],
+            material_key: chosen_mat["key"],
+            material_name: chosen_mat["name"],
+            material_tier: chosen_mat["tier"],
+            material_points_bonus: chosen_mat["points_bonus"],
+            exceptional_required: exc_required,
+            amount_required: amount * entries.len(),
+            amount_filled: 0,
+            entries: entries,
+            completed: false,
+            redeemed: false,
+            issued_by_npc: nid,
+            owner_id: pid,
+            issued_at: ts
+        }
+    } else {
+        let recipes = skill_cfg["small_recipes"];
+        let r_idx = if ("recipe_index" in r_map) {
+            let raw_idx = bod_to_id(r_map["recipe_index"], 0);
+            if raw_idx >= 0 && raw_idx < recipes.len() { raw_idx } else { 0 }
+        } else {
+            Base::random(0, recipes.len() - 1)
+        };
+        let r_def = recipes[r_idx];
+        #{
+            bod_id: `bod_${skill_name}_small_${ts}`,
+            kind: "small",
+            skill_type: skill_name,
+            recipe_id: r_def["recipe_id"],
+            item_name: r_def["name"],
+            material_key: chosen_mat["key"],
+            material_name: chosen_mat["name"],
+            material_tier: chosen_mat["tier"],
+            material_points_bonus: chosen_mat["points_bonus"],
+            exceptional_required: exc_required,
+            amount_required: amount,
+            amount_filled: 0,
+            completed: false,
+            redeemed: false,
+            issued_by_npc: nid,
+            owner_id: pid,
+            issued_at: ts
+        }
+    };
+
+    // 更新玩家冷卻狀態
+    let next_state = bod_normalize_player_state(player_state);
+    next_state["cooldowns"][skill_name] = ts;
+
+    // 嘗試在世界中建立訂單物品實體（若玩家有位置資訊）
+    let pos = Entity::get_entity_position(pid);
+    let deed_entity_id = -1;
+    if type_of(pos) == "array" && pos.len() >= 3 {
+        let created = World::create_item(
+            "bulk_order_deed",
+            bod_to_id(pos[0], 0),
+            bod_to_id(pos[1], 0),
+            bod_to_id(pos[2], 0)
+        );
+        deed_entity_id = bod_to_id(created, -1);
+        if deed_entity_id > 0 {
+            let label = if kind == "large" {
+                `大型工匠訂單 (${skill_name})`
+            } else {
+                `小型工匠訂單: ${bod["item_name"]}`
+            };
+            Entity::set_entity_name(deed_entity_id, label);
+            Entity::add_entity_tag(deed_entity_id, `bod_kind:${kind}`);
+            Entity::add_entity_tag(deed_entity_id, `bod_skill:${skill_name}`);
+            Entity::add_entity_tag(deed_entity_id, `bod_mat:${chosen_mat["key"]}`);
+        }
+    }
+    bod["deed_entity_id"] = deed_entity_id;
+
+    let exc_text = if exc_required { "（需卓越品質）" } else { "" };
+    let desc = if kind == "large" {
+        `你領取了一份大型 ${skill_name} 訂單：${bod["title"]}（材質：${chosen_mat["name"]}${exc_text}）。`
+    } else {
+        `你領取了一份小型 ${skill_name} 訂單：${bod["item_name"]} x${amount}（材質：${chosen_mat["name"]}${exc_text}）。`
+    };
+    bod_notice(pid, desc);
+
+    #{
+        ok: true,
+        bod: bod,
+        player_state: next_state,
+        message: desc
+    }
+}
+
+/// 檢查 BOD 基本結構是否合法
+fn bod_validate_deed_shape(bod) {
+    if type_of(bod) != "map" {
+        return "訂單資料必須為 Map 結構。";
+    }
+    let kind = bod_to_str(if ("kind" in bod) { bod["kind"] } else { "" });
+    if kind != "small" && kind != "large" {
+        return "無效的訂單類型（僅支援 small 或 large）。";
+    }
+    if !("skill_type" in bod) || bod_normalize_skill(bod["skill_type"]) == "" {
+        return "訂單缺少有效的 skill_type 欄位。";
+    }
+    if !("material_key" in bod) || bod_to_str(bod["material_key"]) == "" {
+        return "訂單缺少有效的 material_key 欄位。";
+    }
+    if kind == "small" {
+        if !("recipe_id" in bod) || bod_to_str(bod["recipe_id"]) == "" {
+            return "小型訂單缺少有效的 recipe_id 欄位。";
+        }
+        if bod_to_id(bod["amount_required"], 0) <= 0 {
+            return "小型訂單缺少有效的 amount_required 數量。";
+        }
+    } else {
+        if !("entries" in bod) || type_of(bod["entries"]) != "array" || bod["entries"].len() == 0 {
+            return "大型訂單缺少有效的 entries 槽位陣列。";
+        }
+    }
+    ""
+}
+
+/// 從成品參數（Map）提取正規化欄位
+fn bod_normalize_item_input(item) {
+    if type_of(item) != "map" {
+        return ();
+    }
+    let recipe_id = bod_to_str(if ("recipe_id" in item) {
+        item["recipe_id"]
+    } else if ("item_type" in item) {
+        item["item_type"]
+    } else {
+        ""
+    });
+    recipe_id.make_lower();
+
+    let material_key = bod_to_str(if ("material_key" in item) {
+        item["material_key"]
+    } else if ("material" in item) {
+        item["material"]
+    } else {
+        ""
+    });
+    material_key.make_lower();
+
+    let exceptional = if ("exceptional" in item) {
+        bod_to_bool(item["exceptional"], false)
+    } else {
+        false
+    };
+
+    let item_id = if ("item_id" in item) {
+        bod_to_id(item["item_id"], -1)
+    } else {
+        -1
+    };
+
+    #{
+        recipe_id: recipe_id,
+        material_key: material_key,
+        exceptional: exceptional,
+        item_id: item_id
+    }
+}
+
+/// 雙擊 BOD 填入成品並進行嚴格驗證（品項 / 材質 / 卓越度）
+fn fill_bod(player_id, bod, item) {
+    let pid = bod_to_id(player_id, -1);
+    if pid <= 0 {
+        Base::log_warn("bod_system::fill_bod：無效的 player_id");
+        return #{
+            ok: false,
+            reason: "invalid_player",
+            message: "無效的玩家識別碼。"
+        };
+    }
+    if !bod_is_alive(pid) {
+        return #{
+            ok: false,
+            reason: "player_not_alive",
+            message: "玩家必須在存活狀態下才能填充訂單。"
+        };
+    }
+
+    let shape_err = bod_validate_deed_shape(bod);
+    if shape_err != "" {
+        Base::log_warn(`bod_system::fill_bod：${shape_err}`);
+        return #{
+            ok: false,
+            reason: "invalid_bod",
+            message: shape_err
+        };
+    }
+
+    if ("redeemed" in bod) && bod_to_bool(bod["redeemed"], false) {
+        return #{
+            ok: false,
+            reason: "already_redeemed",
+            message: "此訂單已經兌換完畢。"
+        };
+    }
+    if ("completed" in bod) && bod_to_bool(bod["completed"], false) {
+        return #{
+            ok: false,
+            reason: "already_completed",
+            message: "此訂單已經填滿，請交回給工匠 NPC 兌換獎勵。"
+        };
+    }
+
+    let norm_item = bod_normalize_item_input(item);
+    if type_of(norm_item) == "()" || norm_item["recipe_id"] == "" {
+        Base::log_warn("bod_system::fill_bod：缺少有效的成品參數");
+        return #{
+            ok: false,
+            reason: "invalid_item",
+            message: "無效的成品資料（缺少 recipe_id 或 item_type）。"
+        };
+    }
+
+    // 1. 材質驗證
+    let req_mat = bod_to_str(bod["material_key"]);
+    req_mat.make_lower();
+    if norm_item["material_key"] != req_mat {
+        let msg = `材質不符：訂單需要 ${req_mat}，但提供的成品為 ${norm_item["material_key"]}。`;
+        bod_notice(pid, msg);
+        return #{
+            ok: false,
+            reason: "material_mismatch",
+            expected_material: req_mat,
+            actual_material: norm_item["material_key"],
+            bod: bod,
+            message: msg
+        };
+    }
+
+    // 2. 卓越品質驗證
+    let exc_req = bod_to_bool(if ("exceptional_required" in bod) { bod["exceptional_required"] } else { false }, false);
+    if exc_req && !norm_item["exceptional"] {
+        let msg = "品質不符：此訂單要求卓越品質（Exceptional）的成品。";
+        bod_notice(pid, msg);
+        return #{
+            ok: false,
+            reason: "exceptional_required",
+            bod: bod,
+            message: msg
+        };
+    }
+
+    let updated = bod;
+    let kind = bod_to_str(updated["kind"]);
+
+    // 3. 品項驗證與填入
+    if kind == "small" {
+        let req_recipe = bod_to_str(updated["recipe_id"]);
+        req_recipe.make_lower();
+        if norm_item["recipe_id"] != req_recipe {
+            let msg = `品項不符：訂單需要 ${req_recipe}，但提供的成品為 ${norm_item["recipe_id"]}。`;
+            bod_notice(pid, msg);
+            return #{
+                ok: false,
+                reason: "item_mismatch",
+                expected_recipe: req_recipe,
+                actual_recipe: norm_item["recipe_id"],
+                bod: bod,
+                message: msg
+            };
+        }
+
+        let req_amt = bod_to_id(updated["amount_required"], 1);
+        let filled = bod_to_id(updated["amount_filled"], 0);
+        if filled >= req_amt {
+            updated["completed"] = true;
+            return #{
+                ok: false,
+                reason: "already_completed",
+                bod: updated,
+                message: "此訂單已經填滿。"
+            };
+        }
+
+        filled += 1;
+        updated["amount_filled"] = filled;
+        updated["completed"] = filled >= req_amt;
+
+        // 透過 ScriptHostBridge 消耗成品實體（若有實體 ID）
+        if norm_item["item_id"] > 0 {
+            Item::destroy_item(norm_item["item_id"]);
+        }
+
+        let msg = if updated["completed"] {
+            `訂單已完成 (${filled}/${req_amt})！請交回給工匠 NPC 兌換獎勵。`
+        } else {
+            `已將成品填入訂單 (${filled}/${req_amt})。`
+        };
+        bod_notice(pid, msg);
+
+        return #{
+            ok: true,
+            bod: updated,
+            completed: updated["completed"],
+            amount_filled: filled,
+            amount_required: req_amt,
+            message: msg
+        };
+    }
+
+    // Large BOD 填入對應未滿槽位
+    let entries = updated["entries"];
+    let matched_idx = -1;
+    let has_recipe_in_set = false;
+    for i in 0..entries.len() {
+        let entry = entries[i];
+        let er = bod_to_str(entry["recipe_id"]);
+        er.make_lower();
+        if er == norm_item["recipe_id"] {
+            has_recipe_in_set = true;
+            let e_req = bod_to_id(entry["amount_required"], 1);
+            let e_filled = bod_to_id(entry["amount_filled"], 0);
+            if e_filled < e_req {
+                matched_idx = i;
+                break;
+            }
+        }
+    }
+
+    if matched_idx < 0 {
+        let reason = if has_recipe_in_set { "slot_already_full" } else { "item_mismatch" };
+        let msg = if has_recipe_in_set {
+            `此大型訂單中的 ${norm_item["recipe_id"]} 槽位已經填滿。`
+        } else {
+            `品項不符：此大型訂單不需要 ${norm_item["recipe_id"]}。`
+        };
+        bod_notice(pid, msg);
+        return #{
+            ok: false,
+            reason: reason,
+            bod: bod,
+            message: msg
+        };
+    }
+
+    let target_entry = entries[matched_idx];
+    let e_req = bod_to_id(target_entry["amount_required"], 1);
+    let e_filled = bod_to_id(target_entry["amount_filled"], 0) + 1;
+    target_entry["amount_filled"] = e_filled;
+    target_entry["completed"] = e_filled >= e_req;
+    entries[matched_idx] = target_entry;
+    updated["entries"] = entries;
+
+    // 重算 Large BOD 總進度
+    let total_req = 0;
+    let total_filled = 0;
+    let all_done = true;
+    for i in 0..entries.len() {
+        let e = entries[i];
+        let r = bod_to_id(e["amount_required"], 1);
+        let f = bod_to_id(e["amount_filled"], 0);
+        total_req += r;
+        total_filled += f;
+        if f < r {
+            all_done = false;
+        }
+    }
+    updated["amount_required"] = total_req;
+    updated["amount_filled"] = total_filled;
+    updated["completed"] = all_done;
+
+    if norm_item["item_id"] > 0 {
+        Item::destroy_item(norm_item["item_id"]);
+    }
+
+    let msg = if all_done {
+        `大型訂單已全部完成 (${total_filled}/${total_req})！請交回給工匠 NPC 兌換獎勵。`
+    } else {
+        `已填入大型訂單槽位 ${norm_item["recipe_id"]} (${e_filled}/${e_req})，總進度 (${total_filled}/${total_req})。`
+    };
+    bod_notice(pid, msg);
+
+    #{
+        ok: true,
+        bod: updated,
+        completed: all_done,
+        amount_filled: total_filled,
+        amount_required: total_req,
+        message: msg
+    }
+}
+
+/// 將已完成的 Small BOD 填入對應的 Large BOD 槽位
+fn fill_large_bod_with_small(player_id, large_bod, small_bod) {
+    let pid = bod_to_id(player_id, -1);
+    if pid <= 0 || !bod_is_alive(pid) {
+        return #{
+            ok: false,
+            reason: "invalid_player",
+            message: "無效或未存活的玩家。"
+        };
+    }
+
+    let large_err = bod_validate_deed_shape(large_bod);
+    let small_err = bod_validate_deed_shape(small_bod);
+    if large_err != "" || small_err != "" {
+        return #{
+            ok: false,
+            reason: "invalid_bod",
+            message: "無效的大型或小型訂單結構。"
+        };
+    }
+    if bod_to_str(large_bod["kind"]) != "large" || bod_to_str(small_bod["kind"]) != "small" {
+        return #{
+            ok: false,
+            reason: "invalid_bod_kind",
+            message: "僅支援將小型訂單填入大型訂單。"
+        };
+    }
+    if !bod_to_bool(if ("completed" in small_bod) { small_bod["completed"] } else { false }, false) {
+        return #{
+            ok: false,
+            reason: "small_bod_incomplete",
+            message: "必須先填滿小型訂單才能合併至大型訂單。"
+        };
+    }
+    if ("redeemed" in small_bod) && bod_to_bool(small_bod["redeemed"], false) {
+        return #{
+            ok: false,
+            reason: "small_bod_already_redeemed",
+            message: "此小型訂單已兌換，無法填入大型訂單。"
+        };
+    }
+
+    let l_skill = bod_normalize_skill(large_bod["skill_type"]);
+    let s_skill = bod_normalize_skill(small_bod["skill_type"]);
+    if l_skill != s_skill {
+        return #{
+            ok: false,
+            reason: "skill_mismatch",
+            message: "小型訂單與大型訂單的技能類型不符。"
+        };
+    }
+
+    let l_mat = bod_to_str(large_bod["material_key"]);
+    let s_mat = bod_to_str(small_bod["material_key"]);
+    l_mat.make_lower();
+    s_mat.make_lower();
+    if l_mat != s_mat {
+        return #{
+            ok: false,
+            reason: "material_mismatch",
+            message: `材質不符：大型訂單需要 ${l_mat}，小型訂單為 ${s_mat}。`
+        };
+    }
+
+    let l_exc = bod_to_bool(if ("exceptional_required" in large_bod) { large_bod["exceptional_required"] } else { false }, false);
+    let s_exc = bod_to_bool(if ("exceptional_required" in small_bod) { small_bod["exceptional_required"] } else { false }, false);
+    if l_exc && !s_exc {
+        return #{
+            ok: false,
+            reason: "exceptional_required",
+            message: "品質不符：大型訂單要求卓越品質。"
+        };
+    }
+
+    let s_recipe = bod_to_str(small_bod["recipe_id"]);
+    s_recipe.make_lower();
+    let s_amt = bod_to_id(small_bod["amount_required"], 0);
+
+    let updated = large_bod;
+    let entries = updated["entries"];
+    let matched_idx = -1;
+    for i in 0..entries.len() {
+        let e = entries[i];
+        let er = bod_to_str(e["recipe_id"]);
+        er.make_lower();
+        let e_req = bod_to_id(e["amount_required"], 0);
+        let e_filled = bod_to_id(e["amount_filled"], 0);
+        if er == s_recipe && e_filled == 0 && e_req == s_amt {
+            matched_idx = i;
+            break;
+        }
+    }
+
+    if matched_idx < 0 {
+        return #{
+            ok: false,
+            reason: "slot_mismatch",
+            message: "大型訂單中找不到相符且尚未填充的槽位（品項與數量須一致）。"
+        };
+    }
+
+    let target_entry = entries[matched_idx];
+    target_entry["amount_filled"] = s_amt;
+    target_entry["completed"] = true;
+    entries[matched_idx] = target_entry;
+    updated["entries"] = entries;
+
+    let total_req = 0;
+    let total_filled = 0;
+    let all_done = true;
+    for i in 0..entries.len() {
+        let e = entries[i];
+        let r = bod_to_id(e["amount_required"], 1);
+        let f = bod_to_id(e["amount_filled"], 0);
+        total_req += r;
+        total_filled += f;
+        if f < r {
+            all_done = false;
+        }
+    }
+    updated["amount_required"] = total_req;
+    updated["amount_filled"] = total_filled;
+    updated["completed"] = all_done;
+
+    if ("deed_entity_id" in small_bod) {
+        let s_eid = bod_to_id(small_bod["deed_entity_id"], -1);
+        if s_eid > 0 {
+            Item::destroy_item(s_eid);
+        }
+    }
+
+    let msg = `已將小型訂單合併至大型訂單（總進度 ${total_filled}/${total_req}）。`;
+    bod_notice(pid, msg);
+
+    #{
+        ok: true,
+        bod: updated,
+        completed: all_done,
+        amount_filled: total_filled,
+        amount_required: total_req,
+        message: msg
+    }
+}
+
+/// 計算完成 BOD 可獲得的積分與獎勵物品清單
+fn bod_calculate_rewards(bod) {
+    let kind = bod_to_str(bod["kind"]);
+    let skill_name = bod_normalize_skill(bod["skill_type"]);
+    let exc_req = bod_to_bool(if ("exceptional_required" in bod) { bod["exceptional_required"] } else { false }, false);
+    let mat_bonus = bod_to_id(if ("material_points_bonus" in bod) { bod["material_points_bonus"] } else { 0 }, 0);
+
+    let base_points = if kind == "large" {
+        let entries_len = if ("entries" in bod) && type_of(bod["entries"]) == "array" {
+            bod["entries"].len()
+        } else {
+            4
+        };
+        let slot_amt = if entries_len > 0 {
+            bod_to_id(bod["amount_required"], 40) / entries_len
+        } else {
+            10
+        };
+        let per_amt_base = if slot_amt >= 20 { 300 } else if slot_amt >= 15 { 200 } else { 100 };
+        per_amt_base + (entries_len * 100)
+    } else {
+        let amt = bod_to_id(bod["amount_required"], 10);
+        if amt >= 20 { 150 } else if amt >= 15 { 100 } else { 50 }
+    };
+
+    let exc_bonus = if exc_req {
+        if kind == "large" { 200 } else { 100 }
+    } else {
+        0
+    };
+
+    let points = base_points + mat_bonus + exc_bonus;
+    let gold_reward = points * 5;
+    let rewards = [];
+
+    if skill_name == "Blacksmithy" {
+        if points >= 900 {
+            rewards.push(#{ item_type: "runic_hammer_valorite", name: "瓦洛瑞特符文鐵鎚" });
+        } else if points >= 600 {
+            rewards.push(#{ item_type: "ancient_smithy_hammer", name: "古代工匠鐵鎚 (+10)" });
+        } else if points >= 300 {
+            rewards.push(#{ item_type: "powder_of_fortifying", name: "強化粉末 (Powder of Fortifying)" });
+        } else {
+            rewards.push(#{ item_type: "sturdy_smith_hammer", name: "堅固鐵鎚" });
+        }
+    } else {
+        if points >= 800 {
+            rewards.push(#{ item_type: "runic_sewing_kit_barbed", name: "倒鉤皮符文縫紉包" });
+        } else if points >= 500 {
+            rewards.push(#{ item_type: "clothing_bless_deed", name: "服飾祝福捲軸" });
+        } else if points >= 250 {
+            rewards.push(#{ item_type: "leather_dye_tub", name: "皮革染缸" });
+        } else {
+            rewards.push(#{ item_type: "sturdy_sewing_kit", name: "堅固縫紉包" });
+        }
+    }
+
+    #{
+        points: points,
+        gold_reward: gold_reward,
+        rewards: rewards
+    }
+}
+
+/// 交回已完成的 BOD 給工匠 NPC 兌換積分與獎勵
+fn redeem_bod(player_id, npc_id, bod, player_state) {
+    let pid = bod_to_id(player_id, -1);
+    let nid = bod_to_id(npc_id, -1);
+    if pid <= 0 || nid <= 0 {
+        Base::log_warn("bod_system::redeem_bod：無效的 player_id 或 npc_id");
+        return #{
+            ok: false,
+            reason: "invalid_entity",
+            message: "無效的玩家或工匠 NPC 識別碼。"
+        };
+    }
+    if !bod_is_alive(pid) || !bod_is_alive(nid) {
+        return #{
+            ok: false,
+            reason: "entity_not_alive",
+            message: "玩家與工匠 NPC 必須處於存活狀態才能兌換訂單。"
+        };
+    }
+
+    let shape_err = bod_validate_deed_shape(bod);
+    if shape_err != "" {
+        Base::log_warn(`bod_system::redeem_bod：${shape_err}`);
+        return #{
+            ok: false,
+            reason: "invalid_bod",
+            message: shape_err
+        };
+    }
+
+    if ("redeemed" in bod) && bod_to_bool(bod["redeemed"], false) {
+        return #{
+            ok: false,
+            reason: "already_redeemed",
+            message: "此訂單已經兌換過獎勵。"
+        };
+    }
+    if !bod_to_bool(if ("completed" in bod) { bod["completed"] } else { false }, false) {
+        let msg = "訂單尚未完成，無法兌換獎勵。";
+        bod_notice(pid, msg);
+        return #{
+            ok: false,
+            reason: "bod_incomplete",
+            message: msg
+        };
+    }
+
+    let reward_calc = bod_calculate_rewards(bod);
+    let earned = reward_calc["points"];
+    let gold_reward = reward_calc["gold_reward"];
+    let rewards = reward_calc["rewards"];
+    let skill_name = bod_normalize_skill(bod["skill_type"]);
+
+    let next_state = bod_normalize_player_state(player_state);
+    let prev_points = bod_to_id(next_state["points"], 0);
+    let total_points = prev_points + earned;
+    next_state["points"] = total_points;
+
+    let skill_pts_map = next_state["points_by_skill"];
+    let prev_skill_pts = if skill_name in skill_pts_map {
+        bod_to_id(skill_pts_map[skill_name], 0)
+    } else {
+        0
+    };
+    skill_pts_map[skill_name] = prev_skill_pts + earned;
+    next_state["points_by_skill"] = skill_pts_map;
+    next_state["redeemed_count"] = bod_to_id(next_state["redeemed_count"], 0) + 1;
+
+    let redeemed_bod = bod;
+    redeemed_bod["redeemed"] = true;
+
+    // 銷毀舊訂單實體（若有）並於玩家位置生成獎勵物品
+    if ("deed_entity_id" in redeemed_bod) {
+        let deed_eid = bod_to_id(redeemed_bod["deed_entity_id"], -1);
+        if deed_eid > 0 {
+            Item::destroy_item(deed_eid);
+        }
+    }
+
+    let pos = Entity::get_entity_position(pid);
+    if type_of(pos) == "array" && pos.len() >= 3 {
+        let px = bod_to_id(pos[0], 0);
+        let py = bod_to_id(pos[1], 0);
+        let pz = bod_to_id(pos[2], 0);
+        for i in 0..rewards.len() {
+            let rw = rewards[i];
+            let rw_id = bod_to_id(World::create_item(rw["item_type"], px, py, pz), -1);
+            if rw_id > 0 {
+                Entity::set_entity_name(rw_id, rw["name"]);
+                Entity::add_entity_tag(rw_id, "bod_reward");
+            }
+        }
+    }
+
+    let msg = `訂單兌換成功！獲得 ${earned} 點工匠積分（總積分：${total_points}）與 ${gold_reward} 金幣。`;
+    bod_notice(pid, msg);
+
+    #{
+        ok: true,
+        points_earned: earned,
+        total_points: total_points,
+        gold_reward: gold_reward,
+        rewards: rewards,
+        bod: redeemed_bod,
+        player_state: next_state,
+        message: msg
+    }
+}

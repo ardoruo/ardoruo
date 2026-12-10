@@ -1,0 +1,334 @@
+# ServUO 物品分類目錄（轉換自 Data/items.cfg）
+
+[[categories]]
+path = "Items"
+members = ["Item"]
+
+[[categories]]
+path = "Items / Bods & Rewards"
+members = ["SmallBOD", "LargeBOD", "BulkOrderBook", "SturdyPickaxe", "SturdyShovel", "GargoylesPickaxe", "ProspectorsTool", "PowderOfTemperament", "ColoredAnvil", "RunicHammer", "AncientSmithyHammer", "SmallStretchedHideEastDeed", "SmallStretchedHideEastAddon", "SmallStretchedHideSouthDeed", "SmallStretchedHideSouthAddon", "MediumStretchedHideEastDeed", "MediumStretchedHideEastAddon", "MediumStretchedHideSouthDeed", "MediumStretchedHideSouthAddon", "LightFlowerTapestryEastDeed", "LightFlowerTapestryEastAddon", "LightFlowerTapestrySouthDeed", "LightFlowerTapestrySouthAddon", "DarkFlowerTapestryEastDeed", "DarkFlowerTapestryEastAddon", "DarkFlowerTapestrySouthDeed", "DarkFlowerTapestrySouthAddon", "BrownBearRugEastDeed", "BrownBearRugEastAddon", "BrownBearRugSouthDeed", "BrownBearRugSouthAddon", "PolarBearRugEastDeed", "PolarBearRugEastAddon", "PolarBearRugSouthDeed", "PolarBearRugSouthAddon", "ClothingBlessDeed", "RunicSewingKit"]
+
+[[categories]]
+path = "Items / Bods & Rewards / Smithing"
+members = ["SmallSmithBOD", "LargeSmithBOD", "SturdyPickaxe", "SturdyShovel", "GargoylesPickaxe", "ProspectorsTool", "PowderOfTemperament", "ColoredAnvil", "RunicHammer", "AncientSmithyHammer"]
+
+[[categories]]
+path = "Items / Bods & Rewards / Tailoring"
+members = ["SmallTailorBOD", "LargeTailorBOD", "SmallStretchedHideEastDeed", "SmallStretchedHideEastAddon", "SmallStretchedHideSouthDeed", "SmallStretchedHideSouthAddon", "MediumStretchedHideEastDeed", "MediumStretchedHideEastAddon", "MediumStretchedHideSouthDeed", "MediumStretchedHideSouthAddon", "LightFlowerTapestryEastDeed", "LightFlowerTapestryEastAddon", "LightFlowerTapestrySouthDeed", "LightFlowerTapestrySouthAddon", "DarkFlowerTapestryEastDeed", "DarkFlowerTapestryEastAddon", "DarkFlowerTapestrySouthDeed", "DarkFlowerTapestrySouthAddon", "BrownBearRugEastDeed", "BrownBearRugEastAddon", "BrownBearRugSouthDeed", "BrownBearRugSouthAddon", "PolarBearRugEastDeed", "PolarBearRugEastAddon", "PolarBearRugSouthDeed", "PolarBearRugSouthAddon", "ClothingBlessDeed", "RunicSewingKit"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Artifacts"
+members = ["ArmorOfFortune", "GauntletsOfNobility", "HelmOfInsight", "HolyKnightsBreastplate", "InquisitorsResolution", "JackalsCollar", "LeggingsOfBane", "MidnightBracers", "OrnateCrownOfTheHarrower", "ShadowDancerLeggings", "TunicOfFire", "VoiceOfTheFallenKing"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Bone"
+members = ["BoneArms", "BoneChest", "BoneGloves", "BoneLegs", "BoneHelm"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Chain"
+members = ["ChainChest", "ChainLegs", "ChainCoif"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Daemon Bone"
+members = ["DaemonArms", "DaemonChest", "DaemonGloves", "DaemonLegs", "DaemonHelm"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Dragon"
+members = ["DragonArms", "DragonChest", "DragonGloves", "DragonLegs", "DragonHelm"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Helmets"
+members = ["Bascinet", "CloseHelm", "Helmet", "NorseHelm", "OrcHelm"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Leather"
+members = ["FemaleLeatherChest", "LeatherArms", "LeatherBustierArms", "LeatherChest", "LeatherGloves", "LeatherGorget", "LeatherLegs", "LeatherShorts", "LeatherSkirt", "LeatherCap"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Plate"
+members = ["FemalePlateChest", "PlateArms", "PlateChest", "PlateGloves", "PlateGorget", "PlateLegs", "PlateHelm"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Ranger"
+members = ["RangerArms", "RangerChest", "RangerGloves", "RangerGorget", "RangerLegs"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Ring"
+members = ["RingmailArms", "RingmailChest", "RingmailGloves", "RingmailLegs"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Studded Leather"
+members = ["FemaleStuddedChest", "StuddedArms", "StuddedBustierArms", "StuddedChest", "StuddedGloves", "StuddedGorget", "StuddedLegs"]
+
+[[categories]]
+path = "Items / Wearables / Armor / Shields / Artifacts"
+members = ["Aegis", "ArcaneShield"]
+
+[[categories]]
+path = "Items / Wearables / Weapons / Artifacts"
+members = ["AxeOfTheHeavens", "BladeOfInsanity", "BladeOfTheRighteous", "BoneCrusher", "BreathOfTheDead", "Frostbringer", "LegacyOfTheDreadLord", "SerpentsFang", "StaffOfTheMagi", "TheBeserkersMaul", "TheDragonSlayer", "TheTaskmaster", "TitansHammer", "ZyronicClaw"]
+
+[[categories]]
+path = "Items / Wearables / Jewelry / Artifacts"
+members = ["BraceletOfHealth", "OrnamentOfTheMagician", "RingOfTheElements", "RingOfTheVile"]
+
+[[categories]]
+path = "Items / Addons / Constructed / Smithing"
+members = ["LargeForgeEastAddon", "LargeForgeSouthAddon", "SmallForgeAddon", "AnvilEastAddon", "AnvilSouthAddon"]
+
+[[categories]]
+path = "Items / Addons / Constructed / Tailoring"
+members = ["LoomEastAddon", "LoomSouthAddon", "SpinningWheelEastAddon", "SpinningWheelSouthAddon"]
+
+[[categories]]
+path = "Items / Addons / Constructed / Cooking"
+members = ["FlourMillEastAddon", "FlourMillSouthAddon", "StoneOvenEastAddon", "StoneOvenSouthAddon"]
+
+[[categories]]
+path = "Items / Addons / Constructed / Bedding"
+members = ["LargeBedEastAddon", "LargeBedSouthAddon", "SmallBedSouthAddon", "SmallBedEastAddon"]
+
+[[categories]]
+path = "Items / Addons / Constructed / Training"
+members = ["TrainingDummyEastAddon", "TrainingDummySouthAddon", "PickpocketDipEastAddon", "PickpocketDipSouthAddon", "ArcheryButteAddon"]
+
+[[categories]]
+path = "Items / Addons / Constructed / Spiritual"
+members = ["PentagramAddon", "BloodPentagram", "AbbatoirAddon"]
+
+[[categories]]
+path = "Items / Addons / Constructed / Furniture"
+members = ["LargeStoneTableEastAddon", "LargeStoneTableSouthAddon", "MediumStoneTableEastAddon", "MediumStoneTableSouthAddon"]
+
+[[categories]]
+path = "Items / Addons / Deeds / Smithing"
+members = ["LargeForgeEastDeed", "LargeForgeSouthDeed", "SmallForgeDeed", "AnvilEastDeed", "AnvilSouthDeed"]
+
+[[categories]]
+path = "Items / Addons / Deeds / Tailoring"
+members = ["LoomEastDeed", "LoomSouthDeed", "SpinningWheelEastDeed", "SpinningWheelSouthDeed"]
+
+[[categories]]
+path = "Items / Addons / Deeds / Cooking"
+members = ["FlourMillEastDeed", "FlourMillSouthDeed", "StoneOvenEastDeed", "StoneOvenSouthDeed"]
+
+[[categories]]
+path = "Items / Addons / Deeds / Bedding"
+members = ["LargeBedEastDeed", "LargeBedSouthDeed", "SmallBedEastDeed", "SmallBedSouthDeed"]
+
+[[categories]]
+path = "Items / Addons / Deeds / Training"
+members = ["TrainingDummyEastDeed", "TrainingDummySouthDeed", "PickpocketDipEastDeed", "PickpocketDipSouthDeed", "ArcheryButteDeed"]
+
+[[categories]]
+path = "Items / Addons / Deeds / Spiritual"
+members = ["PentagramDeed", "AbbatoirDeed"]
+
+[[categories]]
+path = "Items / Addons / Deeds / Furniture"
+members = ["LargeStoneTableEastDeed", "LargeStoneTableSouthDeed", "MediumStoneTableEastDeed", "MediumStoneTableSouthDeed"]
+
+[[categories]]
+path = "Items / Resources"
+members = ["Log", "Board", "Bone", "UncutCloth", "BoltOfCloth", "Cloth", "Wool", "Flax", "Cotton", "BagOfAllReagents", "BagOfNecroReagents", "BagOfReagents", "AlchemyBag", "BagOfIngots", "ScribeBag", "SmithBag", "TailorBag", "Fish", "BigFish", "Arrow", "Bolt", "Feather", "Shaft", "AlchemyStone", "IngotStone", "RegStone", "ScribeStone", "SmithStone", "TailorStone", "Sand"]
+
+[[categories]]
+path = "Items / Resources / Reagents / Standard"
+members = ["BlackPearl", "Bloodmoss", "Garlic", "Ginseng", "MandrakeRoot", "Nightshade", "SpidersSilk", "SulfurousAsh"]
+
+[[categories]]
+path = "Items / Resources / Reagents / Necromancy"
+members = ["BatWing", "DaemonBlood", "GraveDust", "NoxCrystal", "PigIron"]
+
+[[categories]]
+path = "Items / Resources / Wood"
+members = ["Log", "Board"]
+
+[[categories]]
+path = "Items / Resources / Fish"
+members = ["Fish", "BigFish"]
+
+[[categories]]
+path = "Items / Resources / Tailoring"
+members = ["Bone", "BoltOfCloth", "Cloth", "UncutCloth", "Wool", "Flax", "Cotton"]
+
+[[categories]]
+path = "Items / Resources / Tailoring / Cloth"
+members = ["BoltOfCloth", "Cloth", "UncutCloth"]
+
+[[categories]]
+path = "Items / Resources / Tailoring / Materials"
+members = ["Wool", "Flax", "Cotton"]
+
+[[categories]]
+path = "Items / Resources / Fletching"
+members = ["Arrow", "Bolt", "Feather", "Shaft"]
+
+[[categories]]
+path = "Items / Resources / Bags"
+members = ["BagOfAllReagents", "BagOfNecroReagents", "BagOfReagents"]
+
+[[categories]]
+path = "Items / Entertainment"
+members = ["Dices"]
+
+[[categories]]
+path = "Items / Entertainment / Games"
+members = ["Dices"]
+
+[[categories]]
+path = "Items / Construction"
+members = ["Container", "DecorativeShield1", "DecorativeShield2", "DecorativeShield3", "DecorativeShield4", "DecorativeShield5", "DecorativeShield6", "DecorativeShield7", "DecorativeShield8", "DecorativeShield9", "DecorativeShield10", "DecorativeShield11", "DecorativeShieldSword1North", "DecorativeShieldSword1West", "DecorativeShieldSword2North", "DecorativeShieldSword2West", "DecorativeBowWest", "DecorativeBowNorth", "DecorativeAxeNorth", "DecorativeAxeWest", "DecorativeSwordNorth", "DecorativeSwordWest", "DecorativeDAxeNorth", "DecorativeDAxeWest", "LargePainting", "WomanPortrait1", "WomanPortrait2", "ManPortrait1", "ManPortrait2", "LadyPortrait1", "LadyPortrait2", "Tapestry1N", "Tapestry2N", "Tapestry2W", "Tapestry3N", "Tapestry3W", "Tapestry4N", "Tapestry4W", "Tapestry5N", "Tapestry5W", "Tapestry6N", "Tapestry6W", "RuinedFallenChairA", "RuinedArmoire", "RuinedBookcase", "RuinedBooks", "CoveredChair", "RuinedFallenChairB", "RuinedChair", "RuinedClock", "RuinedDrawers", "RuinedPainting", "WoodDebris", "Rope", "IronWire", "SilverWire", "GoldWire", "CopperWire", "Whip", "PaintsAndBrush", "WoodenBench", "FancyWoodenChairCushion", "WoodenChairCushion", "WoodenChair", "BambooChair", "Stool", "FootStool", "Throne", "WoodenThrone", "LargeTable", "Nightstand", "YewWoodTable", "WritingTable", "EasleSouth", "EasleEast", "TallMusicStandLeft", "ShortMusicStandLeft", "ShortMusicStandRight"]
+
+[[categories]]
+path = "Items / Construction / Decoration"
+members = ["DecorativeShield1", "DecorativeShield2", "DecorativeShield3", "DecorativeShield4", "DecorativeShield5", "DecorativeShield6", "DecorativeShield7", "DecorativeShield8", "DecorativeShield9", "DecorativeShield10", "DecorativeShield11", "DecorativeShieldSword1North", "DecorativeShieldSword1West", "DecorativeShieldSword2North", "DecorativeShieldSword2West", "DecorativeBowWest", "DecorativeBowNorth", "DecorativeAxeNorth", "DecorativeAxeWest", "DecorativeSwordNorth", "DecorativeSwordWest", "DecorativeDAxeNorth", "DecorativeDAxeWest", "LargePainting", "WomanPortrait1", "WomanPortrait2", "ManPortrait1", "ManPortrait2", "LadyPortrait1", "LadyPortrait2", "Tapestry1N", "Tapestry2N", "Tapestry2W", "Tapestry3N", "Tapestry3W", "Tapestry4N", "Tapestry4W", "Tapestry5N", "Tapestry5W", "Tapestry6N", "Tapestry6W"]
+
+[[categories]]
+path = "Items / Construction / Decoration / Shields"
+members = ["DecorativeShield1", "DecorativeShield2", "DecorativeShield3", "DecorativeShield4", "DecorativeShield5", "DecorativeShield6", "DecorativeShield7", "DecorativeShield8", "DecorativeShield9", "DecorativeShield10", "DecorativeShield11", "DecorativeShieldSword1North", "DecorativeShieldSword1West", "DecorativeShieldSword2North", "DecorativeShieldSword2West"]
+
+[[categories]]
+path = "Items / Construction / Decoration / Weapons"
+members = ["DecorativeBowWest", "DecorativeBowNorth", "DecorativeAxeNorth", "DecorativeAxeWest", "DecorativeSwordNorth", "DecorativeSwordWest", "DecorativeDAxeNorth", "DecorativeDAxeWest"]
+
+[[categories]]
+path = "Items / Construction / Decoration / Paintings & Portraits"
+members = ["LargePainting", "WomanPortrait1", "WomanPortrait2", "ManPortrait1", "ManPortrait2", "LadyPortrait1", "LadyPortrait2"]
+
+[[categories]]
+path = "Items / Construction / Decoration / Tapestries"
+members = ["Tapestry1N", "Tapestry2N", "Tapestry2W", "Tapestry3N", "Tapestry3W", "Tapestry4N", "Tapestry4W", "Tapestry5N", "Tapestry5W", "Tapestry6N", "Tapestry6W"]
+
+[[categories]]
+path = "Items / Construction / Broken"
+members = ["RuinedFallenChairA", "RuinedArmoire", "RuinedBookcase", "RuinedBooks", "CoveredChair", "RuinedFallenChairB", "RuinedChair", "RuinedClock", "RuinedDrawers", "RuinedPainting", "WoodDebris"]
+
+[[categories]]
+path = "Items / Construction / Rares"
+members = ["Rope", "IronWire", "SilverWire", "GoldWire", "CopperWire", "Whip", "PaintsAndBrush"]
+
+[[categories]]
+path = "Items / Construction / Containers"
+members = ["Container"]
+
+[[categories]]
+path = "Items / Construction / Furniture"
+members = ["WoodenBench", "FancyWoodenChairCushion", "WoodenChairCushion", "WoodenChair", "BambooChair", "Stool", "FootStool", "Throne", "WoodenThrone", "LargeTable", "Nightstand", "YewWoodTable", "WritingTable", "EasleSouth", "EasleEast", "TallMusicStandLeft", "ShortMusicStandLeft", "ShortMusicStandRight"]
+
+[[categories]]
+path = "Items / Construction / Furniture / Chairs"
+members = ["WoodenBench", "FancyWoodenChairCushion", "WoodenChairCushion", "WoodenChair", "BambooChair", "Stool", "FootStool", "Throne", "WoodenThrone"]
+
+[[categories]]
+path = "Items / Construction / Furniture / Tables"
+members = ["LargeTable", "Nightstand", "YewWoodTable", "WritingTable"]
+
+[[categories]]
+path = "Items / Construction / Furniture / Other"
+members = ["EasleSouth", "EasleEast", "EasleNorth", "TallMusicStandLeft", "TallMusicStandRight", "ShortMusicStandLeft", "ShortMusicStandRight"]
+
+[[categories]]
+path = "Items / Food & Drink"
+members = ["Food", "CookableFood", "Glass"]
+
+[[categories]]
+path = "Items / Food & Drink / Ready to eat"
+members = ["Food"]
+
+[[categories]]
+path = "Items / Food & Drink / Needs cooking"
+members = ["CookableFood"]
+
+[[categories]]
+path = "Items / Food & Drink / Beverages"
+members = ["Glass"]
+
+[[categories]]
+path = "Items / Cartography"
+members = ["MapItem"]
+
+[[categories]]
+path = "Items / Hair"
+members = ["Hair", "Beard"]
+
+[[categories]]
+path = "Items / Stonecraft"
+members = ["Vase", "LargeVase", "StatueSouth", "StatueNorth", "StatueEast", "StatuePegasusEast", "StatuePegasusSouth", "StoneChair"]
+
+[[categories]]
+path = "Items / Glassblowing"
+members = ["SmallFlask", "MediumFlask", "LargeFlask", "CurvedFlask", "LongFlask", "SpinningHourglass", "GreenBottle", "RedBottle", "SmallBrownBottle", "TinyYellowBottle", "SmallBlueFlask", "SmallYellowFlask", "SmallRedFlask", "SmallEmptyFlask", "YellowBeaker", "RedBeaker", "BlueBeaker", "GreenBeaker", "EmptyCurvedFlaskW", "RedCurvedFlask", "LtBlueCurvedFlask", "EmptyCurvedFlaskE", "BlueCurvedFlask", "GreenCurvedFlask", "RedRibbedFlask", "VioletRibbedFlask", "EmptyRibbedFlask", "LargeYellowFlask", "LargeVioletFlask", "LargeEmptyFlask", "AniRedRibbedFlask", "AniLargeVioletFlask", "AniSmallBlueFlask", "SmallBlueBottle", "SmallGreenBottle", "EmptyVIalsWRack", "FullVialsWRack", "EmptyJar", "EmptyJars3", "EmptyJars4", "DecoFullJar", "DecoFullJars3", "DecoFullJars4", "EmptyVial", "HourglassAni", "Hourglass", "TinyRedBottle", "SmallGreenBottle2", "Glass"]
+
+[[categories]]
+path = "Items / Pots & Plants"
+members = ["SmallEmptyPot", "LargeEmptyPot", "PottedCactus", "PottedCactus1", "PottedCactus2", "PottedCactus3", "PottedCactus4", "PottedCactus5", "PottedPlant", "PottedPlant1", "PottedPlant2", "PottedTree", "PottedTree1"]
+
+[[categories]]
+path = "Items / Components"
+members = ["BarrelLid", "BarrelStaves", "BarrelHoops", "BarrelTap", "Gears", "Springs", "Hinge", "Axle", "AxleGears", "SextantParts", "ClockParts", "ClockFrame", "Clock", "ClockRight", "ClockLeft"]
+
+[[categories]]
+path = "Items / Gems"
+members = ["Amber", "Amethyst", "Citrine", "Diamond", "Emerald", "Ruby", "Sapphire", "StarSapphire", "Tourmaline"]
+
+[[categories]]
+path = "Items / House Deeds"
+members = ["HouseDeed", "HousePlacementTool"]
+
+[[categories]]
+path = "Items / Magical"
+members = ["Spellbook", "SpellScroll", "BlankScroll", "EtherealMount"]
+
+[[categories]]
+path = "Items / Magical / Scrolls"
+members = ["SpellScroll", "BlankScroll"]
+
+[[categories]]
+path = "Items / Magical / Scrolls / Necromancy"
+members = ["AnimateDeadScroll", "BloodOathScroll", "CorpseSkinScroll", "CurseWeaponScroll", "EvilOmenScroll", "HorrificBeastScroll", "LichFormScroll", "MindRotScroll", "PainSpikeScroll", "PoisonStrikeScroll", "StrangleScroll", "SummonFamiliarScroll", "VampiricEmbraceScroll", "VengefulSpiritScroll", "WitherScroll", "WraithFormScroll"]
+
+[[categories]]
+path = "Items / Magical / Scrolls / Standard"
+members = ["SpellScroll"]
+
+[[categories]]
+path = "Items / Magical / Scrolls / Standard / Circle #1"
+members = ["ClumsyScroll", "CreateFoodScroll", "FeeblemindScroll", "HealScroll", "MagicArrowScroll", "NightSightScroll", "ReactiveArmorScroll", "WeakenScroll"]
+
+[[categories]]
+path = "Items / Magical / Scrolls / Standard / Circle #2"
+members = ["AgilityScroll", "CunningScroll", "CureScroll", "HarmScroll", "MagicTrapScroll", "MagicUnTrapScroll", "ProtectionScroll", "StrengthScroll"]
+
+[[categories]]
+path = "Items / Magical / Scrolls / Standard / Circle #3"
+members = ["BlessScroll", "FireballScroll", "MagicLockScroll", "PoisonScroll", "TelekinisisScroll", "TeleportScroll", "UnlockScroll", "WallOfStoneScroll"]
+
+[[categories]]
+path = "Items / Magical / Scrolls / Standard / Circle #4"
+members = ["ArchCureScroll", "ArchProtectionScroll", "CurseScroll", "FireFieldScroll", "GreaterHealScroll", "LightningScroll", "ManaDrainScroll", "RecallScroll"]
+
+[[categories]]
+path = "Items / Magical / Scrolls / Standard / Circle #5"
+members = ["BladeSpiritsScroll", "DispelFieldScroll", "IncognitoScroll", "MagicReflectScroll", "MindBlastScroll", "ParalyzeScroll", "PoisonFieldScroll", "SummonCreatureScroll"]
+
+[[categories]]
+path = "Items / Magical / Scrolls / Standard / Circle #6"
+members = ["DispelScroll", "EnergyBoltScroll", "ExplosionScroll", "InvisibilityScroll", "MarkScroll", "MassCurseScroll", "ParalyzeFieldScroll", "RevealScroll"]
+
+[[categories]]
+path = "Items / Magical / Scrolls / Standard / Circle #7"
+members = ["ChainLightningScroll", "EnergyFieldScroll", "FlamestrikeScroll", "GateTravelScroll", "ManaVampireScroll", "MassDispelScroll", "MeteorSwarmScroll", "PolymorphScroll"]
+
+[[categories]]
+path = "Items / Magical / Scrolls / Standard / Circle #8"
+members = ["EarthquakeScroll", "EnergyVortexScroll", "ResurrectionScroll", "SummonAirElementalScroll", "SummonDaemonScroll", "SummonEarthElementalScroll", "SummonFireElementalScroll", "SummonWaterElementalScroll"]
+
+[[categories]]
+path = "Items / Magical / Ethereal Mounts"
+members = ["EtherealMount"]
+
+[[categories]]
+path = "Items / Uncategorized"
+members = ["Item"]
+

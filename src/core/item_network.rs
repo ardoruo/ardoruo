@@ -1,0 +1,11503 @@
+//! 物品／背包網路命令處理（雙擊 `0x06`、拾取 `0x07`、放下 `0x08`、穿戴 `0x13`）
+//!
+//! 架構邊界：本模組僅在 ECS 世界（`&mut World`）內被 [`crate::core::network_bridge`] 呼叫，
+//! 不持有任何網路 Socket 或跨 `.await` 的鎖；所有回傳封包皆經 [`EcsNetworkBridge`] 的有界通道送出。
+//!
+//! 物品位置狀態機（[`ItemLocation`]）：`Ground` ⇄ `Carried`（游標上） ⇄ `Backpack` / `Equipped`。
+//! 拾取（lift）將物品移至 `Carried` 並記錄來源（[`CarriedItem`]）；放下（drop）依目標轉為
+//! `Ground` 或 `Backpack`（拖曳至角色／紙娃娃時自動轉入該玩家背包），失敗則回彈到來源並送出 `0x27`。
+//! 僅「從地面拾起並放入自己背包」會發出任務用的拾取事件，避免背包內搬移或脫裝入包被重複計數。
+
+use bevy_ecs::message::{MessageReader, Messages};
+use bevy_ecs::prelude::*;
+use glam::Vec3;
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+use std::sync::{Arc, OnceLock, RwLock};
+use std::time::Instant;
+use tracing::{debug, warn};
+
+use crate::core::ecs::components::{
+    CharacterAppearance, Item, LootType, Mobile, PersistedBackpackItem, PersistedEquippedItem,
+    PersistedPlayerItems, Player, Tag, Transform, profession, world_item_light,
+};
+use crate::core::ecs::events::{
+    DetailedItemPickedUpEvent, EntityDiedEvent, ItemPickedUpEvent, ItemUsedEvent,
+};
+use crate::core::ecs::systems::blacksmithy::{begin_blacksmithy, is_smith_tool_item_id};
+use crate::core::ecs::systems::carpentry::{begin_carpentry, is_carpentry_tool_item_id};
+use crate::core::ecs::systems::combat::CombatStats;
+use crate::core::ecs::systems::housing::{
+    HouseDeedComponent, HousePlacementError, begin_house_placement, cancel_house_placement,
+    update_house_placement_preview,
+};
+use crate::core::ecs::systems::housing_access::{house_id_for_sign, send_house_sign_info};
+use crate::core::ecs::systems::inventory::{Container, Inventory};
+use crate::core::ecs::systems::mining::{begin_mining, is_mining_tool_item_id, is_ore_item_id};
+use crate::core::ecs::systems::ship::{
+    ShipDeedComponent, ShipPlacementError, ShipPlacementRequest, ShipPlankComponent,
+    place_ship_from_deed,
+};
+use crate::core::ecs::systems::ship_plank::{ShipPlankError, use_ship_plank};
+use crate::core::ecs::systems::skill::fishing::{begin_fishing, is_fishing_pole_item_id};
+use crate::core::ecs::systems::skill::lockpicking::{begin_lockpicking, is_lockpick_item_id};
+use crate::core::ecs::systems::skill::lumberjacking::{begin_lumberjacking, is_axe_item_id};
+use crate::core::ecs::systems::skinning_shearing::{
+    begin_shearing, begin_skinning, is_blade_skinning_tool_item_id, is_shearing_tool_item_id,
+};
+use crate::core::ecs::systems::smelting::begin_smelting;
+use crate::core::ecs::systems::spellbook::{SpellbookComponent, SpellbookType};
+use crate::core::ecs::systems::tailoring::{begin_tailoring, is_usable_sewing_kit};
+use crate::core::ecs::systems::treasure_map::{
+    TreasureDecodeOutcome, TreasureMapComponent, TreasureMapError, decode_treasure_map,
+};
+use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+use crate::core::ecs::systems::world_objects::{
+    DOOR_MSG_LOCKED, DoorComponent, DoorToggleError, MoongateComponent, MoongateError,
+    send_sys_message, toggle_door, use_moongate_double_click,
+};
+use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
+use crate::core::network_bridge::{
+    DEFAULT_AOI_VIEW_RADIUS, EcsNetworkBridge, EcsToNetEvent, SessionId, SessionLink, UoAppearance,
+    build_item_opl_packet, is_within_aoi,
+};
+use crate::core::sound::{build_raw_sound_packet, creature_death_sound};
+use crate::core::target_cursor::{
+    TargetCursorCallback, TargetCursorFlag, TargetCursorType, TargetSelection,
+    send_target_cursor_in_world,
+};
+use crate::network::codec::{ContainerItemInfo, DROP_TO_GROUND, EquippedItemInfo, UoPacket};
+use crate::network::packets::server::CorpseClothingPacket;
+
+/// 玩家可互動（拾取／放下／使用）的最大 Chebyshev 距離
+pub const ITEM_REACH: i32 = 2;
+/// 背包容器 gump 編號
+pub const BACKPACK_GUMP_ID: u16 = 0x003C;
+/// 屍體容器 gump 編號（ClassicUO / ServUO 標準屍體介面）
+pub const CORPSE_GUMP_ID: u16 = 0x0009;
+/// `[待確認規格]` 銀行箱容器 gump 編號（ServUO / ClassicUO `7.0.102.3` 常見為 `0x0049` 或 `0x004A`）
+pub const BANK_BOX_GUMP_ID: u16 = 0x0049;
+/// `[待確認規格]` 銀行箱物品圖形編號（`0x0E7C` 銀色寶箱）
+pub const ITEM_ID_BANK_BOX: u16 = 0x0E7C;
+/// `[待確認規格]` 銀行箱預設最大件數上限
+pub const BANK_BOX_MAX_ITEMS: u16 = 125;
+/// `[待確認規格]` 銀行箱預設最大負重上限（ServUO 預設不限重或由伺服器配置）
+pub const BANK_BOX_MAX_WEIGHT: u16 = 1600;
+/// 告示牌／墓碑 Gump 編號
+pub const SIGN_GUMP_ID: u32 = 0x0045;
+/// 銀行員 NPC 的語音服務範圍（Chebyshev 格數）
+pub const BANKER_RANGE: i32 = 8;
+/// 銀行支票物品圖形（卷軸外觀 `0x14F0`）
+pub const ITEM_ID_BANK_CHECK: u16 = 0x14F0;
+/// 銀行支票色調（金色 `0x0034`）
+pub const BANK_CHECK_HUE: u16 = 0x0034;
+/// 單張銀行支票面額上限
+pub const MAX_BANK_CHECK_AMOUNT: u64 = 1_000_000;
+/// 單一金幣堆疊上限（對齊 [`crate::core::ecs::systems::inventory::Stackable`]）
+pub const MAX_GOLD_STACK_AMOUNT: u16 = 60_000;
+/// 紙娃娃戰鬥模式旗標 (`0x01`)
+pub const PAPERDOLL_FLAG_WAR_MODE: u8 = 0x01;
+/// 紙娃娃允許調整裝備旗標 (`0x02`)
+pub const PAPERDOLL_FLAG_CAN_ALTER: u8 = 0x02;
+
+/// UO 裝備穿戴層級常數
+pub mod layer {
+    pub const ONE_HANDED: u8 = 0x01;
+    pub const TWO_HANDED: u8 = 0x02;
+    pub const SHOES: u8 = 0x03;
+    pub const PANTS: u8 = 0x04;
+    pub const SHIRT: u8 = 0x05;
+    pub const HELM: u8 = 0x06;
+    pub const GLOVES: u8 = 0x07;
+    pub const RING: u8 = 0x08;
+    pub const TALISMAN: u8 = 0x09;
+    pub const NECK: u8 = 0x0A;
+    pub const HAIR: u8 = 0x0B;
+    pub const WAIST: u8 = 0x0C;
+    pub const INNER_TORSO: u8 = 0x0D;
+    pub const BRACELET: u8 = 0x0E;
+    pub const FACE: u8 = 0x0F;
+    pub const FACIAL_HAIR: u8 = 0x10;
+    pub const MIDDLE_TORSO: u8 = 0x11;
+    pub const EARRINGS: u8 = 0x12;
+    pub const ARMS: u8 = 0x13;
+    pub const CLOAK: u8 = 0x14;
+    pub const BACKPACK: u8 = 0x15;
+    pub const BANK_BOX: u8 = 0x1D;
+    pub const OUTER_TORSO: u8 = 0x16;
+    pub const OUTER_LEGS: u8 = 0x17;
+    pub const INNER_LEGS: u8 = 0x18;
+}
+
+/// 判斷層位是否為死亡時永不掉落的基礎保留層位（背包、頭髮、鬍鬚、銀行箱）
+#[inline]
+pub fn is_protected_equipment_layer(equip_layer: u8) -> bool {
+    matches!(
+        equip_layer,
+        layer::BACKPACK | layer::HAIR | layer::FACIAL_HAIR | layer::BANK_BOX
+    )
+}
+
+/// 判斷層位是否允許玩家穿戴／卸下裝備
+pub fn is_equippable_layer(equip_layer: u8) -> bool {
+    (0x01..=0x18).contains(&equip_layer)
+        && !matches!(
+            equip_layer,
+            layer::BACKPACK | layer::HAIR | layer::FACIAL_HAIR
+        )
+}
+
+fn is_non_wearable_item_id(item_id: u16) -> bool {
+    matches!(item_id, ITEM_ID_BACKPACK | ITEM_ID_GOLD | ITEM_ID_BANDAGE)
+}
+
+/// 依已知物品圖形編號推導預設裝備層位（供 `0x08` 拖曳至角色本體時判斷）
+pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
+    match item_id {
+        ITEM_ID_SHOES | 0x170B | 0x170D | 0x1711 => Some(layer::SHOES),
+        ITEM_ID_LONG_PANTS | 0x152E => Some(layer::PANTS),
+        ITEM_ID_SKIRT | 0x1537 => Some(layer::OUTER_LEGS),
+        ITEM_ID_SHIRT | 0x1EFD | 0x1F7B => Some(layer::SHIRT),
+        ITEM_ID_ROBE | 0x1F01 | 0x1F9F | 0x1FA1 | 0x1FFD => Some(layer::OUTER_TORSO),
+        0x1515 => Some(layer::CLOAK),
+        0x153B | 0x153D => Some(layer::WAIST),
+        0x1713..=0x171C => Some(layer::HELM),
+        ITEM_ID_DAGGER | ITEM_ID_SPELLBOOK => Some(layer::ONE_HANDED),
+        _ => None,
+    }
+}
+
+/// 預設背包圖形編號
+pub const ITEM_ID_BACKPACK: u16 = 0x0E75;
+/// 初始襯衫圖形編號
+pub const ITEM_ID_SHIRT: u16 = 0x1517;
+/// 初始長袍圖形編號
+pub const ITEM_ID_ROBE: u16 = 0x1F03;
+/// 初始長褲圖形編號
+pub const ITEM_ID_LONG_PANTS: u16 = 0x1539;
+/// 初始長裙圖形編號
+pub const ITEM_ID_SKIRT: u16 = 0x1516;
+/// 初始鞋子圖形編號
+pub const ITEM_ID_SHOES: u16 = 0x170F;
+/// 初始匕首圖形編號
+pub const ITEM_ID_DAGGER: u16 = 0x0F52;
+/// 初始金幣圖形編號
+pub const ITEM_ID_GOLD: u16 = 0x0EED;
+/// 初始繃帶圖形編號
+pub const ITEM_ID_BANDAGE: u16 = 0x0E21;
+/// 初始魔法書圖形編號
+pub const ITEM_ID_SPELLBOOK: u16 = 0x0EFA;
+/// 回憶符石（Recall Rune）圖形編號
+pub const ITEM_ID_RECALL_RUNE: u16 = 0x14F0;
+/// 屍體容器圖形編號（0x2006）
+pub const ITEM_ID_CORPSE: u16 = 0x2006;
+/// `[待確認規格]` 玩家屍體腐化秒數（ServUO 預設 7 分鐘化骨 + 7 分鐘腐化，目前採單一階段 420 秒）
+pub const DEFAULT_PLAYER_CORPSE_DECAY_SECONDS: f32 = 420.0;
+
+const UNSPECIFIED_CONTAINER_COORD: u16 = u16::MAX;
+
+/// 服別覆寫創角物資的腳本掛鉤：`(player_serial, profession_id, race_id)`。
+/// 腳本引擎／函式未載入時保持為 `None`，核心會安全略過並記錄 debug!/warn!。
+static STARTER_KIT_HOOK: OnceLock<RwLock<Option<Arc<dyn Fn(u32, u8, u8) + Send + Sync>>>> =
+    OnceLock::new();
+
+fn starter_kit_hook_slot() -> &'static RwLock<Option<Arc<dyn Fn(u32, u8, u8) + Send + Sync>>> {
+    STARTER_KIT_HOOK.get_or_init(|| RwLock::new(None))
+}
+
+/// 註冊創角物資腳本掛鉤（由腳本主機於啟動時綁定）。
+pub fn register_starter_kit_hook(hook: Arc<dyn Fn(u32, u8, u8) + Send + Sync>) {
+    if let Ok(mut slot) = starter_kit_hook_slot().write() {
+        *slot = Some(hook);
+    }
+}
+
+/// 移除創角物資腳本掛鉤（測試／重載使用）。
+pub fn clear_starter_kit_hook() {
+    if let Ok(mut slot) = starter_kit_hook_slot().write() {
+        *slot = None;
+    }
+}
+
+/// 呼叫創角物資腳本掛鉤；掛鉤未註冊或鎖中毒時安全略過並記錄 debug!。
+fn dispatch_starter_kit_hook(player_serial: u32, profession_id: u8, race_id: u8) {
+    match starter_kit_hook_slot().read() {
+        Ok(slot) => {
+            if let Some(hook) = slot.as_ref() {
+                hook(player_serial, profession_id, race_id);
+            } else {
+                debug!("創角物資腳本掛鉤尚未註冊，略過 on_character_starter_kit");
+            }
+        }
+        Err(poisoned) => {
+            if let Some(hook) = poisoned.into_inner().as_ref() {
+                hook(player_serial, profession_id, race_id);
+            } else {
+                debug!("創角物資腳本掛鉤未載入（鎖中毒），略過 on_character_starter_kit");
+            }
+        }
+    }
+}
+
+/// 單件初始裝備（層級＋ItemID）
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct StarterEquip {
+    pub layer: u8,
+    pub item_id: u16,
+    pub name: String,
+    #[serde(default = "default_equip_weight")]
+    pub weight: u16,
+    #[serde(default)]
+    pub color: u16,
+    #[serde(default = "default_true")]
+    pub movable: bool,
+}
+
+/// 單件初始背包道具（可同時用於藥材／原料）
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct StarterItem {
+    pub item_id: u16,
+    #[serde(default = "default_amount")]
+    pub amount: u16,
+    pub name: String,
+    #[serde(default = "default_weight")]
+    pub weight: u16,
+    #[serde(default = "default_true")]
+    pub stackable: bool,
+    #[serde(default = "default_true")]
+    pub movable: bool,
+}
+
+/// 職業初始物資配置（來自 data/starter_kits.toml）
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct StarterKit {
+    pub profession: u8,
+    pub name: String,
+    #[serde(default)]
+    pub book_item_id: Option<u16>,
+    #[serde(default)]
+    pub gold: u16,
+    #[serde(default)]
+    pub spells: Vec<u32>,
+    #[serde(default)]
+    pub equipment: Vec<StarterEquip>,
+    #[serde(default)]
+    pub items: Vec<StarterItem>,
+    #[serde(default)]
+    pub reagents: Vec<StarterItem>,
+}
+
+/// 資料驅動的創角物資註冊表（缺檔時安全降級為內建預設）
+#[derive(Debug, Clone, Deserialize, Serialize, Resource)]
+pub struct StarterKitRegistry {
+    #[serde(default)]
+    pub kits: Vec<StarterKit>,
+}
+
+fn default_amount() -> u16 {
+    1
+}
+fn default_weight() -> u16 {
+    1
+}
+fn default_equip_weight() -> u16 {
+    2
+}
+fn default_true() -> bool {
+    true
+}
+
+impl StarterKit {
+    /// 安全預設（未註冊職業給予匕首、金幣、繃帶，不 panic）
+    pub fn fallback(profession: u8) -> StarterKit {
+        StarterKit {
+            profession,
+            name: format!("Custom {}", profession),
+            book_item_id: None,
+            gold: 100,
+            spells: vec![],
+            equipment: vec![],
+            items: vec![
+                StarterItem {
+                    item_id: ITEM_ID_DAGGER,
+                    amount: 1,
+                    name: "Dagger".to_string(),
+                    weight: 1,
+                    stackable: false,
+                    movable: true,
+                },
+                StarterItem {
+                    item_id: ITEM_ID_BANDAGE,
+                    amount: 10,
+                    name: "Bandage".to_string(),
+                    weight: 1,
+                    stackable: true,
+                    movable: true,
+                },
+            ],
+            reagents: vec![],
+        }
+    }
+
+    pub fn builtin_defaults() -> Vec<StarterKit> {
+        let reagent = |item_id: u16, name: &str, amount: u16| StarterItem {
+            item_id,
+            amount,
+            name: name.to_string(),
+            weight: 1,
+            stackable: true,
+            movable: true,
+        };
+        let item = |item_id: u16, amount: u16, name: &str| StarterItem {
+            item_id,
+            amount,
+            name: name.to_string(),
+            weight: 1,
+            stackable: true,
+            movable: true,
+        };
+        vec![
+            StarterKit {
+                profession: profession::WARRIOR,
+                name: "Warrior".to_string(),
+                book_item_id: None,
+                gold: 100,
+                spells: vec![],
+                equipment: vec![StarterEquip {
+                    layer: 2,
+                    item_id: 0x0F61,
+                    name: "Broadsword".to_string(),
+                    weight: 6,
+                    color: 0,
+                    movable: true,
+                }],
+                items: vec![item(ITEM_ID_BANDAGE, 10, "Bandage")],
+                reagents: vec![],
+            },
+            StarterKit {
+                profession: profession::MAGE,
+                name: "Mage".to_string(),
+                book_item_id: Some(ITEM_ID_SPELLBOOK),
+                gold: 100,
+                spells: vec![4, 5, 6, 11, 12, 16, 18, 20, 22, 28, 29, 30],
+                equipment: vec![StarterEquip {
+                    layer: 1,
+                    item_id: ITEM_ID_DAGGER,
+                    name: "Dagger".to_string(),
+                    weight: 1,
+                    color: 0,
+                    movable: true,
+                }],
+                items: vec![
+                    item(ITEM_ID_BANDAGE, 10, "Bandage"),
+                    item(0x1F2D, 1, "Clumsy Scroll"),
+                    item(0x1F35, 1, "Spell Scroll"),
+                    item(0x1F3D, 1, "Spell Scroll"),
+                ],
+                reagents: vec![
+                    reagent(0x0F7A, "Black Pearl", 5),
+                    reagent(0x0F7B, "Bloodmoss", 5),
+                    reagent(0x0F86, "Mandrake Root", 5),
+                ],
+            },
+            StarterKit {
+                profession: profession::BLACKSMITH,
+                name: "Blacksmith".to_string(),
+                book_item_id: None,
+                gold: 100,
+                spells: vec![],
+                equipment: vec![StarterEquip {
+                    layer: 1,
+                    item_id: 0x13E3,
+                    name: "Smith's Hammer".to_string(),
+                    weight: 8,
+                    color: 0,
+                    movable: true,
+                }],
+                items: vec![
+                    item(0x0FBB, 1, "Tongs"),
+                    item(0x1BF2, 50, "Iron Ingot"),
+                    item(ITEM_ID_BANDAGE, 10, "Bandage"),
+                ],
+                reagents: vec![],
+            },
+            StarterKit {
+                profession: profession::NECROMANCER,
+                name: "Necromancer".to_string(),
+                book_item_id: Some(0x2253),
+                gold: 100,
+                spells: vec![101, 108, 112, 116],
+                equipment: vec![StarterEquip {
+                    layer: 1,
+                    item_id: ITEM_ID_DAGGER,
+                    name: "Dagger".to_string(),
+                    weight: 1,
+                    color: 0,
+                    movable: true,
+                }],
+                items: vec![item(ITEM_ID_BANDAGE, 10, "Bandage")],
+                reagents: vec![
+                    reagent(0x0F78, "Bat Wing", 5),
+                    reagent(0x0F79, "Grave Dust", 5),
+                ],
+            },
+            StarterKit {
+                profession: profession::PALADIN,
+                name: "Paladin".to_string(),
+                book_item_id: Some(0x2252),
+                gold: 100,
+                spells: vec![201, 202, 203, 204, 205, 206, 207, 208, 209, 210],
+                equipment: vec![StarterEquip {
+                    layer: 2,
+                    item_id: 0x0F61,
+                    name: "Broadsword".to_string(),
+                    weight: 6,
+                    color: 0,
+                    movable: true,
+                }],
+                items: vec![item(ITEM_ID_BANDAGE, 20, "Bandage")],
+                reagents: vec![],
+            },
+            StarterKit {
+                profession: profession::SAMURAI,
+                name: "Samurai".to_string(),
+                book_item_id: Some(0x238C),
+                gold: 100,
+                spells: vec![],
+                equipment: vec![StarterEquip {
+                    layer: 1,
+                    item_id: 0x13FF,
+                    name: "Katana".to_string(),
+                    weight: 6,
+                    color: 0,
+                    movable: true,
+                }],
+                items: vec![item(ITEM_ID_BANDAGE, 10, "Bandage")],
+                reagents: vec![],
+            },
+            StarterKit {
+                profession: profession::NINJA,
+                name: "Ninja".to_string(),
+                book_item_id: Some(0x23A0),
+                gold: 100,
+                spells: vec![],
+                equipment: vec![StarterEquip {
+                    layer: 1,
+                    item_id: ITEM_ID_DAGGER,
+                    name: "Dagger".to_string(),
+                    weight: 1,
+                    color: 0,
+                    movable: true,
+                }],
+                items: vec![
+                    item(ITEM_ID_BANDAGE, 10, "Bandage"),
+                    item(0x27AE, 25, "Shuriken"),
+                ],
+                reagents: vec![],
+            },
+        ]
+    }
+}
+
+impl StarterKitRegistry {
+    pub fn from_toml_str(content: &str) -> Result<Self, String> {
+        toml::from_str::<StarterKitRegistry>(content)
+            .map_err(|e| format!("解析 starter_kits.toml 失敗：{e}"))
+    }
+
+    pub fn load_from_path<P: AsRef<Path>>(path: P) -> Result<Self, String> {
+        let p = path.as_ref();
+        let content =
+            std::fs::read_to_string(p).map_err(|e| format!("讀取 {} 失敗：{e}", p.display()))?;
+        Self::from_toml_str(&content)
+    }
+
+    /// 讀取設定檔；缺檔或解析失敗時記錄 warn! 並降級為內建預設，不 panic。
+    pub fn load_or_default<P: AsRef<Path>>(path: P) -> Self {
+        let p = path.as_ref();
+        match Self::load_from_path(p) {
+            Ok(reg) if !reg.kits.is_empty() => reg,
+            Ok(_) => {
+                warn!(
+                    "starter_kits.toml 未包含任何職業配置，改用內建預設：{}",
+                    p.display()
+                );
+                Self::default()
+            }
+            Err(e) => {
+                warn!(
+                    "starter_kits.toml 載入失敗（{}），改用內建預設：{}",
+                    e,
+                    p.display()
+                );
+                Self::default()
+            }
+        }
+    }
+
+    /// 取得指定職業的初始物資；找不到則回傳安全預設。
+    pub fn kit_for(&self, profession: u8) -> StarterKit {
+        self.kits
+            .iter()
+            .find(|kit| kit.profession == profession)
+            .cloned()
+            .unwrap_or_else(|| StarterKit::fallback(profession))
+    }
+}
+
+impl Default for StarterKitRegistry {
+    fn default() -> Self {
+        Self {
+            kits: StarterKit::builtin_defaults(),
+        }
+    }
+}
+
+/// `0x27` 拒絕原因碼
+pub mod reject {
+    pub const CANNOT_LIFT: u8 = 0;
+    pub const OUT_OF_RANGE: u8 = 1;
+    pub const BELONGS_TO_OTHER: u8 = 3;
+    pub const ALREADY_HOLDING: u8 = 4;
+    pub const OTHER: u8 = 5;
+}
+
+/// 由玩家序列號推導其背包容器序列號（高位 `0x4000_0000` 標記為容器）
+pub fn backpack_serial(player_serial: u32) -> u32 {
+    (player_serial & 0x3FFF_FFFF) | 0x4000_0000
+}
+
+/// 由玩家序列號推導其銀行箱容器序列號（與背包以 `0x2000_0000` 位區隔）
+pub fn bank_box_serial(player_serial: u32) -> u32 {
+    (player_serial & 0x3FFF_FFFF) | 0x6000_0000
+}
+
+/// 物品目前所在位置
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ItemLocation {
+    Ground,
+    Backpack {
+        owner: Entity,
+    },
+    BankBox {
+        owner: Entity,
+    },
+    TradeContainer {
+        trade_id: u64,
+        owner: Entity,
+        container: Entity,
+    },
+    Corpse {
+        corpse: Entity,
+    },
+    Carried {
+        by: Entity,
+    },
+    Equipped {
+        owner: Entity,
+        layer: u8,
+    },
+}
+
+/// 容器內物品的 `(x, y)` 擺放座標
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ContainerPosition {
+    pub x: u16,
+    pub y: u16,
+}
+
+/// 玩家身上已生成並綁定的預設裝備與背包索引
+#[derive(Component, Debug, Clone, Default)]
+pub struct PlayerEquipment {
+    pub backpack_entity: Option<Entity>,
+    pub backpack_serial: u32,
+    pub layers: Vec<(u8, Entity)>,
+}
+
+/// 拾取來源（用於放下失敗時回彈，以及判斷是否發出任務拾取事件）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LiftOrigin {
+    Ground {
+        position: Vec3,
+        map_id: u8,
+    },
+    Backpack {
+        position: Option<ContainerPosition>,
+    },
+    BankBox {
+        position: Option<ContainerPosition>,
+    },
+    TradeContainer {
+        trade_id: u64,
+        container: Entity,
+        position: Option<ContainerPosition>,
+    },
+    Corpse {
+        corpse: Entity,
+        position: Option<ContainerPosition>,
+    },
+    Equipped {
+        layer: u8,
+    },
+}
+
+/// 玩家游標上持有的物品
+#[derive(Component, Debug, Clone, Copy)]
+pub struct CarriedItem {
+    pub item: Entity,
+    pub origin: LiftOrigin,
+}
+
+/// 玩家銀行箱：容器實體掛在 Layer `0x1D`，隨玩家生命週期存在
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BankBox {
+    pub container: Entity,
+    pub serial: u32,
+}
+
+/// 個人銀行箱建立／載入狀態
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BankBoxOpenStatus {
+    /// 首次呼叫時自動建立全新個人銀行箱容器
+    Created,
+    /// 從世界既有銀行箱實體（Layer `0x1D`）重新載入並綁定
+    Loaded,
+    /// 沿用玩家身上已綁定的個人銀行箱容器
+    Existing,
+}
+
+/// 開啟個人銀行箱的執行結果
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BankBoxOpenResult {
+    pub container: Entity,
+    pub serial: u32,
+    pub status: BankBoxOpenStatus,
+    pub item_count: usize,
+}
+
+/// 銀行箱存取操作失敗原因（保證失敗時零副作用、數量與重量守恆）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BankTransferError {
+    /// 玩家實體不存在
+    PlayerNotFound,
+    /// 個人銀行箱尚未建立或容器不存在
+    BankBoxNotFound,
+    /// 銀行箱目前處於鎖定狀態
+    BankBoxLocked,
+    /// 物品實體不存在
+    ItemNotFound,
+    /// 任務物品受保護禁止存入銀行箱
+    QuestItemProtected,
+    /// 物品不在預期的來源容器（背包或銀行箱）中
+    NotInSourceContainer,
+    /// 目標容器件數已達上限
+    CapacityExceeded { current: usize, max: u16 },
+    /// 目標容器負重已達上限
+    WeightExceeded { current: u16, adding: u16, max: u16 },
+    /// 玩家缺少背包組件或根容器
+    BackpackNotFound,
+}
+
+/// 告示牌／墓碑：雙擊時彈出唯讀文字 Gump
+#[derive(Component, Debug, Clone, Default)]
+pub struct SignComponent {
+    pub title: String,
+    pub body: String,
+}
+
+/// 銀行員 NPC 標記（`bank` 語音指令需在 [`BANKER_RANGE`] 格內偵測）
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct Banker;
+
+/// 屍體容器：死亡時生成，掛 `Container` 與 `ItemID = 0x2006`，帶腐爛計時。
+#[derive(Component, Debug, Clone)]
+pub struct Corpse {
+    pub owner: Entity,
+    pub monster_type: String,
+    pub created_at: Instant,
+    pub decay_seconds: f32,
+    pub looted: bool,
+    pub carved: bool,
+}
+
+/// 標記玩家於本次死亡週期已生成屍體，避免重複生成（復活 `T-02-16` 時移除此組件）。
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct CorpseSpawnedOnDeath;
+
+/// 待掛入屍體容器的戰利品（延遲至下一個 Tick 再實體化，避免 Bevy 命令遞延衝突）。
+#[derive(Component, Debug, Clone)]
+pub struct PendingLoot(pub Vec<(u16, u16)>);
+
+fn resolve_player(world: &World, session_id: SessionId, serial: u32) -> Option<Entity> {
+    world
+        .get_resource::<EcsNetworkBridge>()
+        .and_then(|bridge| bridge.session_entry(session_id))
+        .filter(|entry| entry.in_world && entry.player_serial == Some(serial))
+        .and_then(|entry| entry.ecs_entity)
+}
+
+fn tile_of(transform: &Transform) -> (i32, i32, u8) {
+    (
+        transform.position.x.round() as i32,
+        transform.position.y.round() as i32,
+        transform.map_id,
+    )
+}
+
+fn within_reach(world: &World, player: Entity, target: (i32, i32, u8)) -> bool {
+    world.get::<Transform>(player).is_some_and(|t| {
+        let (px, py, pmap) = tile_of(t);
+        pmap == target.2 && is_within_aoi(px, py, target.0, target.1, ITEM_REACH)
+    })
+}
+
+fn serial_of(world: &World, entity: Entity) -> Option<u32> {
+    world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|m| m.get_serial(entity))
+}
+
+/// 取得物品目前有效的網絡序列號（優先讀取實體上的 `NetworkSerial`，再回退映射表）。
+fn item_serial_for_persistence(world: &World, entity: Entity) -> Option<u32> {
+    world
+        .get::<NetworkSerial>(entity)
+        .map(|network_serial| network_serial.serial)
+        .filter(|serial| *serial != 0)
+        .or_else(|| serial_of(world, entity))
+}
+
+pub(crate) fn send_packet(world: &mut World, session_id: SessionId, packet: UoPacket) {
+    if let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>()
+        && let Err(e) = bridge.send_event(session_id, EcsToNetEvent::SendPacket(packet))
+    {
+        debug!("⚠️ 物品封包送往 {} 失敗: {}", session_id, e);
+    }
+}
+
+pub(crate) fn broadcast_in_aoi(
+    world: &mut World,
+    map_id: u8,
+    x: i32,
+    y: i32,
+    packet: &UoPacket,
+    except: Option<SessionId>,
+) {
+    let recipients: Vec<SessionId> = {
+        let mut query = world.query_filtered::<(&Transform, &SessionLink), With<Player>>();
+        query
+            .iter(world)
+            .filter(|(t, link)| {
+                let (tx, ty, tmap) = tile_of(t);
+                tmap == map_id
+                    && is_within_aoi(x, y, tx, ty, DEFAULT_AOI_VIEW_RADIUS)
+                    && Some(link.session_id) != except
+            })
+            .map(|(_, link)| link.session_id)
+            .collect()
+    };
+    for sid in recipients {
+        send_packet(world, sid, packet.clone());
+    }
+}
+
+pub(crate) fn world_item_packet(serial: u32, item: &Item, x: i32, y: i32, z: i8) -> UoPacket {
+    UoPacket::WorldItem {
+        serial,
+        item_id: item.item_id,
+        amount: item.amount,
+        x: x.clamp(0, i32::from(u16::MAX)) as u16,
+        y: y.clamp(0, i32::from(u16::MAX)) as u16,
+        z,
+        hue: item.color,
+        light: world_item_light(item.item_id),
+    }
+}
+
+fn z_of(position: Vec3) -> i8 {
+    position
+        .z
+        .round()
+        .clamp(f32::from(i8::MIN), f32::from(i8::MAX)) as i8
+}
+
+pub(crate) fn default_container_coords(index: usize) -> (u16, u16) {
+    ((index % 8 * 20 + 20) as u16, (index / 8 * 20 + 20) as u16)
+}
+
+pub(crate) fn player_backpack_serial(world: &World, player: Entity, player_serial: u32) -> u32 {
+    world
+        .get::<PlayerEquipment>(player)
+        .map(|eq| eq.backpack_serial)
+        .filter(|&serial| serial != 0)
+        .unwrap_or_else(|| backpack_serial(player_serial))
+}
+
+pub(crate) fn sync_backpack_container(world: &mut World, player: Entity, item: Entity, add: bool) {
+    let Some(bp_entity) = world
+        .get::<PlayerEquipment>(player)
+        .and_then(|eq| eq.backpack_entity)
+    else {
+        return;
+    };
+    let Some(mut container) = world.get_mut::<Container>(bp_entity) else {
+        return;
+    };
+    if add {
+        if !container.items.contains(&item) {
+            container.items.push(item);
+        }
+    } else {
+        container.items.retain(|&e| e != item);
+    }
+}
+
+/// 玩家背包根容器實體（未綁定則為 None）
+fn player_root_container(world: &World, player: Entity) -> Option<Entity> {
+    world.get::<PlayerEquipment>(player)?.backpack_entity
+}
+
+/// 從背包根容器起，沿 `Container.items` 遞迴搜尋是否包含候選容器
+fn container_in_player_tree(world: &World, player: Entity, candidate: Entity) -> bool {
+    let root = match player_root_container(world, player) {
+        Some(e) => e,
+        None => return false,
+    };
+    let mut stack: Vec<Entity> = vec![root];
+    let mut visited: Vec<Entity> = vec![root];
+    while let Some(entity) = stack.pop() {
+        let Some(container) = world.get::<Container>(entity) else {
+            continue;
+        };
+        for &child in &container.items {
+            if child == candidate {
+                return true;
+            }
+            if !visited.contains(&child) {
+                visited.push(child);
+                stack.push(child);
+            }
+        }
+    }
+    false
+}
+
+/// 依序列號解析為實體，並確認該容器位於玩家背包歸屬鏈內
+fn resolve_owned_container(world: &World, player: Entity, container_serial: u32) -> Option<Entity> {
+    let mapping = world.get_resource::<EntityMappingManager>()?;
+    let entity = mapping.get_entity(container_serial)?;
+    if entity == player {
+        return None;
+    }
+    let owned = world
+        .get::<ItemLocation>(entity)
+        .is_some_and(|loc| matches!(loc, ItemLocation::Backpack { owner } if *owner == player));
+    if !owned {
+        return None;
+    }
+    container_in_player_tree(world, player, entity).then_some(entity)
+}
+
+/// 將物品從玩家背包樹中所有容器拆離（拾取或改投他處時避免重複歸屬與負重漂移）
+fn detach_from_owned_containers(world: &mut World, player: Entity, item: Entity, weight: u16) {
+    let root = match player_root_container(world, player) {
+        Some(e) => e,
+        None => return,
+    };
+    let mut containers: Vec<Entity> = vec![root];
+    let mut visited: Vec<Entity> = vec![root];
+    let mut index = 0;
+    while index < containers.len() {
+        let entity = containers[index];
+        index += 1;
+        let Some(container) = world.get::<Container>(entity) else {
+            continue;
+        };
+        for &child in &container.items {
+            if !visited.contains(&child) {
+                visited.push(child);
+                containers.push(child);
+            }
+        }
+    }
+    for entity in containers {
+        if let Some(mut container) = world.get_mut::<Container>(entity) {
+            container.remove_item(item, weight);
+        }
+    }
+}
+
+/// 將物品從玩家個人銀行箱容器拆離並扣減容器負重
+fn detach_from_bank_box(world: &mut World, player: Entity, item: Entity, weight: u16) {
+    let Some(bank_entity) = world.get::<BankBox>(player).map(|bank| bank.container) else {
+        return;
+    };
+    if let Some(mut container) = world.get_mut::<Container>(bank_entity) {
+        container.remove_item(item, weight);
+    }
+}
+
+pub(crate) fn container_info(
+    serial: u32,
+    item: &Item,
+    coords: (u16, u16),
+    container: u32,
+) -> ContainerItemInfo {
+    ContainerItemInfo {
+        serial,
+        item_id: item.item_id,
+        amount: item.amount,
+        x: coords.0,
+        y: coords.1,
+        container,
+        hue: item.color,
+    }
+}
+
+fn container_contents(
+    world: &World,
+    container_serial: u32,
+    items: &[Entity],
+) -> Vec<ContainerItemInfo> {
+    items
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, &entity)| {
+            let serial = serial_of(world, entity)?;
+            let item = world.get::<Item>(entity)?;
+            let coords = world
+                .get::<ContainerPosition>(entity)
+                .map(|p| (p.x, p.y))
+                .unwrap_or_else(|| default_container_coords(idx));
+            Some(container_info(serial, item, coords, container_serial))
+        })
+        .collect()
+}
+
+fn send_container_view_with_gump(
+    world: &mut World,
+    session_id: SessionId,
+    serial: u32,
+    gump_id: u16,
+    items: Vec<Entity>,
+) {
+    let infos = container_contents(world, serial, &items);
+    send_packet(
+        world,
+        session_id,
+        UoPacket::ContainerOpen { serial, gump_id },
+    );
+    send_packet(
+        world,
+        session_id,
+        UoPacket::ContainerContent { items: infos },
+    );
+}
+
+/// 將 ECS 商人清單條目轉換為網路封包條目
+/// `[待確認規格]`：目前沿用 `codec.rs` 既有 14-byte `VendorListEntry` 結構
+pub(crate) fn to_codec_vendor_entries(
+    entries: &[crate::core::ecs::systems::vendor::VendorListEntry],
+) -> Vec<crate::network::codec::VendorListEntry> {
+    entries
+        .iter()
+        .map(|e| crate::network::codec::VendorListEntry {
+            item_serial: e.item_serial,
+            item_id: e.item_id,
+            amount: e.amount,
+            weight: e.weight,
+            price: e.price,
+        })
+        .collect()
+}
+
+/// 組裝 `0x74 OpenBuyWindow` 封包（`[待確認規格]`：買方清單封包結構）
+pub fn build_vendor_buy_packet(
+    vendor_serial: u32,
+    inventory: &VendorInventoryComponent,
+) -> UoPacket {
+    let entries = crate::core::ecs::systems::vendor::build_buy_list(inventory);
+    UoPacket::OpenBuyWindow {
+        vendor_serial,
+        items: to_codec_vendor_entries(&entries),
+    }
+}
+
+/// 組裝 `0x9E VendorSellList` 封包（`[待確認規格]`：賣方清單封包結構）
+pub fn build_vendor_sell_packet(
+    world: &World,
+    player: Entity,
+    vendor_serial: u32,
+    inventory: &VendorInventoryComponent,
+) -> UoPacket {
+    let entries = crate::core::ecs::systems::vendor::build_sell_list(world, player, inventory);
+    UoPacket::VendorSellList {
+        vendor_serial,
+        items: to_codec_vendor_entries(&entries),
+    }
+}
+
+fn send_container_view(world: &mut World, session_id: SessionId, serial: u32, items: Vec<Entity>) {
+    send_container_view_with_gump(world, session_id, serial, BACKPACK_GUMP_ID, items);
+}
+
+/// 進世界或同步背包時下發玩家背包容器 (`0x24` ContainerOpen + `0x3C` ContainerContent)
+pub fn send_player_backpack(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    player_serial: u32,
+) {
+    send_player_backpack_to(world, session_id, player, player_serial);
+}
+
+/// 將指定玩家的背包容器下發給任意會話（GM `[viewpack` 遠端檢視）。
+pub fn send_player_backpack_to(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    player_serial: u32,
+) {
+    let bp_serial = player_backpack_serial(world, player, player_serial);
+    let items = player_root_container(world, player)
+        .and_then(|bp| world.get::<Container>(bp).map(|c| c.items.clone()))
+        .or_else(|| world.get::<Inventory>(player).map(|inv| inv.items.clone()))
+        .unwrap_or_default();
+    send_container_view(world, session_id, bp_serial, items);
+}
+
+/// 建立並註冊玩家個人銀行箱容器（掛在 Layer `0x1D`）
+fn spawn_bank_box_container(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    expected_serial: u32,
+) -> Option<(Entity, u32)> {
+    let entity = world
+        .spawn((
+            Item {
+                item_id: ITEM_ID_BANK_BOX,
+                amount: 1,
+                weight: 0,
+                movable: false,
+                name: "Bank Box".to_string(),
+                ..Item::default()
+            },
+            Container {
+                max_items: BANK_BOX_MAX_ITEMS,
+                max_weight: BANK_BOX_MAX_WEIGHT,
+                ..Container::default()
+            },
+            ItemLocation::Equipped {
+                owner: player,
+                layer: layer::BANK_BOX,
+            },
+        ))
+        .id();
+    let registered = world
+        .get_resource_mut::<EntityMappingManager>()
+        .is_some_and(|mut mapping| mapping.register_entity_with_serial(entity, expected_serial));
+    if !registered {
+        warn!(
+            "⚠️ 登記玩家 0x{:08X} 銀行箱序列號 0x{:08X} 失敗",
+            player_serial, expected_serial
+        );
+        world.despawn(entity);
+        return None;
+    }
+    Some((entity, expected_serial))
+}
+
+/// 查找世界中既有的玩家個人銀行箱容器（供角色載入或 `BankBox` 索引遺失時重建綁定）
+fn find_existing_bank_box_container(
+    world: &mut World,
+    player: Entity,
+    expected_serial: u32,
+) -> Option<(Entity, u32)> {
+    if let Some(mapped_entity) = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|mapping| mapping.get_entity(expected_serial))
+        && world.get::<Container>(mapped_entity).is_some()
+        && matches!(
+            world.get::<ItemLocation>(mapped_entity),
+            Some(ItemLocation::Equipped {
+                owner,
+                layer: layer::BANK_BOX,
+            }) if *owner == player
+        )
+    {
+        return Some((mapped_entity, expected_serial));
+    }
+
+    let mut query = world.query_filtered::<(Entity, &ItemLocation), With<Container>>();
+    let found = query
+        .iter(world)
+        .find_map(|(entity, location)| match location {
+            ItemLocation::Equipped {
+                owner,
+                layer: layer::BANK_BOX,
+            } if *owner == player => Some(entity),
+            _ => None,
+        })?;
+
+    let existing_serial = serial_of(world, found);
+    if let Some(serial) = existing_serial {
+        return Some((found, serial));
+    }
+
+    let registered = world
+        .get_resource_mut::<EntityMappingManager>()
+        .is_some_and(|mut mapping| mapping.register_entity_with_serial(found, expected_serial));
+    if registered {
+        Some((found, expected_serial))
+    } else {
+        None
+    }
+}
+
+/// 建立或載入玩家個人銀行箱容器，並下發容器外觀與內部既有物品列表至客戶端。
+///
+/// ## `[待確認規格]`
+/// - **容器外觀同步 (`0x2E` `EquipUpdate`)**：目前僅在 `Created` 與 `Loaded` 時下發 `0x2E`（`layer = 0x1D`），
+///   重開既有容器時不重發；對標 ServUO / ClassicUO `7.0.102.3` 是否每次開啟皆須重發 `0x2E` 或改由 `0x78` 同步待確認。
+/// - **開啟容器封包 (`0x24` `ContainerOpen`)**：目前沿用 `BANK_BOX_GUMP_ID` (`0x0049`) 與固定 2-byte `0x007D`；
+///   ClassicUO `7.0.102.3` 實際 `container_type` / HS 擴展欄位待確認。
+/// - **序列號與容量**：序列號採 `(player_serial & 0x3FFF_FFFF) | 0x6000_0000`，容量預設 `125` 件 / `1600` 負重，均待確認。
+pub fn open_or_load_bank_box(world: &mut World, player: Entity) -> Option<BankBoxOpenResult> {
+    let session_id = world
+        .get::<SessionLink>(player)
+        .map(|link| link.session_id)?;
+    let (container, serial, status) = ensure_bank_box_container(world, player)?;
+    let items = world
+        .get::<Container>(container)
+        .map(|c| c.items.clone())
+        .unwrap_or_default();
+    let item_count = items.len();
+    send_container_view_with_gump(world, session_id, serial, BANK_BOX_GUMP_ID, items);
+
+    Some(BankBoxOpenResult {
+        container,
+        serial,
+        status,
+        item_count,
+    })
+}
+
+/// 將指定玩家的銀行箱容器下發給任意會話（GM `[viewbank` 遠端檢視）。
+pub fn send_player_bank_box_to(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+) -> Option<BankBoxOpenResult> {
+    let (container, serial, status) = ensure_bank_box_container(world, player)?;
+    let items = world
+        .get::<Container>(container)
+        .map(|c| c.items.clone())
+        .unwrap_or_default();
+    let item_count = items.len();
+    send_container_view_with_gump(world, session_id, serial, BANK_BOX_GUMP_ID, items);
+    Some(BankBoxOpenResult {
+        container,
+        serial,
+        status,
+        item_count,
+    })
+}
+
+/// 建立或載入玩家銀行箱容器；僅回傳容器資訊，不下發任何容器封包。
+fn ensure_bank_box_container(
+    world: &mut World,
+    player: Entity,
+) -> Option<(Entity, u32, BankBoxOpenStatus)> {
+    let session_id = world
+        .get::<SessionLink>(player)
+        .map(|link| link.session_id)?;
+    let player_serial = serial_of(world, player)?;
+
+    let existing = world
+        .get::<BankBox>(player)
+        .copied()
+        .filter(|bank| world.get::<Container>(bank.container).is_some());
+
+    let (container, serial, status) = match existing {
+        Some(bank) => (bank.container, bank.serial, BankBoxOpenStatus::Existing),
+        None => {
+            let expected_serial = bank_box_serial(player_serial);
+            let (entity, serial, status) = if let Some((loaded_entity, loaded_serial)) =
+                find_existing_bank_box_container(world, player, expected_serial)
+            {
+                (loaded_entity, loaded_serial, BankBoxOpenStatus::Loaded)
+            } else {
+                let (entity, serial) =
+                    spawn_bank_box_container(world, player, player_serial, expected_serial)?;
+                (entity, serial, BankBoxOpenStatus::Created)
+            };
+
+            world.entity_mut(player).insert(BankBox {
+                container: entity,
+                serial,
+            });
+            // `[待確認規格]` 建立或載入時下發 0x2E 裝備封包同步銀行箱外觀至 Layer 0x1D
+            send_packet(
+                world,
+                session_id,
+                UoPacket::EquipUpdate {
+                    item_serial: serial,
+                    item_id: ITEM_ID_BANK_BOX,
+                    layer: layer::BANK_BOX,
+                    parent_serial: player_serial,
+                    hue: 0,
+                },
+            );
+            (entity, serial, status)
+        }
+    };
+
+    Some((container, serial, status))
+}
+
+/// 開啟玩家銀行箱：首次開啟時生成掛在 Layer `0x1D` 的容器並以 `0x2E` 下發裝備，
+/// 之後重開沿用同一容器（物品保留）。
+pub fn open_bank_box(world: &mut World, player: Entity) {
+    let _ = open_or_load_bank_box(world, player);
+}
+
+/// 銀行箱內的黃金總額
+pub fn bank_box_gold(world: &World, player: Entity) -> u32 {
+    let Some(container) = world
+        .get::<BankBox>(player)
+        .and_then(|bank| world.get::<Container>(bank.container))
+    else {
+        return 0;
+    };
+    container
+        .items
+        .iter()
+        .filter_map(|&entity| world.get::<Item>(entity))
+        .filter(|item| item.item_id == ITEM_ID_GOLD)
+        .map(|item| u32::from(item.amount))
+        .sum()
+}
+
+/// 從銀行箱提領黃金（`None` 代表全額），回傳實際提領數量並放入背包。
+pub fn bank_box_withdraw_gold(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    amount: Option<u32>,
+) -> u32 {
+    let Some(bank) = world.get::<BankBox>(player).copied() else {
+        return 0;
+    };
+    let (stacks, total) = {
+        let Some(container) = world.get::<Container>(bank.container) else {
+            return 0;
+        };
+        let stacks: Vec<(Entity, u16)> = container
+            .items
+            .iter()
+            .filter_map(|&entity| {
+                world
+                    .get::<Item>(entity)
+                    .filter(|item| item.item_id == ITEM_ID_GOLD)
+                    .map(|item| (entity, item.amount))
+            })
+            .collect();
+        let total: u32 = stacks.iter().map(|&(_, amount)| u32::from(amount)).sum();
+        (stacks, total)
+    };
+
+    let wanted = amount.unwrap_or(total).min(total);
+    let mut remaining = wanted;
+    for (entity, stack_amount) in stacks {
+        if remaining == 0 {
+            break;
+        }
+        let take = u32::from(stack_amount).min(remaining);
+        let left = u32::from(stack_amount) - take;
+        if left == 0 {
+            if let Some(mut container) = world.get_mut::<Container>(bank.container) {
+                container.remove_item(entity, stack_amount);
+            }
+            if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+                mapping.unregister_entity(entity);
+            }
+            world.despawn(entity);
+        } else if let Some(mut item) = world.get_mut::<Item>(entity) {
+            item.amount = left as u16;
+        }
+        remaining -= take;
+    }
+
+    let withdrawn = wanted - remaining;
+    if withdrawn > 0 {
+        deposit_gold_to_backpack(world, player, player_serial, withdrawn as u16);
+    }
+    withdrawn
+}
+
+/// 由銀行箱直接扣除指定金幣（系統性支出，如復活費用）。
+///
+/// 僅在銀行總額足夠時才扣款；不足時回傳 `false` 且不變更任何金幣堆疊（零副作用）。
+pub fn bank_box_spend_gold(world: &mut World, player: Entity, amount: u32) -> bool {
+    if amount == 0 {
+        return true;
+    }
+    let Some(bank) = world.get::<BankBox>(player).copied() else {
+        return false;
+    };
+    let (stacks, total) = {
+        let Some(container) = world.get::<Container>(bank.container) else {
+            return false;
+        };
+        let stacks: Vec<(Entity, u16)> = container
+            .items
+            .iter()
+            .filter_map(|&entity| {
+                world
+                    .get::<Item>(entity)
+                    .filter(|item| item.item_id == ITEM_ID_GOLD)
+                    .map(|item| (entity, item.amount))
+            })
+            .collect();
+        let total: u32 = stacks.iter().map(|&(_, amount)| u32::from(amount)).sum();
+        (stacks, total)
+    };
+
+    if total < amount {
+        return false;
+    }
+
+    let mut remaining = amount;
+    for (entity, stack_amount) in stacks {
+        if remaining == 0 {
+            break;
+        }
+        let take = u32::from(stack_amount).min(remaining);
+        let left = u32::from(stack_amount) - take;
+        if left == 0 {
+            if let Some(mut container) = world.get_mut::<Container>(bank.container) {
+                container.remove_item(entity, stack_amount);
+            }
+            if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+                mapping.unregister_entity(entity);
+            }
+            world.despawn(entity);
+        } else if let Some(mut item) = world.get_mut::<Item>(entity) {
+            item.amount = left as u16;
+        }
+        remaining -= take;
+    }
+
+    true
+}
+
+/// 銀行支票開立／兌現失敗原因
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BankCheckError {
+    /// 金額為零或非正整數
+    InvalidAmount,
+    /// 單張面額超出上限
+    AmountTooLarge,
+    /// 銀行箱金幣不足
+    InsufficientGold,
+    /// 銀行箱不存在或無法建立
+    BankBoxUnavailable,
+    /// 銀行箱件數空間不足
+    BankBoxFull,
+    /// 目標物品不是有效支票
+    NotACheck,
+    /// 支票不在自身背包或銀行箱內
+    NotOwned,
+}
+
+/// 建立銀行支票物品（`0x14F0`、Hue `0x0034`、Blessed、不可堆疊、獨立 `worth` 面額）
+pub fn bank_check_item(worth: u64) -> Item {
+    Item {
+        item_id: ITEM_ID_BANK_CHECK,
+        amount: 1,
+        weight: 1,
+        color: BANK_CHECK_HUE,
+        worth,
+        stackable: false,
+        movable: true,
+        loot_type: LootType::Blessed,
+        name: "Bank Check".to_string(),
+        ..Item::default()
+    }
+}
+
+/// 由銀行箱扣除等額金幣（跨堆扣款、部分堆疊保留找零）並開立支票放入銀行箱。
+pub fn issue_bank_check(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    amount: u64,
+) -> Result<u32, BankCheckError> {
+    if amount == 0 {
+        return Err(BankCheckError::InvalidAmount);
+    }
+    if amount > MAX_BANK_CHECK_AMOUNT {
+        return Err(BankCheckError::AmountTooLarge);
+    }
+    let Some((container, bank_serial, _)) = ensure_bank_box_container(world, player) else {
+        return Err(BankCheckError::BankBoxUnavailable);
+    };
+    if u64::from(bank_box_gold(world, player)) < amount {
+        return Err(BankCheckError::InsufficientGold);
+    }
+    let has_slot = world
+        .get::<Container>(container)
+        .is_some_and(|bank| bank.can_add(1));
+    if !has_slot {
+        return Err(BankCheckError::BankBoxFull);
+    }
+    let Ok(amount_u32) = u32::try_from(amount) else {
+        return Err(BankCheckError::AmountTooLarge);
+    };
+    if !bank_box_spend_gold(world, player, amount_u32) {
+        return Err(BankCheckError::InsufficientGold);
+    }
+
+    let check = spawn_bank_box_item_with_serial(
+        world,
+        player,
+        container,
+        player_serial,
+        bank_check_item(amount),
+        None,
+        None,
+        None,
+    );
+    let Some(check) = check else {
+        // 序列配置失敗時回補金幣，避免憑空吞金
+        let (merges, chunks) = bank_gold_deposit_plan(world, container, amount);
+        for (entity, add) in merges {
+            if let Some(mut item) = world.get_mut::<Item>(entity) {
+                item.amount = item.amount.saturating_add(add);
+            }
+        }
+        for chunk in chunks {
+            let _ = spawn_bank_box_item_with_serial(
+                world,
+                player,
+                container,
+                player_serial,
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: chunk,
+                    weight: 0,
+                    name: "Gold".to_string(),
+                    ..Item::default()
+                },
+                None,
+                None,
+                None,
+            );
+        }
+        return Err(BankCheckError::BankBoxUnavailable);
+    };
+
+    if let Some(session_id) = world.get::<SessionLink>(player).map(|link| link.session_id) {
+        let items = world
+            .get::<Container>(container)
+            .map(|bank| bank.items.clone())
+            .unwrap_or_default();
+        send_container_view_with_gump(world, session_id, bank_serial, BANK_BOX_GUMP_ID, items);
+    }
+    sync_player_items_snapshot(world, player);
+    crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+    Ok(serial_of(world, check).unwrap_or(0))
+}
+
+/// 兌現銀行支票：驗算銀行空間後原子移除支票，並以單堆 `60,000` 上限拆堆存入銀行箱。
+pub fn redeem_bank_check(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    player_serial: u32,
+    check: Entity,
+) -> Result<u64, BankCheckError> {
+    let Some(item) = world.get::<Item>(check) else {
+        return Err(BankCheckError::NotACheck);
+    };
+    if item.item_id != ITEM_ID_BANK_CHECK || item.worth == 0 {
+        return Err(BankCheckError::NotACheck);
+    }
+    let worth = item.worth;
+    let check_weight = item.weight;
+    let location = world.get::<ItemLocation>(check).copied();
+    let from_backpack =
+        matches!(location, Some(ItemLocation::Backpack { owner }) if owner == player);
+    let from_bank = matches!(location, Some(ItemLocation::BankBox { owner }) if owner == player);
+    if !from_backpack && !from_bank {
+        return Err(BankCheckError::NotOwned);
+    }
+
+    let Some((bank_container, bank_serial, _)) = ensure_bank_box_container(world, player) else {
+        return Err(BankCheckError::BankBoxUnavailable);
+    };
+    let (merges, chunks) = bank_gold_deposit_plan(world, bank_container, worth);
+    let (current_items, max_items) = world
+        .get::<Container>(bank_container)
+        .map(|bank| (bank.items.len(), usize::from(bank.max_items)))
+        .ok_or(BankCheckError::BankBoxUnavailable)?;
+    let freed_slot = usize::from(from_bank);
+    if current_items.saturating_sub(freed_slot) + chunks.len() > max_items {
+        return Err(BankCheckError::BankBoxFull);
+    }
+
+    // 先配置新金幣堆的序列號；任一失敗即完整回滾，不動支票與既有金幣
+    let mut new_stacks = Vec::with_capacity(chunks.len());
+    for chunk in chunks {
+        let Some(stack) = spawn_unplaced_bank_gold_stack(world, player, player_serial, chunk) else {
+            for entity in new_stacks {
+                unregister_and_despawn_item(world, entity);
+            }
+            return Err(BankCheckError::BankBoxFull);
+        };
+        new_stacks.push(stack);
+    }
+
+    let check_serial = serial_of(world, check);
+    if from_backpack {
+        if let Some(mut inventory) = world.get_mut::<Inventory>(player) {
+            inventory.remove_item(check, check_weight);
+        }
+        detach_from_owned_containers(world, player, check, check_weight);
+    } else if let Some(mut bank) = world.get_mut::<Container>(bank_container) {
+        bank.remove_item(check, check_weight);
+    }
+    unregister_and_despawn_item(world, check);
+
+    apply_bank_gold_deposit(world, player, player_serial, bank_container, merges, new_stacks);
+
+    if let Some(serial) = check_serial {
+        send_packet(world, session_id, UoPacket::DeleteObject { serial });
+    }
+    let items = world
+        .get::<Container>(bank_container)
+        .map(|bank| bank.items.clone())
+        .unwrap_or_default();
+    send_container_view_with_gump(world, session_id, bank_serial, BANK_BOX_GUMP_ID, items);
+
+    sync_player_items_snapshot(world, player);
+    crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+    Ok(worth)
+}
+
+/// 解除序列綁定並移除實體
+fn unregister_and_despawn_item(world: &mut World, entity: Entity) {
+    if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+        mapping.unregister_entity(entity);
+    }
+    world.despawn(entity);
+}
+
+/// 計算銀行金幣存入計畫：可併入既有堆疊的增量與需新建的堆疊面額（每堆上限 `60,000`）
+fn bank_gold_deposit_plan(
+    world: &World,
+    container: Entity,
+    amount: u64,
+) -> (Vec<(Entity, u16)>, Vec<u16>) {
+    let mut remaining = amount;
+    let mut merges = Vec::new();
+    let stacks: Vec<(Entity, u16)> = world
+        .get::<Container>(container)
+        .map(|bank| {
+            bank.items
+                .iter()
+                .filter_map(|&entity| {
+                    world
+                        .get::<Item>(entity)
+                        .filter(|item| item.item_id == ITEM_ID_GOLD)
+                        .map(|item| (entity, item.amount))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    for (entity, stack_amount) in stacks {
+        if remaining == 0 {
+            break;
+        }
+        let room = MAX_GOLD_STACK_AMOUNT.saturating_sub(stack_amount);
+        if room == 0 {
+            continue;
+        }
+        let add = u16::try_from(remaining.min(u64::from(room))).unwrap_or(room);
+        merges.push((entity, add));
+        remaining -= u64::from(add);
+    }
+    let mut chunks = Vec::new();
+    while remaining > 0 {
+        let chunk = u16::try_from(remaining.min(u64::from(MAX_GOLD_STACK_AMOUNT)))
+            .unwrap_or(MAX_GOLD_STACK_AMOUNT);
+        chunks.push(chunk);
+        remaining -= u64::from(chunk);
+    }
+    (merges, chunks)
+}
+
+/// 生成尚未加入容器的銀行金幣堆（已登錄序列號與 `BankBox` 歸屬）
+fn spawn_unplaced_bank_gold_stack(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    amount: u16,
+) -> Option<Entity> {
+    let entity = world
+        .spawn((
+            Item {
+                item_id: ITEM_ID_GOLD,
+                amount,
+                weight: 0,
+                name: "Gold".to_string(),
+                ..Item::default()
+            },
+            ItemLocation::BankBox { owner: player },
+        ))
+        .id();
+    let assigned = assign_item_serial(
+        world,
+        entity,
+        player_serial,
+        None,
+        "銀行金幣",
+        "Gold",
+    );
+    if assigned.is_none() {
+        world.despawn(entity);
+        return None;
+    }
+    Some(entity)
+}
+
+/// 套用金幣存入計畫：併入既有堆疊並將新堆疊加入銀行箱（重量以 0 計，金幣於銀行不佔負重）
+fn apply_bank_gold_deposit(
+    world: &mut World,
+    _player: Entity,
+    _player_serial: u32,
+    container: Entity,
+    merges: Vec<(Entity, u16)>,
+    new_stacks: Vec<Entity>,
+) {
+    for (entity, add) in merges {
+        if let Some(mut item) = world.get_mut::<Item>(entity) {
+            item.amount = item.amount.saturating_add(add);
+        }
+    }
+    for entity in new_stacks {
+        let added = world
+            .get_mut::<Container>(container)
+            .is_some_and(|mut bank| bank.add_item(entity, 0));
+        if !added {
+            warn!("⚠️ 銀行金幣堆 0x{:?} 無法加入容器，已回收", entity);
+            unregister_and_despawn_item(world, entity);
+        }
+    }
+}
+
+/// 將提領的黃金併入背包既有金幣堆疊；若無則新增一疊。
+fn deposit_gold_to_backpack(world: &mut World, player: Entity, player_serial: u32, amount: u16) {
+    let Some(bp) = player_root_container(world, player) else {
+        return;
+    };
+    let stack = world.get::<Container>(bp).and_then(|container| {
+        container.items.iter().copied().find(|&entity| {
+            world
+                .get::<Item>(entity)
+                .is_some_and(|item| item.item_id == ITEM_ID_GOLD)
+        })
+    });
+    if let Some(stack) = stack {
+        if let Some(mut item) = world.get_mut::<Item>(stack) {
+            item.amount = item.amount.saturating_add(amount);
+        }
+        return;
+    }
+    spawn_backpack_item(
+        world,
+        player,
+        bp,
+        player_serial,
+        Item {
+            item_id: ITEM_ID_GOLD,
+            amount,
+            weight: amount,
+            name: "Gold".to_string(),
+            ..Item::default()
+        },
+        None,
+    );
+}
+
+/// 組出告示牌／墓碑的唯讀文字 Gump
+fn build_sign_gump(serial: u32, title: &str, body: &str) -> UoPacket {
+    UoPacket::GenericGump {
+        serial,
+        gump_id: SIGN_GUMP_ID,
+        x: 100,
+        y: 100,
+        layout: "{ page 0 }{ resizepic 0 0 9200 320 240 }{ htmlgump 20 20 280 40 0 0 0 }{ htmlgump 20 70 280 140 1 1 1 }{ button 140 205 247 248 1 0 0 }".to_string(),
+        text_lines: vec![format!("<CENTER>{title}</CENTER>"), body.to_string()],
+    }
+}
+
+fn can_reach_item(world: &World, player: Entity, item: Entity) -> bool {
+    match world.get::<ItemLocation>(item).copied() {
+        Some(ItemLocation::Backpack { owner }) | Some(ItemLocation::BankBox { owner }) => {
+            owner == player
+        }
+        Some(ItemLocation::TradeContainer { .. }) => false,
+        Some(ItemLocation::Corpse { corpse }) => world
+            .get::<Transform>(corpse)
+            .is_some_and(|t| within_reach(world, player, tile_of(t))),
+        Some(ItemLocation::Carried { by }) => by == player,
+        Some(ItemLocation::Equipped { owner, .. }) => owner == player,
+        Some(ItemLocation::Ground) | None => world
+            .get::<Transform>(item)
+            .is_some_and(|t| within_reach(world, player, tile_of(t))),
+    }
+}
+
+/// 依怪物／動物類型與 `Body ID` 生成分級戰利品清單 `(item_id, amount)`。
+/// 同時支援中英文名稱關鍵字與 UO `Body ID` 判定，絕不 panic。
+pub fn roll_creature_loot(creature_name: &str, body_id: u16) -> Vec<(u16, u16)> {
+    const ITEM_ID_RAW_MEAT: u16 = 0x09F1;
+    const ITEM_ID_HIDES: u16 = 0x1079;
+    const ITEM_ID_FEATHER: u16 = 0x1BD1;
+    const ITEM_ID_WOOL: u16 = 0x0DF8;
+    const ITEM_ID_BONE: u16 = 0x0F7E;
+    const ITEM_ID_SPIDER_SILK: u16 = 0x0F8D;
+    const ITEM_ID_HEAL_POTION: u16 = 0x0F0C;
+    const ITEM_ID_REAGENT_BP: u16 = 0x0F7A;
+    const ITEM_ID_SCROLL: u16 = 0x1F2D;
+    const ITEM_ID_CLUB: u16 = 0x13B4;
+    const ITEM_ID_TORCH: u16 = 0x0F61;
+
+    let t = creature_name.to_lowercase();
+
+    // 1. 怪物／Boss 類別優先匹配
+    if t.contains("dragon")
+        || t.contains("drake")
+        || t.contains("龍")
+        || matches!(body_id, 0x000C | 0x003B..=0x003D | 0x006A)
+    {
+        return vec![
+            (ITEM_ID_GOLD, 80),
+            (ITEM_ID_RAW_MEAT, 4),
+            (ITEM_ID_HIDES, 4),
+            (ITEM_ID_HEAL_POTION, 2),
+        ];
+    }
+    if t.contains("lich") || t.contains("巫妖") || matches!(body_id, 0x0018 | 0x004E | 0x004F) {
+        return vec![
+            (ITEM_ID_GOLD, 40),
+            (ITEM_ID_SCROLL, 1),
+            (ITEM_ID_REAGENT_BP, 3),
+            (ITEM_ID_BONE, 2),
+        ];
+    }
+    if t.contains("ogre")
+        || t.contains("ettin")
+        || t.contains("troll")
+        || t.contains("食人魔")
+        || t.contains("雙頭")
+        || t.contains("巨魔")
+        || matches!(body_id, 0x0001 | 0x0002 | 0x0035..=0x0037)
+    {
+        return vec![
+            (ITEM_ID_GOLD, 25),
+            (ITEM_ID_CLUB, 1),
+            (ITEM_ID_HEAL_POTION, 1),
+        ];
+    }
+    if t.contains("orc")
+        || t.contains("獸人")
+        || matches!(body_id, 0x0007 | 0x0011 | 0x0029 | 0x008C | 0x00BD)
+    {
+        return vec![
+            (ITEM_ID_GOLD, 15),
+            (ITEM_ID_DAGGER, 1),
+            (ITEM_ID_HEAL_POTION, 1),
+        ];
+    }
+    if t.contains("skeleton")
+        || t.contains("zombie")
+        || t.contains("骷髏")
+        || t.contains("殭屍")
+        || matches!(body_id, 0x0003 | 0x0032 | 0x0038 | 0x0039 | 0x0093)
+    {
+        return vec![(ITEM_ID_GOLD, 10), (ITEM_ID_BONE, 2), (ITEM_ID_TORCH, 1)];
+    }
+    if t.contains("spider") || t.contains("蜘蛛") || matches!(body_id, 0x0014 | 0x001C | 0x00AD) {
+        return vec![(ITEM_ID_GOLD, 10), (ITEM_ID_SPIDER_SILK, 3)];
+    }
+
+    // 2. 動物類：生肉、獸皮、羽毛、羊毛與少量基礎掉落
+    if t.contains("rat") || t.contains("鼠") || matches!(body_id, 0x00EE | 0x00D7) {
+        return vec![(ITEM_ID_RAW_MEAT, 1), (ITEM_ID_GOLD, 3)];
+    }
+    if t.contains("alligator") || t.contains("鱷魚") || matches!(body_id, 0x00CA) {
+        return vec![(ITEM_ID_RAW_MEAT, 2), (ITEM_ID_HIDES, 3), (ITEM_ID_GOLD, 6)];
+    }
+    if t.contains("deer")
+        || t.contains("hind")
+        || t.contains("hart")
+        || t.contains("鹿")
+        || matches!(body_id, 0x00EA | 0x00ED)
+    {
+        return vec![(ITEM_ID_RAW_MEAT, 2), (ITEM_ID_HIDES, 2)];
+    }
+    if t.contains("sheep") || t.contains("羊") || matches!(body_id, 0x00CF | 0x00DF) {
+        return vec![(ITEM_ID_RAW_MEAT, 2), (ITEM_ID_WOOL, 2)];
+    }
+    if t.contains("bird")
+        || t.contains("eagle")
+        || t.contains("chicken")
+        || t.contains("鳥")
+        || t.contains("鷹")
+        || t.contains("雞")
+        || matches!(body_id, 0x0005 | 0x0006 | 0x00D0)
+    {
+        return vec![(ITEM_ID_RAW_MEAT, 1), (ITEM_ID_FEATHER, 5)];
+    }
+    if t.contains("wolf")
+        || t.contains("bear")
+        || t.contains("boar")
+        || t.contains("pig")
+        || t.contains("panther")
+        || t.contains("cougar")
+        || t.contains("beast")
+        || t.contains("animal")
+        || t.contains("狼")
+        || t.contains("熊")
+        || t.contains("豬")
+        || t.contains("豹")
+        || matches!(
+            body_id,
+            0x0017 | 0x0019 | 0x001B | 0x00A7 | 0x00CB | 0x00D3 | 0x00D4 | 0x00D6 | 0x00D9 | 0x00E1
+        )
+    {
+        return vec![(ITEM_ID_RAW_MEAT, 2), (ITEM_ID_HIDES, 2), (ITEM_ID_GOLD, 4)];
+    }
+
+    // 3. 通用／人形 NPC 預設掉落
+    if t.contains("generic") || t.is_empty() {
+        vec![(ITEM_ID_GOLD, 5)]
+    } else {
+        vec![(ITEM_ID_GOLD, 8)]
+    }
+}
+
+/// 分級戰利品生成（與 `scripts/npcs/loot_tables.rhai` 的 `roll_monster_loot` 保持同義）。
+/// 依怪物類型關鍵字回傳 `(item_id, amount)` 清單；未知類型回傳少量金幣，絕不 panic。
+pub fn roll_monster_loot(monster_type: &str) -> Vec<(u16, u16)> {
+    roll_creature_loot(monster_type, 0)
+}
+
+fn loot_item_name(item_id: u16) -> String {
+    match item_id {
+        ITEM_ID_GOLD => "金幣".to_string(),
+        ITEM_ID_DAGGER => "匕首".to_string(),
+        0x09F1 => "生肉".to_string(),
+        0x1083 => "肉塊".to_string(),
+        0x1079 => "獸皮".to_string(),
+        0x1BD1 => "羽毛".to_string(),
+        0x0DF8 => "羊毛".to_string(),
+        0x0F7E => "骨頭".to_string(),
+        0x0F8D => "蜘蛛絲".to_string(),
+        0x0F0C => "治療藥水".to_string(),
+        0x0F7A => "黑珍珠".to_string(),
+        0x1F2D => "魔法捲軸".to_string(),
+        0x13B4 => "木棒".to_string(),
+        0x0F61 => "火把".to_string(),
+        _ => format!("物品(0x{:04X})", item_id),
+    }
+}
+
+/// 依 `Mobile.name_mod`、`Tag` 或 `body_id` 解析生物真實名稱，避免寫死為 `"beast"`。
+fn resolve_creature_name(mobile: Option<&Mobile>, tag: Option<&Tag>, body_id: u16) -> String {
+    if let Some(name) = mobile
+        .and_then(|m| m.name_mod.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        return name.to_string();
+    }
+    if let Some(name) = tag.map(|t| t.0.trim()).filter(|s| !s.is_empty()) {
+        return name.to_string();
+    }
+    default_name_for_body_id(body_id).to_string()
+}
+
+fn default_name_for_body_id(body_id: u16) -> &'static str {
+    match body_id {
+        0x00EE | 0x00D7 => "老鼠",
+        0x00CA => "鱷魚",
+        0x00EA | 0x00ED => "鹿",
+        0x00E1 | 0x0017 | 0x0019 | 0x001B | 0x00D9 => "狼",
+        0x00D3 | 0x00D4 | 0x00A7 => "熊",
+        0x0007 | 0x0011 | 0x0029 | 0x008C | 0x00BD => "獸人",
+        0x0032 | 0x0038 | 0x0039 | 0x0093 => "骷髏",
+        0x0003 => "殭屍",
+        0x0001 => "食人魔",
+        0x0002 => "雙頭怪",
+        0x0035..=0x0037 => "巨魔",
+        0x000C | 0x003B..=0x003D | 0x006A => "巨龍",
+        0x0190 | 0x0191 | 0x025D | 0x025E | 0x029A | 0x029B => "人類",
+        _ => "生物",
+    }
+}
+
+/// 生成屍體容器（`ItemID = 0x2006`）：掛 `Container`、`Corpse` 與腐爛計時，
+/// 並把戰利品寫入容器、廣播世界物品封包。
+pub fn spawn_corpse(
+    world: &mut World,
+    position: Vec3,
+    map_id: u8,
+    owner: Entity,
+    monster_type: &str,
+) -> Option<Entity> {
+    // 先生成屍體實體（不帶序列號，避免與 EntityMappingManager 的可變借用同時存活）。
+    let corpse_entity = world
+        .spawn((
+            Item {
+                item_id: ITEM_ID_CORPSE,
+                amount: 1,
+                weight: 0,
+                name: format!("{} 的屍體", monster_type),
+                movable: false,
+                ..Item::default()
+            },
+            Container::default(),
+            Corpse {
+                owner,
+                monster_type: monster_type.to_string(),
+                created_at: Instant::now(),
+                decay_seconds: 300.0,
+                looted: false,
+                carved: false,
+            },
+            Transform::new(position, map_id, 0),
+            ItemLocation::Ground,
+        ))
+        .id();
+
+    // 分配序列號並註冊映射（獨立區塊，借用在此結束）。
+    let serial = match world.get_resource_mut::<EntityMappingManager>() {
+        Some(mut mapping) => match allocate_item_serial(&mapping) {
+            Some(serial) => {
+                mapping.register_entity_with_serial(corpse_entity, serial);
+                serial
+            }
+            None => return None,
+        },
+        None => {
+            warn!("⚠️ 生成屍體失敗：缺少 EntityMappingManager");
+            return None;
+        }
+    };
+    world
+        .entity_mut(corpse_entity)
+        .insert(NetworkSerial::new(serial));
+
+    // 先把戰利品實體化，再分配序列號與寫入容器（避免同時持有 world 兩個可變借用）。
+    let loot_specs = roll_monster_loot(monster_type);
+    let mut loot: Vec<Entity> = Vec::with_capacity(loot_specs.len());
+    for (idx, (item_id, amount)) in loot_specs.into_iter().enumerate() {
+        let (cx, cy) = default_container_coords(idx);
+        let item_entity = world
+            .spawn((
+                Item {
+                    item_id,
+                    amount,
+                    weight: 0,
+                    name: loot_item_name(item_id),
+                    movable: true,
+                    ..Item::default()
+                },
+                ContainerPosition { x: cx, y: cy },
+                ItemLocation::Corpse {
+                    corpse: corpse_entity,
+                },
+            ))
+            .id();
+        let item_serial =
+            world
+                .get_resource_mut::<EntityMappingManager>()
+                .and_then(|mut mapping| {
+                    let s = allocate_item_serial(&mapping)?;
+                    mapping.register_entity_with_serial(item_entity, s);
+                    Some(s)
+                });
+        if let Some(s) = item_serial {
+            world.entity_mut(item_entity).insert(NetworkSerial::new(s));
+        }
+        loot.push(item_entity);
+    }
+
+    if let Some(mut container) = world.get_mut::<Container>(corpse_entity) {
+        for loot_entity in loot {
+            container.items.push(loot_entity);
+        }
+    }
+
+    // 廣播世界物品封包，讓附近客戶端可見屍體。
+    let item = Item {
+        item_id: ITEM_ID_CORPSE,
+        ..Item::default()
+    };
+    let packet = world_item_packet(
+        serial,
+        &item,
+        position.x as i32,
+        position.y as i32,
+        position.z as i8,
+    );
+    broadcast_in_aoi(
+        world,
+        map_id,
+        position.x as i32,
+        position.y as i32,
+        &packet,
+        None,
+    );
+
+    Some(corpse_entity)
+}
+
+/// 剝皮／割肉：在玩家可及距離內，將皮與肉放入屍體容器並標記為已剝皮。
+pub fn carve_corpse(
+    world: &mut World,
+    corpse_entity: Entity,
+    carver: Entity,
+) -> Result<(), String> {
+    // 只讀檢查：屍體存在、未剝皮、未搜刮、玩家可及（共享借用序列結束後才進可變階段）。
+    {
+        let corpse = world
+            .get::<Corpse>(corpse_entity)
+            .ok_or_else(|| format!("實體 {} 不是屍體", corpse_entity.index()))?;
+        if corpse.carved {
+            return Err("屍體已經被剝皮".to_string());
+        }
+        if corpse.looted {
+            return Err("屍體已被搜刮".to_string());
+        }
+        let reachable = world
+            .get::<Transform>(corpse_entity)
+            .is_some_and(|t| within_reach(world, carver, tile_of(t)));
+        if !reachable {
+            return Err("距離太遠，無法剝皮".to_string());
+        }
+    }
+
+    // 標記已剝皮（可變借用獨立區塊）。
+    if let Some(mut corpse) = world.get_mut::<Corpse>(corpse_entity) {
+        corpse.carved = true;
+    }
+
+    // 先實體化皮與肉並分配序列號，再寫入容器（避免同時持有 world 兩個可變借用）。
+    const SKIN_ITEM_ID: u16 = 0x1079;
+    const MEAT_ITEM_ID: u16 = 0x1083;
+    let existing_count = world
+        .get::<Container>(corpse_entity)
+        .map_or(0, |c| c.items.len());
+    let mut additions: Vec<Entity> = Vec::with_capacity(2);
+    for (idx, (item_id, amount)) in [(SKIN_ITEM_ID, 1u16), (MEAT_ITEM_ID, 1u16)]
+        .into_iter()
+        .enumerate()
+    {
+        let (cx, cy) = default_container_coords(existing_count + idx);
+        let item_entity = world
+            .spawn((
+                Item {
+                    item_id,
+                    amount,
+                    weight: 0,
+                    name: loot_item_name(item_id),
+                    movable: true,
+                    ..Item::default()
+                },
+                ContainerPosition { x: cx, y: cy },
+                ItemLocation::Corpse {
+                    corpse: corpse_entity,
+                },
+            ))
+            .id();
+        let item_serial =
+            world
+                .get_resource_mut::<EntityMappingManager>()
+                .and_then(|mut mapping| {
+                    let s = allocate_item_serial(&mapping)?;
+                    mapping.register_entity_with_serial(item_entity, s);
+                    Some(s)
+                });
+        if let Some(s) = item_serial {
+            world.entity_mut(item_entity).insert(NetworkSerial::new(s));
+        }
+        additions.push(item_entity);
+    }
+
+    let Some(mut container) = world.get_mut::<Container>(corpse_entity) else {
+        return Err("屍體缺少容器".to_string());
+    };
+    for item_entity in additions {
+        container.items.push(item_entity);
+    }
+    Ok(())
+}
+
+/// 死亡事件處理系統：NPC／怪物死亡時於原位生成 0x2006 屍體容器（排除玩家），
+/// 繼承死者生前真實 `Body ID`、`Hue` 與名稱，轉移生前裝備並生成戰利品，
+/// 並向同地圖 AOI 內在線玩家廣播死亡動畫（`0x6E`）、死亡慘叫音效（`0x54`）、
+/// 屍體（`0x1A WorldItem`，`Amount = body_id`）、`0x89` Corpse Clothing 與 `0xDC` OPL 雜湊。
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+pub fn corpse_death_system(
+    mut events: MessageReader<EntityDiedEvent>,
+    mut query: Query<
+        (
+            Entity,
+            &Transform,
+            Option<&CombatStats>,
+            Option<&UoAppearance>,
+            Option<&Mobile>,
+            Option<&Tag>,
+            Option<&mut PlayerEquipment>,
+            Option<&mut Inventory>,
+        ),
+        Without<Player>,
+    >,
+    mut containers: Query<&mut Container>,
+    mut items: Query<
+        (
+            &Item,
+            Option<&mut ItemLocation>,
+            Option<&ContainerPosition>,
+            Option<&NetworkSerial>,
+        ),
+        (Without<Player>, Without<CombatStats>),
+    >,
+    observers: Query<(&Transform, &SessionLink), With<Player>>,
+    mut commands: Commands,
+    mut mapping: ResMut<EntityMappingManager>,
+    mut bridge: Option<ResMut<EcsNetworkBridge>>,
+) {
+    let deaths: Vec<Entity> = events.read().map(|e| e.entity).collect();
+    if deaths.is_empty() {
+        return;
+    }
+    for (entity, transform, combat_stats, appearance, mobile, tag, eq_opt, mut inv_opt) in
+        query.iter_mut()
+    {
+        if !deaths.contains(&entity) || combat_stats.is_none() {
+            continue;
+        }
+        let position = transform.position;
+        let map_id = transform.map_id;
+        let facing = transform.facing;
+        let base_body = appearance.map_or(0x0190, |a| a.body_type);
+        let body_id = mobile
+            .map(|m| m.effective_body(base_body))
+            .unwrap_or(base_body);
+        let body_id = if body_id == 0 { 0x0190 } else { body_id };
+        let base_hue = appearance.map_or(0, |a| a.hue);
+        let body_hue = mobile
+            .map(|m| m.effective_hue(base_hue))
+            .unwrap_or(base_hue);
+        let creature_name = resolve_creature_name(mobile, tag, body_id);
+        let corpse_name = format!("{} 的屍體", creature_name);
+
+        let serial = match allocate_item_serial(&*mapping) {
+            Some(s) => s,
+            None => continue,
+        };
+
+        let corpse_entity = commands.spawn_empty().id();
+        mapping.register_entity_with_serial(corpse_entity, serial);
+
+        let mut corpse_container = Container {
+            max_items: 255,
+            max_weight: u16::MAX,
+            ..Container::default()
+        };
+        let mut clothing_layers: Vec<(u8, u32)> = Vec::new();
+        let mut clothing_infos: Vec<ContainerItemInfo> = Vec::new();
+
+        // 若 NPC／人形怪物身上有穿戴裝備或背包，將可掉落物品轉移至屍體容器
+        if let Some(mut eq) = eq_opt {
+            let mut kept_layers = Vec::with_capacity(eq.layers.len());
+            for (equip_layer, item_entity) in eq.layers.drain(..) {
+                if is_protected_equipment_layer(equip_layer) {
+                    kept_layers.push((equip_layer, item_entity));
+                    continue;
+                }
+                let Ok((item, loc_opt, pos_opt, ns_opt)) = items.get_mut(item_entity) else {
+                    kept_layers.push((equip_layer, item_entity));
+                    continue;
+                };
+                if item.should_stay_on_death() {
+                    kept_layers.push((equip_layer, item_entity));
+                    continue;
+                }
+                let item_serial = if let Some(s) = ns_opt.map(|n| n.serial) {
+                    s
+                } else if let Some(s) = mapping.get_serial(item_entity) {
+                    commands.entity(item_entity).insert(NetworkSerial::new(s));
+                    s
+                } else if let Some(s) = allocate_item_serial(&*mapping) {
+                    mapping.register_entity_with_serial(item_entity, s);
+                    commands.entity(item_entity).insert(NetworkSerial::new(s));
+                    s
+                } else {
+                    kept_layers.push((equip_layer, item_entity));
+                    continue;
+                };
+
+                if let Some(mut loc) = loc_opt {
+                    *loc = ItemLocation::Corpse {
+                        corpse: corpse_entity,
+                    };
+                } else {
+                    commands.entity(item_entity).insert(ItemLocation::Corpse {
+                        corpse: corpse_entity,
+                    });
+                }
+                let coords = if let Some(p) = pos_opt {
+                    (p.x, p.y)
+                } else {
+                    let c = default_container_coords(corpse_container.items.len());
+                    commands
+                        .entity(item_entity)
+                        .insert(ContainerPosition { x: c.0, y: c.1 });
+                    c
+                };
+                clothing_layers.push((equip_layer, item_serial));
+                clothing_infos.push(container_info(item_serial, item, coords, serial));
+                corpse_container.items.push(item_entity);
+                corpse_container.current_weight =
+                    corpse_container.current_weight.saturating_add(item.weight);
+                if let Some(inv) = inv_opt.as_deref_mut() {
+                    inv.remove_item(item_entity, item.weight);
+                }
+            }
+            eq.layers = kept_layers;
+
+            if let Some(bp_entity) = eq.backpack_entity
+                && let Ok(mut bp_container) = containers.get_mut(bp_entity)
+            {
+                let bp_items = std::mem::take(&mut bp_container.items);
+                let mut kept_items = Vec::with_capacity(bp_items.len());
+                for item_entity in bp_items {
+                    let Ok((item, loc_opt, pos_opt, ns_opt)) = items.get_mut(item_entity) else {
+                        kept_items.push(item_entity);
+                        continue;
+                    };
+                    if item.should_stay_on_death() {
+                        kept_items.push(item_entity);
+                        continue;
+                    }
+                    if ns_opt.is_none()
+                        && mapping.get_serial(item_entity).is_none()
+                        && let Some(s) = allocate_item_serial(&*mapping)
+                    {
+                        mapping.register_entity_with_serial(item_entity, s);
+                        commands.entity(item_entity).insert(NetworkSerial::new(s));
+                    }
+                    bp_container.current_weight =
+                        bp_container.current_weight.saturating_sub(item.weight);
+                    if let Some(mut loc) = loc_opt {
+                        *loc = ItemLocation::Corpse {
+                            corpse: corpse_entity,
+                        };
+                    } else {
+                        commands.entity(item_entity).insert(ItemLocation::Corpse {
+                            corpse: corpse_entity,
+                        });
+                    }
+                    if pos_opt.is_none() {
+                        let c = default_container_coords(corpse_container.items.len());
+                        commands
+                            .entity(item_entity)
+                            .insert(ContainerPosition { x: c.0, y: c.1 });
+                    }
+                    corpse_container.items.push(item_entity);
+                    corpse_container.current_weight =
+                        corpse_container.current_weight.saturating_add(item.weight);
+                    if let Some(inv) = inv_opt.as_deref_mut() {
+                        inv.remove_item(item_entity, item.weight);
+                    }
+                }
+                bp_container.items = kept_items;
+            }
+        }
+
+        let corpse_item = Item {
+            item_id: ITEM_ID_CORPSE,
+            amount: body_id,
+            weight: 0,
+            color: body_hue,
+            name: corpse_name.clone(),
+            movable: false,
+            ..Item::default()
+        };
+        let cx = position.x.round() as i32;
+        let cy = position.y.round() as i32;
+        let cz = z_of(position);
+        let cx_u16 = position.x.round().clamp(0.0, f32::from(u16::MAX)) as u16;
+        let cy_u16 = position.y.round().clamp(0.0, f32::from(u16::MAX)) as u16;
+
+        let corpse_pkt = world_item_packet(serial, &corpse_item, cx, cy, cz);
+        let clothing_raw = CorpseClothingPacket {
+            corpse_serial: serial,
+            items: clothing_layers,
+        }
+        .encode();
+        let (opl_hash, _) = build_item_opl_packet(serial, &corpse_name);
+        let opl_pkt = UoPacket::OplInfo {
+            serial,
+            hash: opl_hash,
+        };
+        let death_sound_raw =
+            build_raw_sound_packet(creature_death_sound(body_id), cx_u16, cy_u16, cz);
+        let victim_serial = mapping.get_serial(entity);
+        let death_anim_pkt = victim_serial.map(|s| UoPacket::CharacterAnimation {
+            serial: s,
+            action: crate::core::ecs::systems::combat::ACTION_DEATH_FALL,
+            frame_count: 4,
+            repeat_count: 1,
+            forward: true,
+            repeat: false,
+            delay: 0,
+        });
+        let delete_victim_pkt = victim_serial.map(|s| UoPacket::DeleteObject { serial: s });
+
+        commands.entity(corpse_entity).insert((
+            corpse_item,
+            corpse_container,
+            Corpse {
+                owner: entity,
+                monster_type: creature_name.clone(),
+                created_at: Instant::now(),
+                decay_seconds: 300.0,
+                looted: false,
+                carved: false,
+            },
+            Transform::new(position, map_id, facing),
+            ItemLocation::Ground,
+            NetworkSerial::new(serial),
+            // 戰利品延遲填充（命令遞延後屍體實體才會存在於世界中）。
+            PendingLoot(roll_creature_loot(&creature_name, body_id)),
+        ));
+
+        if let Some(bridge) = bridge.as_deref_mut() {
+            for (obs_tf, link) in observers.iter() {
+                if obs_tf.map_id != map_id
+                    || !is_within_aoi(
+                        cx,
+                        cy,
+                        obs_tf.position.x.round() as i32,
+                        obs_tf.position.y.round() as i32,
+                        DEFAULT_AOI_VIEW_RADIUS,
+                    )
+                {
+                    continue;
+                }
+                if let Some(anim) = death_anim_pkt.as_ref() {
+                    let _ =
+                        bridge.send_event(link.session_id, EcsToNetEvent::SendPacket(anim.clone()));
+                }
+                let _ = bridge.send_event(
+                    link.session_id,
+                    EcsToNetEvent::SendRawPacket(death_sound_raw.clone()),
+                );
+                if let Some(del_pkt) = delete_victim_pkt.as_ref() {
+                    let _ = bridge
+                        .send_event(link.session_id, EcsToNetEvent::SendPacket(del_pkt.clone()));
+                    if let Some(vs) = victim_serial
+                        && let Some(entry) = bridge.session_entry_mut(link.session_id)
+                    {
+                        entry.visible_mobiles.remove(&vs);
+                    }
+                }
+                if bridge
+                    .send_event(
+                        link.session_id,
+                        EcsToNetEvent::SendPacket(corpse_pkt.clone()),
+                    )
+                    .is_ok()
+                    && let Some(entry) = bridge.session_entry_mut(link.session_id)
+                {
+                    entry.visible_items.insert(serial);
+                }
+                let _ = bridge.send_event(
+                    link.session_id,
+                    EcsToNetEvent::SendRawPacket(clothing_raw.clone()),
+                );
+                let _ =
+                    bridge.send_event(link.session_id, EcsToNetEvent::SendPacket(opl_pkt.clone()));
+                if !clothing_infos.is_empty() {
+                    let _ = bridge.send_event(
+                        link.session_id,
+                        EcsToNetEvent::SendPacket(UoPacket::ContainerContent {
+                            items: clothing_infos.clone(),
+                        }),
+                    );
+                }
+            }
+        }
+        // 移除死亡怪物實體與網路序號映射，避免活體殘留並讓刷怪器計時重生
+        mapping.unregister_entity(entity);
+        commands.entity(entity).despawn();
+    }
+}
+
+/// 將 `PendingLoot` 實體化為物品並寫入屍體容器（在命令遞延適用後執行），
+/// 同時分配 `NetworkSerial` 並建立 `ItemLocation::Corpse` 關聯，確保 `0x3C` 可讀取與拾取。
+pub fn apply_corpse_loot_system(
+    mut commands: Commands,
+    mut query: Query<(Entity, &mut Container, &PendingLoot)>,
+    mut mapping: Option<ResMut<EntityMappingManager>>,
+) {
+    for (corpse_entity, mut container, pending) in query.iter_mut() {
+        let base_idx = container.items.len();
+        for (idx, (item_id, amount)) in pending.0.iter().enumerate() {
+            let (cx, cy) = default_container_coords(base_idx + idx);
+            let mut entity_cmds = commands.spawn((
+                Item {
+                    item_id: *item_id,
+                    amount: *amount,
+                    weight: 0,
+                    name: loot_item_name(*item_id),
+                    movable: true,
+                    ..Item::default()
+                },
+                ContainerPosition { x: cx, y: cy },
+                ItemLocation::Corpse {
+                    corpse: corpse_entity,
+                },
+            ));
+            let item_entity = entity_cmds.id();
+            if let Some(map_res) = mapping.as_deref_mut()
+                && let Some(item_serial) = allocate_item_serial(map_res)
+            {
+                map_res.register_entity_with_serial(item_entity, item_serial);
+                entity_cmds.insert(NetworkSerial::new(item_serial));
+            }
+            container.items.push(item_entity);
+        }
+        commands.entity(corpse_entity).remove::<PendingLoot>();
+    }
+}
+
+/// 玩家死亡屍體生成與物品轉移系統（`T-02-13`）。
+///
+/// - 於死亡玩家原座標生成 `0x2006` 屍體容器實體（掛載 `Container`、`Corpse`、`Transform`、`ItemLocation::Ground`）。
+/// - 將身上可掉落裝備（排除 `BACKPACK`、`HAIR`、`FACIAL_HAIR`、`BANK_BOX` 與 `Newbied`/`Blessed`/`quest_item`）轉移至屍體。
+/// - 將背包內非 `Newbied`/`Blessed`/`quest_item` 物品轉移至屍體，保留祝福／新手／任務物品於角色身上。
+/// - 啟動屍體腐化計時器（`DEFAULT_PLAYER_CORPSE_DECAY_SECONDS`）。
+///
+/// ## `[待確認規格]`
+/// - 屍體腐化秒數（目前暫定 `420.0` 秒）、化骨階段轉換與戰利品拾取犯罪判定規則（交由 `T-02-14`）。
+/// - 屍體 `0x78` / `0x89` 紙娃娃外觀同步與保險（Insured）／詛咒（Cursed）延伸規則。
+#[allow(clippy::type_complexity)]
+#[allow(clippy::too_many_arguments)]
+pub fn player_corpse_death_system(
+    mut commands: Commands,
+    mut death_events: MessageReader<EntityDiedEvent>,
+    mut players: Query<
+        (
+            Entity,
+            &Player,
+            &CombatStats,
+            &Transform,
+            Option<&UoAppearance>,
+            Option<&mut PlayerEquipment>,
+            Option<&mut Inventory>,
+        ),
+        (With<Player>, Without<CorpseSpawnedOnDeath>),
+    >,
+    mut containers: Query<&mut Container>,
+    mut items: Query<(
+        &Item,
+        Option<&mut ItemLocation>,
+        Option<&ContainerPosition>,
+        Option<&NetworkSerial>,
+    )>,
+    observers: Query<(&Transform, &SessionLink), With<Player>>,
+    mut mapping: Option<ResMut<EntityMappingManager>>,
+    mut bridge: Option<ResMut<EcsNetworkBridge>>,
+) {
+    let mut dead_players: std::collections::HashSet<Entity> =
+        death_events.read().map(|ev| ev.entity).collect();
+    for (entity, _, stats, _, _, _, _) in players.iter() {
+        if !stats.is_alive() {
+            dead_players.insert(entity);
+        }
+    }
+    if dead_players.is_empty() {
+        return;
+    }
+
+    for player_entity in dead_players {
+        let Ok((_, player_info, stats, transform, appearance, eq_opt, mut inv_opt)) =
+            players.get_mut(player_entity)
+        else {
+            continue;
+        };
+        if stats.is_alive() {
+            continue;
+        }
+
+        commands.entity(player_entity).insert(CorpseSpawnedOnDeath);
+
+        let position = transform.position;
+        let map_id = transform.map_id;
+        let facing = transform.facing;
+        let player_name = player_info.character_name.clone();
+        let body_id = appearance.map_or(0x0190, |a| {
+            if a.body_type == 0 {
+                0x0190
+            } else {
+                a.body_type
+            }
+        });
+        let hue = appearance.map_or(0, |a| a.hue);
+
+        let corpse_entity = commands.spawn_empty().id();
+        let corpse_serial = mapping.as_deref_mut().and_then(|m| {
+            let s = allocate_item_serial(m)?;
+            m.register_entity_with_serial(corpse_entity, s);
+            Some(s)
+        });
+
+        let mut corpse_container = Container {
+            max_items: 255,
+            max_weight: u16::MAX,
+            ..Container::default()
+        };
+        let mut clothing_layers: Vec<(u8, u32)> = Vec::new();
+        let mut clothing_infos: Vec<ContainerItemInfo> = Vec::new();
+
+        if let Some(mut eq) = eq_opt {
+            // 1. 轉移身上裝備（保留基礎層位與 Newbied / Blessed / quest_item）
+            let mut kept_layers = Vec::with_capacity(eq.layers.len());
+            for (equip_layer, item_entity) in eq.layers.drain(..) {
+                if is_protected_equipment_layer(equip_layer) {
+                    kept_layers.push((equip_layer, item_entity));
+                    continue;
+                }
+                let Ok((item, loc_opt, pos_opt, ns_opt)) = items.get_mut(item_entity) else {
+                    kept_layers.push((equip_layer, item_entity));
+                    continue;
+                };
+                if item.should_stay_on_death() {
+                    kept_layers.push((equip_layer, item_entity));
+                    continue;
+                }
+                let item_serial_opt = ns_opt.map(|n| n.serial).or_else(|| {
+                    mapping.as_deref_mut().and_then(|m| {
+                        let s = m.get_serial(item_entity).or_else(|| {
+                            let s = allocate_item_serial(m)?;
+                            m.register_entity_with_serial(item_entity, s);
+                            Some(s)
+                        })?;
+                        commands.entity(item_entity).insert(NetworkSerial::new(s));
+                        Some(s)
+                    })
+                });
+                if let Some(mut loc) = loc_opt {
+                    *loc = ItemLocation::Corpse {
+                        corpse: corpse_entity,
+                    };
+                } else {
+                    commands.entity(item_entity).insert(ItemLocation::Corpse {
+                        corpse: corpse_entity,
+                    });
+                }
+                let coords = if let Some(p) = pos_opt {
+                    (p.x, p.y)
+                } else {
+                    let c = default_container_coords(corpse_container.items.len());
+                    commands
+                        .entity(item_entity)
+                        .insert(ContainerPosition { x: c.0, y: c.1 });
+                    c
+                };
+                if let Some(item_serial) = item_serial_opt {
+                    clothing_layers.push((equip_layer, item_serial));
+                    if let Some(c_serial) = corpse_serial {
+                        clothing_infos.push(container_info(item_serial, item, coords, c_serial));
+                    }
+                }
+                corpse_container.items.push(item_entity);
+                corpse_container.current_weight =
+                    corpse_container.current_weight.saturating_add(item.weight);
+                if let Some(inv) = inv_opt.as_deref_mut() {
+                    inv.remove_item(item_entity, item.weight);
+                }
+            }
+            eq.layers = kept_layers;
+
+            // 2. 轉移背包內非新手／非祝福／非任務物品
+            if let Some(bp_entity) = eq.backpack_entity
+                && let Ok(mut bp_container) = containers.get_mut(bp_entity)
+            {
+                let bp_items = std::mem::take(&mut bp_container.items);
+                let mut kept_items = Vec::with_capacity(bp_items.len());
+                for item_entity in bp_items {
+                    let Ok((item, loc_opt, pos_opt, ns_opt)) = items.get_mut(item_entity) else {
+                        kept_items.push(item_entity);
+                        continue;
+                    };
+                    if item.should_stay_on_death() {
+                        kept_items.push(item_entity);
+                        continue;
+                    }
+                    bp_container.current_weight =
+                        bp_container.current_weight.saturating_sub(item.weight);
+                    if let Some(mut loc) = loc_opt {
+                        *loc = ItemLocation::Corpse {
+                            corpse: corpse_entity,
+                        };
+                    } else {
+                        commands.entity(item_entity).insert(ItemLocation::Corpse {
+                            corpse: corpse_entity,
+                        });
+                    }
+                    let coords = if let Some(p) = pos_opt {
+                        (p.x, p.y)
+                    } else {
+                        let c = default_container_coords(corpse_container.items.len());
+                        commands
+                            .entity(item_entity)
+                            .insert(ContainerPosition { x: c.0, y: c.1 });
+                        c
+                    };
+                    // 為轉移物品補上網路序列號並納入屍體內容封包，確保客戶端可檢視／取回。
+                    let item_serial_opt = ns_opt.map(|n| n.serial).or_else(|| {
+                        mapping.as_deref_mut().and_then(|m| {
+                            let s = m.get_serial(item_entity).or_else(|| {
+                                let s = allocate_item_serial(m)?;
+                                m.register_entity_with_serial(item_entity, s);
+                                Some(s)
+                            })?;
+                            commands.entity(item_entity).insert(NetworkSerial::new(s));
+                            Some(s)
+                        })
+                    });
+                    if let (Some(item_serial), Some(c_serial)) = (item_serial_opt, corpse_serial) {
+                        clothing_infos.push(container_info(item_serial, item, coords, c_serial));
+                    }
+                    corpse_container.items.push(item_entity);
+                    corpse_container.current_weight =
+                        corpse_container.current_weight.saturating_add(item.weight);
+                    if let Some(inv) = inv_opt.as_deref_mut() {
+                        inv.remove_item(item_entity, item.weight);
+                    }
+                }
+                bp_container.items = kept_items;
+            }
+        }
+
+        let corpse_name = format!("{} 的屍體", player_name);
+        let corpse_item = Item {
+            item_id: ITEM_ID_CORPSE,
+            amount: body_id,
+            weight: 0,
+            color: hue,
+            name: corpse_name.clone(),
+            movable: false,
+            ..Item::default()
+        };
+
+        commands.entity(corpse_entity).insert((
+            corpse_item.clone(),
+            corpse_container,
+            Corpse {
+                owner: player_entity,
+                monster_type: player_name,
+                created_at: Instant::now(),
+                decay_seconds: DEFAULT_PLAYER_CORPSE_DECAY_SECONDS,
+                looted: false,
+                carved: false,
+            },
+            Transform::new(position, map_id, facing),
+            ItemLocation::Ground,
+        ));
+
+        if let Some(serial) = corpse_serial {
+            commands
+                .entity(corpse_entity)
+                .insert(NetworkSerial::new(serial));
+            if let Some(bridge) = bridge.as_deref_mut() {
+                let x = position.x.round() as i32;
+                let y = position.y.round() as i32;
+                let z = position
+                    .z
+                    .round()
+                    .clamp(f32::from(i8::MIN), f32::from(i8::MAX)) as i8;
+                let x_u16 = position.x.round().clamp(0.0, f32::from(u16::MAX)) as u16;
+                let y_u16 = position.y.round().clamp(0.0, f32::from(u16::MAX)) as u16;
+                let packet = world_item_packet(serial, &corpse_item, x, y, z);
+                let clothing_raw = CorpseClothingPacket {
+                    corpse_serial: serial,
+                    items: clothing_layers,
+                }
+                .encode();
+                let (opl_hash, _) = build_item_opl_packet(serial, &corpse_name);
+                let opl_pkt = UoPacket::OplInfo {
+                    serial,
+                    hash: opl_hash,
+                };
+                let death_sound_raw =
+                    build_raw_sound_packet(creature_death_sound(body_id), x_u16, y_u16, z);
+
+                for (obs_transform, obs_link) in observers.iter() {
+                    if obs_transform.map_id != map_id {
+                        continue;
+                    }
+                    let ox = obs_transform.position.x.round() as i32;
+                    let oy = obs_transform.position.y.round() as i32;
+                    if is_within_aoi(ox, oy, x, y, DEFAULT_AOI_VIEW_RADIUS) {
+                        let _ = bridge.send_event(
+                            obs_link.session_id,
+                            EcsToNetEvent::SendRawPacket(death_sound_raw.clone()),
+                        );
+                        if let Err(err) = bridge.send_event(
+                            obs_link.session_id,
+                            EcsToNetEvent::SendPacket(packet.clone()),
+                        ) {
+                            warn!("廣播玩家屍體至 {} 失敗: {}", obs_link.session_id, err);
+                        }
+                        let _ = bridge.send_event(
+                            obs_link.session_id,
+                            EcsToNetEvent::SendRawPacket(clothing_raw.clone()),
+                        );
+                        let _ = bridge.send_event(
+                            obs_link.session_id,
+                            EcsToNetEvent::SendPacket(opl_pkt.clone()),
+                        );
+                        if !clothing_infos.is_empty() {
+                            let _ = bridge.send_event(
+                                obs_link.session_id,
+                                EcsToNetEvent::SendPacket(UoPacket::ContainerContent {
+                                    items: clothing_infos.clone(),
+                                }),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// 屍體腐爛清理系統：超過 `decay_seconds` 的屍體與其內部未拾取物品一併從世界移除。
+pub fn corpse_decay_system(
+    mut commands: Commands,
+    query: Query<(Entity, &Corpse, Option<&Container>, Option<&Transform>)>,
+    observers: Query<(&Transform, &SessionLink), With<Player>>,
+    mut mapping: Option<ResMut<EntityMappingManager>>,
+    mut bridge: Option<ResMut<EcsNetworkBridge>>,
+) {
+    let now = Instant::now();
+    for (corpse_entity, corpse, container_opt, transform_opt) in query.iter() {
+        if now.duration_since(corpse.created_at).as_secs_f32() >= corpse.decay_seconds {
+            if let Some(container) = container_opt {
+                for &item_entity in &container.items {
+                    if let Some(m) = mapping.as_deref_mut() {
+                        m.unregister_entity(item_entity);
+                    }
+                    commands.entity(item_entity).despawn();
+                }
+            }
+            let corpse_serial = mapping
+                .as_deref_mut()
+                .and_then(|m| m.unregister_entity(corpse_entity));
+            commands.entity(corpse_entity).despawn();
+
+            if let (Some(serial), Some(transform), Some(bridge)) =
+                (corpse_serial, transform_opt, bridge.as_deref_mut())
+            {
+                let cx = transform.position.x.round() as i32;
+                let cy = transform.position.y.round() as i32;
+                let packet = UoPacket::DeleteObject { serial };
+                for (obs_transform, obs_link) in observers.iter() {
+                    if obs_transform.map_id != transform.map_id {
+                        continue;
+                    }
+                    let ox = obs_transform.position.x.round() as i32;
+                    let oy = obs_transform.position.y.round() as i32;
+                    if is_within_aoi(ox, oy, cx, cy, DEFAULT_AOI_VIEW_RADIUS) {
+                        let _ = bridge.send_event(
+                            obs_link.session_id,
+                            EcsToNetEvent::SendPacket(packet.clone()),
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// 分配落於 UO 物品區間 (`0x4100_0000..=0x7FFE_FFFF`) 的無碰撞裝備序列號
+pub(crate) fn allocate_item_serial(mapping: &EntityMappingManager) -> Option<u32> {
+    mapping.allocate_item_serial()
+}
+
+/// 為物品實體登記序列號；優先沿用持久化序列號，衝突時才重新分配。
+fn assign_item_serial(
+    world: &mut World,
+    entity: Entity,
+    player_serial: u32,
+    preferred_serial: Option<u32>,
+    kind: &str,
+    name: &str,
+) -> Option<u32> {
+    let mut mapping = world.get_resource_mut::<EntityMappingManager>()?;
+
+    // 舊存檔可能把物品序列號存在 Mobile 區間；必須改配到 Item 區間，
+    // 否則 ClassicUO 會把物品當成 Mobile 而完全無法顯示。
+    if let Some(serial) =
+        preferred_serial.filter(|serial| (0x4000_0000..0x8000_0000).contains(serial))
+    {
+        if mapping.register_entity_with_serial(entity, serial) {
+            return Some(serial);
+        }
+        warn!(
+            "⚠️ 玩家 0x{:08X} 的{}「{}」序列號 0x{:08X} 已被占用，改分配新序列號",
+            player_serial, kind, name, serial
+        );
+    }
+
+    match allocate_item_serial(&mapping) {
+        Some(serial) if mapping.register_entity_with_serial(entity, serial) => Some(serial),
+        _ => {
+            warn!(
+                "⚠️ 無法為玩家 0x{:08X} {}「{}」分配序列號",
+                player_serial, kind, name
+            );
+            None
+        }
+    }
+}
+
+/// 產生單件已裝備物品實體並登記序列號
+fn spawn_equipped_layer(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    equip_layer: u8,
+    item: Item,
+) -> Option<(Entity, EquippedItemInfo)> {
+    spawn_equipped_layer_with_serial(world, player, player_serial, equip_layer, item, None, None)
+}
+
+/// 產生單件已裝備物品實體，並優先沿用指定的持久化序列號。
+fn spawn_equipped_layer_with_serial(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    equip_layer: u8,
+    item: Item,
+    preferred_serial: Option<u32>,
+    spellbook: Option<SpellbookComponent>,
+) -> Option<(Entity, EquippedItemInfo)> {
+    let item_id = item.item_id;
+    let hue = item.color;
+    let name = item.name.clone();
+
+    let entity = world
+        .spawn((
+            item,
+            ItemLocation::Equipped {
+                owner: player,
+                layer: equip_layer,
+            },
+        ))
+        .id();
+    if let Some(book) = spellbook {
+        world.entity_mut(entity).insert(book);
+    }
+
+    let assigned_serial = assign_item_serial(
+        world,
+        entity,
+        player_serial,
+        preferred_serial,
+        "初始裝備",
+        &name,
+    );
+
+    if let Some(serial) = assigned_serial {
+        Some((
+            entity,
+            EquippedItemInfo {
+                serial,
+                item_id,
+                layer: equip_layer,
+                hue,
+            },
+        ))
+    } else {
+        world.despawn(entity);
+        None
+    }
+}
+
+/// 在背包內生成道具並登記序列號、加入 `Inventory` 與背包 `Container`（可選指定容器內座標）
+fn spawn_backpack_item(
+    world: &mut World,
+    player: Entity,
+    bp_entity: Entity,
+    player_serial: u32,
+    item: Item,
+    container_pos: Option<ContainerPosition>,
+) {
+    spawn_backpack_item_with_serial(
+        world,
+        player,
+        bp_entity,
+        player_serial,
+        item,
+        container_pos,
+        None,
+        None,
+    );
+}
+
+/// 在背包內生成道具，並優先沿用指定的持久化序列號。
+#[allow(clippy::too_many_arguments)]
+fn spawn_backpack_item_with_serial(
+    world: &mut World,
+    player: Entity,
+    bp_entity: Entity,
+    player_serial: u32,
+    item: Item,
+    container_pos: Option<ContainerPosition>,
+    preferred_serial: Option<u32>,
+    spellbook: Option<SpellbookComponent>,
+) {
+    let weight = item.weight;
+    let name = item.name.clone();
+
+    let entity = world
+        .spawn((item, ItemLocation::Backpack { owner: player }))
+        .id();
+    if let Some(book) = spellbook {
+        world.entity_mut(entity).insert(book);
+    }
+    if let Some(pos) = container_pos {
+        world.entity_mut(entity).insert(pos);
+    }
+
+    let assigned_serial = assign_item_serial(
+        world,
+        entity,
+        player_serial,
+        preferred_serial,
+        "背包道具",
+        &name,
+    );
+
+    if assigned_serial.is_none() {
+        world.despawn(entity);
+        return;
+    }
+
+    let added = world
+        .get_mut::<Inventory>(player)
+        .is_some_and(|mut inv| inv.add_item(entity, weight));
+    if !added {
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(entity);
+        }
+        world.despawn(entity);
+        return;
+    }
+
+    if let Some(mut container) = world.get_mut::<Container>(bp_entity) {
+        container.items.push(entity);
+    }
+}
+
+/// 在背包內生成新手道具並登記序列號、加入 `Inventory` 與背包 `Container`
+fn spawn_backpack_starter_item(
+    world: &mut World,
+    player: Entity,
+    bp_entity: Entity,
+    player_serial: u32,
+    item: Item,
+    spellbook: Option<SpellbookComponent>,
+) {
+    spawn_backpack_item_with_serial(
+        world,
+        player,
+        bp_entity,
+        player_serial,
+        item,
+        None,
+        None,
+        spellbook,
+    );
+}
+
+/// 在銀行箱內生成持久化還原的道具，並優先沿用指定的持久化序列號。
+#[allow(clippy::too_many_arguments)]
+fn spawn_bank_box_item_with_serial(
+    world: &mut World,
+    player: Entity,
+    bank_entity: Entity,
+    player_serial: u32,
+    item: Item,
+    container_pos: Option<ContainerPosition>,
+    preferred_serial: Option<u32>,
+    spellbook: Option<SpellbookComponent>,
+) -> Option<Entity> {
+    let weight = item.weight;
+    let name = item.name.clone();
+
+    let entity = world
+        .spawn((item, ItemLocation::BankBox { owner: player }))
+        .id();
+    if let Some(book) = spellbook {
+        world.entity_mut(entity).insert(book);
+    }
+    if let Some(pos) = container_pos {
+        world.entity_mut(entity).insert(pos);
+    }
+
+    let assigned_serial = assign_item_serial(
+        world,
+        entity,
+        player_serial,
+        preferred_serial,
+        "銀行箱道具",
+        &name,
+    );
+
+    if assigned_serial.is_none() {
+        world.despawn(entity);
+        return None;
+    }
+
+    let added = world
+        .get_mut::<Container>(bank_entity)
+        .is_some_and(|mut container| container.add_item(entity, weight));
+    if !added {
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(entity);
+        }
+        world.despawn(entity);
+        return None;
+    }
+    Some(entity)
+}
+
+/// 將新生成的道具放入玩家背包並同步容器、網路封包與持久化快照失敗原因
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AddBackpackItemError {
+    BackpackNotFound,
+    SlotsFull,
+    WeightExceeded,
+    SerialAllocationFailed,
+}
+
+/// 將新生成的道具放入玩家背包、同步 `Inventory` 與背包 `Container`、發送 `AddToContainer` 並更新持久化快照
+pub(crate) fn add_new_item_to_backpack(
+    world: &mut World,
+    player: Entity,
+    item: Item,
+) -> Result<Entity, AddBackpackItemError> {
+    let (bp_index, max_slots, current_weight, max_weight) = {
+        let Some(inv) = world.get::<Inventory>(player) else {
+            return Err(AddBackpackItemError::BackpackNotFound);
+        };
+        (
+            inv.items.len(),
+            inv.max_slots,
+            inv.current_weight,
+            inv.max_weight,
+        )
+    };
+    if bp_index >= usize::from(max_slots) {
+        return Err(AddBackpackItemError::SlotsFull);
+    }
+    if current_weight
+        .checked_add(item.weight)
+        .is_none_or(|total| total > max_weight)
+    {
+        return Err(AddBackpackItemError::WeightExceeded);
+    }
+
+    let coords = default_container_coords(bp_index);
+    let weight = item.weight;
+    let item_snapshot = item.clone();
+
+    let item_entity = world
+        .spawn((
+            item,
+            ItemLocation::Backpack { owner: player },
+            ContainerPosition {
+                x: coords.0,
+                y: coords.1,
+            },
+        ))
+        .id();
+
+    let assigned_serial =
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            match allocate_item_serial(&mapping) {
+                Some(serial) if mapping.register_entity_with_serial(item_entity, serial) => {
+                    Some(serial)
+                }
+                _ => {
+                    world.despawn(item_entity);
+                    return Err(AddBackpackItemError::SerialAllocationFailed);
+                }
+            }
+        } else {
+            None
+        };
+
+    let added = world
+        .get_mut::<Inventory>(player)
+        .is_some_and(|mut inv| inv.add_item(item_entity, weight));
+    if !added {
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(item_entity);
+        }
+        world.despawn(item_entity);
+        return Err(AddBackpackItemError::BackpackNotFound);
+    }
+
+    sync_backpack_container(world, player, item_entity, true);
+
+    if let (Some(session_id), Some(player_serial), Some(item_serial)) = (
+        world.get::<SessionLink>(player).map(|link| link.session_id),
+        serial_of(world, player),
+        assigned_serial,
+    ) {
+        let bp_serial = player_backpack_serial(world, player, player_serial);
+        let info = container_info(item_serial, &item_snapshot, coords, bp_serial);
+        send_packet(world, session_id, UoPacket::AddToContainer(info));
+    }
+
+    sync_player_items_snapshot(world, player);
+    crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+    Ok(item_entity)
+}
+
+/// 優先疊加至背包內同類可堆疊物品，若無合適堆疊則呼叫 [`add_new_item_to_backpack`]
+pub(crate) fn stack_or_add_item_to_backpack(
+    world: &mut World,
+    player: Entity,
+    item: Item,
+) -> Result<Entity, AddBackpackItemError> {
+    if item.stackable && item.amount > 0 {
+        let mut target_entity: Option<Entity> = None;
+        {
+            let mut query = world.query::<(Entity, &Item, &ItemLocation)>();
+            for (entity, existing, loc) in query.iter(world) {
+                if matches!(loc, ItemLocation::Backpack { owner } if *owner == player)
+                    && existing.stackable
+                    && existing.item_id == item.item_id
+                    && existing.color == item.color
+                    && existing.amount.checked_add(item.amount).is_some()
+                {
+                    target_entity = Some(entity);
+                    break;
+                }
+            }
+        }
+
+        if let Some(existing_entity) = target_entity {
+            let Some(inv) = world.get::<Inventory>(player) else {
+                return Err(AddBackpackItemError::BackpackNotFound);
+            };
+            if inv
+                .current_weight
+                .checked_add(item.weight)
+                .is_none_or(|total| total > inv.max_weight)
+            {
+                return Err(AddBackpackItemError::WeightExceeded);
+            }
+
+            if let Some(mut existing_item) = world.get_mut::<Item>(existing_entity) {
+                existing_item.amount = existing_item.amount.saturating_add(item.amount);
+                existing_item.weight = existing_item.weight.saturating_add(item.weight);
+            }
+            if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+                inv.current_weight = inv.current_weight.saturating_add(item.weight);
+            }
+            if let Some(inv_weight) = world.get::<Inventory>(player).map(|i| i.current_weight)
+                && let Some(mut p) = world.get_mut::<Player>(player)
+            {
+                p.current_weight = inv_weight;
+            }
+
+            if let (Some(session_id), Some(player_serial), Some(item_serial), Some(snapshot)) = (
+                world.get::<SessionLink>(player).map(|link| link.session_id),
+                serial_of(world, player),
+                world
+                    .get_resource::<EntityMappingManager>()
+                    .and_then(|m| m.get_serial(existing_entity)),
+                world.get::<Item>(existing_entity).cloned(),
+            ) {
+                let coords = world
+                    .get::<ContainerPosition>(existing_entity)
+                    .map_or((0, 0), |pos| (pos.x, pos.y));
+                let bp_serial = player_backpack_serial(world, player, player_serial);
+                let info = container_info(item_serial, &snapshot, coords, bp_serial);
+                send_packet(world, session_id, UoPacket::AddToContainer(info));
+            }
+
+            sync_player_items_snapshot(world, player);
+            crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+            return Ok(existing_entity);
+        }
+    }
+
+    add_new_item_to_backpack(world, player, item)
+}
+
+/// 從玩家背包／隨身容器扣減指定物品實體的數量；若數量歸零則安全移除並發送 `DeleteObject`
+pub(crate) fn consume_backpack_item_entity(
+    world: &mut World,
+    player: Entity,
+    item_entity: Entity,
+    amount: u16,
+) -> Result<u16, String> {
+    if amount == 0 {
+        return Ok(0);
+    }
+
+    let (current_amount, current_weight) = {
+        let Some(item) = world.get::<Item>(item_entity) else {
+            return Err("找不到目標物品實體".to_string());
+        };
+        (item.amount, item.weight)
+    };
+
+    if current_amount < amount {
+        return Err(format!(
+            "物品數量不足：需要 {amount}，目前僅有 {current_amount}"
+        ));
+    }
+
+    let session_id = world.get::<SessionLink>(player).map(|link| link.session_id);
+
+    if current_amount > amount {
+        let new_amount = current_amount - amount;
+        let new_weight = ((u32::from(current_weight) * u32::from(new_amount))
+            / u32::from(current_amount)) as u16;
+        let weight_delta = current_weight.saturating_sub(new_weight);
+        if let Some(mut item) = world.get_mut::<Item>(item_entity) {
+            item.amount = new_amount;
+            item.weight = new_weight;
+        }
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.current_weight = inv.current_weight.saturating_sub(weight_delta);
+        }
+        if let Some(inv_weight) = world.get::<Inventory>(player).map(|i| i.current_weight)
+            && let Some(mut p) = world.get_mut::<Player>(player)
+        {
+            p.current_weight = inv_weight;
+        }
+        if let Some(sid) = session_id
+            && let Some(item_serial) = serial_of(world, item_entity)
+            && let Some(item_snapshot) = world.get::<Item>(item_entity).cloned()
+        {
+            let bp_serial = player_root_container(world, player)
+                .and_then(|bp| serial_of(world, bp))
+                .or_else(|| {
+                    world
+                        .get::<PlayerEquipment>(player)
+                        .map(|eq| eq.backpack_serial)
+                })
+                .or_else(|| {
+                    world
+                        .get::<SessionLink>(player)
+                        .map(|link| backpack_serial(link.player_serial))
+                });
+            if let Some(container_serial) = bp_serial {
+                let coords = world
+                    .get::<ContainerPosition>(item_entity)
+                    .map(|p| (p.x, p.y))
+                    .unwrap_or((10, 10));
+                let info = container_info(item_serial, &item_snapshot, coords, container_serial);
+                send_packet(world, sid, UoPacket::AddToContainer(info));
+            }
+        }
+    } else {
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.remove_item(item_entity, current_weight);
+        }
+        detach_from_owned_containers(world, player, item_entity, current_weight);
+        if let Some(inv_weight) = world.get::<Inventory>(player).map(|i| i.current_weight)
+            && let Some(mut p) = world.get_mut::<Player>(player)
+        {
+            p.current_weight = inv_weight;
+        }
+        let item_serial = world
+            .get_resource_mut::<EntityMappingManager>()
+            .and_then(|mut m| m.unregister_entity(item_entity));
+        if let (Some(sid), Some(serial)) = (session_id, item_serial) {
+            send_packet(world, sid, UoPacket::DeleteObject { serial });
+        }
+        world.despawn(item_entity);
+    }
+
+    sync_player_items_snapshot(world, player);
+    crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+    Ok(amount)
+}
+
+/// 擷取玩家目前身上已裝備物品（不含背包本身）、背包內物品與個人銀行箱物品快照
+pub fn capture_player_items(world: &World, player: Entity) -> PersistedPlayerItems {
+    let mut equipped = Vec::new();
+    if let Some(eq) = world.get::<PlayerEquipment>(player) {
+        for &(equip_layer, entity) in &eq.layers {
+            if equip_layer == layer::BACKPACK {
+                continue;
+            }
+            if !matches!(
+                world.get::<ItemLocation>(entity),
+                Some(ItemLocation::Equipped { owner, layer }) if *owner == player && *layer == equip_layer
+            ) {
+                continue;
+            }
+            if let Some(item) = world.get::<Item>(entity) {
+                equipped.push(PersistedEquippedItem {
+                    layer: equip_layer,
+                    item: item.clone(),
+                    serial: item_serial_for_persistence(world, entity),
+                    spellbook: world.get::<SpellbookComponent>(entity).cloned(),
+                });
+            }
+        }
+    }
+
+    let mut backpack = Vec::new();
+    let mut seen = Vec::new();
+    if let Some(inv) = world.get::<Inventory>(player) {
+        for &entity in &inv.items {
+            if seen.contains(&entity) {
+                continue;
+            }
+            seen.push(entity);
+            if !matches!(
+                world.get::<ItemLocation>(entity),
+                Some(ItemLocation::Backpack { owner }) if *owner == player
+            ) {
+                continue;
+            }
+            if let Some(item) = world.get::<Item>(entity) {
+                let pos = world.get::<ContainerPosition>(entity).copied();
+                backpack.push(PersistedBackpackItem {
+                    item: item.clone(),
+                    container_x: pos.map(|p| p.x),
+                    container_y: pos.map(|p| p.y),
+                    serial: item_serial_for_persistence(world, entity),
+                    spellbook: world.get::<SpellbookComponent>(entity).cloned(),
+                });
+            }
+        }
+    }
+
+    let mut bank_box = Vec::new();
+    let mut bank_seen = Vec::new();
+    if let Some(bank_container) = world
+        .get::<BankBox>(player)
+        .and_then(|bank| world.get::<Container>(bank.container))
+    {
+        for &entity in &bank_container.items {
+            if bank_seen.contains(&entity) {
+                continue;
+            }
+            bank_seen.push(entity);
+            if !matches!(
+                world.get::<ItemLocation>(entity),
+                Some(ItemLocation::BankBox { owner }) if *owner == player
+            ) {
+                continue;
+            }
+            if let Some(item) = world.get::<Item>(entity) {
+                let pos = world.get::<ContainerPosition>(entity).copied();
+                bank_box.push(PersistedBackpackItem {
+                    item: item.clone(),
+                    container_x: pos.map(|p| p.x),
+                    container_y: pos.map(|p| p.y),
+                    serial: item_serial_for_persistence(world, entity),
+                    spellbook: world.get::<SpellbookComponent>(entity).cloned(),
+                });
+            }
+        }
+    }
+
+    PersistedPlayerItems {
+        equipped,
+        backpack,
+        bank_box,
+    }
+}
+
+/// 同步玩家負重與 `PersistedPlayerItems` 組件（僅在內容確實變更時才寫入）
+pub fn sync_player_items_snapshot(world: &mut World, player: Entity) {
+    if let Some(inv_weight) = world.get::<Inventory>(player).map(|i| i.current_weight)
+        && world
+            .get::<Player>(player)
+            .is_some_and(|p| p.current_weight != inv_weight)
+        && let Some(mut p) = world.get_mut::<Player>(player)
+    {
+        p.current_weight = inv_weight;
+    }
+
+    let captured = capture_player_items(world, player);
+    if world
+        .get::<PersistedPlayerItems>(player)
+        .is_some_and(|existing| *existing == captured)
+    {
+        return;
+    }
+    if let Ok(mut entity_mut) = world.get_entity_mut(player) {
+        entity_mut.insert(captured);
+    }
+}
+
+fn spawn_backpack_container(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+) -> (Entity, u32, EquippedItemInfo) {
+    let bp_serial = backpack_serial(player_serial);
+    let bp_entity = world
+        .spawn((
+            Item {
+                item_id: ITEM_ID_BACKPACK,
+                amount: 1,
+                weight: 0,
+                movable: false,
+                name: "Backpack".to_string(),
+                ..Item::default()
+            },
+            Container::default(),
+            ItemLocation::Equipped {
+                owner: player,
+                layer: layer::BACKPACK,
+            },
+        ))
+        .id();
+
+    if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>()
+        && !mapping.register_entity_with_serial(bp_entity, bp_serial)
+    {
+        warn!(
+            "⚠️ 登記玩家 0x{:08X} 背包序列號 0x{:08X} 失敗",
+            player_serial, bp_serial
+        );
+    }
+
+    (
+        bp_entity,
+        bp_serial,
+        EquippedItemInfo {
+            serial: bp_serial,
+            item_id: ITEM_ID_BACKPACK,
+            layer: layer::BACKPACK,
+            hue: 0,
+        },
+    )
+}
+
+/// 為新進世界玩家生成並綁定預設背包（Layer `0x15`）、髮型／鬍鬚、依創角設定配對之初始服裝（上衣、褲子／裙子與鞋子）及新手道具
+pub fn spawn_starter_equipment(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    appearance: &CharacterAppearance,
+) -> Vec<EquippedItemInfo> {
+    let (bp_entity, bp_serial, bp_info) = spawn_backpack_container(world, player, player_serial);
+
+    let mut layers = vec![(layer::BACKPACK, bp_entity)];
+    let mut equipped_infos = vec![bp_info];
+
+    // 1. 髮型（Layer 0x0B）與鬍鬚（Layer 0x10）
+    if appearance.hair_style > 0
+        && let Some((e, info)) = spawn_equipped_layer(
+            world,
+            player,
+            player_serial,
+            layer::HAIR,
+            Item {
+                item_id: appearance.hair_style,
+                amount: 1,
+                weight: 0,
+                color: appearance.hair_hue,
+                movable: false,
+                name: "Hair".to_string(),
+                ..Item::default()
+            },
+        )
+    {
+        layers.push((layer::HAIR, e));
+        equipped_infos.push(info);
+    }
+
+    if appearance.facial_hair_style > 0
+        && let Some((e, info)) = spawn_equipped_layer(
+            world,
+            player,
+            player_serial,
+            layer::FACIAL_HAIR,
+            Item {
+                item_id: appearance.facial_hair_style,
+                amount: 1,
+                weight: 0,
+                color: appearance.facial_hair_hue,
+                movable: false,
+                name: "Facial Hair".to_string(),
+                ..Item::default()
+            },
+        )
+    {
+        layers.push((layer::FACIAL_HAIR, e));
+        equipped_infos.push(info);
+    }
+
+    // 2. 依創角性別與配色生成初始上衣、下裝（褲子／裙子）與鞋子，保留所選顏色不被 Robe 覆寫
+    let (legs_layer, legs_id, legs_name) = if appearance.female {
+        (layer::OUTER_LEGS, ITEM_ID_SKIRT, "Skirt")
+    } else {
+        (layer::PANTS, ITEM_ID_LONG_PANTS, "Long Pants")
+    };
+
+    let starter_clothes = [
+        (layer::SHIRT, ITEM_ID_SHIRT, "Shirt", appearance.shirt_hue),
+        (legs_layer, legs_id, legs_name, appearance.pants_hue),
+        (layer::SHOES, ITEM_ID_SHOES, "Shoes", 0x0000),
+    ];
+
+    for (equip_layer, item_id, name, hue) in starter_clothes {
+        if let Some((e, info)) = spawn_equipped_layer(
+            world,
+            player,
+            player_serial,
+            equip_layer,
+            Item {
+                item_id,
+                amount: 1,
+                weight: 1,
+                color: hue,
+                movable: true,
+                name: name.to_string(),
+                ..Item::default()
+            },
+        ) {
+            layers.push((equip_layer, e));
+            equipped_infos.push(info);
+        }
+    }
+
+    // 3. 職業初始物資（資料驅動；缺設定檔時使用內建安全預設）
+    let registry = world
+        .get_resource::<StarterKitRegistry>()
+        .cloned()
+        .unwrap_or_default();
+    let kit = registry.kit_for(appearance.profession);
+
+    // 3-1. 職業專屬裝備（紙娃娃層級）
+    for equip in &kit.equipment {
+        if let Some((e, info)) = spawn_equipped_layer(
+            world,
+            player,
+            player_serial,
+            equip.layer,
+            Item {
+                item_id: equip.item_id,
+                amount: 1,
+                weight: equip.weight,
+                color: equip.color,
+                movable: equip.movable,
+                name: equip.name.clone(),
+                ..Item::default()
+            },
+        ) {
+            layers.push((equip.layer, e));
+            equipped_infos.push(info);
+        }
+    }
+
+    // 3-2. 背包道具、藥材與起始金幣
+    let mut starter_items: Vec<(Item, Option<SpellbookComponent>)> = Vec::new();
+    if kit.gold > 0 {
+        starter_items.push((
+            Item {
+                item_id: ITEM_ID_GOLD,
+                amount: kit.gold,
+                weight: 1,
+                movable: true,
+                stackable: true,
+                name: "Gold".to_string(),
+                ..Item::default()
+            },
+            None,
+        ));
+    }
+    if let Some(book_id) = kit.book_item_id {
+        // 依職業法書圖形建立 `SpellbookComponent`，並預寫 ServUO 創角對應的法術位元遮罩；
+        // 缺少元件會導致首次開啟後書本空白，且抄錄流程無處累積已學法術。
+        let spellbook = SpellbookType::from_item_id(book_id).map(|book_type| {
+            let mut book = SpellbookComponent::new(book_type);
+            for &spell_id in &kit.spells {
+                match u16::try_from(spell_id) {
+                    Ok(id) => book.unlock_spell(id),
+                    Err(_) => warn!(
+                        "⚠️ 職業 {} 初始法術 ID {} 超出 u16 範圍，已略過寫入法書",
+                        kit.profession, spell_id
+                    ),
+                }
+            }
+            book
+        });
+        starter_items.push((
+            Item {
+                item_id: book_id,
+                amount: 1,
+                weight: 1,
+                movable: true,
+                stackable: false,
+                name: "Spellbook".to_string(),
+                ..Item::default()
+            },
+            spellbook,
+        ));
+    }
+    for entry in kit.items.iter().chain(kit.reagents.iter()) {
+        starter_items.push((
+            Item {
+                item_id: entry.item_id,
+                amount: entry.amount,
+                weight: entry.weight,
+                movable: entry.movable,
+                stackable: entry.stackable,
+                name: entry.name.clone(),
+                ..Item::default()
+            },
+            None,
+        ));
+    }
+    for (item, spellbook) in starter_items {
+        spawn_backpack_starter_item(world, player, bp_entity, player_serial, item, spellbook);
+    }
+
+    if let Some(inv_weight) = world.get::<Inventory>(player).map(|i| i.current_weight)
+        && let Some(mut p) = world.get_mut::<Player>(player)
+    {
+        p.current_weight = inv_weight;
+    }
+
+    world.entity_mut(player).insert(PlayerEquipment {
+        backpack_entity: Some(bp_entity),
+        backpack_serial: bp_serial,
+        layers,
+    });
+    sync_player_items_snapshot(world, player);
+
+    // 4. 觸發腳本掛鉤（引擎／函式未載入時安全略過並記錄 debug!）
+    dispatch_starter_kit_hook(player_serial, appearance.profession, appearance.race);
+
+    equipped_infos
+}
+
+/// 依持久化快照還原玩家背包（Layer `0x15`）、身上裝備與背包內既有物品（不重複發放新手道具）
+pub fn restore_player_equipment(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    saved: &PersistedPlayerItems,
+) -> Vec<EquippedItemInfo> {
+    let (bp_entity, bp_serial, bp_info) = spawn_backpack_container(world, player, player_serial);
+
+    let mut layers = vec![(layer::BACKPACK, bp_entity)];
+    let mut equipped_infos = vec![bp_info];
+
+    for entry in &saved.equipped {
+        if entry.layer == layer::BACKPACK {
+            continue;
+        }
+        if let Some((e, info)) = spawn_equipped_layer_with_serial(
+            world,
+            player,
+            player_serial,
+            entry.layer,
+            entry.item.clone(),
+            entry.serial,
+            entry.spellbook.clone(),
+        ) {
+            layers.push((entry.layer, e));
+            equipped_infos.push(info);
+        }
+    }
+
+    for entry in &saved.backpack {
+        let pos = match (entry.container_x, entry.container_y) {
+            (Some(x), Some(y)) => Some(ContainerPosition { x, y }),
+            _ => None,
+        };
+        spawn_backpack_item_with_serial(
+            world,
+            player,
+            bp_entity,
+            player_serial,
+            entry.item.clone(),
+            pos,
+            entry.serial,
+            entry.spellbook.clone(),
+        );
+    }
+
+    if let Some(inv_weight) = world.get::<Inventory>(player).map(|i| i.current_weight)
+        && let Some(mut p) = world.get_mut::<Player>(player)
+    {
+        p.current_weight = inv_weight;
+    }
+
+    if !saved.bank_box.is_empty() {
+        let expected_serial = bank_box_serial(player_serial);
+        let bank_pair = find_existing_bank_box_container(world, player, expected_serial)
+            .or_else(|| spawn_bank_box_container(world, player, player_serial, expected_serial));
+        if let Some((bank_entity, bank_serial)) = bank_pair {
+            for entry in &saved.bank_box {
+                let pos = match (entry.container_x, entry.container_y) {
+                    (Some(x), Some(y)) => Some(ContainerPosition { x, y }),
+                    _ => None,
+                };
+                spawn_bank_box_item_with_serial(
+                    world,
+                    player,
+                    bank_entity,
+                    player_serial,
+                    entry.item.clone(),
+                    pos,
+                    entry.serial,
+                    entry.spellbook.clone(),
+                );
+            }
+            world.entity_mut(player).insert(BankBox {
+                container: bank_entity,
+                serial: bank_serial,
+            });
+        }
+    }
+
+    world.entity_mut(player).insert(PlayerEquipment {
+        backpack_entity: Some(bp_entity),
+        backpack_serial: bp_serial,
+        layers,
+    });
+
+    // 還原後重新擷取實際物品狀態，確保新分配或沿用的序列號寫回持久化快照；
+    // 這也能讓缺少 `serial` 的舊存檔在下次登入時自動補齊。
+    let restored_items = capture_player_items(world, player);
+    world.entity_mut(player).insert(restored_items);
+
+    equipped_infos
+}
+
+/// 彙整玩家目前身上已裝備的物件清單（供 `0x78 DrawObject` 同步）
+pub fn equipped_items_for(world: &World, player: Entity) -> Vec<EquippedItemInfo> {
+    let Some(eq) = world.get::<PlayerEquipment>(player) else {
+        return Vec::new();
+    };
+    eq.layers
+        .iter()
+        .filter_map(|&(equip_layer, entity)| {
+            let serial = serial_of(world, entity)?;
+            let item = world.get::<Item>(entity)?;
+            Some(EquippedItemInfo {
+                serial,
+                item_id: item.item_id,
+                layer: equip_layer,
+                hue: item.color,
+            })
+        })
+        .collect()
+}
+
+/// 玩家離線／銷毀時釋放預設背包、初始衣物及背包內物品實體與序列號映射
+pub fn despawn_player_equipment(world: &mut World, player: Entity) {
+    if !world.entities().contains(player) {
+        return;
+    }
+
+    let mut to_despawn: Vec<Entity> = Vec::new();
+    if let Ok(mut entity_mut) = world.get_entity_mut(player)
+        && let Some(eq) = entity_mut.take::<PlayerEquipment>()
+    {
+        to_despawn.extend(eq.layers.into_iter().map(|(_, entity)| entity));
+        if let Some(bp) = eq.backpack_entity
+            && !to_despawn.contains(&bp)
+        {
+            to_despawn.push(bp);
+        }
+    }
+    if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+        for item_entity in std::mem::take(&mut inv.items) {
+            if !to_despawn.contains(&item_entity) {
+                to_despawn.push(item_entity);
+            }
+        }
+        inv.current_weight = 0;
+    }
+    let bank = world
+        .get_entity_mut(player)
+        .ok()
+        .and_then(|mut entity_mut| entity_mut.take::<BankBox>());
+    if let Some(bank) = bank {
+        if let Some(container) = world.get::<Container>(bank.container) {
+            for &item_entity in &container.items {
+                if !to_despawn.contains(&item_entity) {
+                    to_despawn.push(item_entity);
+                }
+            }
+        }
+        if !to_despawn.contains(&bank.container) {
+            to_despawn.push(bank.container);
+        }
+    }
+
+    for entity in to_despawn {
+        if matches!(
+            world.get::<ItemLocation>(entity),
+            Some(ItemLocation::Ground)
+        ) {
+            continue;
+        }
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(entity);
+        }
+        if world.entities().contains(entity) {
+            world.despawn(entity);
+        }
+    }
+}
+
+/// 在地面生成物品實體、登記序列號並廣播 `0x1A` 給視野內玩家
+pub fn spawn_ground_item(
+    world: &mut World,
+    item: Item,
+    x: u16,
+    y: u16,
+    z: i8,
+    map_id: u8,
+) -> Option<(Entity, u32)> {
+    let entity = world
+        .spawn((
+            item.clone(),
+            Transform::new(
+                Vec3::new(f32::from(x), f32::from(y), f32::from(z)),
+                map_id,
+                0,
+            ),
+            ItemLocation::Ground,
+        ))
+        .id();
+    let serial = world
+        .get_resource_mut::<EntityMappingManager>()
+        .map(|mut m| m.register_item(entity));
+    let Some(serial) = serial else {
+        world.despawn(entity);
+        warn!("⚠️ 缺少 EntityMappingManager，無法生成地面物品");
+        return None;
+    };
+    let packet = world_item_packet(serial, &item, i32::from(x), i32::from(y), z);
+    broadcast_in_aoi(world, map_id, i32::from(x), i32::from(y), &packet, None);
+    Some((entity, serial))
+}
+
+/// 重新廣播指定地面物品的最新狀態（`0x1A`：座標／圖形／色碼）。
+///
+/// 供 GM 建設指令（`[inc`／`[hue`／`[flip`）即時同步周邊客戶端；非地面物品靜默略過。
+pub fn refresh_ground_item_in_aoi(world: &mut World, entity: Entity) {
+    let Some((item, transform)) = world
+        .get::<Item>(entity)
+        .cloned()
+        .zip(world.get::<Transform>(entity).cloned())
+    else {
+        return;
+    };
+    if world.get::<ItemLocation>(entity) != Some(&ItemLocation::Ground) {
+        return;
+    }
+    let Some(serial) = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|mapping| mapping.get_serial(entity))
+    else {
+        return;
+    };
+    let (x, y, _) = tile_of(&transform);
+    let packet = world_item_packet(serial, &item, x, y, z_of(transform.position));
+    broadcast_in_aoi(world, transform.map_id, x, y, &packet, None);
+}
+
+/// 玩家進入世界時，補送視野內既有地面物品 (`0x1A`)
+pub fn send_visible_ground_items(
+    world: &mut World,
+    session_id: SessionId,
+    x: u16,
+    y: u16,
+    map_id: u8,
+) {
+    let mut query = world.query::<(Entity, &Item, &Transform, &ItemLocation)>();
+    let Some(mapping) = world.get_resource::<EntityMappingManager>() else {
+        return;
+    };
+    let packets: Vec<(u32, UoPacket)> = query
+        .iter(world)
+        .filter(|(_, _, t, loc)| {
+            **loc == ItemLocation::Ground && {
+                let (ix, iy, imap) = tile_of(t);
+                imap == map_id
+                    && is_within_aoi(i32::from(x), i32::from(y), ix, iy, DEFAULT_AOI_VIEW_RADIUS)
+            }
+        })
+        .filter_map(|(entity, item, t, _)| {
+            let serial = mapping.get_serial(entity)?;
+            let (ix, iy, _) = tile_of(t);
+            Some((
+                serial,
+                world_item_packet(serial, item, ix, iy, z_of(t.position)),
+            ))
+        })
+        .collect();
+    for (serial, packet) in packets {
+        send_packet(world, session_id, packet);
+        if let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>()
+            && let Some(entry) = bridge.session_entry_mut(session_id)
+        {
+            entry.visible_items.insert(serial);
+        }
+    }
+}
+
+/// 判斷指定 UO `body_id` 是否為具備紙娃娃介面的人形角色（Human / Elf / Gargoyle / GM）
+#[must_use]
+pub const fn is_humanoid_paperdoll_body(body_id: u16) -> bool {
+    matches!(
+        body_id,
+        400 | 401 | 402 | 403 | 605 | 606 | 607 | 608 | 666 | 667 | 694 | 695 | 987
+    )
+}
+
+/// 處理雙擊 (`0x06`)：雙擊自己 → `0x88` 開啟紙娃娃；背包／容器 → `0x24` + `0x3C`；其餘物品 → 發出 [`ItemUsedEvent`]
+pub fn handle_use_item(
+    world: &mut World,
+    session_id: SessionId,
+    player_serial: u32,
+    item_serial: u32,
+) {
+    let Some(player) = resolve_player(world, session_id, player_serial) else {
+        warn!(
+            "⚠️ 忽略未就緒或序列號不符的雙擊請求: {} serial=0x{:08X}",
+            session_id, player_serial
+        );
+        return;
+    };
+
+    // ClassicUO 在雙擊目標（0x06）時會將高位元 0x80000000 設為 mobile 標記（GameActions.OpenPaperdoll → DoubleClick(serial | 0x80000000)）。
+    // Server 端序列號絕不包含此位元，故在比對前需遮罩，否則紙娃娃請求會被誤判為不存在目標而靜默丟棄。
+    let target_serial = item_serial & 0x7FFF_FFFF;
+
+    if target_serial == player_serial {
+        let (name, in_combat) = world
+            .get::<Player>(player)
+            .map(|p| (p.character_name.clone(), p.in_combat))
+            .unwrap_or_default();
+        let war_flag = if in_combat {
+            PAPERDOLL_FLAG_WAR_MODE
+        } else {
+            0
+        };
+        send_packet(
+            world,
+            session_id,
+            UoPacket::OpenPaperdoll {
+                serial: player_serial,
+                text: name,
+                flags: PAPERDOLL_FLAG_CAN_ALTER | war_flag,
+            },
+        );
+        return;
+    }
+
+    let bound_bp_serial = world
+        .get::<PlayerEquipment>(player)
+        .map(|eq| eq.backpack_serial);
+    if target_serial == backpack_serial(player_serial) || Some(target_serial) == bound_bp_serial {
+        let items = player_root_container(world, player)
+            .and_then(|bp| world.get::<Container>(bp).map(|c| c.items.clone()))
+            .or_else(|| world.get::<Inventory>(player).map(|inv| inv.items.clone()))
+            .unwrap_or_default();
+        send_container_view(world, session_id, target_serial, items);
+        return;
+    }
+
+    let bound_bank_serial = world.get::<BankBox>(player).map(|bank| bank.serial);
+    if target_serial == bank_box_serial(player_serial) || Some(target_serial) == bound_bank_serial {
+        open_bank_box(world, player);
+        return;
+    }
+
+    let Some(target_entity) = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|m| m.get_entity(target_serial))
+    else {
+        debug!("⚠️ 雙擊目標 0x{:08X} 不存在", target_serial);
+        return;
+    };
+
+    if let Some(other_player) = world.get::<Player>(target_entity) {
+        let in_view = match (
+            world.get::<Transform>(player),
+            world.get::<Transform>(target_entity),
+        ) {
+            (Some(pt), Some(ot)) => {
+                let (px, py, pmap) = tile_of(pt);
+                let (ox, oy, omap) = tile_of(ot);
+                pmap == omap && is_within_aoi(px, py, ox, oy, DEFAULT_AOI_VIEW_RADIUS)
+            }
+            _ => false,
+        };
+        if in_view {
+            let name = other_player.character_name.clone();
+            let war_flag = if other_player.in_combat {
+                PAPERDOLL_FLAG_WAR_MODE
+            } else {
+                0
+            };
+            send_packet(
+                world,
+                session_id,
+                UoPacket::OpenPaperdoll {
+                    serial: target_serial,
+                    text: name,
+                    flags: war_flag,
+                },
+            );
+        }
+        return;
+    }
+
+    if let Some(mobile) = world.get::<Mobile>(target_entity) {
+        let (in_view, in_interact_range) = match (
+            world.get::<Transform>(player),
+            world.get::<Transform>(target_entity),
+        ) {
+            (Some(pt), Some(nt)) => {
+                let (px, py, pmap) = tile_of(pt);
+                let (nx, ny, nmap) = tile_of(nt);
+                (
+                    pmap == nmap && is_within_aoi(px, py, nx, ny, DEFAULT_AOI_VIEW_RADIUS),
+                    pmap == nmap && is_within_aoi(px, py, nx, ny, BANKER_RANGE),
+                )
+            }
+            _ => {
+                warn!(
+                    "⚠️ 雙擊 NPC 0x{:08X} 失敗：玩家或 NPC 缺少 Transform",
+                    target_serial
+                );
+                return;
+            }
+        };
+        if !in_view {
+            warn!(
+                "⚠️ 忽略視野外雙擊 NPC 請求: player=0x{:08X}, npc=0x{:08X}",
+                player_serial, target_serial
+            );
+            return;
+        }
+
+        let npc_name = mobile
+            .name_mod
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| {
+                world
+                    .get::<Tag>(target_entity)
+                    .map(|t| t.0.as_str())
+                    .filter(|s| !s.trim().is_empty())
+            })
+            .map(ToOwned::to_owned)
+            .unwrap_or_else(|| {
+                warn!("⚠️ NPC 0x{:08X} 缺少名稱元件，回退預設名稱", target_serial);
+                "NPC".to_string()
+            });
+
+        if world.get::<Banker>(target_entity).is_some() {
+            if in_interact_range {
+                open_bank_box(world, player);
+            } else {
+                send_sys_message(world, session_id, "你必須靠近銀行員才能開啟銀行箱。");
+            }
+            return;
+        }
+
+        if let Some(inventory) = world.get::<VendorInventoryComponent>(target_entity) {
+            if in_interact_range {
+                let packet = build_vendor_buy_packet(target_serial, inventory);
+                send_packet(world, session_id, packet);
+            } else {
+                send_sys_message(world, session_id, "你必須靠近商人才能進行交易。");
+            }
+            return;
+        }
+
+        let is_quest_giver = world
+            .get::<crate::core::ecs::systems::npc::QuestGiverComponent>(target_entity)
+            .is_some()
+            || world
+                .get::<crate::core::ecs::systems::npc::FunctionalNpc>(target_entity)
+                .is_some_and(|npc| {
+                    npc.role() == crate::core::ecs::systems::npc::FunctionalNpcRole::QuestGiver
+                });
+        if is_quest_giver {
+            let request = crate::core::ecs::systems::npc::NpcInteractionRequest::new(
+                player,
+                target_entity,
+                crate::core::ecs::systems::npc::NpcInteractionTrigger::DoubleClick,
+            );
+            if let Ok(crate::core::ecs::systems::npc::NpcDispatchAction::OpenQuestGiver {
+                player,
+                quest_giver,
+            }) = crate::core::ecs::systems::npc::dispatch_npc_interaction(
+                world,
+                &request,
+                &crate::core::ecs::systems::npc::DefaultNpcRouter,
+            ) {
+                let _ = crate::core::ecs::systems::quest_gump::open_quest_giver_gump(
+                    world,
+                    session_id,
+                    player,
+                    quest_giver,
+                );
+            } else if in_interact_range {
+                let _ = crate::core::ecs::systems::quest_gump::open_quest_giver_gump(
+                    world,
+                    session_id,
+                    player,
+                    target_entity,
+                );
+            } else {
+                send_sys_message(world, session_id, "你必須靠近任務派發者才能檢視任務。");
+            }
+            return;
+        }
+
+        // 僅人形生物（Human/Elf/Gargoyle/GM）具備紙娃娃；非人形動物與怪物不得開啟人類紙娃娃（0x88）
+        let target_body_id = world
+            .get::<UoAppearance>(target_entity)
+            .map(|a| a.body_type)
+            .unwrap_or(400);
+        if !is_humanoid_paperdoll_body(target_body_id) {
+            debug!(
+                "忽略對非人形生物（body={}）的紙娃娃開啟請求: player=0x{:08X}, target=0x{:08X}",
+                target_body_id, player_serial, target_serial
+            );
+            return;
+        }
+
+        send_packet(
+            world,
+            session_id,
+            UoPacket::OpenPaperdoll {
+                serial: target_serial,
+                text: npc_name,
+                flags: 0,
+            },
+        );
+        return;
+    }
+
+    let item_entity = target_entity;
+    let Some(item_id) = world.get::<Item>(item_entity).map(|i| u32::from(i.item_id)) else {
+        debug!("⚠️ 雙擊目標 0x{:08X} 不是物品", item_serial);
+        return;
+    };
+    if !can_reach_item(world, player, item_entity) {
+        send_packet(
+            world,
+            session_id,
+            UoPacket::LiftReject {
+                reason: reject::OUT_OF_RANGE,
+            },
+        );
+        return;
+    }
+
+    // 銀行支票：僅允許兌現自身背包或銀行箱內的支票
+    if item_id == u32::from(ITEM_ID_BANK_CHECK) {
+        match redeem_bank_check(world, session_id, player, player_serial, item_entity) {
+            Ok(worth) => send_sys_message(
+                world,
+                session_id,
+                &format!("你兌現了支票，將 {worth} 金幣存入銀行箱。"),
+            ),
+            Err(BankCheckError::NotOwned) => send_sys_message(
+                world,
+                session_id,
+                "你只能兌現自己背包或銀行箱內的支票。",
+            ),
+            Err(BankCheckError::BankBoxFull) => {
+                send_sys_message(world, session_id, "銀行箱空間不足，無法兌現此支票。");
+            }
+            Err(BankCheckError::BankBoxUnavailable) => {
+                send_sys_message(world, session_id, "銀行箱目前無法使用。");
+            }
+            Err(BankCheckError::InvalidAmount | BankCheckError::AmountTooLarge) => {
+                send_sys_message(world, session_id, "支票面額無效，無法兌現。");
+            }
+            Err(BankCheckError::InsufficientGold | BankCheckError::NotACheck) => {}
+        }
+        return;
+    }
+
+    // 房屋地契（T-04-01）：啟動放置預覽（0x99 + 0x6C Location 游標），不進行一般道具行為
+    if world.get::<HouseDeedComponent>(item_entity).is_some() {
+        handle_house_deed_use(world, session_id, player_serial, player, item_entity);
+        return;
+    }
+
+    // 船隻地契（T-04-05）：下發 0x6C Location 目標游標並呼叫 place_ship_from_deed
+    if world.get::<ShipDeedComponent>(item_entity).is_some() {
+        handle_ship_deed_use(world, session_id, player_serial, player, item_entity);
+        return;
+    }
+
+    // 房屋門牌（T-04-03）：回傳房屋擁有者、目前角色層級與名單指令提示。
+    if world
+        .get::<crate::core::ecs::systems::housing_multi::HouseSignComponent>(item_entity)
+        .is_some()
+    {
+        if let Some(house_id) = house_id_for_sign(world, item_entity) {
+            send_house_sign_info(world, session_id, house_id, player_serial);
+        }
+        return;
+    }
+
+    // 寶圖（T-04-15）：雙擊進行解碼檢定或顯示已鎖定之藏寶座標
+    if world.get::<TreasureMapComponent>(item_entity).is_some() {
+        handle_treasure_map_use(world, session_id, player, item_entity);
+        return;
+    }
+
+    // 船隻舷梯（T-04-08）：雙擊開關（含權限與上鎖檢核）或登船／離船
+    if world.get::<ShipPlankComponent>(item_entity).is_some() {
+        match use_ship_plank(world, player, item_entity) {
+            Ok(_) => {}
+            Err(
+                ShipPlankError::Locked
+                | ShipPlankError::OutOfRange
+                | ShipPlankError::DifferentMap
+                | ShipPlankError::PlankClosed
+                | ShipPlankError::NoValidDeckTile
+                | ShipPlankError::NoValidLandingTile,
+            ) => {}
+            Err(error) => debug!("⚠️ 舷梯 {:?} 操作失敗: {:?}", item_entity, error),
+        }
+        return;
+    }
+
+    if world.get::<DoorComponent>(item_entity).is_some() {
+        match toggle_door(world, Some(player), item_entity, Instant::now()) {
+            Ok(_) => {}
+            Err(DoorToggleError::Locked) => {
+                send_sys_message(world, session_id, DOOR_MSG_LOCKED);
+            }
+            Err(DoorToggleError::Occupied) => {
+                send_sys_message(world, session_id, "Something is blocking the door.");
+            }
+            Err(error) => debug!("⚠️ 門扇 {:?} 切換失敗: {:?}", item_entity, error),
+        }
+        return;
+    }
+
+    if let Some(moongate) = world.get::<MoongateComponent>(item_entity) {
+        let is_public = moongate.is_public;
+        match use_moongate_double_click(world, player, item_entity) {
+            Ok(_) => {}
+            Err(MoongateError::Cooldown) => {
+                send_sys_message(world, session_id, "The moongate is not ready yet.");
+            }
+            Err(MoongateError::NoTarget) => {
+                send_sys_message(world, session_id, "This moongate is dormant.");
+            }
+            Err(MoongateError::OutOfRange) => {
+                send_sys_message(world, session_id, "You are too far away from the moongate.");
+            }
+            Err(error) => {
+                debug!(
+                    "⚠️ 月門 {:?} 觸發失敗（public={}）: {:?}",
+                    item_entity, is_public, error
+                )
+            }
+        }
+        return;
+    }
+
+    if let Some(sign) = world.get::<SignComponent>(item_entity) {
+        let title = sign.title.clone();
+        let body = sign.body.clone();
+        send_packet(
+            world,
+            session_id,
+            build_sign_gump(item_serial, &title, &body),
+        );
+        return;
+    }
+
+    // `T-04-04`：Secure 容器依房屋角色層級限制開啟／存取。
+    if world
+        .get::<crate::core::ecs::systems::housing_items::HouseSecureComponent>(item_entity)
+        .is_some()
+    {
+        let config = world
+            .get_resource::<crate::core::ecs::systems::housing_items::HouseItemLockConfig>()
+            .cloned()
+            .unwrap_or_default();
+        match crate::core::ecs::systems::housing_items::evaluate_secure_open(
+            world,
+            item_entity,
+            player_serial,
+            &config,
+        ) {
+            crate::core::ecs::systems::housing_access::HouseDoorDecision::Allowed => {}
+            crate::core::ecs::systems::housing_access::HouseDoorDecision::Denied(reason) => {
+                let message = match reason {
+                    crate::core::ecs::systems::housing_access::HouseAccessDenial::Banned => {
+                        "You are banned from this house."
+                    }
+                    crate::core::ecs::systems::housing_access::HouseAccessDenial::NotPermitted => {
+                        "You do not have permission to open this secure container."
+                    }
+                };
+                send_sys_message(world, session_id, message);
+                return;
+            }
+        }
+    }
+
+    // 法術書必須先於一般容器分支處理，確保只下發 `0x24 gump=0xFFFF` 與 `0xBF 0x1B`，
+    // 不會因誤掛 `Container` 而先送出背包 gump。
+    if let Some(book_type) = SpellbookType::from_item_id(item_id as u16) {
+        if world.get::<SpellbookComponent>(item_entity).is_none() {
+            world
+                .entity_mut(item_entity)
+                .insert(SpellbookComponent::new(book_type));
+        }
+        send_spellbook_open_packets(world, session_id, item_serial, item_entity, book_type);
+        return;
+    }
+
+    if let Some(container) = world.get::<Container>(item_entity) {
+        if container.is_locked {
+            send_sys_message(world, session_id, "It appears to be locked.");
+            return;
+        }
+        let items = container.items.clone();
+        let gump_id = if world.get::<Corpse>(item_entity).is_some() {
+            CORPSE_GUMP_ID
+        } else {
+            BACKPACK_GUMP_ID
+        };
+        send_container_view_with_gump(world, session_id, item_serial, gump_id, items);
+    }
+
+    // 乾淨繃帶（0x0E21）：雙擊觸發 0x6C 目標準星與治療讀條
+    if item_id as u16 == ITEM_ID_BANDAGE {
+        let _ = crate::core::ecs::systems::skill::healing::begin_bandage_use(
+            world,
+            player,
+            item_entity,
+        );
+        return;
+    }
+
+    // [W-28] 雙擊回憶符石：讀取並提示儲存的傳送目標（Mark / Recall 共用）。
+    if item_id as u16 == ITEM_ID_RECALL_RUNE {
+        match recall_rune_target(world, item_entity) {
+            Some((x, y, z, map_id)) => {
+                let msg = format!(
+                    "此符石已標記傳送目標：({}, {})，Z={}，地圖 {}",
+                    x, y, z, map_id
+                );
+                send_sys_message(world, session_id, &msg);
+            }
+            None => {
+                send_sys_message(world, session_id, "此符石尚未標記任何傳送目標。");
+            }
+        }
+        return;
+    }
+
+    if is_lockpick_item_id(item_id as u16) {
+        let _ = begin_lockpicking(world, player, item_entity);
+        return;
+    }
+
+    if is_axe_item_id(item_id as u16) {
+        let _ = begin_lumberjacking(world, player, item_entity);
+        return;
+    }
+
+    if is_mining_tool_item_id(item_id as u16) {
+        let _ = begin_mining(world, player, item_entity);
+        return;
+    }
+
+    if is_blade_skinning_tool_item_id(item_id as u16) {
+        let _ = begin_skinning(world, player, item_entity);
+        return;
+    }
+
+    if is_shearing_tool_item_id(item_id as u16) {
+        let _ = begin_shearing(world, player, item_entity);
+        return;
+    }
+
+    if is_fishing_pole_item_id(item_id as u16) {
+        let _ = begin_fishing(world, player, item_entity);
+        return;
+    }
+
+    if is_ore_item_id(item_id as u16) {
+        let _ = begin_smelting(world, player, item_entity);
+        return;
+    }
+
+    if is_smith_tool_item_id(item_id as u16)
+        || world
+            .get::<Tag>(item_entity)
+            .is_some_and(|tag| tag.0 == "smith_hammer")
+    {
+        let _ = begin_blacksmithy(world, player, item_entity);
+        return;
+    }
+
+    if is_carpentry_tool_item_id(item_id as u16)
+        || world
+            .get::<Tag>(item_entity)
+            .is_some_and(|tag| tag.0 == "saw" || tag.0 == "carpentry_tool")
+    {
+        let _ = begin_carpentry(world, player, item_entity);
+        return;
+    }
+
+    if is_usable_sewing_kit(world, item_entity) {
+        let _ = begin_tailoring(world, player);
+        return;
+    }
+
+    if let Some(mut events) = world.get_resource_mut::<Messages<ItemUsedEvent>>() {
+        events.write(ItemUsedEvent {
+            entity: player,
+            item_entity,
+            item_id,
+            timestamp: Instant::now(),
+        });
+    }
+}
+
+/// 房屋地契放置失敗之玩家提示訊息（`T-04-01`）
+fn house_placement_denied_message(error: &HousePlacementError) -> &'static str {
+    match error {
+        HousePlacementError::InvalidDeedEntity
+        | HousePlacementError::NotAHouseDeed
+        | HousePlacementError::DeedEmpty => "這份地契已無法使用。",
+        HousePlacementError::UnauthorizedActor => "這份地契不屬於你。",
+        HousePlacementError::NoTerrainData { .. } => "此地圖資料尚未載入，無法放置房屋。",
+        HousePlacementError::OutOfBounds { .. } => "此處已超出地圖邊界。",
+        HousePlacementError::NotInHousingRegion { .. } => "此處屬於禁建區，無法放置房屋。",
+        HousePlacementError::NotFlatTerrain { .. } => "此處地形不平整，無法放置房屋。",
+        HousePlacementError::BlockingLandTile { .. }
+        | HousePlacementError::BlockingStatic { .. } => "此處地表無法放置房屋。",
+        HousePlacementError::FootprintObstructed { .. } => "此處已有建築物或障礙物。",
+        HousePlacementError::OverlapsExistingHouse { .. } => "此處已有其他房屋。",
+        HousePlacementError::NoActivePreview => "你目前沒有進行中的房屋放置。",
+    }
+}
+
+/// 處理房屋地契雙擊：啟動放置預覽（`T-04-01`）
+///
+/// - 依 [`begin_house_placement`] 驗證地契與玩家目前座標；地契層級錯誤或初始位置不合法時
+///   僅提示玩家並保留地契，不進入放置流程。
+/// - 成功後下發 `0x99` 房屋放置視圖與 `0x6C` Location 目標游標；游標回報座標時以
+///   [`update_house_placement_preview`] 重新驗證（合法／不合法皆即時提示），取消則移除預覽。
+/// - 實際生成房屋由 `T-04-02` 依 [`crate::core::ecs::systems::housing::confirm_house_placement`] 接續。
+fn handle_house_deed_use(
+    world: &mut World,
+    session_id: SessionId,
+    player_serial: u32,
+    player: Entity,
+    deed_entity: Entity,
+) {
+    let Some(deed_serial) = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|mapping| mapping.get_serial(deed_entity))
+    else {
+        debug!("⚠️ 房屋地契實體 {deed_entity:?} 未註冊網路序列號，忽略放置預覽");
+        return;
+    };
+
+    match begin_house_placement(world, player, deed_entity) {
+        Err(error) => {
+            debug!(
+                "🏠 房屋放置預覽被拒：player=0x{player_serial:08X} deed=0x{deed_serial:08X} error={error:?}"
+            );
+            send_sys_message(world, session_id, house_placement_denied_message(&error));
+        }
+        Ok(preview) => {
+            // 初始位置即不合法時不進入放置流程，避免客戶端誤顯示可放置視圖
+            if !preview.valid {
+                if let Some(error) = &preview.last_error {
+                    debug!("🏠 房屋放置初始位置不合法：player_entity={player:?} error={error:?}");
+                    send_sys_message(world, session_id, house_placement_denied_message(error));
+                }
+                cancel_house_placement(world, player);
+                return;
+            }
+
+            let multi_id = preview.multi_id;
+            let fallback_map_id = preview.map_id;
+            send_packet(
+                world,
+                session_id,
+                UoPacket::HousePlacementView {
+                    deed_serial,
+                    multi_id,
+                },
+            );
+
+            let callback: TargetCursorCallback = Box::new(move |world, resp| {
+                match resp.selection {
+                    TargetSelection::Cancelled => {
+                        if cancel_house_placement(world, player) {
+                            debug!("🏠 玩家取消房屋放置預覽：player_entity={player:?}");
+                        }
+                    }
+                    TargetSelection::Entity { .. } => {
+                        send_sys_message(world, session_id, "請選擇地面位置以放置房屋。");
+                    }
+                    TargetSelection::Location { x, y, .. } => {
+                        let map_id = world
+                            .get::<Transform>(player)
+                            .map_or(fallback_map_id, |t| t.map_id);
+                        match update_house_placement_preview(
+                            world,
+                            player,
+                            map_id,
+                            i32::from(x),
+                            i32::from(y),
+                        ) {
+                            Err(error) => {
+                                debug!(
+                                    "🏠 房屋放置預覽更新失敗：player_entity={player:?} error={error:?}"
+                                );
+                            }
+                            Ok(updated) => {
+                                if updated.valid {
+                                    send_sys_message(world, session_id, "此處可以放置房屋。");
+                                } else if let Some(error) = &updated.last_error {
+                                    send_sys_message(
+                                        world,
+                                        session_id,
+                                        house_placement_denied_message(error),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            if let Err(error) = send_target_cursor_in_world(
+                world,
+                session_id,
+                player_serial,
+                TargetCursorType::Location,
+                TargetCursorFlag::Neutral,
+                callback,
+            ) {
+                debug!("⚠️ 下發房屋放置游標失敗：session={session_id:?} {error:?}");
+            }
+        }
+    }
+}
+
+fn ship_placement_denied_message(error: &ShipPlacementError) -> &'static str {
+    match error {
+        ShipPlacementError::InvalidDeedEntity
+        | ShipPlacementError::NotAShipDeed
+        | ShipPlacementError::DeedEmpty => "這份船契已無法使用。",
+        ShipPlacementError::UnauthorizedActor => "這份船契不屬於你。",
+        ShipPlacementError::NoTerrainData { .. } => "此地圖資料尚未載入，無法放置船隻。",
+        ShipPlacementError::OutOfBounds { .. } => "此處已超出地圖邊界。",
+        ShipPlacementError::LandOrNonWater { .. } => "船隻只能放置在深水域。",
+        ShipPlacementError::ShallowOrBlocked { .. } => "此處水域過淺或有障礙物阻擋。",
+        ShipPlacementError::OverlapsExistingShip { .. } => "此處已有其他船隻。",
+        ShipPlacementError::DuplicateShipId { .. } | ShipPlacementError::SerialConflict { .. } => {
+            "無法產生船隻識別碼，請稍後再試。"
+        }
+    }
+}
+
+/// 處理船隻地契雙擊（`T-04-05`）：下發 `0x6C` Location 目標游標並放置船隻。
+fn handle_ship_deed_use(
+    world: &mut World,
+    session_id: SessionId,
+    player_serial: u32,
+    player: Entity,
+    deed_entity: Entity,
+) {
+    let fallback_map_id = world.get::<Transform>(player).map_or(0, |t| t.map_id);
+    let actor_account_id = world
+        .get_resource::<EcsNetworkBridge>()
+        .and_then(|bridge| bridge.session_entry(session_id))
+        .and_then(|entry| entry.account.clone());
+
+    send_sys_message(world, session_id, "請選擇要放置船隻的水域位置。");
+
+    let callback: TargetCursorCallback = Box::new(move |world, resp| {
+        if let TargetSelection::Location { x, y, .. } = resp.selection {
+            let map_id = world
+                .get::<Transform>(player)
+                .map_or(fallback_map_id, |t| t.map_id);
+            let req = ShipPlacementRequest {
+                deed_entity,
+                actor_serial: player_serial,
+                actor_account_id: actor_account_id.clone(),
+                map_id,
+                target_x: i32::from(x),
+                target_y: i32::from(y),
+                facing: None,
+                ship_name: None,
+            };
+            match place_ship_from_deed(world, req) {
+                Ok(spawned) => {
+                    if let Some(mut deed_item) = world.get_mut::<Item>(deed_entity) {
+                        deed_item.amount = 0;
+                    }
+                    send_sys_message(
+                        world,
+                        session_id,
+                        &format!("船隻已成功下水！（船隻編號 #{}）", spawned.ship_id),
+                    );
+                }
+                Err(error) => {
+                    send_sys_message(world, session_id, ship_placement_denied_message(&error));
+                }
+            }
+        }
+    });
+
+    if let Err(error) = send_target_cursor_in_world(
+        world,
+        session_id,
+        player_serial,
+        TargetCursorType::Location,
+        TargetCursorFlag::Neutral,
+        callback,
+    ) {
+        debug!("⚠️ 下發船隻放置游標失敗：session={session_id:?} {error:?}");
+    }
+}
+
+/// 法術書開啟：僅在玩家主動開啟（雙擊 `0x06` 或 `0x12/0x43` 開啟法術書）時
+/// 下發一次 `0x24`（`gump_id = 0xFFFF`）＋ `0xBF 0x1B` 內容遮罩。
+///
+/// ClassicUO 收到 `0x24 gump_id=0xFFFF` 必定 `Dispose()` 並重建 `SpellbookGump`
+/// （`CreateBook()` 內含 `SetActivePage(1)`），因此本函式只可被主動開啟流程呼叫，
+/// 背景 Tick／狀態同步系統一律不得重送，否則翻頁會被強制重置回第 1 頁。
+fn send_spellbook_open_packets(
+    world: &mut World,
+    session_id: SessionId,
+    book_serial: u32,
+    book_entity: Entity,
+    book_type: SpellbookType,
+) {
+    // 遮罩為 0（舊存檔或缺元件補建）時 ClassicUO 只會算出 1 頁導致無法翻頁，開書前補成滿本。
+    if let Some(mut comp) = world.get_mut::<SpellbookComponent>(book_entity)
+        && comp.backfill_if_empty()
+    {
+        warn!("⚠️ 法術書 {book_serial:#x} 遮罩為 0，已補為滿本以確保可翻頁");
+    }
+    let Some(spellbook) = world.get::<SpellbookComponent>(book_entity) else {
+        return;
+    };
+    let item_id = world
+        .get::<Item>(book_entity)
+        .map_or_else(|| book_type.item_id(), |item| item.item_id);
+    let scroll_offset = spellbook.scroll_offset;
+    let content = spellbook.encode_mask();
+    send_packet(
+        world,
+        session_id,
+        UoPacket::ContainerOpen {
+            serial: book_serial,
+            gump_id: 0xFFFF,
+        },
+    );
+    send_packet(
+        world,
+        session_id,
+        UoPacket::SpellbookContent {
+            book_serial,
+            item_id,
+            scroll_offset,
+            content,
+        },
+    );
+}
+
+/// 處理 `0x12 / 0x43` 開啟玩家法術書請求：搜尋裝備與背包中第一本魔法書並下發內容。
+pub fn handle_open_player_spellbook(world: &mut World, session_id: SessionId, player_serial: u32) {
+    let Some(player) = resolve_player(world, session_id, player_serial) else {
+        return;
+    };
+
+    let mut candidates: Vec<Entity> = Vec::new();
+    if let Some(eq) = world.get::<PlayerEquipment>(player) {
+        candidates.extend(eq.layers.iter().map(|&(_, entity)| entity));
+    }
+    if let Some(bp) = player_root_container(world, player)
+        && let Some(container) = world.get::<Container>(bp)
+    {
+        candidates.extend(container.items.iter().copied());
+    }
+    if let Some(inv) = world.get::<Inventory>(player) {
+        candidates.extend(inv.items.iter().copied());
+    }
+
+    let found = candidates.into_iter().find_map(|entity| {
+        let item_id = world.get::<Item>(entity)?.item_id;
+        let book_type = SpellbookType::from_item_id(item_id)?;
+        let serial = world
+            .get_resource::<EntityMappingManager>()
+            .and_then(|m| m.get_serial(entity))?;
+        Some((entity, serial, book_type))
+    });
+
+    match found {
+        Some((entity, serial, book_type)) => {
+            if world.get::<SpellbookComponent>(entity).is_none() {
+                world
+                    .entity_mut(entity)
+                    .insert(SpellbookComponent::new(book_type));
+            }
+            send_spellbook_open_packets(world, session_id, serial, entity, book_type);
+        }
+        None => {
+            send_sys_message(world, session_id, "你沒有攜帶任何法術書。");
+        }
+    }
+}
+
+/// 處理雙擊寶圖（T-04-15）：未解碼時執行製圖學檢定與藏寶座標生成，已解碼時僅回報既有座標。
+fn handle_treasure_map_use(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    map_entity: Entity,
+) {
+    match decode_treasure_map(world, player, map_entity) {
+        Ok(TreasureDecodeOutcome::Decoded {
+            facet,
+            level,
+            target,
+            ..
+        }) => {
+            let msg = format!(
+                "你成功解讀了 {} 級寶圖！藏寶位置位於 {} ({}, {}, {})。",
+                level.as_u8(),
+                facet.name(),
+                target.x,
+                target.y,
+                target.z
+            );
+            send_sys_message(world, session_id, &msg);
+        }
+        Ok(TreasureDecodeOutcome::AlreadyDecoded {
+            facet,
+            level,
+            target,
+        }) => {
+            let msg = format!(
+                "這張 {} 級寶圖已解碼：藏寶位置位於 {} ({}, {}, {})。",
+                level.as_u8(),
+                facet.name(),
+                target.x,
+                target.y,
+                target.z
+            );
+            send_sys_message(world, session_id, &msg);
+        }
+        Ok(TreasureDecodeOutcome::AlreadyDug {
+            facet,
+            level,
+            target,
+        }) => {
+            let msg = match target {
+                Some(coord) => format!(
+                    "這張 {} 級寶圖（{} {}, {}）已被挖掘完畢。",
+                    level.as_u8(),
+                    facet.name(),
+                    coord.x,
+                    coord.y
+                ),
+                None => format!("這張 {} 級寶圖已被挖掘完畢。", level.as_u8()),
+            };
+            send_sys_message(world, session_id, &msg);
+        }
+        Ok(TreasureDecodeOutcome::InsufficientSkill {
+            level,
+            required_skill,
+            ..
+        }) => {
+            let msg = format!(
+                "你的製圖學技能不足以解讀這張 {} 級寶圖（需要 {:.1}）。",
+                level.as_u8(),
+                required_skill
+            );
+            send_sys_message(world, session_id, &msg);
+        }
+        Ok(TreasureDecodeOutcome::Failed { .. }) => {
+            send_sys_message(world, session_id, "你嘗試解讀寶圖，但未能看清上面的標記。");
+        }
+        Err(TreasureMapError::NoValidTreasureLocation { facet }) => {
+            let msg = format!("無法在地圖 {} 找到合法的藏寶陸地座標。", facet.name());
+            send_sys_message(world, session_id, &msg);
+        }
+        Err(err) => {
+            debug!("⚠️ 雙擊寶圖 {:?} 失敗: {:?}", map_entity, err);
+        }
+    }
+}
+
+/// [W-28] 回憶符石（RecallRune）目標儲存鍵值前綴。單一 `Tag` 欄位以
+/// `recall_target:x:y:z:map` 形式儲存 Mark 法術寫入的目標座標與地圖，
+/// 供 Recall 與符石雙擊檢視共用。
+const RECALL_RUNE_TAG_PREFIX: &str = "recall_target:";
+
+/// 將回憶符石的傳送目標座標與地圖寫入實體 Tag（供 Mark / Recall 共用）。
+/// 若實體尚無 `Tag` 組件則自動插入。
+fn set_recall_rune_target(
+    world: &mut World,
+    item_entity: Entity,
+    x: i32,
+    y: i32,
+    z: i8,
+    map_id: u8,
+) -> bool {
+    let tag = format!("{}{}:{}:{}:{}", RECALL_RUNE_TAG_PREFIX, x, y, z, map_id);
+    if let Some(mut tag_comp) = world.get_mut::<Tag>(item_entity) {
+        tag_comp.0 = tag;
+    } else {
+        world.entity_mut(item_entity).insert(Tag::new(&tag));
+    }
+    true
+}
+
+/// 讀取回憶符石儲存的傳送目標座標與地圖。
+fn recall_rune_target(world: &World, item_entity: Entity) -> Option<(i32, i32, i8, u8)> {
+    let tag = world.get::<Tag>(item_entity)?.0.as_str();
+    let rest = tag.strip_prefix(RECALL_RUNE_TAG_PREFIX)?;
+    let parts: Vec<&str> = rest.split(':').collect();
+    if parts.len() != 4 {
+        return None;
+    }
+    let x = parts[0].parse::<i32>().ok()?;
+    let y = parts[1].parse::<i32>().ok()?;
+    let z = parts[2].parse::<i8>().ok()?;
+    let map_id = parts[3].parse::<u8>().ok()?;
+    Some((x, y, z, map_id))
+}
+
+fn reject_lift(world: &mut World, session_id: SessionId, reason: u8) {
+    send_packet(world, session_id, UoPacket::LiftReject { reason });
+}
+
+/// 處理拾取 (`0x07`)：驗證距離／所有權後，將物品（或拆出的堆疊）移到玩家游標
+pub fn handle_lift_item(
+    world: &mut World,
+    session_id: SessionId,
+    player_serial: u32,
+    item_serial: u32,
+    amount: u16,
+) {
+    let Some(player) = resolve_player(world, session_id, player_serial) else {
+        warn!(
+            "⚠️ 忽略未就緒或序列號不符的拾取請求: {} serial=0x{:08X}",
+            session_id, player_serial
+        );
+        return;
+    };
+    if world
+        .get::<crate::core::ecs::systems::healer::GhostState>(player)
+        .is_some()
+    {
+        reject_lift(world, session_id, reject::CANNOT_LIFT);
+        return;
+    }
+    if world.get::<CarriedItem>(player).is_some() {
+        reject_lift(world, session_id, reject::ALREADY_HOLDING);
+        return;
+    }
+    let Some(item_entity) = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|m| m.get_entity(item_serial))
+    else {
+        reject_lift(world, session_id, reject::CANNOT_LIFT);
+        return;
+    };
+    let Some(item) = world.get::<Item>(item_entity).cloned() else {
+        reject_lift(world, session_id, reject::CANNOT_LIFT);
+        return;
+    };
+    if !item.movable {
+        reject_lift(world, session_id, reject::CANNOT_LIFT);
+        return;
+    }
+    // `T-04-04`：Lockdown 物品僅授權者可解除，其餘角色一律禁止拖走。
+    if world
+        .get::<crate::core::ecs::systems::housing_items::HouseLockdownComponent>(item_entity)
+        .is_some()
+    {
+        match crate::core::ecs::systems::housing_items::evaluate_lockdown_lift(
+            world,
+            item_entity,
+            player_serial,
+        ) {
+            crate::core::ecs::systems::housing_access::HouseDoorDecision::Allowed => {}
+            crate::core::ecs::systems::housing_access::HouseDoorDecision::Denied(_) => {
+                reject_lift(world, session_id, reject::CANNOT_LIFT);
+                return;
+            }
+        }
+    }
+
+    let location = world
+        .get::<ItemLocation>(item_entity)
+        .copied()
+        .unwrap_or(ItemLocation::Ground);
+    let origin = match location {
+        ItemLocation::Ground => {
+            let Some(t) = world.get::<Transform>(item_entity) else {
+                reject_lift(world, session_id, reject::CANNOT_LIFT);
+                return;
+            };
+            let (position, map_id) = (t.position, t.map_id);
+            if !within_reach(world, player, tile_of(t)) {
+                reject_lift(world, session_id, reject::OUT_OF_RANGE);
+                return;
+            }
+            LiftOrigin::Ground { position, map_id }
+        }
+        ItemLocation::Backpack { owner } if owner == player => LiftOrigin::Backpack {
+            position: world.get::<ContainerPosition>(item_entity).copied(),
+        },
+        ItemLocation::BankBox { owner } if owner == player => LiftOrigin::BankBox {
+            position: world.get::<ContainerPosition>(item_entity).copied(),
+        },
+        ItemLocation::TradeContainer {
+            trade_id,
+            owner,
+            container,
+        } if owner == player => {
+            let valid_trade = world
+                .get::<crate::core::secure_trade::ActiveTrade>(player)
+                .is_some_and(|t| t.trade_id == trade_id && t.self_container == container)
+                && world
+                    .get_resource::<crate::core::secure_trade::SecureTradeRegistry>()
+                    .is_some_and(|r| r.get(trade_id).is_some());
+            if !valid_trade {
+                reject_lift(world, session_id, reject::CANNOT_LIFT);
+                return;
+            }
+            LiftOrigin::TradeContainer {
+                trade_id,
+                container,
+                position: world.get::<ContainerPosition>(item_entity).copied(),
+            }
+        }
+        ItemLocation::Corpse { corpse } => {
+            let reachable = world
+                .get::<Transform>(corpse)
+                .is_some_and(|t| within_reach(world, player, tile_of(t)));
+            if !reachable {
+                reject_lift(world, session_id, reject::OUT_OF_RANGE);
+                return;
+            }
+            LiftOrigin::Corpse {
+                corpse,
+                position: world.get::<ContainerPosition>(item_entity).copied(),
+            }
+        }
+        ItemLocation::Backpack { .. }
+        | ItemLocation::BankBox { .. }
+        | ItemLocation::TradeContainer { .. } => {
+            reject_lift(world, session_id, reject::BELONGS_TO_OTHER);
+            return;
+        }
+        ItemLocation::Carried { .. } => {
+            reject_lift(world, session_id, reject::ALREADY_HOLDING);
+            return;
+        }
+        ItemLocation::Equipped { owner, layer } => {
+            if owner != player {
+                reject_lift(world, session_id, reject::BELONGS_TO_OTHER);
+                return;
+            }
+            if matches!(layer, layer::BACKPACK | layer::HAIR | layer::FACIAL_HAIR) {
+                reject_lift(world, session_id, reject::CANNOT_LIFT);
+                return;
+            }
+            LiftOrigin::Equipped { layer }
+        }
+    };
+
+    let split = !matches!(origin, LiftOrigin::Equipped { .. })
+        && item.stackable
+        && amount > 0
+        && amount < item.amount;
+    let lifted = if split {
+        let mut piece = item.clone();
+        piece.amount = amount;
+        let new_entity = world.spawn(piece).id();
+        let registered = world
+            .get_resource_mut::<EntityMappingManager>()
+            .map(|mut m| m.register_item(new_entity));
+        if registered.is_none() {
+            world.despawn(new_entity);
+            reject_lift(world, session_id, reject::OTHER);
+            return;
+        }
+        if let Some(mut original) = world.get_mut::<Item>(item_entity) {
+            original.amount -= amount;
+        }
+        if let LiftOrigin::TradeContainer {
+            trade_id,
+            container,
+            position,
+        } = origin
+            && let Some(updated_original) = world.get::<Item>(item_entity).cloned()
+        {
+            let container_serial = serial_of(world, container).unwrap_or(0);
+            let coords = position.map(|p| (p.x, p.y)).unwrap_or((0, 0));
+            crate::core::secure_trade::sync_trade_container_item_add(
+                world,
+                trade_id,
+                player,
+                container_serial,
+                item_serial,
+                &updated_original,
+                coords,
+            );
+        }
+        new_entity
+    } else {
+        match origin {
+            LiftOrigin::Ground { position, map_id } => {
+                world.entity_mut(item_entity).remove::<Transform>();
+                let packet = UoPacket::DeleteObject {
+                    serial: item_serial,
+                };
+                broadcast_in_aoi(
+                    world,
+                    map_id,
+                    position.x.round() as i32,
+                    position.y.round() as i32,
+                    &packet,
+                    Some(session_id),
+                );
+            }
+            LiftOrigin::Backpack { .. } => {
+                if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+                    inv.remove_item(item_entity, item.weight);
+                }
+                detach_from_owned_containers(world, player, item_entity, item.weight);
+                if let Some(inv_weight) = world.get::<Inventory>(player).map(|i| i.current_weight)
+                    && world
+                        .get::<Player>(player)
+                        .is_some_and(|p| p.current_weight != inv_weight)
+                    && let Some(mut p) = world.get_mut::<Player>(player)
+                {
+                    p.current_weight = inv_weight;
+                }
+            }
+            LiftOrigin::BankBox { .. } => {
+                detach_from_bank_box(world, player, item_entity, item.weight);
+            }
+            LiftOrigin::TradeContainer {
+                trade_id,
+                container,
+                ..
+            } => {
+                if let Some(mut cont) = world.get_mut::<Container>(container) {
+                    cont.remove_item(item_entity, item.weight);
+                }
+                crate::core::secure_trade::sync_trade_container_item_remove(
+                    world,
+                    trade_id,
+                    player,
+                    item_serial,
+                );
+            }
+            LiftOrigin::Corpse { corpse, .. } => {
+                if let Some(mut cont) = world.get_mut::<Container>(corpse) {
+                    cont.remove_item(item_entity, item.weight);
+                }
+            }
+            LiftOrigin::Equipped { layer } => {
+                if let Some(mut eq) = world.get_mut::<PlayerEquipment>(player) {
+                    eq.layers
+                        .retain(|&(l, e)| !(l == layer && e == item_entity));
+                }
+                if layer == layer::ONE_HANDED || layer == layer::TWO_HANDED {
+                    crate::core::network_bridge::notify_weapon_changed_in_world(world, player);
+                }
+                // 卸下任意裝備（武器或防具）後即時刷新 0x11 狀態面板攻擊／抗性數值
+                crate::core::network_bridge::send_player_status_bar_refresh(
+                    world,
+                    session_id,
+                    player,
+                    player_serial,
+                );
+                let packet = UoPacket::DeleteObject {
+                    serial: item_serial,
+                };
+                if let Some((px, py, map_id)) = world.get::<Transform>(player).map(tile_of) {
+                    broadcast_in_aoi(world, map_id, px, py, &packet, None);
+                } else {
+                    send_packet(world, session_id, packet);
+                }
+            }
+        }
+        item_entity
+    };
+
+    world
+        .entity_mut(lifted)
+        .insert(ItemLocation::Carried { by: player });
+    world.entity_mut(player).insert(CarriedItem {
+        item: lifted,
+        origin,
+    });
+    crate::core::sound::send_player_action_sound(
+        world,
+        session_id,
+        player,
+        crate::core::sound::SOUND_ITEM_LIFT,
+        false,
+    );
+    debug!(
+        "🤲 玩家 0x{:08X} 拾起物品 0x{:08X} (split={})",
+        player_serial, item_serial, split
+    );
+}
+
+/// 將游標上的物品放回來源；若來源已無法容納則落在玩家腳下
+fn restore_carried(
+    world: &mut World,
+    player: Entity,
+    carried: CarriedItem,
+    session_id: Option<SessionId>,
+) {
+    world.entity_mut(player).remove::<CarriedItem>();
+    let Some(item) = world.get::<Item>(carried.item).cloned() else {
+        return;
+    };
+    let serial = serial_of(world, carried.item);
+
+    if let LiftOrigin::Equipped { layer } = carried.origin {
+        let layer_free = world
+            .get::<PlayerEquipment>(player)
+            .is_some_and(|eq| !eq.layers.iter().any(|&(l, _)| l == layer));
+        if layer_free {
+            if let Some(mut eq) = world.get_mut::<PlayerEquipment>(player) {
+                eq.layers.push((layer, carried.item));
+            }
+            world
+                .entity_mut(carried.item)
+                .remove::<ContainerPosition>()
+                .insert(ItemLocation::Equipped {
+                    owner: player,
+                    layer,
+                });
+            if let (Some(serial), Some(player_serial)) = (
+                serial,
+                world.get::<SessionLink>(player).map(|l| l.player_serial),
+            ) {
+                let packet = UoPacket::EquipUpdate {
+                    item_serial: serial,
+                    item_id: item.item_id,
+                    layer,
+                    parent_serial: player_serial,
+                    hue: item.color,
+                };
+                if let Some((px, py, map_id)) = world.get::<Transform>(player).map(tile_of) {
+                    broadcast_in_aoi(world, map_id, px, py, &packet, None);
+                } else if let Some(sid) = session_id {
+                    send_packet(world, sid, packet);
+                }
+            }
+            sync_player_items_snapshot(world, player);
+            if layer == layer::ONE_HANDED || layer == layer::TWO_HANDED {
+                crate::core::network_bridge::notify_weapon_changed_in_world(world, player);
+            }
+            return;
+        }
+    }
+
+    if let LiftOrigin::Backpack { position } = carried.origin {
+        let added_index = world.get_mut::<Inventory>(player).and_then(|mut inv| {
+            if inv.add_item(carried.item, item.weight) {
+                Some(inv.items.len().saturating_sub(1))
+            } else {
+                None
+            }
+        });
+        if let Some(index) = added_index {
+            sync_backpack_container(world, player, carried.item, true);
+            let coords = position
+                .map(|p| (p.x, p.y))
+                .unwrap_or_else(|| default_container_coords(index));
+            world.entity_mut(carried.item).insert((
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition {
+                    x: coords.0,
+                    y: coords.1,
+                },
+            ));
+            if let (Some(sid), Some(serial), Some(player_serial)) = (
+                session_id,
+                serial,
+                world.get::<SessionLink>(player).map(|l| l.player_serial),
+            ) {
+                let bp_serial = player_backpack_serial(world, player, player_serial);
+                let info = container_info(serial, &item, coords, bp_serial);
+                send_packet(world, sid, UoPacket::AddToContainer(info));
+            }
+            sync_player_items_snapshot(world, player);
+            return;
+        }
+    }
+
+    if let LiftOrigin::BankBox { position } = carried.origin
+        && let Some(bank) = world.get::<BankBox>(player).copied()
+    {
+        let added_index = world
+            .get_mut::<Container>(bank.container)
+            .and_then(|mut c| {
+                if c.add_item(carried.item, item.weight) {
+                    Some(c.items.len().saturating_sub(1))
+                } else {
+                    None
+                }
+            });
+        if let Some(index) = added_index {
+            let coords = position
+                .map(|p| (p.x, p.y))
+                .unwrap_or_else(|| default_container_coords(index));
+            world.entity_mut(carried.item).insert((
+                ItemLocation::BankBox { owner: player },
+                ContainerPosition {
+                    x: coords.0,
+                    y: coords.1,
+                },
+            ));
+            if let (Some(sid), Some(serial)) = (session_id, serial) {
+                let info = container_info(serial, &item, coords, bank.serial);
+                send_packet(world, sid, UoPacket::AddToContainer(info));
+            }
+            sync_player_items_snapshot(world, player);
+            return;
+        }
+    }
+
+    if let LiftOrigin::TradeContainer {
+        trade_id,
+        container,
+        position,
+    } = carried.origin
+        && world
+            .get_resource::<crate::core::secure_trade::SecureTradeRegistry>()
+            .is_some_and(|reg| reg.get(trade_id).is_some())
+        && world
+            .get::<crate::core::secure_trade::ActiveTrade>(player)
+            .is_some_and(|t| t.trade_id == trade_id && t.self_container == container)
+    {
+        let added_index = world.get_mut::<Container>(container).and_then(|mut c| {
+            if c.add_item(carried.item, item.weight) {
+                Some(c.items.len().saturating_sub(1))
+            } else {
+                None
+            }
+        });
+        if let Some(index) = added_index {
+            let coords = position
+                .map(|p| (p.x, p.y))
+                .unwrap_or_else(|| default_container_coords(index));
+            world.entity_mut(carried.item).insert((
+                ItemLocation::TradeContainer {
+                    trade_id,
+                    owner: player,
+                    container,
+                },
+                ContainerPosition {
+                    x: coords.0,
+                    y: coords.1,
+                },
+            ));
+            if let Some(serial) = serial {
+                let container_serial = serial_of(world, container).unwrap_or(0);
+                crate::core::secure_trade::sync_trade_container_item_add(
+                    world,
+                    trade_id,
+                    player,
+                    container_serial,
+                    serial,
+                    &item,
+                    coords,
+                );
+            }
+            sync_player_items_snapshot(world, player);
+            return;
+        }
+    }
+
+    let (position, map_id) = match carried.origin {
+        LiftOrigin::Ground { position, map_id } => (position, map_id),
+        LiftOrigin::Backpack { .. }
+        | LiftOrigin::BankBox { .. }
+        | LiftOrigin::TradeContainer { .. }
+        | LiftOrigin::Corpse { .. }
+        | LiftOrigin::Equipped { .. } => match world.get::<Transform>(player) {
+            Some(t) => (t.position, t.map_id),
+            None => {
+                world.despawn(carried.item);
+                sync_player_items_snapshot(world, player);
+                return;
+            }
+        },
+    };
+    world
+        .entity_mut(carried.item)
+        .remove::<ContainerPosition>()
+        .insert((Transform::new(position, map_id, 0), ItemLocation::Ground));
+    if let Some(serial) = serial {
+        let (x, y) = (position.x.round() as i32, position.y.round() as i32);
+        let packet = world_item_packet(serial, &item, x, y, z_of(position));
+        broadcast_in_aoi(world, map_id, x, y, &packet, None);
+    }
+    sync_player_items_snapshot(world, player);
+}
+
+/// 玩家離線時，將游標上的物品放回地面／背包，避免實體洩漏
+pub fn release_carried_item(world: &mut World, player: Entity) {
+    if let Some(carried) = world.get::<CarriedItem>(player).copied() {
+        restore_carried(world, player, carried, None);
+    }
+}
+
+fn bounce_carried(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    carried: CarriedItem,
+    reason: u8,
+) {
+    restore_carried(world, player, carried, Some(session_id));
+    reject_lift(world, session_id, reason);
+}
+
+fn layer_is_free(world: &World, player: Entity, equip_layer: u8) -> bool {
+    world
+        .get::<PlayerEquipment>(player)
+        .is_some_and(|eq| !eq.layers.iter().any(|&(l, _)| l == equip_layer))
+}
+
+fn emit_ground_pickup_events(
+    world: &mut World,
+    player: Entity,
+    item_entity: Entity,
+    item: &Item,
+    position: Vec3,
+) {
+    let now = Instant::now();
+    let location = (
+        position.x.round().clamp(0.0, f32::from(u16::MAX)) as u16,
+        position.y.round().clamp(0.0, f32::from(u16::MAX)) as u16,
+        position.z.round().clamp(0.0, 255.0) as u8,
+    );
+    if let Some(mut events) = world.get_resource_mut::<Messages<ItemPickedUpEvent>>() {
+        events.write(ItemPickedUpEvent {
+            entity: player,
+            item_entity,
+            timestamp: now,
+        });
+    }
+    if let Some(mut events) = world.get_resource_mut::<Messages<DetailedItemPickedUpEvent>>() {
+        events.write(DetailedItemPickedUpEvent {
+            entity: player,
+            item_id: u32::from(item.item_id),
+            quantity: u32::from(item.amount),
+            item_entity,
+            location,
+            timestamp: now,
+        });
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn equip_carried_item(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    player_serial: u32,
+    item_serial: u32,
+    carried: CarriedItem,
+    item: &Item,
+    equip_layer: u8,
+) {
+    if !layer_is_free(world, player, equip_layer) {
+        bounce_carried(world, session_id, player, carried, reject::OTHER);
+        return;
+    }
+
+    world.entity_mut(player).remove::<CarriedItem>();
+    if let Some(mut eq) = world.get_mut::<PlayerEquipment>(player) {
+        eq.layers.push((equip_layer, carried.item));
+    }
+    world
+        .entity_mut(carried.item)
+        .remove::<Transform>()
+        .remove::<ContainerPosition>()
+        .insert(ItemLocation::Equipped {
+            owner: player,
+            layer: equip_layer,
+        });
+
+    let packet = UoPacket::EquipUpdate {
+        item_serial,
+        item_id: item.item_id,
+        layer: equip_layer,
+        parent_serial: player_serial,
+        hue: item.color,
+    };
+    if let Some((px, py, map_id)) = world.get::<Transform>(player).map(tile_of) {
+        broadcast_in_aoi(world, map_id, px, py, &packet, None);
+    } else {
+        send_packet(world, session_id, packet);
+    }
+    crate::core::sound::send_player_action_sound(
+        world,
+        session_id,
+        player,
+        crate::core::sound::SOUND_ITEM_EQUIP,
+        false,
+    );
+
+    sync_player_items_snapshot(world, player);
+    crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+    if equip_layer == layer::ONE_HANDED || equip_layer == layer::TWO_HANDED {
+        crate::core::network_bridge::notify_weapon_changed_in_world(world, player);
+    }
+    // 穿戴任意裝備（武器或防具）後即時刷新 0x11 狀態面板攻擊／抗性數值
+    crate::core::network_bridge::send_player_status_bar_refresh(
+        world,
+        session_id,
+        player,
+        player_serial,
+    );
+
+    if let LiftOrigin::Ground { position, .. } = carried.origin {
+        emit_ground_pickup_events(world, player, carried.item, item, position);
+    }
+}
+
+/// 處理穿戴請求 (`0x13`)：驗證玩家、游標物品與目標層位後裝備並廣播 `0x2E`
+pub fn handle_equip_item(
+    world: &mut World,
+    session_id: SessionId,
+    player_serial: u32,
+    item_serial: u32,
+    equip_layer: u8,
+    target_serial: u32,
+) {
+    let Some(player) = resolve_player(world, session_id, player_serial) else {
+        warn!(
+            "⚠️ 忽略未就緒或序列號不符的穿戴請求: {} serial=0x{:08X}",
+            session_id, player_serial
+        );
+        return;
+    };
+    let Some(carried) = world.get::<CarriedItem>(player).copied() else {
+        reject_lift(world, session_id, reject::OTHER);
+        return;
+    };
+    if serial_of(world, carried.item) != Some(item_serial) {
+        reject_lift(world, session_id, reject::OTHER);
+        return;
+    }
+    let Some(item) = world.get::<Item>(carried.item).cloned() else {
+        world.entity_mut(player).remove::<CarriedItem>();
+        return;
+    };
+
+    if target_serial != player_serial
+        || !item.movable
+        || !is_equippable_layer(equip_layer)
+        || is_non_wearable_item_id(item.item_id)
+        || infer_equip_layer(item.item_id).is_some_and(|expected| expected != equip_layer)
+    {
+        bounce_carried(world, session_id, player, carried, reject::OTHER);
+        return;
+    }
+
+    equip_carried_item(
+        world,
+        session_id,
+        player,
+        player_serial,
+        item_serial,
+        carried,
+        &item,
+        equip_layer,
+    );
+}
+
+/// 處理放下 (`0x08`)：支援地面、自己背包與角色本體／紙娃娃（自動轉入背包），其餘目標一律回彈
+#[allow(clippy::too_many_arguments)]
+pub fn handle_drop_item(
+    world: &mut World,
+    session_id: SessionId,
+    player_serial: u32,
+    item_serial: u32,
+    x: u16,
+    y: u16,
+    z: i8,
+    container: u32,
+) {
+    let Some(player) = resolve_player(world, session_id, player_serial) else {
+        warn!(
+            "⚠️ 忽略未就緒或序列號不符的放下請求: {} serial=0x{:08X}",
+            session_id, player_serial
+        );
+        return;
+    };
+    let Some(carried) = world.get::<CarriedItem>(player).copied() else {
+        reject_lift(world, session_id, reject::OTHER);
+        return;
+    };
+    if serial_of(world, carried.item) != Some(item_serial) {
+        reject_lift(world, session_id, reject::OTHER);
+        return;
+    }
+    let Some(item) = world.get::<Item>(carried.item).cloned() else {
+        world.entity_mut(player).remove::<CarriedItem>();
+        return;
+    };
+
+    if container == DROP_TO_GROUND {
+        if item.quest_item {
+            warn!(
+                "⚠️ 任務物品禁止丟棄至地面: player=0x{:08X} item=0x{:08X}",
+                player_serial, item_serial
+            );
+            bounce_carried(world, session_id, player, carried, reject::CANNOT_LIFT);
+            return;
+        }
+        let map_id = world
+            .get::<Transform>(player)
+            .map(|t| t.map_id)
+            .unwrap_or(0);
+        if !within_reach(world, player, (i32::from(x), i32::from(y), map_id)) {
+            bounce_carried(world, session_id, player, carried, reject::OUT_OF_RANGE);
+            return;
+        }
+        world.entity_mut(player).remove::<CarriedItem>();
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.remove_item(carried.item, item.weight);
+        }
+        sync_backpack_container(world, player, carried.item, false);
+        world
+            .entity_mut(carried.item)
+            .remove::<ContainerPosition>()
+            .insert((
+                Transform::new(
+                    Vec3::new(f32::from(x), f32::from(y), f32::from(z)),
+                    map_id,
+                    0,
+                ),
+                ItemLocation::Ground,
+            ));
+        sync_player_items_snapshot(world, player);
+        crate::core::network_bridge::persist_player_and_entities_atomic(
+            world,
+            player,
+            &[carried.item],
+        );
+        let packet = world_item_packet(item_serial, &item, i32::from(x), i32::from(y), z);
+        broadcast_in_aoi(world, map_id, i32::from(x), i32::from(y), &packet, None);
+        let sound_id =
+            crate::core::sound::item_container_drop_sound(item.item_id, u32::from(item.amount));
+        crate::core::sound::broadcast_sound_in_aoi(
+            world,
+            map_id,
+            player_serial,
+            sound_id,
+            x,
+            y,
+            z,
+            None,
+        );
+        return;
+    }
+
+    let bp_serial = player_backpack_serial(world, player, player_serial);
+    let dropped_on_player = container == player_serial;
+    let dropped_on_backpack = container == bp_serial || container == backpack_serial(player_serial);
+
+    let bank_target = world.get::<BankBox>(player).copied().and_then(|bank| {
+        (container == bank.serial || container == bank_box_serial(player_serial))
+            .then_some(bank.container)
+    });
+    if let Some(bank_container) = bank_target {
+        drop_into_bank(
+            world,
+            session_id,
+            player,
+            player_serial,
+            carried,
+            &item,
+            item_serial,
+            bank_container,
+            x,
+            y,
+        );
+        return;
+    }
+
+    let trade_container_target = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|mapping| mapping.get_entity(container))
+        .and_then(|entity| {
+            world
+                .get::<crate::core::secure_trade::TradeContainer>(entity)
+                .copied()
+                .map(|tc| (entity, tc))
+        });
+    if let Some((tc_entity, tc)) = trade_container_target {
+        let owns_trade_container = world
+            .get::<crate::core::secure_trade::ActiveTrade>(player)
+            .is_some_and(|active| {
+                active.trade_id == tc.trade_id
+                    && active.self_container == tc_entity
+                    && tc.owner == player
+            });
+        if owns_trade_container {
+            drop_into_trade_container(
+                world,
+                session_id,
+                player,
+                player_serial,
+                carried,
+                &item,
+                item_serial,
+                tc.trade_id,
+                tc_entity,
+                container,
+                x,
+                y,
+            );
+        } else {
+            bounce_carried(world, session_id, player, carried, reject::BELONGS_TO_OTHER);
+        }
+        return;
+    }
+
+    // 卷軸拖入法術書：抄錄（對齊 ServUO Spellbook.OnDragDrop）。
+    if try_scribe_scroll_into_spellbook(
+        world,
+        session_id,
+        player,
+        carried,
+        &item,
+        item_serial,
+        container,
+    ) {
+        return;
+    }
+
+    // 投入背包內子容器：須容器位於玩家背包歸屬鏈內，若目標為其他玩家則觸發安全交易初始化或直接放入己方交易容器，其餘回彈
+    let sub_container = if dropped_on_backpack || dropped_on_player {
+        None
+    } else {
+        let target_player = world
+            .get_resource::<EntityMappingManager>()
+            .and_then(|mapping| mapping.get_entity(container))
+            .filter(|&target| {
+                target != player
+                    && world
+                        .get::<crate::core::ecs::components::Player>(target)
+                        .is_some()
+            });
+        if let Some(target_entity) = target_player {
+            let existing_trade = world
+                .get::<crate::core::secure_trade::ActiveTrade>(player)
+                .copied()
+                .filter(|active| active.partner == target_entity);
+            if let Some(active) = existing_trade {
+                drop_into_trade_container(
+                    world,
+                    session_id,
+                    player,
+                    player_serial,
+                    carried,
+                    &item,
+                    item_serial,
+                    active.trade_id,
+                    active.self_container,
+                    active.self_container_serial,
+                    UNSPECIFIED_CONTAINER_COORD,
+                    UNSPECIFIED_CONTAINER_COORD,
+                );
+            } else {
+                let _ = crate::core::secure_trade::initiate_secure_trade(
+                    world,
+                    session_id,
+                    player_serial,
+                    container,
+                );
+                bounce_carried(world, session_id, player, carried, reject::OTHER);
+            }
+            return;
+        }
+        match resolve_owned_container(world, player, container) {
+            Some(entity) => Some(entity),
+            None => {
+                bounce_carried(world, session_id, player, carried, reject::OTHER);
+                return;
+            }
+        }
+    };
+
+    if dropped_on_player
+        && item.movable
+        && let Some(target_layer) = infer_equip_layer(item.item_id)
+        && is_equippable_layer(target_layer)
+        && layer_is_free(world, player, target_layer)
+    {
+        equip_carried_item(
+            world,
+            session_id,
+            player,
+            player_serial,
+            item_serial,
+            carried,
+            &item,
+            target_layer,
+        );
+        return;
+    }
+
+    if let Some(container_entity) = sub_container {
+        if container_entity == carried.item {
+            bounce_carried(world, session_id, player, carried, reject::OTHER);
+            return;
+        }
+        let can_hold = world
+            .get::<Container>(container_entity)
+            .is_some_and(|c| !c.is_locked && c.can_add(item.weight));
+        if !can_hold {
+            bounce_carried(world, session_id, player, carried, reject::OTHER);
+            return;
+        }
+        let added_index = world.get_mut::<Inventory>(player).and_then(|mut inv| {
+            if inv.add_item(carried.item, item.weight) {
+                Some(inv.items.len().saturating_sub(1))
+            } else {
+                None
+            }
+        });
+        let Some(index) = added_index else {
+            bounce_carried(world, session_id, player, carried, reject::OTHER);
+            return;
+        };
+        let container_ok = world
+            .get_mut::<Container>(container_entity)
+            .is_some_and(|mut c| c.add_item(carried.item, item.weight));
+        if !container_ok {
+            if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+                inv.remove_item(carried.item, item.weight);
+            }
+            bounce_carried(world, session_id, player, carried, reject::OTHER);
+            return;
+        }
+        world.entity_mut(player).remove::<CarriedItem>();
+        let coords = if x == UNSPECIFIED_CONTAINER_COORD || y == UNSPECIFIED_CONTAINER_COORD {
+            default_container_coords(index)
+        } else {
+            (x, y)
+        };
+        world
+            .entity_mut(carried.item)
+            .remove::<Transform>()
+            .insert((
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition {
+                    x: coords.0,
+                    y: coords.1,
+                },
+            ));
+        let target_serial = serial_of(world, container_entity).unwrap_or(container);
+        let info = container_info(item_serial, &item, coords, target_serial);
+        send_packet(world, session_id, UoPacket::AddToContainer(info));
+        let sound_id =
+            crate::core::sound::item_container_drop_sound(item.item_id, u32::from(item.amount));
+        crate::core::sound::send_player_action_sound(world, session_id, player, sound_id, false);
+        sync_player_items_snapshot(world, player);
+        crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+
+        if let LiftOrigin::Ground { position, .. } = carried.origin {
+            emit_ground_pickup_events(world, player, carried.item, &item, position);
+        }
+        return;
+    }
+
+    let added_index = world.get_mut::<Inventory>(player).and_then(|mut inv| {
+        if inv.add_item(carried.item, item.weight) {
+            Some(inv.items.len().saturating_sub(1))
+        } else {
+            None
+        }
+    });
+    let Some(index) = added_index else {
+        bounce_carried(world, session_id, player, carried, reject::OTHER);
+        return;
+    };
+    sync_backpack_container(world, player, carried.item, true);
+
+    world.entity_mut(player).remove::<CarriedItem>();
+    let coords = if dropped_on_player
+        || x == UNSPECIFIED_CONTAINER_COORD
+        || y == UNSPECIFIED_CONTAINER_COORD
+    {
+        default_container_coords(index)
+    } else {
+        (x, y)
+    };
+    world
+        .entity_mut(carried.item)
+        .remove::<Transform>()
+        .insert((
+            ItemLocation::Backpack { owner: player },
+            ContainerPosition {
+                x: coords.0,
+                y: coords.1,
+            },
+        ));
+    let target_container = if dropped_on_player {
+        bp_serial
+    } else {
+        container
+    };
+    let info = container_info(item_serial, &item, coords, target_container);
+    send_packet(world, session_id, UoPacket::AddToContainer(info));
+    let sound_id =
+        crate::core::sound::item_container_drop_sound(item.item_id, u32::from(item.amount));
+    crate::core::sound::send_player_action_sound(world, session_id, player, sound_id, false);
+    sync_player_items_snapshot(world, player);
+    crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+
+    if let LiftOrigin::Ground { position, .. } = carried.origin {
+        emit_ground_pickup_events(world, player, carried.item, &item, position);
+    }
+}
+
+/// 將卷軸抄錄至玩家的法術書（對齊 ServUO `Spellbook.OnDragDrop`）。
+///
+/// 僅在目標為玩家持有（裝備中或背包歸屬鏈內）的法術書、且投入物為本法書
+/// 對應卷軸時接手中止一般容器流程；成功則解鎖法術、消耗卷軸、播放音效並
+/// 重新下發 `0xBF 0x1B` 內容遮罩。
+///
+/// 回傳 `true` 表示此拖放已由本函式處理（含拒絕重複抄錄），呼叫端應立即返回。
+fn try_scribe_scroll_into_spellbook(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    carried: CarriedItem,
+    item: &Item,
+    item_serial: u32,
+    container: u32,
+) -> bool {
+    let Some(book_entity) = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|mapping| mapping.get_entity(container))
+    else {
+        return false;
+    };
+    if book_entity == carried.item {
+        return false;
+    }
+    let Some(book_type) = world
+        .get::<Item>(book_entity)
+        .and_then(|book_item| SpellbookType::from_item_id(book_item.item_id))
+    else {
+        return false;
+    };
+    let owned = world
+        .get::<PlayerEquipment>(player)
+        .is_some_and(|eq| eq.layers.iter().any(|&(_, entity)| entity == book_entity))
+        || container_in_player_tree(world, player, book_entity);
+    if !owned {
+        return false;
+    }
+    // 目前僅 Magery 卷軸具備 `item_id → spell_id` 對照表，其餘法書暫交回一般流程。
+    if book_type != SpellbookType::Magery {
+        return false;
+    }
+    let Some(spell_id) =
+        crate::core::ecs::systems::spell_engine::scroll_item_id_to_spell_id(item.item_id)
+    else {
+        return false;
+    };
+    let Some(already_known) = world
+        .get::<SpellbookComponent>(book_entity)
+        .map(|book| book.has_spell(spell_id))
+    else {
+        return false;
+    };
+    if already_known {
+        send_sys_message(world, session_id, "該法術已存在於該法術書中。");
+        bounce_carried(world, session_id, player, carried, reject::OTHER);
+        return true;
+    }
+    if let Some(mut book) = world.get_mut::<SpellbookComponent>(book_entity) {
+        book.unlock_spell(spell_id);
+    }
+    if item.amount > 1 {
+        if let Some(mut stack) = world.get_mut::<Item>(carried.item) {
+            stack.amount = stack.amount.saturating_sub(1);
+        }
+        restore_carried(world, player, carried, Some(session_id));
+    } else {
+        world.entity_mut(player).remove::<CarriedItem>();
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            let _ = mapping.unregister_entity(carried.item);
+        }
+        send_packet(
+            world,
+            session_id,
+            UoPacket::DeleteObject {
+                serial: item_serial,
+            },
+        );
+        world.despawn(carried.item);
+    }
+
+    crate::core::sound::send_player_action_sound(world, session_id, player, 0x0249, false);
+    send_spellbook_content_update(world, session_id, book_entity, book_type, Some(spell_id));
+    sync_player_items_snapshot(world, player);
+    crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+    true
+}
+
+/// 重新下發單一法術書目前內容遮罩（不重開 gump）。
+///
+/// 僅在抄錄新法術後呼叫；ClassicUO 收到 `0xBF 0x1B` 會 `RequestUpdateContents()` 並
+/// `CreateBook()`（頁碼重置為 1），因此其他時機不得呼叫本函式。
+fn send_spellbook_content_update(
+    world: &mut World,
+    session_id: SessionId,
+    book_entity: Entity,
+    book_type: SpellbookType,
+    only_if_unlocked: Option<u16>,
+) {
+    let Some(spellbook) = world.get::<SpellbookComponent>(book_entity) else {
+        return;
+    };
+    let Some(book_serial) = serial_of(world, book_entity) else {
+        return;
+    };
+    // 抄錄後重送前的最後檢核：法書內容確實已包含該法術才需要重繪，
+    // 避免無效重送 `0xBF 0x1B` 打斷客戶端翻頁狀態。
+    if let Some(spell_id) = only_if_unlocked
+        && !spellbook.has_spell(spell_id)
+    {
+        return;
+    }
+    let item_id = world
+        .get::<Item>(book_entity)
+        .map_or_else(|| book_type.item_id(), |item| item.item_id);
+    let scroll_offset = spellbook.scroll_offset;
+    let content = spellbook.encode_mask();
+    send_packet(
+        world,
+        session_id,
+        UoPacket::SpellbookContent {
+            book_serial,
+            item_id,
+            scroll_offset,
+            content,
+        },
+    );
+}
+
+/// 將游標物品放入銀行箱（不計入攜帶負重，也不進入背包快照）
+#[allow(clippy::too_many_arguments)]
+fn drop_into_bank(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    player_serial: u32,
+    carried: CarriedItem,
+    item: &Item,
+    item_serial: u32,
+    bank_entity: Entity,
+    x: u16,
+    y: u16,
+) {
+    if item.quest_item {
+        warn!(
+            "⚠️ 任務物品禁止存入銀行箱（交易／轉移保護）: player=0x{:08X} item=0x{:08X}",
+            player_serial, item_serial
+        );
+        bounce_carried(world, session_id, player, carried, reject::CANNOT_LIFT);
+        return;
+    }
+    let index = world
+        .get::<Container>(bank_entity)
+        .map(|container| container.items.len())
+        .unwrap_or(0);
+    let can_hold = world
+        .get::<Container>(bank_entity)
+        .is_some_and(|container| !container.is_locked && container.can_add(item.weight));
+    if !can_hold {
+        bounce_carried(world, session_id, player, carried, reject::OTHER);
+        return;
+    }
+    let added = world
+        .get_mut::<Container>(bank_entity)
+        .is_some_and(|mut container| container.add_item(carried.item, item.weight));
+    if !added {
+        bounce_carried(world, session_id, player, carried, reject::OTHER);
+        return;
+    }
+
+    if let Some(mut inventory) = world.get_mut::<Inventory>(player) {
+        inventory.remove_item(carried.item, item.weight);
+    }
+    world.entity_mut(player).remove::<CarriedItem>();
+    let coords = if x == UNSPECIFIED_CONTAINER_COORD || y == UNSPECIFIED_CONTAINER_COORD {
+        default_container_coords(index)
+    } else {
+        (x, y)
+    };
+    world
+        .entity_mut(carried.item)
+        .remove::<Transform>()
+        .insert((
+            ItemLocation::BankBox { owner: player },
+            ContainerPosition {
+                x: coords.0,
+                y: coords.1,
+            },
+        ));
+    let target_serial = world
+        .get::<BankBox>(player)
+        .map(|bank| bank.serial)
+        .unwrap_or_else(|| bank_box_serial(player_serial));
+    let info = container_info(item_serial, item, coords, target_serial);
+    send_packet(world, session_id, UoPacket::AddToContainer(info));
+    let sound_id =
+        crate::core::sound::item_container_drop_sound(item.item_id, u32::from(item.amount));
+    crate::core::sound::send_player_action_sound(world, session_id, player, sound_id, false);
+    sync_player_items_snapshot(world, player);
+    crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+
+    if let LiftOrigin::Ground { position, .. } = carried.origin {
+        emit_ground_pickup_events(world, player, carried.item, item, position);
+    }
+}
+
+/// 將游標物品放入己方臨時交易容器，同步雙方顯示並強制重置確認狀態 (`T-01-29`)
+#[allow(clippy::too_many_arguments)]
+fn drop_into_trade_container(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    player_serial: u32,
+    carried: CarriedItem,
+    item: &Item,
+    item_serial: u32,
+    trade_id: u64,
+    trade_container_entity: Entity,
+    trade_container_serial: u32,
+    x: u16,
+    y: u16,
+) {
+    if !can_drop_or_trade_item(item) {
+        warn!(
+            "⚠️ 不可交易物品禁止放入安全交易容器: player=0x{:08X} item=0x{:08X}",
+            player_serial, item_serial
+        );
+        bounce_carried(world, session_id, player, carried, reject::CANNOT_LIFT);
+        return;
+    }
+    if trade_container_entity == carried.item {
+        bounce_carried(world, session_id, player, carried, reject::OTHER);
+        return;
+    }
+    let partner_online = world
+        .get_resource::<crate::core::secure_trade::SecureTradeRegistry>()
+        .and_then(|reg| reg.get(trade_id))
+        .map(|s| {
+            if s.initiator == player {
+                s.target
+            } else {
+                s.initiator
+            }
+        })
+        .and_then(|partner| world.get::<SessionLink>(partner).map(|l| l.session_id))
+        .is_some_and(|partner_sid| {
+            world
+                .get_resource::<EcsNetworkBridge>()
+                .is_some_and(|bridge| {
+                    bridge
+                        .session_entry(partner_sid)
+                        .is_some_and(|e| e.in_world)
+                })
+        });
+    if !partner_online {
+        bounce_carried(world, session_id, player, carried, reject::OTHER);
+        return;
+    }
+
+    let index = world
+        .get::<Container>(trade_container_entity)
+        .map(|c| c.items.len())
+        .unwrap_or(0);
+    let can_hold = world
+        .get::<Container>(trade_container_entity)
+        .is_some_and(|c| !c.is_locked && c.can_add(item.weight));
+    if !can_hold {
+        bounce_carried(world, session_id, player, carried, reject::OTHER);
+        return;
+    }
+    let added = world
+        .get_mut::<Container>(trade_container_entity)
+        .is_some_and(|mut c| c.add_item(carried.item, item.weight));
+    if !added {
+        bounce_carried(world, session_id, player, carried, reject::OTHER);
+        return;
+    }
+
+    if let Some(mut inventory) = world.get_mut::<Inventory>(player) {
+        inventory.remove_item(carried.item, item.weight);
+    }
+    world.entity_mut(player).remove::<CarriedItem>();
+    let coords = if x == UNSPECIFIED_CONTAINER_COORD || y == UNSPECIFIED_CONTAINER_COORD {
+        default_container_coords(index)
+    } else {
+        (x, y)
+    };
+    world
+        .entity_mut(carried.item)
+        .remove::<Transform>()
+        .insert((
+            ItemLocation::TradeContainer {
+                trade_id,
+                owner: player,
+                container: trade_container_entity,
+            },
+            ContainerPosition {
+                x: coords.0,
+                y: coords.1,
+            },
+        ));
+
+    crate::core::secure_trade::sync_trade_container_item_add(
+        world,
+        trade_id,
+        player,
+        trade_container_serial,
+        item_serial,
+        item,
+        coords,
+    );
+    let sound_id =
+        crate::core::sound::item_container_drop_sound(item.item_id, u32::from(item.amount));
+    crate::core::sound::send_player_action_sound(world, session_id, player, sound_id, false);
+    sync_player_items_snapshot(world, player);
+
+    if let LiftOrigin::Ground { position, .. } = carried.origin {
+        emit_ground_pickup_events(world, player, carried.item, item, position);
+    }
+}
+/// 原子將玩家背包內物品存入個人銀行箱（檢核任務保護、鎖定、件數與重量上限並觸發持久化）
+pub fn deposit_item_to_bank(
+    world: &mut World,
+    player: Entity,
+    item_entity: Entity,
+    coords: Option<(u16, u16)>,
+) -> Result<(), BankTransferError> {
+    if !world.entities().contains(player) {
+        return Err(BankTransferError::PlayerNotFound);
+    }
+    let bank = world
+        .get::<BankBox>(player)
+        .copied()
+        .ok_or(BankTransferError::BankBoxNotFound)?;
+    let item = world
+        .get::<Item>(item_entity)
+        .cloned()
+        .ok_or(BankTransferError::ItemNotFound)?;
+    if item.quest_item {
+        return Err(BankTransferError::QuestItemProtected);
+    }
+    let in_backpack = matches!(
+        world.get::<ItemLocation>(item_entity),
+        Some(ItemLocation::Backpack { owner }) if *owner == player
+    ) && world
+        .get::<Inventory>(player)
+        .is_some_and(|inv| inv.contains(item_entity));
+    if !in_backpack {
+        return Err(BankTransferError::NotInSourceContainer);
+    }
+
+    let bank_index = {
+        let bank_container = world
+            .get::<Container>(bank.container)
+            .ok_or(BankTransferError::BankBoxNotFound)?;
+        if bank_container.is_locked {
+            return Err(BankTransferError::BankBoxLocked);
+        }
+        if bank_container.items.len() >= bank_container.max_items as usize {
+            return Err(BankTransferError::CapacityExceeded {
+                current: bank_container.items.len(),
+                max: bank_container.max_items,
+            });
+        }
+        let next_weight = bank_container.current_weight.checked_add(item.weight);
+        if next_weight.is_none_or(|total| total > bank_container.max_weight) {
+            return Err(BankTransferError::WeightExceeded {
+                current: bank_container.current_weight,
+                adding: item.weight,
+                max: bank_container.max_weight,
+            });
+        }
+        bank_container.items.len()
+    };
+
+    let removed_from_inv = world
+        .get_mut::<Inventory>(player)
+        .is_some_and(|mut inv| inv.remove_item(item_entity, item.weight));
+    if !removed_from_inv {
+        return Err(BankTransferError::NotInSourceContainer);
+    }
+    detach_from_owned_containers(world, player, item_entity, item.weight);
+
+    let added = world
+        .get_mut::<Container>(bank.container)
+        .is_some_and(|mut c| c.add_item(item_entity, item.weight));
+    if !added {
+        // 理論上前置檢核已保證成功；若極端競態失敗則回滾至背包
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            let _ = inv.add_item(item_entity, item.weight);
+        }
+        sync_backpack_container(world, player, item_entity, true);
+        return Err(BankTransferError::BankBoxNotFound);
+    }
+
+    let final_coords = coords.unwrap_or_else(|| default_container_coords(bank_index));
+    world.entity_mut(item_entity).remove::<Transform>().insert((
+        ItemLocation::BankBox { owner: player },
+        ContainerPosition {
+            x: final_coords.0,
+            y: final_coords.1,
+        },
+    ));
+
+    if let (Some(session_id), Some(item_serial)) = (
+        world.get::<SessionLink>(player).map(|link| link.session_id),
+        serial_of(world, item_entity),
+    ) {
+        let info = container_info(item_serial, &item, final_coords, bank.serial);
+        send_packet(world, session_id, UoPacket::AddToContainer(info));
+    }
+
+    sync_player_items_snapshot(world, player);
+    crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+    Ok(())
+}
+
+/// 原子將個人銀行箱內物品取出至玩家背包（檢核背包件數與重量上限並觸發持久化）
+pub fn withdraw_item_from_bank(
+    world: &mut World,
+    player: Entity,
+    item_entity: Entity,
+    coords: Option<(u16, u16)>,
+) -> Result<(), BankTransferError> {
+    if !world.entities().contains(player) {
+        return Err(BankTransferError::PlayerNotFound);
+    }
+    let bank = world
+        .get::<BankBox>(player)
+        .copied()
+        .ok_or(BankTransferError::BankBoxNotFound)?;
+    let item = world
+        .get::<Item>(item_entity)
+        .cloned()
+        .ok_or(BankTransferError::ItemNotFound)?;
+
+    let in_bank = matches!(
+        world.get::<ItemLocation>(item_entity),
+        Some(ItemLocation::BankBox { owner }) if *owner == player
+    ) && world
+        .get::<Container>(bank.container)
+        .is_some_and(|c| !c.is_locked && c.items.contains(&item_entity));
+    if !in_bank {
+        if world
+            .get::<Container>(bank.container)
+            .is_some_and(|c| c.is_locked)
+        {
+            return Err(BankTransferError::BankBoxLocked);
+        }
+        return Err(BankTransferError::NotInSourceContainer);
+    }
+
+    let bp_index = {
+        let inv = world
+            .get::<Inventory>(player)
+            .ok_or(BankTransferError::BackpackNotFound)?;
+        if inv.is_full() {
+            return Err(BankTransferError::CapacityExceeded {
+                current: inv.items.len(),
+                max: inv.max_slots,
+            });
+        }
+        let next_weight = inv.current_weight.checked_add(item.weight);
+        if next_weight.is_none_or(|total| total > inv.max_weight) {
+            return Err(BankTransferError::WeightExceeded {
+                current: inv.current_weight,
+                adding: item.weight,
+                max: inv.max_weight,
+            });
+        }
+        inv.items.len()
+    };
+
+    let removed_from_bank = world
+        .get_mut::<Container>(bank.container)
+        .is_some_and(|mut c| c.remove_item(item_entity, item.weight));
+    if !removed_from_bank {
+        return Err(BankTransferError::NotInSourceContainer);
+    }
+
+    let added_to_inv = world
+        .get_mut::<Inventory>(player)
+        .is_some_and(|mut inv| inv.add_item(item_entity, item.weight));
+    if !added_to_inv {
+        if let Some(mut c) = world.get_mut::<Container>(bank.container) {
+            let _ = c.add_item(item_entity, item.weight);
+        }
+        return Err(BankTransferError::BackpackNotFound);
+    }
+
+    sync_backpack_container(world, player, item_entity, true);
+    let final_coords = coords.unwrap_or_else(|| default_container_coords(bp_index));
+    world.entity_mut(item_entity).insert((
+        ItemLocation::Backpack { owner: player },
+        ContainerPosition {
+            x: final_coords.0,
+            y: final_coords.1,
+        },
+    ));
+
+    if let (Some(session_id), Some(player_serial), Some(item_serial)) = (
+        world.get::<SessionLink>(player).map(|link| link.session_id),
+        serial_of(world, player),
+        serial_of(world, item_entity),
+    ) {
+        let bp_serial = player_backpack_serial(world, player, player_serial);
+        let info = container_info(item_serial, &item, final_coords, bp_serial);
+        send_packet(world, session_id, UoPacket::AddToContainer(info));
+    }
+
+    sync_player_items_snapshot(world, player);
+    crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
+    Ok(())
+}
+
+/// 原子將物品從來源持有者背包（含子容器）轉移至目標玩家背包，並同步雙邊容器與網路封包（`T-03-10`）。
+///
+/// 若任一步驟失敗會立即回滾，確保來源與目標容器、負重及 `ItemLocation` 保持一致。
+pub(crate) fn transfer_item_between_backpacks(
+    world: &mut World,
+    source_owner: Entity,
+    target_owner: Entity,
+    item_entity: Entity,
+) -> Result<(), &'static str> {
+    if source_owner == target_owner {
+        return Err("來源與目標持有者相同");
+    }
+    if !world.entities().contains(source_owner) || !world.entities().contains(target_owner) {
+        return Err("持有者實體不存在");
+    }
+    let item = world
+        .get::<Item>(item_entity)
+        .cloned()
+        .ok_or("找不到目標物品")?;
+
+    let in_source_backpack = matches!(
+        world.get::<ItemLocation>(item_entity),
+        Some(ItemLocation::Backpack { owner }) if *owner == source_owner
+    );
+    if !in_source_backpack {
+        return Err("目標物品不在來源持有者背包內");
+    }
+
+    // 先檢查目標玩家背包容量與負重上限（避免先拆離後失敗）
+    let target_bp_index = {
+        let inv = world
+            .get::<Inventory>(target_owner)
+            .ok_or("竊賊缺少背包組件")?;
+        if inv.is_full() {
+            return Err("目標背包欄位已滿");
+        }
+        let next_weight = inv.current_weight.checked_add(item.weight);
+        if next_weight.is_none_or(|total| total > inv.max_weight) {
+            return Err("目標背包負重已達上限");
+        }
+        inv.items.len()
+    };
+
+    if let Some(target_bp) = player_root_container(world, target_owner)
+        && let Some(container) = world.get::<Container>(target_bp)
+        && !container.can_add(item.weight)
+    {
+        return Err("目標背包容器已滿或已上鎖");
+    }
+
+    // 從來源持有者拆離（支援 Inventory 與 PlayerEquipment.backpack_entity 雙軌）
+    let removed_from_source_inv = world
+        .get_mut::<Inventory>(source_owner)
+        .is_some_and(|mut inv| inv.remove_item(item_entity, item.weight));
+    let source_had_in_container = player_root_container(world, source_owner)
+        .and_then(|bp| world.get::<Container>(bp))
+        .is_some_and(|c| c.items.contains(&item_entity));
+    detach_from_owned_containers(world, source_owner, item_entity, item.weight);
+
+    if !removed_from_source_inv && !source_had_in_container {
+        return Err("來源背包未持有該物品");
+    }
+
+    // 寫入目標玩家背包
+    let added_to_target = world
+        .get_mut::<Inventory>(target_owner)
+        .is_some_and(|mut inv| inv.add_item(item_entity, item.weight));
+    if !added_to_target {
+        if removed_from_source_inv && let Some(mut inv) = world.get_mut::<Inventory>(source_owner) {
+            let _ = inv.add_item(item_entity, item.weight);
+        }
+        sync_backpack_container(world, source_owner, item_entity, true);
+        return Err("寫入目標背包失敗");
+    }
+    if let Some(target_bp) = player_root_container(world, target_owner)
+        && let Some(mut container) = world.get_mut::<Container>(target_bp)
+        && !container.items.contains(&item_entity)
+    {
+        let _ = container.add_item(item_entity, item.weight);
+    }
+
+    let final_coords = default_container_coords(target_bp_index);
+    world.entity_mut(item_entity).remove::<Transform>().insert((
+        ItemLocation::Backpack {
+            owner: target_owner,
+        },
+        ContainerPosition {
+            x: final_coords.0,
+            y: final_coords.1,
+        },
+    ));
+
+    let item_serial = serial_of(world, item_entity);
+    if let (Some(source_sid), Some(serial)) = (
+        world
+            .get::<SessionLink>(source_owner)
+            .map(|link| link.session_id),
+        item_serial,
+    ) {
+        send_packet(world, source_sid, UoPacket::DeleteObject { serial });
+    }
+    if let (Some(target_sid), Some(target_serial), Some(serial)) = (
+        world
+            .get::<SessionLink>(target_owner)
+            .map(|link| link.session_id),
+        serial_of(world, target_owner),
+        item_serial,
+    ) {
+        let bp_serial = player_backpack_serial(world, target_owner, target_serial);
+        let info = container_info(serial, &item, final_coords, bp_serial);
+        send_packet(world, target_sid, UoPacket::AddToContainer(info));
+    }
+
+    if world.get::<Player>(source_owner).is_some() {
+        sync_player_items_snapshot(world, source_owner);
+        crate::core::network_bridge::persist_player_entity_non_blocking(world, source_owner);
+    }
+    if world.get::<Player>(target_owner).is_some() {
+        sync_player_items_snapshot(world, target_owner);
+        crate::core::network_bridge::persist_player_entity_non_blocking(world, target_owner);
+    }
+    Ok(())
+}
+
+/// 判斷物品是否受任務物品保護（禁止交易與丟棄）。
+pub fn is_quest_item_protected(item: &Item) -> bool {
+    item.quest_item
+}
+
+/// 判斷物品是否允許丟棄或交易。
+pub fn can_drop_or_trade_item(item: &Item) -> bool {
+    item.movable && !item.quest_item
+}
+
+/// 檢查世界中的物品實體是否允許交易或丟棄。
+pub fn can_trade_entity_item(world: &World, item_entity: Entity) -> bool {
+    world
+        .get::<Item>(item_entity)
+        .is_some_and(can_drop_or_trade_item)
+}
+
+/// 切換或設定指定實體的 `quest_item` 保護標記；成功回傳 `true`。
+pub fn set_quest_item_flag(world: &mut World, item_entity: Entity, quest_item: bool) -> bool {
+    let Some(mut item) = world.get_mut::<Item>(item_entity) else {
+        return false;
+    };
+    item.set_quest_item(quest_item);
+    let owner = world
+        .get::<ItemLocation>(item_entity)
+        .and_then(|loc| match *loc {
+            ItemLocation::Backpack { owner }
+            | ItemLocation::BankBox { owner }
+            | ItemLocation::TradeContainer { owner, .. }
+            | ItemLocation::Equipped { owner, .. } => Some(owner),
+            ItemLocation::Ground | ItemLocation::Carried { .. } | ItemLocation::Corpse { .. } => {
+                None
+            }
+        });
+    if let Some(player) = owner {
+        sync_player_items_snapshot(world, player);
+    }
+    true
+}
+
+/// 交付任務時從玩家背包中扣除標記為 `quest_item: true` 的指定 `item_id` 物品。
+///
+/// 採原子檢查：若玩家背包內已標記的任務物品總數不足 `amount`，回傳 `Err` 且不扣除任何物品。
+pub fn consume_quest_items(
+    world: &mut World,
+    player: Entity,
+    item_id: u16,
+    amount: u16,
+) -> Result<u16, String> {
+    if amount == 0 {
+        return Ok(0);
+    }
+
+    let mut candidates: Vec<(Entity, u16, u16)> = Vec::new();
+    let mut total_available: u32 = 0;
+    {
+        let mut query = world.query::<(Entity, &Item, &ItemLocation)>();
+        for (entity, item, loc) in query.iter(world) {
+            if matches!(loc, ItemLocation::Backpack { owner } if *owner == player)
+                && item.item_id == item_id
+                && item.quest_item
+                && item.amount > 0
+            {
+                total_available = total_available.saturating_add(u32::from(item.amount));
+                candidates.push((entity, item.amount, item.weight));
+            }
+        }
+    }
+
+    if total_available < u32::from(amount) {
+        return Err(format!(
+            "任務物品 (0x{item_id:04X}) 數量不足：需要 {amount}，目前僅有 {total_available}"
+        ));
+    }
+
+    let session_id = world.get::<SessionLink>(player).map(|link| link.session_id);
+    let mut remaining = amount;
+
+    for (item_entity, current_amount, weight) in candidates {
+        if remaining == 0 {
+            break;
+        }
+        if current_amount > remaining {
+            let new_amount = current_amount - remaining;
+            if let Some(mut item) = world.get_mut::<Item>(item_entity) {
+                item.amount = new_amount;
+            }
+            remaining = 0;
+        } else {
+            remaining -= current_amount;
+            if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+                inv.remove_item(item_entity, weight);
+            }
+            detach_from_owned_containers(world, player, item_entity, weight);
+            if let Some(inv_weight) = world.get::<Inventory>(player).map(|i| i.current_weight)
+                && let Some(mut p) = world.get_mut::<Player>(player)
+            {
+                p.current_weight = inv_weight;
+            }
+            let item_serial = world
+                .get_resource_mut::<EntityMappingManager>()
+                .and_then(|mut m| m.unregister_entity(item_entity));
+            if let (Some(sid), Some(serial)) = (session_id, item_serial) {
+                send_packet(world, sid, UoPacket::DeleteObject { serial });
+            }
+            world.despawn(item_entity);
+        }
+    }
+
+    sync_player_items_snapshot(world, player);
+    Ok(amount)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::asset_manager::{AssetManager, MemoryTerrain, SharedAssetManager};
+    use crate::core::ecs::systems::housing::{
+        HouseBlockers, HouseMultiSpec, HousePlacementConfig, HousePlacementPreview,
+    };
+    use crate::core::ecs::systems::region_notice::RegionRegistryResource;
+    use crate::core::ecs::systems::world_objects::DoorBlockers;
+    use crate::core::network_bridge::{
+        NetToEcsCommand, NetToEcsSender, create_network_bridge, process_network_commands_in_world,
+    };
+    use crate::core::region::{
+        MapBounds, MapFacet as RegionMapFacet, RegionDefinition, RegionId, RegionKind,
+        RegionRegistry, RegionRules,
+    };
+    use crate::core::target_cursor::{
+        RawTargetResponse, TargetCursorRegistry, dispatch_target_response_in_world,
+    };
+    use std::net::SocketAddr;
+    use tokio::sync::mpsc;
+
+    fn setup() -> (World, NetToEcsSender) {
+        let (sender, bridge) = create_network_bridge(64, 64);
+        let mut world = World::new();
+        world.insert_resource(bridge);
+        world.init_resource::<EntityMappingManager>();
+        world.init_resource::<Messages<ItemUsedEvent>>();
+        world.init_resource::<Messages<ItemPickedUpEvent>>();
+        world.init_resource::<Messages<DetailedItemPickedUpEvent>>();
+        (world, sender)
+    }
+
+    fn join(
+        world: &mut World,
+        sender: &NetToEcsSender,
+        serial: u32,
+        x: u16,
+        y: u16,
+    ) -> (SessionId, mpsc::Receiver<EcsToNetEvent>) {
+        let sid = sender.allocate_session_id();
+        let (out_tx, out_rx) = sender.create_outbound_channel();
+        let addr: SocketAddr = "127.0.0.1:2593".parse().expect("解析測試位址失敗");
+        sender
+            .try_send(NetToEcsCommand::SessionConnected {
+                session_id: sid,
+                addr,
+                outbound_tx: out_tx,
+            })
+            .expect("註冊命令應成功");
+        sender
+            .try_send(NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid,
+                account: format!("acc{serial}"),
+                character_name: format!("P{serial}"),
+                player_serial: serial,
+                player_entity_id: u64::from(serial),
+                x,
+                y,
+                z: 0,
+                map_id: 0,
+                facing: 0,
+                profile: Box::default(),
+            })
+            .expect("進世界命令應成功");
+        process_network_commands_in_world(world);
+        (sid, out_rx)
+    }
+
+    fn drain_packets(rx: &mut mpsc::Receiver<EcsToNetEvent>) -> Vec<UoPacket> {
+        let mut out = Vec::new();
+        while let Ok(ev) = rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(p) = ev {
+                out.push(p);
+            }
+        }
+        out
+    }
+
+    /// 建立房屋放置測試用世界：平地草地 + HousingAllowed 區域 + 測試必備資源
+    fn housing_setup() -> (World, NetToEcsSender) {
+        let (mut world, sender) = setup();
+        // `MemoryTerrain` 預設格點即為 terrain 0x0003 / flags 0 的平地草皮
+        let mem = MemoryTerrain::new().with_flat_map(0, 64, 64, 0);
+        world.insert_resource(SharedAssetManager(AssetManager::from_memory_terrain(mem)));
+        let mut registry = RegionRegistry::new();
+        registry
+            .register(
+                RegionDefinition::new(
+                    RegionId::new("housing_ok").expect("區域 ID 應合法"),
+                    "Housing Allowed Test",
+                    RegionMapFacet::Felucca,
+                    RegionKind::HousingAllowed,
+                    10,
+                    vec![MapBounds::new(0, 0, 63, 63).expect("區域框應合法")],
+                    RegionRules::default_for_kind(RegionKind::HousingAllowed),
+                )
+                .expect("區域定義應合法"),
+            )
+            .expect("區域註冊應成功");
+        world.insert_resource(RegionRegistryResource(registry));
+        world.insert_resource(HousePlacementConfig::default());
+        world.insert_resource(HouseBlockers::default());
+        world.insert_resource(DoorBlockers::default());
+        world.init_resource::<EntityMappingManager>();
+        (world, sender)
+    }
+
+    /// 於玩家背包生成房屋地契並註冊序列號
+    fn spawn_house_deed(
+        world: &mut World,
+        owner: Entity,
+        multi_id: u16,
+        bound_owner: Option<u32>,
+    ) -> (Entity, u32) {
+        let deed_entity = world
+            .spawn((
+                Item {
+                    item_id: 0x14F2,
+                    name: "House Deed".to_string(),
+                    amount: 1,
+                    ..Item::default()
+                },
+                HouseDeedComponent {
+                    spec: HouseMultiSpec::new(multi_id, 6, 6),
+                    bound_owner_serial: bound_owner,
+                },
+                ItemLocation::Backpack { owner },
+            ))
+            .id();
+        let serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(deed_entity);
+        (deed_entity, serial)
+    }
+
+    fn player_entity_of(world: &World, serial: u32) -> Entity {
+        world
+            .resource::<EntityMappingManager>()
+            .get_entity(serial)
+            .expect("玩家實體應已註冊序列號")
+    }
+
+    fn active_cursor_id(world: &World, serial: u32) -> u32 {
+        world
+            .resource::<TargetCursorRegistry>()
+            .active_cursor_for_player(serial)
+            .expect("玩家應有活躍中的目標游標")
+    }
+
+    fn location_response(cursor_id: u32, x: u16, y: u16) -> RawTargetResponse {
+        RawTargetResponse {
+            cursor_target: 1,
+            cursor_id,
+            cursor_flags: 0,
+            target_serial: 0,
+            x,
+            y,
+            z: 0,
+            graphic: 0x0001,
+        }
+    }
+
+    #[test]
+    fn house_deed_use_starts_preview_sends_0x99_and_location_cursor() {
+        let (mut world, sender) = housing_setup();
+        let (sid, mut out_rx) = join(&mut world, &sender, 0x123, 30, 30);
+        let player_entity = player_entity_of(&world, 0x123);
+        let (deed_entity, deed_serial) = spawn_house_deed(&mut world, player_entity, 0x015E, None);
+        let _ = drain_packets(&mut out_rx);
+
+        handle_use_item(&mut world, sid, 0x123, deed_serial);
+        let packets = drain_packets(&mut out_rx);
+
+        assert!(
+            packets.iter().any(|p| matches!(
+                p,
+                UoPacket::HousePlacementView { deed_serial: serial, multi_id: 0x015E }
+                    if *serial == deed_serial
+            )),
+            "應下發 0x99 房屋放置視圖，實際封包：{packets:?}"
+        );
+        assert!(
+            packets.iter().any(|p| matches!(
+                p,
+                UoPacket::TargetRequest {
+                    cursor_target: 1,
+                    cursor_flags: 0,
+                    target_serial: 0,
+                    ..
+                }
+            )),
+            "應下發 0x6C Location 中立游標，實際封包：{packets:?}"
+        );
+
+        let preview = world
+            .get::<HousePlacementPreview>(player_entity)
+            .expect("玩家應掛上房屋放置預覽");
+        assert!(
+            preview.valid,
+            "玩家位於合法建屋平地，預覽應有效：{preview:?}"
+        );
+        assert_eq!(
+            world.get::<Item>(deed_entity).map(|item| item.amount),
+            Some(1),
+            "啟動預覽不應消耗地契"
+        );
+    }
+
+    #[test]
+    fn house_deed_target_location_updates_preview_and_reports_rejection() {
+        let (mut world, sender) = housing_setup();
+        let (sid, mut out_rx) = join(&mut world, &sender, 0x123, 30, 30);
+        let player_entity = player_entity_of(&world, 0x123);
+        let (_deed_entity, deed_serial) = spawn_house_deed(&mut world, player_entity, 0x015E, None);
+        let _ = drain_packets(&mut out_rx);
+
+        handle_use_item(&mut world, sid, 0x123, deed_serial);
+        let _ = drain_packets(&mut out_rx);
+
+        world
+            .resource_mut::<HouseBlockers>()
+            .register_footprint(7, 0, &[(40, 40)]);
+
+        let cursor_id = active_cursor_id(&world, 0x123);
+        assert!(dispatch_target_response_in_world(
+            &mut world,
+            sid,
+            0x123,
+            location_response(cursor_id, 40, 40),
+        ));
+
+        let preview = world
+            .get::<HousePlacementPreview>(player_entity)
+            .expect("預覽應仍存在");
+        assert!(!preview.valid, "與既有房屋重疊應為不合法");
+        assert_eq!(
+            preview.last_error,
+            Some(HousePlacementError::OverlapsExistingHouse {
+                x: 40,
+                y: 40,
+                house_id: 7
+            })
+        );
+        let packets = drain_packets(&mut out_rx);
+        assert!(
+            packets
+                .iter()
+                .any(|p| matches!(p, UoPacket::MessageUnicode { .. })),
+            "不合法座標應回覆系統提示，實際封包：{packets:?}"
+        );
+
+        // 移除既有房屋登記後重新雙擊，指向合法空地應可放置
+        world.resource_mut::<HouseBlockers>().unregister_house(7);
+        handle_use_item(&mut world, sid, 0x123, deed_serial);
+        let _ = drain_packets(&mut out_rx);
+        let cursor_id = active_cursor_id(&world, 0x123);
+        assert!(dispatch_target_response_in_world(
+            &mut world,
+            sid,
+            0x123,
+            location_response(cursor_id, 45, 45),
+        ));
+
+        let preview = world
+            .get::<HousePlacementPreview>(player_entity)
+            .expect("預覽應仍存在");
+        assert!(preview.valid, "空地應可放置：{preview:?}");
+        assert_eq!(preview.last_error, None);
+        assert_eq!(preview.center_x, 45);
+        assert_eq!(preview.center_y, 45);
+    }
+
+    #[test]
+    fn house_deed_target_cancel_removes_preview_and_preserves_deed() {
+        let (mut world, sender) = housing_setup();
+        let (sid, mut out_rx) = join(&mut world, &sender, 0x123, 30, 30);
+        let player_entity = player_entity_of(&world, 0x123);
+        let (deed_entity, deed_serial) = spawn_house_deed(&mut world, player_entity, 0x015E, None);
+        let _ = drain_packets(&mut out_rx);
+
+        handle_use_item(&mut world, sid, 0x123, deed_serial);
+        let _ = drain_packets(&mut out_rx);
+
+        let cursor_id = active_cursor_id(&world, 0x123);
+        assert!(dispatch_target_response_in_world(
+            &mut world,
+            sid,
+            0x123,
+            RawTargetResponse {
+                cursor_target: 1,
+                cursor_id,
+                cursor_flags: 3,
+                target_serial: 0,
+                x: 0xFFFF,
+                y: 0xFFFF,
+                z: 0,
+                graphic: 0,
+            },
+        ));
+
+        assert!(
+            world.get::<HousePlacementPreview>(player_entity).is_none(),
+            "取消游標應移除放置預覽"
+        );
+        assert_eq!(
+            world.get::<Item>(deed_entity).map(|item| item.amount),
+            Some(1),
+            "取消不應消耗地契"
+        );
+    }
+
+    #[test]
+    fn house_deed_double_click_in_guardzone_is_rejected_without_preview() {
+        let (mut world, sender) = housing_setup();
+        let (sid, mut out_rx) = join(&mut world, &sender, 0x123, 30, 30);
+        let player_entity = player_entity_of(&world, 0x123);
+        let (deed_entity, deed_serial) = spawn_house_deed(&mut world, player_entity, 0x015E, None);
+        let _ = drain_packets(&mut out_rx);
+
+        // 以守衛區覆寫區域註冊表
+        let mut registry = RegionRegistry::new();
+        registry
+            .register(
+                RegionDefinition::new(
+                    RegionId::new("guard_zone").expect("區域 ID 應合法"),
+                    "Guard Zone Test",
+                    RegionMapFacet::Felucca,
+                    RegionKind::GuardZone,
+                    10,
+                    vec![MapBounds::new(0, 0, 63, 63).expect("區域框應合法")],
+                    RegionRules::default_for_kind(RegionKind::GuardZone),
+                )
+                .expect("區域定義應合法"),
+            )
+            .expect("區域註冊應成功");
+        world.insert_resource(RegionRegistryResource(registry));
+
+        handle_use_item(&mut world, sid, 0x123, deed_serial);
+        let packets = drain_packets(&mut out_rx);
+
+        assert!(
+            !packets
+                .iter()
+                .any(|p| matches!(p, UoPacket::HousePlacementView { .. })),
+            "禁建區不應下發放置視圖，實際封包：{packets:?}"
+        );
+        assert!(
+            !packets
+                .iter()
+                .any(|p| matches!(p, UoPacket::TargetRequest { .. })),
+            "禁建區不應下發目標游標，實際封包：{packets:?}"
+        );
+        assert!(
+            world.get::<HousePlacementPreview>(player_entity).is_none(),
+            "禁建區雙擊不應留下放置預覽"
+        );
+        assert_eq!(
+            world.get::<Item>(deed_entity).map(|item| item.amount),
+            Some(1),
+            "安全拒絕後應保留地契"
+        );
+    }
+
+    #[test]
+    fn test_roll_monster_loot_returns_non_empty_without_panic() {
+        assert!(!roll_monster_loot("orc").is_empty());
+        assert!(!roll_monster_loot("skeleton").is_empty());
+        assert!(!roll_monster_loot("dragon").is_empty());
+        assert!(!roll_monster_loot("beast").is_empty());
+        assert!(!roll_monster_loot("generic").is_empty());
+        // 未知類型也應回傳少量金幣，絕不 panic。
+        assert!(!roll_monster_loot("unknown_creature").is_empty());
+        assert!(!roll_monster_loot("").is_empty());
+    }
+
+    #[test]
+    fn double_click_spellbook_sends_open_and_unlocked_spell_mask() {
+        let (mut world, sender) = setup();
+        let player_serial = 0x0000_0099;
+        let (sid, mut out_rx) = join(&mut world, &sender, player_serial, 100, 100);
+        let _ = drain_packets(&mut out_rx);
+
+        let mut magery_book = SpellbookComponent::new(SpellbookType::Magery);
+        magery_book.unlock_spell(1);
+        magery_book.unlock_spell(4);
+        magery_book.unlock_spell(64);
+        let magery_entity = world
+            .spawn((
+                Item {
+                    item_id: SpellbookType::Magery.item_id(),
+                    amount: 1,
+                    ..Item::default()
+                },
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                magery_book,
+            ))
+            .id();
+        let magery_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(magery_entity);
+
+        handle_use_item(&mut world, sid, player_serial, magery_serial);
+        let packets = drain_packets(&mut out_rx);
+        assert!(packets.iter().any(|p| matches!(
+            p,
+            UoPacket::ContainerOpen {
+                serial,
+                gump_id: 0xFFFF
+            } if *serial == magery_serial
+        )));
+        let content_mask = packets.into_iter().find_map(|p| match p {
+            UoPacket::SpellbookContent {
+                book_serial,
+                item_id,
+                scroll_offset,
+                content,
+            } if book_serial == magery_serial => {
+                assert_eq!(item_id, SpellbookType::Magery.item_id());
+                assert_eq!(scroll_offset, 1);
+                Some(u64::from_le_bytes(content))
+            }
+            _ => None,
+        });
+        assert_eq!(
+            content_mask,
+            Some((1u64 << 0) | (1u64 << 3) | (1u64 << 63)),
+            "雙擊魔法書應下發正確的 64-bit 已收錄法術遮罩"
+        );
+    }
+
+    /// 每次主動雙擊法術書只下發「一組」`0x24 gump_id=0xFFFF` ＋ `0xBF 0x1B`。
+    ///
+    /// ClassicUO 收到 `0x24` 會 Dispose 並重建 `SpellbookGump`（`CreateBook()` 內含
+    /// `SetActivePage(1)`），因此同一 Tick 內不得重複下發；`0xBF 0x1B` 亦同（`CreateBook()`）。
+    #[test]
+    fn spellbook_double_click_sends_exactly_one_gump_and_content_pair() {
+        let (mut world, sender) = setup();
+        let player_serial = 0x0000_0099;
+        let (sid, mut out_rx) = join(&mut world, &sender, player_serial, 100, 100);
+        let _ = drain_packets(&mut out_rx);
+
+        let mut magery_book = SpellbookComponent::new(SpellbookType::Magery);
+        magery_book.unlock_spell(1);
+        let magery_entity = world
+            .spawn((
+                Item {
+                    item_id: SpellbookType::Magery.item_id(),
+                    amount: 1,
+                    ..Item::default()
+                },
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                magery_book,
+            ))
+            .id();
+        let magery_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(magery_entity);
+
+        handle_use_item(&mut world, sid, player_serial, magery_serial);
+        let packets = drain_packets(&mut out_rx);
+        assert_eq!(
+            packets
+                .iter()
+                .filter(|p| matches!(
+                    p,
+                    UoPacket::ContainerOpen {
+                        serial,
+                        gump_id: 0xFFFF
+                    } if *serial == magery_serial
+                ))
+                .count(),
+            1,
+            "主動雙擊應恰好下發一次 0x24 gump_id=0xFFFF"
+        );
+        assert_eq!(
+            packets
+                .iter()
+                .filter(|p| matches!(p, UoPacket::SpellbookContent { book_serial, .. } if *book_serial == magery_serial))
+                .count(),
+            1,
+            "主動雙擊應恰好下發一次 0xBF 0x1B 內容遮罩"
+        );
+    }
+
+    #[test]
+    fn dropping_scroll_on_spellbook_scribes_spell_and_consumes_scroll() {
+        let (mut world, sender) = setup();
+        let player_serial = 0x0000_00BB;
+        let (sid, mut out_rx) = join(&mut world, &sender, player_serial, 100, 100);
+        let player = player_entity_of(&world, player_serial);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("玩家應有背包");
+
+        let book_entity = world
+            .spawn((
+                Item {
+                    item_id: SpellbookType::Magery.item_id(),
+                    amount: 1,
+                    ..Item::default()
+                },
+                SpellbookComponent::new(SpellbookType::Magery),
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let book_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(book_entity);
+        if let Some(mut container) = world.get_mut::<Container>(bp_entity) {
+            container.items.push(book_entity);
+        }
+
+        let scroll_entity = world
+            .spawn((
+                Item {
+                    item_id: 0x1F2D, // Clumsy 卷軸（spell_id = 1）
+                    amount: 1,
+                    weight: 0,
+                    movable: true,
+                    name: "Clumsy Scroll".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let scroll_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(scroll_entity);
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.add_item(scroll_entity, 0);
+        }
+        if let Some(mut container) = world.get_mut::<Container>(bp_entity) {
+            container.items.push(scroll_entity);
+        }
+        let _ = drain_packets(&mut out_rx);
+
+        handle_lift_item(&mut world, sid, player_serial, scroll_serial, 1);
+        handle_drop_item(
+            &mut world,
+            sid,
+            player_serial,
+            scroll_serial,
+            0,
+            0,
+            0,
+            book_serial,
+        );
+
+        let book = world
+            .get::<SpellbookComponent>(book_entity)
+            .expect("法術書元件應存在");
+        assert!(book.has_spell(1), "Clumsy 應被抄錄進法術書");
+        assert!(
+            world.get_entity(scroll_entity).is_err(),
+            "抄錄成功後卷軸應被消耗"
+        );
+
+        let updated_mask = drain_packets(&mut out_rx)
+            .into_iter()
+            .find_map(|packet| match packet {
+                UoPacket::SpellbookContent {
+                    book_serial: serial,
+                    content,
+                    ..
+                } if serial == book_serial => Some(u64::from_le_bytes(content)),
+                _ => None,
+            });
+        assert_eq!(
+            updated_mask.map(|mask| mask & 1),
+            Some(1),
+            "抄錄後應重新下發含 Clumsy 位元的內容遮罩"
+        );
+    }
+
+    #[test]
+    fn test_spawn_corpse_creates_container_with_loot() {
+        let (mut world, _sender) = setup();
+        let owner = world.spawn_empty().id();
+        let position = Vec3::new(100.0, 100.0, 0.0);
+        let corpse =
+            spawn_corpse(&mut world, position, 0, owner, "orc").expect("spawn_corpse 應成功");
+
+        assert!(world.get::<Corpse>(corpse).is_some());
+        let corpse_c = world.get::<Corpse>(corpse).unwrap();
+        assert_eq!(corpse_c.monster_type, "orc");
+        assert!(!corpse_c.carved);
+        assert!(!corpse_c.looted);
+
+        let container = world.get::<Container>(corpse).expect("屍體應掛 Container");
+        assert!(!container.items.is_empty(), "屍體容器應含戰利品");
+        assert!(
+            world
+                .get::<ItemLocation>(corpse)
+                .is_some_and(|l| matches!(l, ItemLocation::Ground))
+        );
+        assert!(world.get::<NetworkSerial>(corpse).is_some());
+    }
+
+    #[test]
+    fn test_player_death_spawns_corpse_and_transfers_non_blessed_items() {
+        use crate::core::ecs::components::LootType;
+
+        let (mut world, _sender) = setup();
+        world.init_resource::<Messages<EntityDiedEvent>>();
+
+        let death_pos = Vec3::new(150.0, 220.0, 5.0);
+        let backpack = world.spawn(Container::default()).id();
+
+        let regular_sword = world
+            .spawn((
+                Item {
+                    item_id: 0x0F52,
+                    name: "Ordinary Dagger".to_string(),
+                    weight: 2,
+                    loot_type: LootType::Regular,
+                    ..Item::default()
+                },
+                ItemLocation::Ground,
+            ))
+            .id();
+        let blessed_robe = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_ROBE,
+                    name: "Blessed Robe".to_string(),
+                    weight: 3,
+                    loot_type: LootType::Blessed,
+                    ..Item::default()
+                },
+                ItemLocation::Ground,
+            ))
+            .id();
+        let newbied_shirt = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_SHIRT,
+                    name: "Newbied Shirt".to_string(),
+                    weight: 1,
+                    loot_type: LootType::Newbied,
+                    ..Item::default()
+                },
+                ItemLocation::Ground,
+            ))
+            .id();
+
+        let gold = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    name: "Gold Coin".to_string(),
+                    amount: 50,
+                    weight: 1,
+                    loot_type: LootType::Regular,
+                    ..Item::default()
+                },
+                ContainerPosition { x: 10, y: 10 },
+            ))
+            .id();
+        let blessed_rune = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_RECALL_RUNE,
+                    name: "Blessed Rune".to_string(),
+                    weight: 1,
+                    loot_type: LootType::Blessed,
+                    ..Item::default()
+                },
+                ContainerPosition { x: 20, y: 20 },
+            ))
+            .id();
+        let quest_scroll = world
+            .spawn((
+                Item {
+                    item_id: 0x0E34,
+                    name: "Quest Scroll".to_string(),
+                    weight: 1,
+                    quest_item: true,
+                    ..Item::default()
+                },
+                ContainerPosition { x: 30, y: 30 },
+            ))
+            .id();
+
+        let player = world
+            .spawn((
+                Player::new("acc_dead", "DeadHero", 0x0000_5555),
+                CombatStats {
+                    hit_points: 0,
+                    ..CombatStats::default()
+                },
+                Transform::new(death_pos, 1, 3),
+                UoAppearance::default(),
+                PlayerEquipment {
+                    backpack_entity: Some(backpack),
+                    backpack_serial: 0x4000_0001,
+                    layers: vec![
+                        (layer::BACKPACK, backpack),
+                        (layer::ONE_HANDED, regular_sword),
+                        (layer::OUTER_TORSO, blessed_robe),
+                        (layer::SHIRT, newbied_shirt),
+                    ],
+                },
+            ))
+            .id();
+
+        world
+            .entity_mut(regular_sword)
+            .insert(ItemLocation::Equipped {
+                owner: player,
+                layer: layer::ONE_HANDED,
+            });
+        world
+            .entity_mut(blessed_robe)
+            .insert(ItemLocation::Equipped {
+                owner: player,
+                layer: layer::OUTER_TORSO,
+            });
+        world
+            .entity_mut(newbied_shirt)
+            .insert(ItemLocation::Equipped {
+                owner: player,
+                layer: layer::SHIRT,
+            });
+
+        for (item_entity, weight) in [(gold, 1), (blessed_rune, 1), (quest_scroll, 1)] {
+            world
+                .entity_mut(item_entity)
+                .insert(ItemLocation::Backpack { owner: player });
+            let mut bp = world.get_mut::<Container>(backpack).unwrap();
+            assert!(bp.add_item(item_entity, weight));
+        }
+
+        world
+            .resource_mut::<Messages<EntityDiedEvent>>()
+            .write(EntityDiedEvent {
+                entity: player,
+                killer: None,
+                timestamp: Instant::now(),
+            });
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems((player_corpse_death_system, corpse_death_system));
+        schedule.run(&mut world);
+
+        // 僅生成 1 個玩家屍體，且位置與原座標一致
+        let mut corpse_q = world.query::<(Entity, &Corpse, &Container, &Transform, &Item)>();
+        let corpses: Vec<_> = corpse_q.iter(&world).collect();
+        assert_eq!(corpses.len(), 1, "玩家死亡應僅生成一個屍體容器");
+        let (corpse_entity, corpse, corpse_container, corpse_tf, corpse_item) = corpses[0];
+        assert_eq!(corpse.owner, player);
+        assert_eq!(corpse_item.item_id, ITEM_ID_CORPSE);
+        assert_eq!(corpse_tf.position, death_pos);
+        assert_eq!(corpse_tf.map_id, 1);
+        assert_eq!(corpse.decay_seconds, DEFAULT_PLAYER_CORPSE_DECAY_SECONDS);
+
+        // 屍體應包含普通劍與金幣，不包含祝福／新手／任務物品
+        assert_eq!(corpse_container.items.len(), 2);
+        assert!(corpse_container.items.contains(&regular_sword));
+        assert!(corpse_container.items.contains(&gold));
+        assert_eq!(
+            world.get::<ItemLocation>(regular_sword).copied(),
+            Some(ItemLocation::Corpse {
+                corpse: corpse_entity
+            })
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(gold).copied(),
+            Some(ItemLocation::Corpse {
+                corpse: corpse_entity
+            })
+        );
+
+        // 玩家身上裝備應僅保留背包層、祝福長袍與新手襯衫
+        let eq = world.get::<PlayerEquipment>(player).unwrap();
+        assert_eq!(eq.layers.len(), 3);
+        assert!(eq.layers.iter().any(|&(_, e)| e == backpack));
+        assert!(eq.layers.iter().any(|&(_, e)| e == blessed_robe));
+        assert!(eq.layers.iter().any(|&(_, e)| e == newbied_shirt));
+        assert!(!eq.layers.iter().any(|&(_, e)| e == regular_sword));
+
+        // 玩家背包應僅保留祝福符石與任務卷軸，金幣不再殘留（物品總數 5 件守恆）
+        let bp = world.get::<Container>(backpack).unwrap();
+        assert_eq!(bp.items.len(), 2);
+        assert!(bp.items.contains(&blessed_rune));
+        assert!(bp.items.contains(&quest_scroll));
+        assert!(!bp.items.contains(&gold));
+        assert_eq!(bp.current_weight, 2);
+    }
+
+    #[test]
+    fn test_player_death_does_not_spawn_duplicate_corpse_across_ticks() {
+        let (mut world, _sender) = setup();
+        world.init_resource::<Messages<EntityDiedEvent>>();
+
+        let backpack = world.spawn(Container::default()).id();
+        let player = world
+            .spawn((
+                Player::new("acc_dup", "DupHero", 0x0000_6666),
+                CombatStats {
+                    hit_points: 0,
+                    ..CombatStats::default()
+                },
+                Transform::new(Vec3::new(10.0, 20.0, 0.0), 0, 0),
+                PlayerEquipment {
+                    backpack_entity: Some(backpack),
+                    backpack_serial: 0x4000_0002,
+                    layers: vec![(layer::BACKPACK, backpack)],
+                },
+            ))
+            .id();
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(player_corpse_death_system);
+        schedule.run(&mut world);
+        schedule.run(&mut world);
+
+        let mut corpse_q = world.query::<&Corpse>();
+        let count = corpse_q.iter(&world).filter(|c| c.owner == player).count();
+        assert_eq!(count, 1, "同一死亡週期不得重複生成屍體");
+    }
+
+    #[test]
+    fn test_dead_player_relogin_does_not_spawn_extra_corpse() {
+        use crate::core::ecs::systems::death::player_death_transition_system;
+        use crate::core::network_bridge::PlayerInitProfile;
+
+        let (mut world, sender) = setup();
+        world.init_resource::<Messages<EntityDiedEvent>>();
+
+        let (sid1, mut rx1) = join(&mut world, &sender, 0x91, 100, 100);
+        drain_packets(&mut rx1);
+        let player1 = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid1)
+            .and_then(|entry| entry.ecs_entity)
+            .expect("首次登入應建立玩家實體");
+
+        // 第一次死亡：應生成 1 具屍體。
+        if let Some(mut stats) = world.get_mut::<CombatStats>(player1) {
+            stats.hit_points = 0;
+        }
+        world
+            .resource_mut::<Messages<EntityDiedEvent>>()
+            .write(EntityDiedEvent {
+                entity: player1,
+                killer: None,
+                timestamp: Instant::now(),
+            });
+        let mut death_schedule = Schedule::default();
+        death_schedule.add_systems((player_death_transition_system, player_corpse_death_system));
+        death_schedule.run(&mut world);
+
+        let count_corpses = |world: &mut World| {
+            let mut query = world.query::<&Corpse>();
+            query.iter(world).count()
+        };
+        assert_eq!(count_corpses(&mut world), 1, "死亡時應生成一具屍體");
+
+        // 靈魂狀態登出後以 0 生命值重登：不得再次生成屍體。
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::SessionDisconnected {
+                session_id: sid1,
+                account: Some("acc145".to_string()),
+                player_serial: Some(0x91),
+                player_entity_id: Some(0x91),
+                persist_reply: None,
+            },
+        );
+
+        let sid2 = sender.allocate_session_id();
+        let (out_tx2, mut rx2) = sender.create_outbound_channel();
+        let addr: SocketAddr = "127.0.0.1:2593".parse().expect("解析測試位址失敗");
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::SessionConnected {
+                session_id: sid2,
+                addr,
+                outbound_tx: out_tx2,
+            },
+        );
+        let relog_profile = PlayerInitProfile {
+            hit_points: 0,
+            items: Some(PersistedPlayerItems::default()),
+            ..PlayerInitProfile::default()
+        };
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid2,
+                account: "acc145".to_string(),
+                character_name: "P145".to_string(),
+                player_serial: 0x91,
+                player_entity_id: 0x91,
+                x: 100,
+                y: 100,
+                z: 0,
+                map_id: 0,
+                facing: 0,
+                profile: Box::new(relog_profile),
+            },
+        );
+        drain_packets(&mut rx2);
+
+        let relog_player = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid2)
+            .and_then(|entry| entry.ecs_entity)
+            .expect("重登應建立玩家實體");
+        assert!(
+            world.get::<CorpseSpawnedOnDeath>(relog_player).is_some(),
+            "以靈魂狀態重登時應保留已生成屍體標記"
+        );
+
+        death_schedule.run(&mut world);
+        assert_eq!(count_corpses(&mut world), 1, "靈魂狀態重登不應額外生成屍體");
+    }
+
+    #[test]
+    fn test_player_corpse_decay_despawns_corpse_and_contained_items() {
+        use crate::core::ecs::components::LootType;
+
+        let (mut world, _sender) = setup();
+        world.init_resource::<Messages<EntityDiedEvent>>();
+
+        let backpack = world.spawn(Container::default()).id();
+        let drop_item = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: 10,
+                    weight: 1,
+                    loot_type: LootType::Regular,
+                    ..Item::default()
+                },
+                ContainerPosition { x: 0, y: 0 },
+            ))
+            .id();
+        let blessed_item = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_ROBE,
+                    weight: 2,
+                    loot_type: LootType::Blessed,
+                    ..Item::default()
+                },
+                ContainerPosition { x: 5, y: 5 },
+            ))
+            .id();
+
+        let player = world
+            .spawn((
+                Player::new("acc_decay", "DecayHero", 0x0000_7777),
+                CombatStats {
+                    hit_points: 0,
+                    ..CombatStats::default()
+                },
+                Transform::new(Vec3::new(50.0, 60.0, 0.0), 0, 0),
+                PlayerEquipment {
+                    backpack_entity: Some(backpack),
+                    backpack_serial: 0x4000_0003,
+                    layers: vec![(layer::BACKPACK, backpack)],
+                },
+            ))
+            .id();
+
+        world
+            .entity_mut(drop_item)
+            .insert(ItemLocation::Backpack { owner: player });
+        world
+            .entity_mut(blessed_item)
+            .insert(ItemLocation::Backpack { owner: player });
+        {
+            let mut bp = world.get_mut::<Container>(backpack).unwrap();
+            assert!(bp.add_item(drop_item, 1));
+            assert!(bp.add_item(blessed_item, 2));
+        }
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems((player_corpse_death_system, corpse_decay_system).chain());
+        schedule.run(&mut world);
+
+        let corpse_entity = {
+            let mut q = world.query::<(Entity, &Corpse)>();
+            q.iter(&world).next().map(|(e, _)| e).expect("應已生成屍體")
+        };
+
+        // 模擬腐化時間到期
+        world
+            .get_mut::<Corpse>(corpse_entity)
+            .unwrap()
+            .decay_seconds = 0.0;
+        schedule.run(&mut world);
+
+        assert!(
+            world.get_entity(corpse_entity).is_err(),
+            "腐化到期後屍體實體應被清理"
+        );
+        assert!(
+            world.get_entity(drop_item).is_err(),
+            "腐化到期後屍體內未拾取物品應一併被清理"
+        );
+        assert!(
+            world.get_entity(blessed_item).is_ok(),
+            "留在玩家背包中的祝福物品不得被誤刪"
+        );
+    }
+
+    #[test]
+    fn test_carve_corpse_adds_skin_and_meat() {
+        let (mut world, _sender) = setup();
+        let owner = world.spawn_empty().id();
+        let position = Vec3::new(100.0, 100.0, 0.0);
+        let corpse =
+            spawn_corpse(&mut world, position, 0, owner, "beast").expect("spawn_corpse 應成功");
+
+        // 將屍體移到玩家腳邊並讓玩家可及
+        let player = world.spawn_empty().id();
+        let player_pos = Vec3::new(100.0, 100.0, 0.0);
+        world
+            .entity_mut(player)
+            .insert(Transform::new(player_pos, 0, 0));
+
+        let before = world
+            .get::<Container>(corpse)
+            .map(|c| c.items.len())
+            .unwrap_or(0);
+
+        let result = carve_corpse(&mut world, corpse, player);
+        assert!(result.is_ok(), "剝皮應成功: {:?}", result.err());
+
+        let corpse_c = world.get::<Corpse>(corpse).unwrap();
+        assert!(corpse_c.carved);
+        let container = world.get::<Container>(corpse).expect("屍體應有容器");
+        assert_eq!(container.items.len(), before + 2, "剝皮應加入皮與肉");
+    }
+
+    fn herb() -> Item {
+        Item {
+            item_id: 0x0F85,
+            weight: 1,
+            name: "herb".to_string(),
+            ..Item::default()
+        }
+    }
+
+    fn send(sender: &NetToEcsSender, world: &mut World, cmd: NetToEcsCommand) {
+        sender.try_send(cmd).expect("命令應成功送出");
+        process_network_commands_in_world(world);
+    }
+
+    fn lift(
+        sender: &NetToEcsSender,
+        world: &mut World,
+        sid: SessionId,
+        p: u32,
+        item: u32,
+        amount: u16,
+    ) {
+        send(
+            sender,
+            world,
+            NetToEcsCommand::PlayerLiftItem {
+                session_id: sid,
+                player_serial: p,
+                item_serial: item,
+                amount,
+            },
+        );
+    }
+
+    fn drop_to(
+        sender: &NetToEcsSender,
+        world: &mut World,
+        sid: SessionId,
+        p: u32,
+        item: u32,
+        container: u32,
+    ) {
+        drop_at(sender, world, sid, p, item, 0, 0, container);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn drop_at(
+        sender: &NetToEcsSender,
+        world: &mut World,
+        sid: SessionId,
+        p: u32,
+        item: u32,
+        x: u16,
+        y: u16,
+        container: u32,
+    ) {
+        let _ = sender.try_send(NetToEcsCommand::PlayerDropItem {
+            session_id: sid,
+            player_serial: p,
+            item_serial: item,
+            x,
+            y,
+            z: 0,
+            container,
+        });
+        process_network_commands_in_world(world);
+    }
+
+    #[test]
+    fn test_pickup_into_backpack_emits_quest_events_and_packets() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x10, 100, 100);
+        let (_, mut far_rx) = join(&mut world, &sender, 0x11, 105, 100);
+        drain_packets(&mut rx);
+        drain_packets(&mut far_rx);
+
+        let (_, item_serial) =
+            spawn_ground_item(&mut world, herb(), 101, 100, 0, 0).expect("應能生成物品");
+        drain_packets(&mut rx);
+        drain_packets(&mut far_rx);
+
+        lift(&sender, &mut world, sid, 0x10, item_serial, 1);
+        let watcher = drain_packets(&mut far_rx);
+        assert!(
+            watcher
+                .iter()
+                .any(|p| matches!(p, UoPacket::DeleteObject { serial } if *serial == item_serial))
+        );
+
+        drop_to(
+            &sender,
+            &mut world,
+            sid,
+            0x10,
+            item_serial,
+            backpack_serial(0x10),
+        );
+        let mine = drain_packets(&mut rx);
+        assert!(
+            mine.iter()
+                .any(|p| matches!(p, UoPacket::AddToContainer(i) if i.serial == item_serial))
+        );
+
+        let detailed = world.resource::<Messages<DetailedItemPickedUpEvent>>();
+        let mut cursor = detailed.get_cursor();
+        let events: Vec<_> = cursor.read(detailed).collect();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].item_id, 0x0F85);
+        assert_eq!(events[0].quantity, 1);
+    }
+
+    #[test]
+    fn test_lift_out_of_range_is_rejected() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x20, 100, 100);
+        drain_packets(&mut rx);
+        let (_, serial) =
+            spawn_ground_item(&mut world, herb(), 110, 100, 0, 0).expect("應能生成物品");
+        drain_packets(&mut rx);
+
+        lift(&sender, &mut world, sid, 0x20, serial, 1);
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(
+            |p| matches!(p, UoPacket::LiftReject { reason } if *reason == reject::OUT_OF_RANGE)
+        ));
+    }
+
+    #[test]
+    fn test_drop_on_ground_and_bounce_for_unknown_container() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x30, 100, 100);
+        drain_packets(&mut rx);
+        let (entity, serial) =
+            spawn_ground_item(&mut world, herb(), 101, 100, 0, 0).expect("應能生成物品");
+        drain_packets(&mut rx);
+
+        lift(&sender, &mut world, sid, 0x30, serial, 1);
+        drop_to(&sender, &mut world, sid, 0x30, serial, 0x1234_5678);
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })));
+        assert_eq!(
+            world.get::<ItemLocation>(entity),
+            Some(&ItemLocation::Ground)
+        );
+
+        lift(&sender, &mut world, sid, 0x30, serial, 1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerDropItem {
+                session_id: sid,
+                player_serial: 0x30,
+                item_serial: serial,
+                x: 100,
+                y: 101,
+                z: 0,
+                container: DROP_TO_GROUND,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter()
+                .any(|p| matches!(p, UoPacket::WorldItem { y: 101, .. }))
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(entity),
+            Some(&ItemLocation::Ground)
+        );
+    }
+
+    #[test]
+    fn test_stack_split_and_double_click_event() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x40, 100, 100);
+        drain_packets(&mut rx);
+        let stack = Item {
+            amount: 10,
+            stackable: true,
+            ..herb()
+        };
+        let (entity, serial) =
+            spawn_ground_item(&mut world, stack, 100, 101, 0, 0).expect("應能生成物品");
+        drain_packets(&mut rx);
+
+        lift(&sender, &mut world, sid, 0x40, serial, 4);
+        assert_eq!(world.get::<Item>(entity).map(|i| i.amount), Some(6));
+        let carried = world.get::<CarriedItem>(
+            world
+                .resource::<EcsNetworkBridge>()
+                .session_entry(sid)
+                .and_then(|e| e.ecs_entity)
+                .expect("玩家實體"),
+        );
+        assert!(carried.is_some());
+
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x40,
+                item_serial: serial,
+            },
+        );
+        let used = world.resource::<Messages<ItemUsedEvent>>();
+        let mut cursor = used.get_cursor();
+        assert_eq!(cursor.read(used).count(), 1);
+    }
+
+    #[test]
+    fn test_starter_equipment_bound_and_cleaned_on_despawn() {
+        let (mut world, sender) = setup();
+        let (sid, _rx) = join(&mut world, &sender, 0x50, 100, 100);
+        let player = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+
+        let eq = world
+            .get::<PlayerEquipment>(player)
+            .expect("應有 PlayerEquipment")
+            .clone();
+        assert_eq!(eq.backpack_serial, backpack_serial(0x50));
+        // 預設人類男性自訂職業：Backpack(0x15) + Shirt(0x05) + LongPants(0x04) + Shoes(0x03)
+        assert_eq!(eq.layers.len(), 4);
+        assert!(eq.layers.iter().any(|(l, _)| *l == layer::BACKPACK));
+        assert!(eq.layers.iter().any(|(l, _)| *l == layer::SHIRT));
+        assert!(eq.layers.iter().any(|(l, _)| *l == layer::PANTS));
+        assert!(eq.layers.iter().any(|(l, _)| *l == layer::SHOES));
+
+        let inv_items = world
+            .get::<Inventory>(player)
+            .expect("應有 Inventory")
+            .items
+            .clone();
+        assert_eq!(
+            inv_items.len(),
+            3,
+            "背包應含匕首、金幣與繃帶 3 項基礎新手道具"
+        );
+
+        let mapping = world.resource::<EntityMappingManager>();
+        for &(_, item_entity) in &eq.layers {
+            let item_serial = mapping.get_serial(item_entity).expect("裝備應已註冊序列號");
+            assert!(item_serial >= 0x4000_0000, "裝備序列號應落於物品區間");
+        }
+
+        despawn_player_equipment(&mut world, player);
+        assert!(world.get::<PlayerEquipment>(player).is_none());
+        let mapping = world.resource::<EntityMappingManager>();
+        for &(_, item_entity) in &eq.layers {
+            assert!(!world.entities().contains(item_entity));
+            assert!(mapping.get_serial(item_entity).is_none());
+        }
+        for bp_item in inv_items {
+            assert!(
+                !world.entities().contains(bp_item),
+                "背包新手道具實體應一併銷毀"
+            );
+            assert!(mapping.get_serial(bp_item).is_none());
+        }
+    }
+
+    #[test]
+    fn test_starter_equipment_custom_gender_hair_facial_hair_profession_and_hues() {
+        use crate::core::network_bridge::PlayerInitProfile;
+
+        let (mut world, sender) = setup();
+
+        // 1. 男性戰士：有髮型、有鬍鬚、襯衫+長褲+鞋子，並套用上衣與褲子顏色
+        let sid_m = sender.allocate_session_id();
+        let (tx_m, _rx_m) = sender.create_outbound_channel();
+        let addr: SocketAddr = "127.0.0.1:2593".parse().expect("解析測試位址失敗");
+        sender
+            .try_send(NetToEcsCommand::SessionConnected {
+                session_id: sid_m,
+                addr,
+                outbound_tx: tx_m,
+            })
+            .expect("註冊命令應成功");
+        let male_app = CharacterAppearance {
+            female: false,
+            race: 0,
+            body_type: 0x0190,
+            skin_hue: 0x0402,
+            hair_style: 0x203B,
+            hair_hue: 0x044E,
+            facial_hair_style: 0x203E,
+            facial_hair_hue: 0x044F,
+            profession: profession::WARRIOR,
+            shirt_hue: 0x0111,
+            pants_hue: 0x0222,
+        };
+        sender
+            .try_send(NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid_m,
+                account: "acc_m".to_string(),
+                character_name: "Conan".to_string(),
+                player_serial: 0x51,
+                player_entity_id: 0x51,
+                x: 100,
+                y: 100,
+                z: 0,
+                map_id: 0,
+                facing: 0,
+                profile: Box::new(PlayerInitProfile::from_creation(
+                    45,
+                    25,
+                    10,
+                    vec![(40, 500)],
+                    male_app,
+                )),
+            })
+            .expect("進世界命令應成功");
+        process_network_commands_in_world(&mut world);
+
+        let male_entity = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid_m)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有男性戰士實體");
+        let male_eq = equipped_items_for(&world, male_entity);
+        assert!(
+            male_eq
+                .iter()
+                .any(|i| i.layer == layer::HAIR && i.item_id == 0x203B && i.hue == 0x044E)
+        );
+        assert!(
+            male_eq
+                .iter()
+                .any(|i| i.layer == layer::FACIAL_HAIR && i.item_id == 0x203E && i.hue == 0x044F)
+        );
+        assert!(
+            male_eq
+                .iter()
+                .any(|i| i.layer == layer::SHIRT && i.item_id == ITEM_ID_SHIRT && i.hue == 0x0111)
+        );
+        assert!(male_eq.iter().any(|i| i.layer == layer::PANTS
+            && i.item_id == ITEM_ID_LONG_PANTS
+            && i.hue == 0x0222));
+        assert!(
+            male_eq
+                .iter()
+                .any(|i| i.layer == layer::SHOES && i.item_id == ITEM_ID_SHOES)
+        );
+        assert!(!male_eq.iter().any(|i| i.layer == layer::OUTER_TORSO));
+
+        // 2. 女性法師：上衣 + 長裙 + 鞋子 + 髮型（無鬍鬚、不得替換成 Robe）+ 背包附帶魔法書
+        let sid_f = sender.allocate_session_id();
+        let (tx_f, _rx_f) = sender.create_outbound_channel();
+        sender
+            .try_send(NetToEcsCommand::SessionConnected {
+                session_id: sid_f,
+                addr,
+                outbound_tx: tx_f,
+            })
+            .expect("註冊命令應成功");
+        let female_app = CharacterAppearance {
+            female: true,
+            race: 1,
+            body_type: 0x025E,
+            skin_hue: 0x03EA,
+            hair_style: 0x2FCD,
+            hair_hue: 0x0455,
+            facial_hair_style: 0,
+            facial_hair_hue: 0,
+            profession: profession::MAGE,
+            shirt_hue: 0x0333,
+            pants_hue: 0x0444,
+        };
+        sender
+            .try_send(NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid_f,
+                account: "acc_f".to_string(),
+                character_name: "Lyra".to_string(),
+                player_serial: 0x52,
+                player_entity_id: 0x52,
+                x: 102,
+                y: 100,
+                z: 0,
+                map_id: 0,
+                facing: 0,
+                profile: Box::new(PlayerInitProfile::from_creation(
+                    15,
+                    20,
+                    45,
+                    vec![(25, 500)],
+                    female_app,
+                )),
+            })
+            .expect("進世界命令應成功");
+        process_network_commands_in_world(&mut world);
+
+        let female_entity = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid_f)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有女性法師實體");
+        let female_eq = equipped_items_for(&world, female_entity);
+        assert!(
+            female_eq
+                .iter()
+                .any(|i| i.layer == layer::HAIR && i.item_id == 0x2FCD && i.hue == 0x0455)
+        );
+        assert!(!female_eq.iter().any(|i| i.layer == layer::FACIAL_HAIR));
+        assert!(
+            female_eq
+                .iter()
+                .any(|i| i.layer == layer::SHIRT && i.item_id == ITEM_ID_SHIRT && i.hue == 0x0333)
+        );
+        assert!(female_eq.iter().any(|i| i.layer == layer::OUTER_LEGS
+            && i.item_id == ITEM_ID_SKIRT
+            && i.hue == 0x0444));
+        assert!(
+            female_eq
+                .iter()
+                .any(|i| i.layer == layer::SHOES && i.item_id == ITEM_ID_SHOES)
+        );
+        assert!(!female_eq.iter().any(|i| i.layer == layer::OUTER_TORSO));
+
+        let female_inv = world
+            .get::<Inventory>(female_entity)
+            .expect("應有 Inventory");
+        assert_eq!(
+            female_inv.items.len(),
+            9,
+            "法師背包應含金幣、魔法書、繃帶、3 種藥材與 3 張法術卷軸"
+        );
+        assert!(female_inv.items.iter().any(|&e| {
+            world
+                .get::<Item>(e)
+                .is_some_and(|it| it.item_id == ITEM_ID_SPELLBOOK)
+        }));
+
+        // 3. 男性死靈法師：同樣保留上衣與長褲配色，不得替換成 Robe
+        let sid_n = sender.allocate_session_id();
+        let (tx_n, _rx_n) = sender.create_outbound_channel();
+        sender
+            .try_send(NetToEcsCommand::SessionConnected {
+                session_id: sid_n,
+                addr,
+                outbound_tx: tx_n,
+            })
+            .expect("註冊命令應成功");
+        let necro_app = CharacterAppearance {
+            female: false,
+            race: 0,
+            body_type: 0x0190,
+            skin_hue: 0x0402,
+            hair_style: 0x203B,
+            hair_hue: 0x044E,
+            facial_hair_style: 0,
+            facial_hair_hue: 0,
+            profession: profession::NECROMANCER,
+            shirt_hue: 0x0555,
+            pants_hue: 0x0666,
+        };
+        sender
+            .try_send(NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid_n,
+                account: "acc_n".to_string(),
+                character_name: "Malakor".to_string(),
+                player_serial: 0x53,
+                player_entity_id: 0x53,
+                x: 104,
+                y: 100,
+                z: 0,
+                map_id: 0,
+                facing: 0,
+                profile: Box::new(PlayerInitProfile::from_creation(
+                    20,
+                    20,
+                    40,
+                    vec![(49, 500)],
+                    necro_app,
+                )),
+            })
+            .expect("進世界命令應成功");
+        process_network_commands_in_world(&mut world);
+
+        let necro_entity = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid_n)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有男性死靈法師實體");
+        let necro_eq = equipped_items_for(&world, necro_entity);
+        assert!(
+            necro_eq
+                .iter()
+                .any(|i| i.layer == layer::SHIRT && i.item_id == ITEM_ID_SHIRT && i.hue == 0x0555)
+        );
+        assert!(necro_eq.iter().any(|i| i.layer == layer::PANTS
+            && i.item_id == ITEM_ID_LONG_PANTS
+            && i.hue == 0x0666));
+        assert!(!necro_eq.iter().any(|i| i.layer == layer::OUTER_TORSO));
+    }
+
+    #[test]
+    fn test_double_click_self_opens_paperdoll_and_backpack_opens_container() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x60, 100, 100);
+        let (_other_sid, mut _other_rx) = join(&mut world, &sender, 0x61, 102, 100);
+        drain_packets(&mut rx);
+
+        // 1. 雙擊自己 -> 0x88 OpenPaperdoll (flags=0x02)
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x60,
+                item_serial: 0x60,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::OpenPaperdoll { serial: 0x60, flags, text }
+                    if (flags & 0x02) != 0 && text == "P96"
+            )),
+            "雙擊自己應收到 0x88 OpenPaperdoll，實際={out:?}"
+        );
+        assert!(
+            !out.iter()
+                .any(|p| matches!(p, UoPacket::ContainerOpen { .. })),
+            "雙擊自己不應誤開背包視窗"
+        );
+
+        // 2. 雙擊背包 -> 0x24 ContainerOpen + 0x3C ContainerContent
+        let bp = backpack_serial(0x60);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x60,
+                item_serial: bp,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(
+            p,
+            UoPacket::ContainerOpen { serial, gump_id: BACKPACK_GUMP_ID } if *serial == bp
+        )));
+        assert!(
+            out.iter()
+                .any(|p| matches!(p, UoPacket::ContainerContent { .. }))
+        );
+
+        // 3. 雙擊其他玩家 -> 唯讀 0x88 OpenPaperdoll (flags=0x00)
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x60,
+                item_serial: 0x61,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(
+            p,
+            UoPacket::OpenPaperdoll {
+                serial: 0x61,
+                flags: 0x00,
+                ..
+            }
+        )));
+
+        // 4. 進入戰鬥模式後雙擊自己 -> flags 包含 PAPERDOLL_FLAG_WAR_MODE | PAPERDOLL_FLAG_CAN_ALTER
+        let self_entity = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x60)
+            .expect("應有玩家實體");
+        world
+            .get_mut::<Player>(self_entity)
+            .expect("應有 Player 元件")
+            .in_combat = true;
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x60,
+                item_serial: 0x60,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(
+            p,
+            UoPacket::OpenPaperdoll { serial: 0x60, flags, .. }
+                if *flags == (PAPERDOLL_FLAG_CAN_ALTER | PAPERDOLL_FLAG_WAR_MODE)
+        )));
+
+        // 5. ClassicUO 點擊目標（0x06）會帶 mobile 旗標 0x80000000
+        //    （GameActions.OpenPaperdoll → DoubleClick(serial | 0x80000000)），
+        //    server 必須在比對前遮罩，否則紙娃娃請求會被靜默丟棄。
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x60,
+                item_serial: 0x60 | 0x8000_0000,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::OpenPaperdoll { serial: 0x60, flags, text }
+                    if (flags & 0x02) != 0 && text == "P96"
+            )),
+            "帶 mobile 旗標的雙擊自己（0x8000_0000）仍應收到 0x88 OpenPaperdoll，實際={out:?}"
+        );
+    }
+
+    #[test]
+    fn test_drop_in_backpack_preserves_coordinates_and_reopen_view() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x70, 100, 100);
+        drain_packets(&mut rx);
+
+        let Some((entity, item_serial)) = spawn_ground_item(&mut world, herb(), 101, 100, 0, 0)
+        else {
+            assert!(false, "應能生成地面物品");
+            return;
+        };
+        drain_packets(&mut rx);
+
+        let bp = backpack_serial(0x70);
+
+        // 1. 拾起後放到背包指定座標 (92, 74)
+        lift(&sender, &mut world, sid, 0x70, item_serial, 1);
+        drop_at(&sender, &mut world, sid, 0x70, item_serial, 92, 74, bp);
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == item_serial && info.container == bp && info.x == 92 && info.y == 74
+            )),
+            "放下至背包應保留 (92, 74) 座標，實際={out:?}"
+        );
+        assert_eq!(
+            world.get::<ContainerPosition>(entity),
+            Some(&ContainerPosition { x: 92, y: 74 })
+        );
+
+        // 2. 背包內重新拖曳到新座標 (118, 63)，並驗證雙擊重開背包時維持該座標
+        lift(&sender, &mut world, sid, 0x70, item_serial, 1);
+        drop_at(&sender, &mut world, sid, 0x70, item_serial, 118, 63, bp);
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == item_serial && info.container == bp && info.x == 118 && info.y == 63
+            )),
+            "背包內拖曳應保留新座標 (118, 63)，實際={out:?}"
+        );
+
+        let _ = sender.try_send(NetToEcsCommand::PlayerUseItem {
+            session_id: sid,
+            player_serial: 0x70,
+            item_serial: bp,
+        });
+        process_network_commands_in_world(&mut world);
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerContent { items }
+                    if items.iter().any(|i| i.serial == item_serial && i.x == 118 && i.y == 63)
+            )),
+            "重開背包應回傳物品原座標 (118, 63)，實際={out:?}"
+        );
+
+        // 3. 背包內拾起後丟到無效容器，回彈時應保留原本座標 (118, 63)
+        lift(&sender, &mut world, sid, 0x70, item_serial, 1);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x70,
+            item_serial,
+            10,
+            10,
+            0x1234_5678,
+        );
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })));
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == item_serial && info.container == bp && info.x == 118 && info.y == 63
+            )),
+            "回彈回背包應保留原座標 (118, 63)，實際={out:?}"
+        );
+
+        // 4. 若傳入 u16::MAX 未指定座標，應自動回退為合法預設座標
+        lift(&sender, &mut world, sid, 0x70, item_serial, 1);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x70,
+            item_serial,
+            u16::MAX,
+            u16::MAX,
+            bp,
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == item_serial
+                        && info.container == bp
+                        && info.x != u16::MAX
+                        && info.y != u16::MAX
+            )),
+            "未指定座標時應回退至合法格線座標，實際={out:?}"
+        );
+    }
+
+    #[test]
+    fn test_drop_on_player_serial_routes_to_backpack_and_emits_events() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x71, 100, 100);
+        let (_other_sid, mut _other_rx) = join(&mut world, &sender, 0x72, 101, 100);
+        drain_packets(&mut rx);
+
+        let Some((entity1, serial1)) = spawn_ground_item(&mut world, herb(), 100, 101, 0, 0) else {
+            assert!(false, "應能生成第一項地面物品");
+            return;
+        };
+        let Some((entity2, serial2)) = spawn_ground_item(&mut world, herb(), 101, 101, 0, 0) else {
+            assert!(false, "應能生成第二項地面物品");
+            return;
+        };
+        drain_packets(&mut rx);
+
+        // 1. 地面撿起後往玩家自身 serial（紙娃娃）放下，應自動放入背包並同步封包與拾取事件
+        lift(&sender, &mut world, sid, 0x71, serial1, 1);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x71,
+            serial1,
+            u16::MAX,
+            u16::MAX,
+            0x71,
+        );
+        let out = drain_packets(&mut rx);
+        let bp = backpack_serial(0x71);
+        assert!(!out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })));
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == serial1
+                        && info.container == bp
+                        && info.x != u16::MAX
+                        && info.y != u16::MAX
+            )),
+            "丟至玩家自身應轉為背包 AddToContainer，實際={out:?}"
+        );
+
+        let Some(p71) = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+        else {
+            assert!(false, "應有玩家 0x71 實體");
+            return;
+        };
+        assert_eq!(
+            world.get::<ItemLocation>(entity1),
+            Some(&ItemLocation::Backpack { owner: p71 })
+        );
+        assert!(
+            world
+                .get::<Inventory>(p71)
+                .is_some_and(|inv| inv.contains(entity1))
+        );
+        let bp_has_item = world
+            .get::<PlayerEquipment>(p71)
+            .and_then(|eq| eq.backpack_entity)
+            .and_then(|bp_e| world.get::<Container>(bp_e))
+            .is_some_and(|c| c.items.contains(&entity1));
+        assert!(bp_has_item, "背包 Container 應包含新入包的物品");
+
+        let detailed = world.resource::<Messages<DetailedItemPickedUpEvent>>();
+        let mut cursor = detailed.get_cursor();
+        assert_eq!(cursor.read(detailed).count(), 1);
+
+        // 2. 丟往其他玩家 serial 仍應拒絕並回彈回地面
+        lift(&sender, &mut world, sid, 0x71, serial2, 1);
+        drop_at(&sender, &mut world, sid, 0x71, serial2, 0, 0, 0x72);
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })));
+        assert_eq!(
+            world.get::<ItemLocation>(entity2),
+            Some(&ItemLocation::Ground)
+        );
+    }
+
+    #[test]
+    fn test_unequip_clothes_updates_state_broadcasts_delete_and_protects_fixed_layers() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x73, 100, 100);
+        let (other_sid, mut other_rx) = join(&mut world, &sender, 0x74, 101, 100);
+
+        // 先為 0x73 補上一個髮型裝備實體以便測試 HAIR 保護
+        let Some(p73) = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+        else {
+            assert!(false, "應有玩家 0x73 實體");
+            return;
+        };
+        let Some((hair_entity, hair_info)) = spawn_equipped_layer(
+            &mut world,
+            p73,
+            0x73,
+            layer::HAIR,
+            Item {
+                item_id: 0x203B,
+                amount: 1,
+                weight: 0,
+                movable: false,
+                name: "Hair".to_string(),
+                ..Item::default()
+            },
+        ) else {
+            assert!(false, "應能生成測試髮型");
+            return;
+        };
+        if let Some(mut eq) = world.get_mut::<PlayerEquipment>(p73) {
+            eq.layers.push((layer::HAIR, hair_entity));
+        }
+
+        drain_packets(&mut rx);
+        drain_packets(&mut other_rx);
+
+        let Some(eq_snapshot) = world.get::<PlayerEquipment>(p73).cloned() else {
+            assert!(false, "應有 PlayerEquipment");
+            return;
+        };
+        let Some((_, shirt_entity)) = eq_snapshot
+            .layers
+            .iter()
+            .copied()
+            .find(|(l, _)| *l == layer::SHIRT)
+        else {
+            assert!(false, "應有初始上衣");
+            return;
+        };
+        let Some((_, shoes_entity)) = eq_snapshot
+            .layers
+            .iter()
+            .copied()
+            .find(|(l, _)| *l == layer::SHOES)
+        else {
+            assert!(false, "應有初始鞋子");
+            return;
+        };
+        let Some((_, bp_entity)) = eq_snapshot
+            .layers
+            .iter()
+            .copied()
+            .find(|(l, _)| *l == layer::BACKPACK)
+        else {
+            assert!(false, "應有初始背包");
+            return;
+        };
+
+        let Some(shirt_serial) = serial_of(&world, shirt_entity) else {
+            assert!(false, "上衣應有序列號");
+            return;
+        };
+        let Some(shoes_serial) = serial_of(&world, shoes_entity) else {
+            assert!(false, "鞋子應有序列號");
+            return;
+        };
+        let Some(bp_item_serial) = serial_of(&world, bp_entity) else {
+            assert!(false, "背包應有序列號");
+            return;
+        };
+
+        // 1. 脫下身上上衣：PlayerEquipment 移除、ItemLocation 轉為 Carried、廣播 DeleteObject
+        lift(&sender, &mut world, sid, 0x73, shirt_serial, 1);
+        let self_out = drain_packets(&mut rx);
+        let other_out = drain_packets(&mut other_rx);
+        assert!(
+            self_out
+                .iter()
+                .any(|p| matches!(p, UoPacket::DeleteObject { serial } if *serial == shirt_serial)),
+            "自己應收到上衣的 DeleteObject，實際={self_out:?}"
+        );
+        assert!(
+            other_out
+                .iter()
+                .any(|p| matches!(p, UoPacket::DeleteObject { serial } if *serial == shirt_serial)),
+            "視野內觀察者應收到上衣的 DeleteObject，實際={other_out:?}"
+        );
+        assert!(
+            !world
+                .get::<PlayerEquipment>(p73)
+                .is_some_and(|eq| eq.layers.iter().any(|(l, _)| *l == layer::SHIRT)),
+            "PlayerEquipment.layers 應已移除 SHIRT"
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(shirt_entity),
+            Some(&ItemLocation::Carried { by: p73 })
+        );
+        assert_eq!(
+            world.get::<CarriedItem>(p73).map(|c| c.origin),
+            Some(LiftOrigin::Equipped {
+                layer: layer::SHIRT
+            })
+        );
+
+        // 2. 丟向無效容器時，衣服應回彈回原穿戴層級並廣播 EquipUpdate (0x2E) + LiftReject
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x73,
+            shirt_serial,
+            0,
+            0,
+            0x9999_0001,
+        );
+        let self_out = drain_packets(&mut rx);
+        let other_out = drain_packets(&mut other_rx);
+        assert!(
+            self_out
+                .iter()
+                .any(|p| matches!(p, UoPacket::LiftReject { .. }))
+        );
+        assert!(
+            self_out.iter().any(|p| matches!(
+                p,
+                UoPacket::EquipUpdate {
+                    item_serial,
+                    layer: layer::SHIRT,
+                    parent_serial: 0x73,
+                    ..
+                } if *item_serial == shirt_serial
+            )),
+            "自己應收到回彈 EquipUpdate，實際={self_out:?}"
+        );
+        assert!(
+            other_out.iter().any(|p| matches!(
+                p,
+                UoPacket::EquipUpdate {
+                    item_serial,
+                    layer: layer::SHIRT,
+                    parent_serial: 0x73,
+                    ..
+                } if *item_serial == shirt_serial
+            )),
+            "觀察者應收到回彈 EquipUpdate，實際={other_out:?}"
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(shirt_entity),
+            Some(&ItemLocation::Equipped {
+                owner: p73,
+                layer: layer::SHIRT,
+            })
+        );
+
+        // 3. 再次脫下並放入背包指定座標 (88, 66)，不應誤觸任務拾取事件
+        lift(&sender, &mut world, sid, 0x73, shirt_serial, 1);
+        drain_packets(&mut rx);
+        drain_packets(&mut other_rx);
+        let bp = backpack_serial(0x73);
+        drop_at(&sender, &mut world, sid, 0x73, shirt_serial, 88, 66, bp);
+        let self_out = drain_packets(&mut rx);
+        assert!(
+            self_out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == shirt_serial && info.container == bp && info.x == 88 && info.y == 66
+            )),
+            "脫下的上衣應可放入背包並保留座標 (88, 66)，實際={self_out:?}"
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(shirt_entity),
+            Some(&ItemLocation::Backpack { owner: p73 })
+        );
+        let detailed = world.resource::<Messages<DetailedItemPickedUpEvent>>();
+        let mut cursor = detailed.get_cursor();
+        assert_eq!(
+            cursor.read(detailed).count(),
+            0,
+            "脫裝入包不應觸發地面拾取事件"
+        );
+
+        // 4. 固定層（背包與髮型）仍禁止卸除
+        lift(&sender, &mut world, sid, 0x73, bp_item_serial, 1);
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(
+            |p| matches!(p, UoPacket::LiftReject { reason } if *reason == reject::CANNOT_LIFT)
+        ));
+
+        lift(&sender, &mut world, sid, 0x73, hair_info.serial, 1);
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(
+            |p| matches!(p, UoPacket::LiftReject { reason } if *reason == reject::CANNOT_LIFT)
+        ));
+
+        // 5. 他人不可卸除自己身上的穿戴物品
+        lift(&sender, &mut world, other_sid, 0x74, shoes_serial, 1);
+        let out = drain_packets(&mut other_rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::LiftReject { reason } if *reason == reject::BELONGS_TO_OTHER
+            )),
+            "他人嘗試卸除應被拒絕 BELONGS_TO_OTHER，實際={out:?}"
+        );
+    }
+
+    #[test]
+    fn test_drop_backpack_item_to_ground_and_relog_does_not_duplicate() {
+        use crate::core::network_bridge::PlayerInitProfile;
+
+        let (mut world, sender) = setup();
+        let (sid1, mut rx1) = join(&mut world, &sender, 0x81, 100, 100);
+        drain_packets(&mut rx1);
+
+        let p1 = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid1)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+        let dagger_entity = world
+            .get::<Inventory>(p1)
+            .expect("應有 Inventory")
+            .items
+            .iter()
+            .copied()
+            .find(|&e| {
+                world
+                    .get::<Item>(e)
+                    .is_some_and(|i| i.item_id == ITEM_ID_DAGGER)
+            })
+            .expect("新手背包應有匕首");
+        let dagger_serial = serial_of(&world, dagger_entity).expect("匕首應有序列號");
+
+        // 1. 將匕首丟到地上
+        lift(&sender, &mut world, sid1, 0x81, dagger_serial, 1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerDropItem {
+                session_id: sid1,
+                player_serial: 0x81,
+                item_serial: dagger_serial,
+                x: 101,
+                y: 100,
+                z: 0,
+                container: DROP_TO_GROUND,
+            },
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(dagger_entity),
+            Some(&ItemLocation::Ground)
+        );
+
+        let saved_items = world
+            .get::<PersistedPlayerItems>(p1)
+            .cloned()
+            .expect("丟棄後應更新 PersistedPlayerItems");
+        assert!(
+            !saved_items
+                .backpack
+                .iter()
+                .any(|entry| entry.item.item_id == ITEM_ID_DAGGER),
+            "快照背包不應再包含已丟棄的匕首"
+        );
+
+        // 2. 斷線並以 saved_items 重登
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::SessionDisconnected {
+                session_id: sid1,
+                account: Some("acc129".to_string()),
+                player_serial: Some(0x81),
+                player_entity_id: Some(0x81),
+                persist_reply: None,
+            },
+        );
+        assert!(
+            world.get::<Item>(dagger_entity).is_some()
+                && world.get::<ItemLocation>(dagger_entity) == Some(&ItemLocation::Ground),
+            "斷線後地面上的匕首應仍保留於世界"
+        );
+
+        let sid2 = sender.allocate_session_id();
+        let (out_tx2, mut rx2) = sender.create_outbound_channel();
+        let addr: SocketAddr = "127.0.0.1:2593".parse().expect("解析測試位址失敗");
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::SessionConnected {
+                session_id: sid2,
+                addr,
+                outbound_tx: out_tx2,
+            },
+        );
+        let mut relog_profile = PlayerInitProfile::default();
+        relog_profile.items = Some(saved_items);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid2,
+                account: "acc129".to_string(),
+                character_name: "P129".to_string(),
+                player_serial: 0x81,
+                player_entity_id: 0x81,
+                x: 100,
+                y: 100,
+                z: 0,
+                map_id: 0,
+                facing: 0,
+                profile: Box::new(relog_profile),
+            },
+        );
+        let enter_packets = drain_packets(&mut rx2);
+        assert!(
+            enter_packets.iter().any(|p| matches!(
+                p,
+                UoPacket::WorldItem { serial, item_id, .. }
+                    if *serial == dagger_serial && *item_id == ITEM_ID_DAGGER
+            )),
+            "重登時地面匕首應由 WorldItem 送出"
+        );
+
+        let p2 = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid2)
+            .and_then(|e| e.ecs_entity)
+            .expect("重登應有玩家實體");
+        let inv_items = &world.get::<Inventory>(p2).expect("應有 Inventory").items;
+        assert_eq!(
+            inv_items.len(),
+            2,
+            "重登後背包應只剩金幣與繃帶，不應再有匕首"
+        );
+        assert!(!inv_items.iter().any(|&e| {
+            world
+                .get::<Item>(e)
+                .is_some_and(|i| i.item_id == ITEM_ID_DAGGER)
+        }));
+        let gold_amounts: Vec<u16> = inv_items
+            .iter()
+            .filter_map(|&e| world.get::<Item>(e))
+            .filter(|i| i.item_id == ITEM_ID_GOLD)
+            .map(|i| i.amount)
+            .collect();
+        assert_eq!(gold_amounts, vec![100], "重登不應重複發放新手金幣");
+
+        let ground_daggers = world
+            .query::<(&Item, &ItemLocation)>()
+            .iter(&world)
+            .filter(|(it, loc)| it.item_id == ITEM_ID_DAGGER && **loc == ItemLocation::Ground)
+            .count();
+        assert_eq!(ground_daggers, 1, "世界上應只有地上的 1 把匕首");
+    }
+
+    #[test]
+    fn test_empty_backpack_after_dropping_all_items_does_not_respawn_starter_items() {
+        use crate::core::network_bridge::PlayerInitProfile;
+
+        let (mut world, sender) = setup();
+        let (sid1, _rx1) = join(&mut world, &sender, 0x82, 100, 100);
+        let p1 = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid1)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+
+        let inv_entities = world
+            .get::<Inventory>(p1)
+            .expect("應有 Inventory")
+            .items
+            .clone();
+        for item_entity in inv_entities {
+            let s = serial_of(&world, item_entity).expect("物品應有序列號");
+            lift(&sender, &mut world, sid1, 0x82, s, 0);
+            send(
+                &sender,
+                &mut world,
+                NetToEcsCommand::PlayerDropItem {
+                    session_id: sid1,
+                    player_serial: 0x82,
+                    item_serial: s,
+                    x: 100,
+                    y: 101,
+                    z: 0,
+                    container: DROP_TO_GROUND,
+                },
+            );
+        }
+
+        let saved_items = world
+            .get::<PersistedPlayerItems>(p1)
+            .cloned()
+            .expect("應有 PersistedPlayerItems");
+        assert!(saved_items.backpack.is_empty(), "全部丟出後快照背包應為空");
+
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::SessionDisconnected {
+                session_id: sid1,
+                account: Some("acc130".to_string()),
+                player_serial: Some(0x82),
+                player_entity_id: Some(0x82),
+                persist_reply: None,
+            },
+        );
+
+        let sid2 = sender.allocate_session_id();
+        let (out_tx2, _rx2) = sender.create_outbound_channel();
+        let addr: SocketAddr = "127.0.0.1:2593".parse().expect("解析測試位址失敗");
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::SessionConnected {
+                session_id: sid2,
+                addr,
+                outbound_tx: out_tx2,
+            },
+        );
+        let mut relog_profile = PlayerInitProfile::default();
+        relog_profile.items = Some(saved_items);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid2,
+                account: "acc130".to_string(),
+                character_name: "P130".to_string(),
+                player_serial: 0x82,
+                player_entity_id: 0x82,
+                x: 100,
+                y: 100,
+                z: 0,
+                map_id: 0,
+                facing: 0,
+                profile: Box::new(relog_profile),
+            },
+        );
+
+        let p2 = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid2)
+            .and_then(|e| e.ecs_entity)
+            .expect("重登應有玩家實體");
+        assert!(
+            world
+                .get::<Inventory>(p2)
+                .expect("應有 Inventory")
+                .items
+                .is_empty(),
+            "空背包快照重登後不應重新發放新手道具"
+        );
+    }
+
+    #[test]
+    fn test_pickup_ground_item_into_backpack_persists_without_ground_duplicate() {
+        use crate::core::network_bridge::PlayerInitProfile;
+
+        let (mut world, sender) = setup();
+        let (sid1, _rx1) = join(&mut world, &sender, 0x83, 100, 100);
+        let (herb_entity, herb_serial) =
+            spawn_ground_item(&mut world, herb(), 101, 100, 0, 0).expect("應能生成地面物品");
+
+        lift(&sender, &mut world, sid1, 0x83, herb_serial, 1);
+        drop_at(
+            &sender,
+            &mut world,
+            sid1,
+            0x83,
+            herb_serial,
+            64,
+            72,
+            backpack_serial(0x83),
+        );
+
+        let p1 = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid1)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+        let saved_items = world
+            .get::<PersistedPlayerItems>(p1)
+            .cloned()
+            .expect("應有 PersistedPlayerItems");
+        assert!(saved_items.backpack.iter().any(|e| e.item.item_id == 0x0F85
+            && e.container_x == Some(64)
+            && e.container_y == Some(72)));
+
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::SessionDisconnected {
+                session_id: sid1,
+                account: Some("acc131".to_string()),
+                player_serial: Some(0x83),
+                player_entity_id: Some(0x83),
+                persist_reply: None,
+            },
+        );
+        assert!(
+            !world.entities().contains(herb_entity),
+            "撿入背包的物品離線後不應留在地面"
+        );
+
+        let sid2 = sender.allocate_session_id();
+        let (out_tx2, _rx2) = sender.create_outbound_channel();
+        let addr: SocketAddr = "127.0.0.1:2593".parse().expect("解析測試位址失敗");
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::SessionConnected {
+                session_id: sid2,
+                addr,
+                outbound_tx: out_tx2,
+            },
+        );
+        let mut relog_profile = PlayerInitProfile::default();
+        relog_profile.items = Some(saved_items);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid2,
+                account: "acc131".to_string(),
+                character_name: "P131".to_string(),
+                player_serial: 0x83,
+                player_entity_id: 0x83,
+                x: 100,
+                y: 100,
+                z: 0,
+                map_id: 0,
+                facing: 0,
+                profile: Box::new(relog_profile),
+            },
+        );
+
+        let p2 = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid2)
+            .and_then(|e| e.ecs_entity)
+            .expect("重登應有玩家實體");
+        let inv_items = &world.get::<Inventory>(p2).expect("應有 Inventory").items;
+        let restored_herb = inv_items
+            .iter()
+            .copied()
+            .find(|&e| world.get::<Item>(e).is_some_and(|i| i.item_id == 0x0F85))
+            .expect("重登後背包應包含撿起的草藥");
+        assert_eq!(
+            world.get::<ContainerPosition>(restored_herb),
+            Some(&ContainerPosition { x: 64, y: 72 })
+        );
+        let ground_herbs = world
+            .query::<(&Item, &ItemLocation)>()
+            .iter(&world)
+            .filter(|(it, loc)| it.item_id == 0x0F85 && **loc == ItemLocation::Ground)
+            .count();
+        assert_eq!(ground_herbs, 0, "地面不應有草藥殘留");
+    }
+
+    #[test]
+    fn test_stack_split_drop_to_ground_and_relog_preserves_total_amount() {
+        use crate::core::network_bridge::PlayerInitProfile;
+
+        let (mut world, sender) = setup();
+        let (sid1, _rx1) = join(&mut world, &sender, 0x84, 100, 100);
+        let p1 = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid1)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+        let gold_entity = world
+            .get::<Inventory>(p1)
+            .expect("應有 Inventory")
+            .items
+            .iter()
+            .copied()
+            .find(|&e| {
+                world
+                    .get::<Item>(e)
+                    .is_some_and(|i| i.item_id == ITEM_ID_GOLD)
+            })
+            .expect("應有初始金幣 100");
+        let gold_serial = serial_of(&world, gold_entity).expect("金幣應有序列號");
+
+        // 從背包拆分 30 金幣並丟到地面
+        lift(&sender, &mut world, sid1, 0x84, gold_serial, 30);
+        let carried_gold_serial = world
+            .get::<CarriedItem>(p1)
+            .and_then(|c| serial_of(&world, c.item))
+            .expect("游標上應有拆出的金幣");
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerDropItem {
+                session_id: sid1,
+                player_serial: 0x84,
+                item_serial: carried_gold_serial,
+                x: 101,
+                y: 100,
+                z: 0,
+                container: DROP_TO_GROUND,
+            },
+        );
+
+        let saved_items = world
+            .get::<PersistedPlayerItems>(p1)
+            .cloned()
+            .expect("應有 PersistedPlayerItems");
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::SessionDisconnected {
+                session_id: sid1,
+                account: Some("acc132".to_string()),
+                player_serial: Some(0x84),
+                player_entity_id: Some(0x84),
+                persist_reply: None,
+            },
+        );
+
+        let sid2 = sender.allocate_session_id();
+        let (out_tx2, _rx2) = sender.create_outbound_channel();
+        let addr: SocketAddr = "127.0.0.1:2593".parse().expect("解析測試位址失敗");
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::SessionConnected {
+                session_id: sid2,
+                addr,
+                outbound_tx: out_tx2,
+            },
+        );
+        let mut relog_profile = PlayerInitProfile::default();
+        relog_profile.items = Some(saved_items);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid2,
+                account: "acc132".to_string(),
+                character_name: "P132".to_string(),
+                player_serial: 0x84,
+                player_entity_id: 0x84,
+                x: 100,
+                y: 100,
+                z: 0,
+                map_id: 0,
+                facing: 0,
+                profile: Box::new(relog_profile),
+            },
+        );
+
+        let p2 = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid2)
+            .and_then(|e| e.ecs_entity)
+            .expect("重登應有玩家實體");
+        let bp_gold: u16 = world
+            .get::<Inventory>(p2)
+            .expect("應有 Inventory")
+            .items
+            .iter()
+            .filter_map(|&e| world.get::<Item>(e))
+            .filter(|i| i.item_id == ITEM_ID_GOLD)
+            .map(|i| i.amount)
+            .sum();
+        let ground_gold: u16 = world
+            .query::<(&Item, &ItemLocation)>()
+            .iter(&world)
+            .filter(|(i, loc)| i.item_id == ITEM_ID_GOLD && **loc == ItemLocation::Ground)
+            .map(|(i, _)| i.amount)
+            .sum();
+        assert_eq!(bp_gold, 70, "背包應保留 70 金幣");
+        assert_eq!(ground_gold, 30, "地上應有 30 金幣");
+        assert_eq!(bp_gold + ground_gold, 100, "總金幣數量應守恆");
+    }
+
+    #[test]
+    fn test_equip_request_0x13_from_backpack_updates_equipment_and_broadcasts_0x2e() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x85, 100, 100);
+        let (_other_sid, mut other_rx) = join(&mut world, &sender, 0x86, 102, 100);
+        drain_packets(&mut rx);
+        drain_packets(&mut other_rx);
+
+        let Some(player) = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+        else {
+            assert!(false, "應有玩家實體");
+            return;
+        };
+
+        // 在背包放入一件長袍（外衣層 0x16）
+        let robe_entity = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_ROBE,
+                    color: 0x044E,
+                    name: "Robe".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 40, y: 60 },
+            ))
+            .id();
+        let robe_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(robe_entity);
+        assert!(
+            world
+                .get_mut::<Inventory>(player)
+                .is_some_and(|mut inv| inv.add_item(robe_entity, 1))
+        );
+        sync_backpack_container(&mut world, player, robe_entity, true);
+
+        // 拾起並透過 0x13 穿戴到 OUTER_TORSO
+        lift(&sender, &mut world, sid, 0x85, robe_serial, 1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEquipItem {
+                session_id: sid,
+                player_serial: 0x85,
+                item_serial: robe_serial,
+                layer: layer::OUTER_TORSO,
+                target_serial: 0x85,
+            },
+        );
+
+        let self_out = drain_packets(&mut rx);
+        let other_out = drain_packets(&mut other_rx);
+        assert!(
+            !self_out
+                .iter()
+                .any(|p| matches!(p, UoPacket::LiftReject { .. }))
+        );
+        assert!(self_out.iter().any(|p| matches!(
+            p,
+            UoPacket::EquipUpdate {
+                item_serial,
+                item_id,
+                layer,
+                parent_serial: 0x85,
+                hue: 0x044E,
+            } if *item_serial == robe_serial
+                && *item_id == ITEM_ID_ROBE
+                && *layer == layer::OUTER_TORSO
+        )));
+        assert!(other_out.iter().any(|p| matches!(
+            p,
+            UoPacket::EquipUpdate {
+                item_serial,
+                layer,
+                parent_serial: 0x85,
+                ..
+            } if *item_serial == robe_serial && *layer == layer::OUTER_TORSO
+        )));
+
+        assert!(world.get::<CarriedItem>(player).is_none());
+        assert_eq!(
+            world.get::<ItemLocation>(robe_entity),
+            Some(&ItemLocation::Equipped {
+                owner: player,
+                layer: layer::OUTER_TORSO,
+            })
+        );
+        assert!(
+            world
+                .get::<PlayerEquipment>(player)
+                .is_some_and(|eq| eq.layers.contains(&(layer::OUTER_TORSO, robe_entity)))
+        );
+        assert!(world.get::<PersistedPlayerItems>(player).is_some_and(|p| {
+            p.equipped
+                .iter()
+                .any(|e| e.layer == layer::OUTER_TORSO && e.item.item_id == ITEM_ID_ROBE)
+        }));
+        assert!(
+            equipped_items_for(&world, player)
+                .iter()
+                .any(|info| info.serial == robe_serial && info.layer == layer::OUTER_TORSO)
+        );
+    }
+
+    #[test]
+    fn test_equip_request_0x13_rejects_occupied_or_invalid_layer_and_bounces() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x87, 100, 100);
+        drain_packets(&mut rx);
+
+        let Some(player) = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+        else {
+            assert!(false, "應有玩家實體");
+            return;
+        };
+
+        // 玩家初始已穿戴襯衫 (layer::SHIRT)，再放第二件襯衫至背包
+        let extra_shirt = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_SHIRT,
+                    name: "Extra Shirt".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 50, y: 70 },
+            ))
+            .id();
+        let extra_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(extra_shirt);
+        assert!(
+            world
+                .get_mut::<Inventory>(player)
+                .is_some_and(|mut inv| inv.add_item(extra_shirt, 1))
+        );
+        sync_backpack_container(&mut world, player, extra_shirt, true);
+
+        // 1. 嘗試穿到已被佔用的 SHIRT 層 -> 應回彈回背包並送出 0x27
+        lift(&sender, &mut world, sid, 0x87, extra_serial, 1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEquipItem {
+                session_id: sid,
+                player_serial: 0x87,
+                item_serial: extra_serial,
+                layer: layer::SHIRT,
+                target_serial: 0x87,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })));
+        assert_eq!(
+            world.get::<ItemLocation>(extra_shirt),
+            Some(&ItemLocation::Backpack { owner: player })
+        );
+        assert!(world.get::<CarriedItem>(player).is_none());
+
+        // 2. 嘗試穿到禁止層位 BACKPACK -> 同樣應回彈
+        lift(&sender, &mut world, sid, 0x87, extra_serial, 1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEquipItem {
+                session_id: sid,
+                player_serial: 0x87,
+                item_serial: extra_serial,
+                layer: layer::BACKPACK,
+                target_serial: 0x87,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })));
+        assert_eq!(
+            world.get::<ItemLocation>(extra_shirt),
+            Some(&ItemLocation::Backpack { owner: player })
+        );
+    }
+
+    #[test]
+    fn test_drop_0x08_wearable_on_player_serial_equips_when_layer_free() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x88, 100, 100);
+        drain_packets(&mut rx);
+
+        let Some(player) = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+        else {
+            assert!(false, "應有玩家實體");
+            return;
+        };
+
+        // 先脫下原本穿的襯衫，使 layer::SHIRT 空出
+        let shirt_entity = world.get::<PlayerEquipment>(player).and_then(|eq| {
+            eq.layers
+                .iter()
+                .find(|(l, _)| *l == layer::SHIRT)
+                .map(|(_, e)| *e)
+        });
+        let Some(shirt_entity) = shirt_entity else {
+            assert!(false, "玩家應有預設襯衫");
+            return;
+        };
+        let Some(shirt_serial) = serial_of(&world, shirt_entity) else {
+            assert!(false, "襯衫應有序列號");
+            return;
+        };
+
+        lift(&sender, &mut world, sid, 0x88, shirt_serial, 1);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x88,
+            shirt_serial,
+            50,
+            60,
+            backpack_serial(0x88),
+        );
+        drain_packets(&mut rx);
+
+        // 再從背包拾起並透過 0x08 拖至 player_serial 穿回身上
+        lift(&sender, &mut world, sid, 0x88, shirt_serial, 1);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x88,
+            shirt_serial,
+            u16::MAX,
+            u16::MAX,
+            0x88,
+        );
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(
+            p,
+            UoPacket::EquipUpdate {
+                item_serial,
+                layer,
+                parent_serial: 0x88,
+                ..
+            } if *item_serial == shirt_serial && *layer == layer::SHIRT
+        )));
+        assert_eq!(
+            world.get::<ItemLocation>(shirt_entity),
+            Some(&ItemLocation::Equipped {
+                owner: player,
+                layer: layer::SHIRT,
+            })
+        );
+    }
+
+    #[test]
+    fn test_drop_into_nested_backpack_container_keeps_views_and_lift_in_sync() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x90, 100, 100);
+        let player = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+
+        let bag_entity = world
+            .spawn((
+                Item {
+                    item_id: 0x0E76,
+                    weight: 2,
+                    movable: true,
+                    name: "Bag".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                Container::default(),
+            ))
+            .id();
+        let bag_serial = {
+            let mut mapping = world.resource_mut::<EntityMappingManager>();
+            let serial = allocate_item_serial(&mapping).expect("應可分配袋子序列號");
+            assert!(mapping.register_entity_with_serial(bag_entity, serial));
+            serial
+        };
+        assert!(
+            world
+                .get_mut::<Inventory>(player)
+                .expect("應有 Inventory")
+                .add_item(bag_entity, 2)
+        );
+        let root = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("應有背包實體");
+        world
+            .get_mut::<Container>(root)
+            .expect("應有背包容器")
+            .items
+            .push(bag_entity);
+
+        let dagger_entity = world
+            .get::<Inventory>(player)
+            .expect("應有 Inventory")
+            .items
+            .iter()
+            .copied()
+            .find(|&e| {
+                world
+                    .get::<Item>(e)
+                    .is_some_and(|i| i.item_id == ITEM_ID_DAGGER)
+            })
+            .expect("背包應有新手匕首");
+        let dagger_serial = serial_of(&world, dagger_entity).expect("匕首應有序列號");
+        drain_packets(&mut rx);
+
+        lift(&sender, &mut world, sid, 0x90, dagger_serial, 1);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x90,
+            dagger_serial,
+            10,
+            12,
+            bag_serial,
+        );
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(
+            p,
+            UoPacket::AddToContainer(info)
+                if info.serial == dagger_serial
+                    && info.container == bag_serial
+                    && info.x == 10
+                    && info.y == 12
+        )));
+
+        assert!(
+            world
+                .get::<Container>(bag_entity)
+                .expect("袋子應有容器元件")
+                .items
+                .contains(&dagger_entity)
+        );
+        assert!(
+            !world
+                .get::<Container>(root)
+                .expect("應有背包容器")
+                .items
+                .contains(&dagger_entity),
+            "子容器物品不應同時留在根背包"
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(dagger_entity),
+            Some(&ItemLocation::Backpack { owner: player })
+        );
+        assert!(
+            world
+                .get::<PersistedPlayerItems>(player)
+                .expect("應有物品快照")
+                .backpack
+                .iter()
+                .any(|entry| entry.item.item_id == ITEM_ID_DAGGER),
+            "投入子容器的物品仍須納入持久化快照"
+        );
+
+        // 根背包視圖不應再顯示子容器內的匕首
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x90,
+                item_serial: backpack_serial(0x90),
+            },
+        );
+        let packets = drain_packets(&mut rx);
+        let root_view = packets
+            .iter()
+            .find_map(|p| match p {
+                UoPacket::ContainerContent { items } => Some(items.clone()),
+                _ => None,
+            })
+            .expect("應下發根背包內容");
+        assert!(!root_view.iter().any(|i| i.serial == dagger_serial));
+
+        // 開啟子容器應可看到匕首
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x90,
+                item_serial: bag_serial,
+            },
+        );
+        let packets = drain_packets(&mut rx);
+        let bag_view = packets
+            .iter()
+            .find_map(|p| match p {
+                UoPacket::ContainerContent { items } => Some(items.clone()),
+                _ => None,
+            })
+            .expect("應下發子容器內容");
+        assert!(
+            bag_view
+                .iter()
+                .any(|i| i.serial == dagger_serial && i.container == bag_serial)
+        );
+
+        // 從子容器拾起後，袋子內不應殘留
+        lift(&sender, &mut world, sid, 0x90, dagger_serial, 1);
+        assert!(
+            !world
+                .get::<Container>(bag_entity)
+                .expect("袋子應有容器元件")
+                .items
+                .contains(&dagger_entity),
+            "拾起子容器物品後須自容器清單移除"
+        );
+    }
+    #[test]
+    fn test_open_bank_box_sends_container_equip_and_keeps_items() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x60, 100, 100);
+        drain_packets(&mut rx);
+
+        let bank_serial = bank_box_serial(0x60);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x60,
+                item_serial: bank_serial,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::EquipUpdate {
+                    item_serial,
+                    layer,
+                    parent_serial,
+                    ..
+                } if *item_serial == bank_serial
+                    && *layer == layer::BANK_BOX
+                    && *parent_serial == 0x60
+            )),
+            "首次開啟銀行箱應下發 0x2E 裝備，實際={out:?}"
+        );
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerOpen { serial, gump_id: BANK_BOX_GUMP_ID }
+                    if *serial == bank_serial
+            )),
+            "應下發 0x24 銀行箱容器，實際={out:?}"
+        );
+        assert!(
+            out.iter()
+                .any(|p| matches!(p, UoPacket::ContainerContent { .. }))
+        );
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x60)
+            .expect("應有玩家");
+        let bank_entity = world
+            .get::<BankBox>(player)
+            .expect("應有 BankBox")
+            .container;
+        let gold_entity = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: 75,
+                    weight: 75,
+                    name: "Gold".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 20, y: 20 },
+            ))
+            .id();
+        let gold_serial = world
+            .get_resource_mut::<EntityMappingManager>()
+            .map(|mut mapping| mapping.register_entity(gold_entity))
+            .expect("應有 EntityMappingManager");
+        assert!(
+            world
+                .get_mut::<Container>(bank_entity)
+                .is_some_and(|mut container| container.add_item(gold_entity, 75))
+        );
+
+        drain_packets(&mut rx);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x60,
+                item_serial: bank_serial,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerContent { items }
+                    if items.iter().any(|i| i.serial == gold_serial && i.amount == 75)
+            )),
+            "重開銀行箱應保留既有物品，實際={out:?}"
+        );
+        assert!(
+            !out.iter()
+                .any(|p| matches!(p, UoPacket::EquipUpdate { .. })),
+            "重開銀行箱不應重複下發 0x2E"
+        );
+    }
+
+    #[test]
+    fn test_open_or_load_bank_box_loads_existing_container_when_index_missing() {
+        let (mut world, sender) = setup();
+        let (_sid, mut rx) = join(&mut world, &sender, 0x61, 100, 100);
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x61)
+            .expect("應有玩家");
+
+        let created = open_or_load_bank_box(&mut world, player).expect("首次建立應成功");
+        assert_eq!(created.status, BankBoxOpenStatus::Created);
+        assert_eq!(created.serial, bank_box_serial(0x61));
+        assert_eq!(created.item_count, 0);
+
+        let gold_entity = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: 50,
+                    weight: 50,
+                    name: "Gold".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 15, y: 15 },
+            ))
+            .id();
+        let gold_serial = world
+            .get_resource_mut::<EntityMappingManager>()
+            .map(|mut mapping| mapping.register_entity(gold_entity))
+            .expect("應有 EntityMappingManager");
+        assert!(
+            world
+                .get_mut::<Container>(created.container)
+                .is_some_and(|mut container| container.add_item(gold_entity, 50))
+        );
+
+        let existing = open_or_load_bank_box(&mut world, player).expect("重複開啟應成功");
+        assert_eq!(existing.status, BankBoxOpenStatus::Existing);
+        assert_eq!(existing.container, created.container);
+        assert_eq!(existing.serial, created.serial);
+        assert_eq!(existing.item_count, 1);
+
+        // 模擬玩家重載／索引遺失：移除 BankBox 組件但保留世界中的 Layer 0x1D 容器實體
+        world.entity_mut(player).remove::<BankBox>();
+        drain_packets(&mut rx);
+
+        let loaded = open_or_load_bank_box(&mut world, player).expect("應載入既有銀行箱容器");
+        assert_eq!(loaded.status, BankBoxOpenStatus::Loaded);
+        assert_eq!(loaded.container, created.container);
+        assert_eq!(loaded.serial, created.serial);
+        assert_eq!(loaded.item_count, 1);
+
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(
+            p,
+            UoPacket::EquipUpdate {
+                item_serial,
+                layer,
+                parent_serial,
+                ..
+            } if *item_serial == created.serial
+                && *layer == layer::BANK_BOX
+                && *parent_serial == 0x61
+        )));
+        assert!(out.iter().any(|p| matches!(
+            p,
+            UoPacket::ContainerOpen {
+                serial,
+                gump_id: BANK_BOX_GUMP_ID,
+            } if *serial == created.serial
+        )));
+        assert!(out.iter().any(|p| matches!(
+            p,
+            UoPacket::ContainerContent { items }
+                if items.len() == 1 && items[0].serial == gold_serial && items[0].amount == 50
+        )));
+    }
+
+    #[test]
+    fn test_drop_into_bank_and_withdraw_gold_roundtrip() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x60, 100, 100);
+        drain_packets(&mut rx);
+
+        let bank_serial = bank_box_serial(0x60);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x60,
+                item_serial: bank_serial,
+            },
+        );
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x60)
+            .expect("應有玩家");
+        let (_ground, ground_serial) = spawn_ground_item(
+            &mut world,
+            Item {
+                item_id: ITEM_ID_GOLD,
+                amount: 100,
+                weight: 100,
+                name: "Gold".to_string(),
+                ..Item::default()
+            },
+            100,
+            100,
+            0,
+            0,
+        )
+        .expect("應生成地面金幣");
+
+        lift(&sender, &mut world, sid, 0x60, ground_serial, 100);
+        drain_packets(&mut rx);
+        drop_to(&sender, &mut world, sid, 0x60, ground_serial, bank_serial);
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.container == bank_serial && info.serial == ground_serial
+            )),
+            "放入銀行箱應回送 0x25，實際={out:?}"
+        );
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::Sound {
+                    serial: 0x60,
+                    sound_id: crate::core::sound::SOUND_GOLD_DROP_LARGE,
+                    x: 100,
+                    y: 100,
+                    z: 0,
+                }
+            )),
+            "金幣放入銀行箱應回送 0x54 音效，實際={out:?}"
+        );
+        assert_eq!(bank_box_gold(&world, player), 100);
+
+        let gold_before: u32 = world
+            .get::<Inventory>(player)
+            .map(|inventory| {
+                inventory
+                    .items
+                    .iter()
+                    .filter_map(|&entity| world.get::<Item>(entity))
+                    .filter(|item| item.item_id == ITEM_ID_GOLD)
+                    .map(|item| u32::from(item.amount))
+                    .sum()
+            })
+            .unwrap_or_default();
+
+        let withdrawn = bank_box_withdraw_gold(&mut world, player, 0x60, Some(40));
+        assert_eq!(withdrawn, 40);
+        assert_eq!(bank_box_gold(&world, player), 60);
+        let backpack_gold: u32 = world
+            .get::<Inventory>(player)
+            .map(|inventory| {
+                inventory
+                    .items
+                    .iter()
+                    .filter_map(|&entity| world.get::<Item>(entity))
+                    .filter(|item| item.item_id == ITEM_ID_GOLD)
+                    .map(|item| u32::from(item.amount))
+                    .sum()
+            })
+            .unwrap_or_default();
+        assert_eq!(backpack_gold, gold_before + 40);
+
+        let withdrawn = bank_box_withdraw_gold(&mut world, player, 0x60, None);
+        assert_eq!(withdrawn, 60);
+        assert_eq!(bank_box_gold(&world, player), 0);
+    }
+
+    #[test]
+    fn test_double_click_sign_opens_read_only_gump() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x60, 100, 100);
+        drain_packets(&mut rx);
+
+        let (sign_entity, sign_serial) = spawn_ground_item(
+            &mut world,
+            Item {
+                item_id: 0x0E34,
+                movable: false,
+                name: "Sign".to_string(),
+                ..Item::default()
+            },
+            100,
+            100,
+            0,
+            0,
+        )
+        .expect("應生成告示牌");
+        world.entity_mut(sign_entity).insert(SignComponent {
+            title: "Welcome".to_string(),
+            body: "Ardor UO".to_string(),
+        });
+
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x60,
+                item_serial: sign_serial,
+            },
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::GenericGump {
+                    serial,
+                    gump_id: SIGN_GUMP_ID,
+                    text_lines,
+                    ..
+                } if *serial == sign_serial
+                    && text_lines.iter().any(|line| line.contains("Welcome"))
+            )),
+            "雙擊告示牌應下發唯讀 Gump，實際={out:?}"
+        );
+    }
+
+    #[test]
+    fn test_double_click_npc_banker_vendor_and_paperdoll() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xE1, 1480, 1618);
+        let _ = drain_packets(&mut rx);
+
+        // 1. 銀行員 NPC
+        let banker = world
+            .spawn((
+                Transform::new(Vec3::new(1481.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                Tag::new("銀行員"),
+                Banker,
+            ))
+            .id();
+        let banker_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(banker);
+
+        handle_use_item(&mut world, sid, 0xE1, banker_serial | 0x8000_0000);
+        let evs = drain_packets(&mut rx);
+        assert!(
+            evs.iter()
+                .any(|e| matches!(e, UoPacket::ContainerOpen { .. })),
+            "雙擊銀行員 NPC 應開啟銀行箱"
+        );
+
+        // 2. 商人 NPC
+        let mut vendor_inv = VendorInventoryComponent::new();
+        vendor_inv
+            .for_sale
+            .push(crate::core::ecs::systems::vendor::VendorListEntry {
+                item_serial: 0x4000_1234,
+                item_id: 0x0F51,
+                amount: 10,
+                weight: 1,
+                price: 25,
+            });
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                Tag::new("鐵匠"),
+                vendor_inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+
+        handle_use_item(&mut world, sid, 0xE1, vendor_serial | 0x8000_0000);
+        let evs = drain_packets(&mut rx);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                UoPacket::OpenBuyWindow { vendor_serial: vs, items }
+                    if *vs == vendor_serial && items.len() == 1
+            )),
+            "雙擊商人 NPC 應下發 0x74 OpenBuyWindow"
+        );
+
+        // 3. 一般／訓練師 NPC
+        let trainer = world
+            .spawn((
+                Transform::new(Vec3::new(1483.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                Tag::new("劍術訓練師"),
+            ))
+            .id();
+        let trainer_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(trainer);
+
+        handle_use_item(&mut world, sid, 0xE1, trainer_serial | 0x8000_0000);
+        let evs = drain_packets(&mut rx);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                UoPacket::OpenPaperdoll { serial, text, .. }
+                    if *serial == trainer_serial && text == "劍術訓練師"
+            )),
+            "雙擊訓練師／一般 NPC 應開啟紙娃娃並帶出名稱"
+        );
+
+        // 4. 非人形動物與怪物（陸行鳥 219、巨鼠 215、牛蛙 81、毒蛇 52）不得開啟人類紙娃娃
+        for (body_id, label) in [
+            (219u16, "陸行鳥"),
+            (215, "巨鼠"),
+            (81, "牛蛙"),
+            (52, "毒蛇"),
+        ] {
+            let creature = world
+                .spawn((
+                    Transform::new(Vec3::new(1484.0, 1618.0, 20.0), 0, 0),
+                    Mobile::default(),
+                    UoAppearance {
+                        body_type: body_id,
+                        ..UoAppearance::default()
+                    },
+                    Tag::new(label),
+                ))
+                .id();
+            let creature_serial = world
+                .resource_mut::<EntityMappingManager>()
+                .register_entity(creature);
+
+            handle_use_item(&mut world, sid, 0xE1, creature_serial | 0x8000_0000);
+            let evs = drain_packets(&mut rx);
+            assert!(
+                !evs.iter()
+                    .any(|e| matches!(e, UoPacket::OpenPaperdoll { .. })),
+                "雙擊非人形生物 {label} (body={body_id}) 不應開啟人類紙娃娃，實際={evs:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_drop_container_sound_and_bounce_no_sound() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x60, 100, 100);
+        drain_packets(&mut rx);
+
+        let bp_serial = backpack_serial(0x60);
+        let bank_serial = bank_box_serial(0x60);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerUseItem {
+                session_id: sid,
+                player_serial: 0x60,
+                item_serial: bank_serial,
+            },
+        );
+        drain_packets(&mut rx);
+
+        // 1. 一般物品放入背包應觸發預設放置音效
+        let (_dagger, dagger_serial) = spawn_ground_item(
+            &mut world,
+            Item {
+                item_id: ITEM_ID_DAGGER,
+                amount: 1,
+                weight: 1,
+                name: "Dagger".to_string(),
+                ..Item::default()
+            },
+            100,
+            100,
+            0,
+            0,
+        )
+        .expect("應生成地面匕首");
+        lift(&sender, &mut world, sid, 0x60, dagger_serial, 1);
+        drain_packets(&mut rx);
+        drop_to(&sender, &mut world, sid, 0x60, dagger_serial, bp_serial);
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::Sound {
+                    serial: 0x60,
+                    sound_id: crate::core::sound::SOUND_ITEM_DROP_DEFAULT,
+                    x: 100,
+                    y: 100,
+                    z: 0,
+                }
+            )),
+            "一般物品放入背包應回送 0x54 音效，實際={out:?}"
+        );
+
+        // 2. 任務物品放入銀行箱被拒並回彈時，不可觸發音效
+        let (_quest_item, quest_serial) = spawn_ground_item(
+            &mut world,
+            Item {
+                item_id: ITEM_ID_GOLD,
+                amount: 10,
+                weight: 1,
+                quest_item: true,
+                name: "Quest Gold".to_string(),
+                ..Item::default()
+            },
+            100,
+            100,
+            0,
+            0,
+        )
+        .expect("應生成地面任務物品");
+        lift(&sender, &mut world, sid, 0x60, quest_serial, 10);
+        drain_packets(&mut rx);
+        drop_to(&sender, &mut world, sid, 0x60, quest_serial, bank_serial);
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })),
+            "任務物品放入銀行箱應回彈 0x27，實際={out:?}"
+        );
+        assert!(
+            !out.iter().any(|p| matches!(p, UoPacket::Sound { .. })),
+            "回彈時不可送出 0x54 音效，實際={out:?}"
+        );
+    }
+
+    #[test]
+    fn test_lift_ground_drop_and_equip_sound_with_bounce_guard() {
+        let (mut world, sender) = setup();
+        let (sid1, mut rx1) = join(&mut world, &sender, 0x60, 100, 100);
+        let (_sid2, mut rx2) = join(&mut world, &sender, 0x61, 102, 101);
+        drain_packets(&mut rx1);
+        drain_packets(&mut rx2);
+
+        // 1. 拾取成功應發送 SOUND_ITEM_LIFT；超距拾取失敗不應發送音效
+        let (_far, far_serial) = spawn_ground_item(
+            &mut world,
+            Item {
+                item_id: ITEM_ID_DAGGER,
+                amount: 1,
+                weight: 1,
+                name: "Far Dagger".to_string(),
+                ..Item::default()
+            },
+            150,
+            150,
+            0,
+            0,
+        )
+        .expect("應生成遠處匕首");
+        lift(&sender, &mut world, sid1, 0x60, far_serial, 1);
+        let out = drain_packets(&mut rx1);
+        assert!(out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })));
+        assert!(!out.iter().any(|p| matches!(p, UoPacket::Sound { .. })));
+
+        let (_near, near_serial) = spawn_ground_item(
+            &mut world,
+            Item {
+                item_id: ITEM_ID_DAGGER,
+                amount: 1,
+                weight: 1,
+                name: "Near Dagger".to_string(),
+                ..Item::default()
+            },
+            100,
+            100,
+            0,
+            0,
+        )
+        .expect("應生成近處匕首");
+        lift(&sender, &mut world, sid1, 0x60, near_serial, 1);
+        let out1 = drain_packets(&mut rx1);
+        assert!(
+            out1.iter().any(|p| matches!(
+                p,
+                UoPacket::Sound {
+                    serial: 0x60,
+                    sound_id: crate::core::sound::SOUND_ITEM_LIFT,
+                    x: 100,
+                    y: 100,
+                    z: 0,
+                }
+            )),
+            "拾取成功應送出 SOUND_ITEM_LIFT，實際={out1:?}"
+        );
+        let _ = drain_packets(&mut rx2);
+
+        // 2. 丟至超距地面應回彈且無音效；丟至鄰近地面應 AOI 廣播音效
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerDropItem {
+                session_id: sid1,
+                player_serial: 0x60,
+                item_serial: near_serial,
+                x: 200,
+                y: 200,
+                z: 0,
+                container: DROP_TO_GROUND,
+            },
+        );
+        let out1 = drain_packets(&mut rx1);
+        assert!(
+            out1.iter()
+                .any(|p| matches!(p, UoPacket::LiftReject { .. }))
+        );
+        assert!(!out1.iter().any(|p| matches!(p, UoPacket::Sound { .. })));
+
+        lift(&sender, &mut world, sid1, 0x60, near_serial, 1);
+        drain_packets(&mut rx1);
+        drain_packets(&mut rx2);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerDropItem {
+                session_id: sid1,
+                player_serial: 0x60,
+                item_serial: near_serial,
+                x: 101,
+                y: 100,
+                z: 2,
+                container: DROP_TO_GROUND,
+            },
+        );
+        let out1 = drain_packets(&mut rx1);
+        let out2 = drain_packets(&mut rx2);
+        assert!(
+            out1.iter().any(|p| matches!(
+                p,
+                UoPacket::Sound {
+                    serial: 0x60,
+                    sound_id: crate::core::sound::SOUND_ITEM_DROP_DEFAULT,
+                    x: 101,
+                    y: 100,
+                    z: 2,
+                }
+            )),
+            "丟棄地面應送出音效給自己，實際={out1:?}"
+        );
+        assert!(
+            out2.iter().any(|p| matches!(
+                p,
+                UoPacket::Sound {
+                    serial: 0x60,
+                    sound_id: crate::core::sound::SOUND_ITEM_DROP_DEFAULT,
+                    x: 101,
+                    y: 100,
+                    z: 2,
+                }
+            )),
+            "丟棄地面應 AOI 廣播音效給附近玩家，實際={out2:?}"
+        );
+
+        // 3. 穿戴裝備成功應送出 SOUND_ITEM_EQUIP；再次穿戴同層失敗應回彈無音效
+        lift(&sender, &mut world, sid1, 0x60, near_serial, 1);
+        drain_packets(&mut rx1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEquipItem {
+                session_id: sid1,
+                player_serial: 0x60,
+                item_serial: near_serial,
+                layer: layer::ONE_HANDED,
+                target_serial: 0x60,
+            },
+        );
+        let out1 = drain_packets(&mut rx1);
+        assert!(
+            out1.iter().any(|p| matches!(
+                p,
+                UoPacket::Sound {
+                    serial: 0x60,
+                    sound_id: crate::core::sound::SOUND_ITEM_EQUIP,
+                    x: 100,
+                    y: 100,
+                    z: 0,
+                }
+            )),
+            "穿戴成功應送出 SOUND_ITEM_EQUIP，實際={out1:?}"
+        );
+
+        let (_dup, dup_serial) = spawn_ground_item(
+            &mut world,
+            Item {
+                item_id: ITEM_ID_DAGGER,
+                amount: 1,
+                weight: 1,
+                name: "Dup Dagger".to_string(),
+                ..Item::default()
+            },
+            100,
+            100,
+            0,
+            0,
+        )
+        .expect("應生成第二把匕首");
+        lift(&sender, &mut world, sid1, 0x60, dup_serial, 1);
+        drain_packets(&mut rx1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEquipItem {
+                session_id: sid1,
+                player_serial: 0x60,
+                item_serial: dup_serial,
+                layer: layer::ONE_HANDED,
+                target_serial: 0x60,
+            },
+        );
+        let out1 = drain_packets(&mut rx1);
+        assert!(
+            out1.iter()
+                .any(|p| matches!(p, UoPacket::LiftReject { .. }))
+        );
+        assert!(!out1.iter().any(|p| matches!(p, UoPacket::Sound { .. })));
+    }
+
+    #[test]
+    fn test_bank_deposit_and_withdraw_conserves_counts_and_weights() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x62, 100, 100);
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x62)
+            .expect("應有玩家");
+        let bank_open = open_or_load_bank_box(&mut world, player).expect("應建立銀行箱");
+        let bank_serial = bank_open.serial;
+        let bp_serial = player_backpack_serial(&world, player, 0x62);
+        drain_packets(&mut rx);
+
+        let initial_bp_count = world
+            .get::<Inventory>(player)
+            .expect("應有背包")
+            .items
+            .len();
+        let initial_bp_weight = world
+            .get::<Inventory>(player)
+            .expect("應有背包")
+            .current_weight;
+
+        // 生成一個重量為 12 的物品放入玩家背包
+        let sword = world
+            .spawn((
+                Item {
+                    item_id: 0x13B9,
+                    amount: 1,
+                    weight: 12,
+                    name: "Viking Sword".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 40, y: 50 },
+            ))
+            .id();
+        let sword_serial = world
+            .get_resource_mut::<EntityMappingManager>()
+            .map(|mut m| m.register_entity(sword))
+            .expect("應註冊序列號");
+        assert!(
+            world
+                .get_mut::<Inventory>(player)
+                .is_some_and(|mut inv| inv.add_item(sword, 12))
+        );
+        sync_backpack_container(&mut world, player, sword, true);
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().items.len(),
+            initial_bp_count + 1
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().current_weight,
+            initial_bp_weight + 12
+        );
+
+        // 透過 0x07 + 0x08 拖入銀行箱
+        lift(&sender, &mut world, sid, 0x62, sword_serial, 1);
+        drop_to(&sender, &mut world, sid, 0x62, sword_serial, bank_serial);
+        drain_packets(&mut rx);
+
+        assert_eq!(
+            world.get::<ItemLocation>(sword).copied(),
+            Some(ItemLocation::BankBox { owner: player })
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().items.len(),
+            initial_bp_count
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().current_weight,
+            initial_bp_weight
+        );
+        let bank_container = world.get::<Container>(bank_open.container).unwrap();
+        assert_eq!(bank_container.items.len(), 1);
+        assert_eq!(bank_container.current_weight, 12);
+        assert!(bank_container.items.contains(&sword));
+
+        // 透過 0x07 + 0x08 從銀行箱拖回背包
+        lift(&sender, &mut world, sid, 0x62, sword_serial, 1);
+        drop_to(&sender, &mut world, sid, 0x62, sword_serial, bp_serial);
+        drain_packets(&mut rx);
+
+        assert_eq!(
+            world.get::<ItemLocation>(sword).copied(),
+            Some(ItemLocation::Backpack { owner: player })
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().items.len(),
+            initial_bp_count + 1
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().current_weight,
+            initial_bp_weight + 12
+        );
+        let bank_container = world.get::<Container>(bank_open.container).unwrap();
+        assert!(bank_container.items.is_empty());
+        assert_eq!(bank_container.current_weight, 0);
+
+        // 透過原子 API 存入與取出
+        deposit_item_to_bank(&mut world, player, sword, Some((55, 66)))
+            .expect("原子存入銀行箱應成功");
+        assert_eq!(
+            world
+                .get::<Container>(bank_open.container)
+                .unwrap()
+                .items
+                .len(),
+            1
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().items.len(),
+            initial_bp_count
+        );
+
+        withdraw_item_from_bank(&mut world, player, sword, Some((33, 44)))
+            .expect("原子從銀行箱取出應成功");
+        assert!(
+            world
+                .get::<Container>(bank_open.container)
+                .unwrap()
+                .items
+                .is_empty()
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().items.len(),
+            initial_bp_count + 1
+        );
+    }
+
+    #[test]
+    fn test_bank_capacity_and_weight_limits_reject_and_conserve_items() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x63, 100, 100);
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x63)
+            .expect("應有玩家");
+        let bank_open = open_or_load_bank_box(&mut world, player).expect("應建立銀行箱");
+        let bank_serial = bank_open.serial;
+        let bp_serial = player_backpack_serial(&world, player, 0x63);
+        drain_packets(&mut rx);
+
+        // 調整銀行箱上限為 1 件 / 10 重量以測試邊界拒絕
+        {
+            let mut bank_c = world.get_mut::<Container>(bank_open.container).unwrap();
+            bank_c.max_items = 1;
+            bank_c.max_weight = 10;
+        }
+
+        let light_item = world
+            .spawn((
+                Item {
+                    item_id: 0x0EED,
+                    amount: 5,
+                    weight: 4,
+                    name: "Light Item".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 10, y: 10 },
+            ))
+            .id();
+        let heavy_item = world
+            .spawn((
+                Item {
+                    item_id: 0x13B9,
+                    amount: 1,
+                    weight: 11,
+                    name: "Heavy Item".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 20, y: 20 },
+            ))
+            .id();
+        let extra_item = world
+            .spawn((
+                Item {
+                    item_id: 0x0F51,
+                    amount: 1,
+                    weight: 2,
+                    name: "Extra Item".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 30, y: 30 },
+            ))
+            .id();
+
+        let (heavy_serial, extra_serial) = {
+            let mut mapping = world.get_resource_mut::<EntityMappingManager>().unwrap();
+            mapping.register_entity(light_item);
+            let hs = mapping.register_entity(heavy_item);
+            let es = mapping.register_entity(extra_item);
+            (hs, es)
+        };
+        {
+            let mut inv = world.get_mut::<Inventory>(player).unwrap();
+            assert!(inv.add_item(light_item, 4));
+            assert!(inv.add_item(heavy_item, 11));
+            assert!(inv.add_item(extra_item, 2));
+        }
+        sync_backpack_container(&mut world, player, light_item, true);
+        sync_backpack_container(&mut world, player, heavy_item, true);
+        sync_backpack_container(&mut world, player, extra_item, true);
+
+        let bp_count_before = world.get::<Inventory>(player).unwrap().items.len();
+        let bp_weight_before = world.get::<Inventory>(player).unwrap().current_weight;
+
+        // 1. 超重拒絕（原子 API 與 0x07/0x08 拖放皆應拒絕且數量守恆）
+        let err =
+            deposit_item_to_bank(&mut world, player, heavy_item, None).expect_err("超重應被拒絕");
+        assert_eq!(
+            err,
+            BankTransferError::WeightExceeded {
+                current: 0,
+                adding: 11,
+                max: 10
+            }
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().items.len(),
+            bp_count_before
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().current_weight,
+            bp_weight_before
+        );
+        assert!(
+            world
+                .get::<Container>(bank_open.container)
+                .unwrap()
+                .items
+                .is_empty()
+        );
+
+        lift(&sender, &mut world, sid, 0x63, heavy_serial, 1);
+        drop_to(&sender, &mut world, sid, 0x63, heavy_serial, bank_serial);
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })),
+            "超重拖入銀行箱應回傳 LiftReject，實際={out:?}"
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(heavy_item).copied(),
+            Some(ItemLocation::Backpack { owner: player })
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().items.len(),
+            bp_count_before
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().current_weight,
+            bp_weight_before
+        );
+
+        // 2. 存入 1 件輕物品（達件數上限 1）後，再存第 2 件應因件數上限被拒絕
+        deposit_item_to_bank(&mut world, player, light_item, None).expect("輕物品應可存入");
+        assert_eq!(
+            world
+                .get::<Container>(bank_open.container)
+                .unwrap()
+                .items
+                .len(),
+            1
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().items.len(),
+            bp_count_before - 1
+        );
+
+        let err = deposit_item_to_bank(&mut world, player, extra_item, None)
+            .expect_err("件數已滿應被拒絕");
+        assert_eq!(
+            err,
+            BankTransferError::CapacityExceeded { current: 1, max: 1 }
+        );
+        lift(&sender, &mut world, sid, 0x63, extra_serial, 1);
+        drop_to(&sender, &mut world, sid, 0x63, extra_serial, bank_serial);
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })));
+        assert_eq!(
+            world
+                .get::<Container>(bank_open.container)
+                .unwrap()
+                .items
+                .len(),
+            1
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().items.len(),
+            bp_count_before - 1
+        );
+
+        // 3. 背包超重時，從銀行箱取出應被拒絕且物品留在銀行箱
+        {
+            let mut inv = world.get_mut::<Inventory>(player).unwrap();
+            inv.max_weight = inv.current_weight + 1; // 僅剩 1 重量，無法容納 light_item (weight=4)
+        }
+        let withdraw_err = withdraw_item_from_bank(&mut world, player, light_item, None)
+            .expect_err("背包超重應拒絕取出");
+        assert!(matches!(
+            withdraw_err,
+            BankTransferError::WeightExceeded { .. }
+        ));
+        assert_eq!(
+            world
+                .get::<Container>(bank_open.container)
+                .unwrap()
+                .items
+                .len(),
+            1
+        );
+
+        let light_serial = serial_of(&world, light_item).expect("應有序列號");
+        lift(&sender, &mut world, sid, 0x63, light_serial, 1);
+        drop_to(&sender, &mut world, sid, 0x63, light_serial, bp_serial);
+        let out = drain_packets(&mut rx);
+        assert!(out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })));
+        assert_eq!(
+            world.get::<ItemLocation>(light_item).copied(),
+            Some(ItemLocation::BankBox { owner: player })
+        );
+        assert_eq!(
+            world
+                .get::<Container>(bank_open.container)
+                .unwrap()
+                .items
+                .len(),
+            1
+        );
+        assert_eq!(
+            world.get::<Inventory>(player).unwrap().items.len(),
+            bp_count_before - 1
+        );
+    }
+
+    #[test]
+    fn test_restore_player_equipment_backfills_legacy_item_serials() {
+        let (mut world, sender) = setup();
+        let (_sid, _rx) = join(&mut world, &sender, 0x66, 100, 100);
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x66)
+            .expect("應有玩家");
+        despawn_player_equipment(&mut world, player);
+
+        let legacy_items = PersistedPlayerItems {
+            equipped: Vec::new(),
+            backpack: vec![PersistedBackpackItem {
+                item: Item {
+                    item_id: 0x0F16,
+                    amount: 3,
+                    weight: 6,
+                    name: "Amethyst".to_string(),
+                    ..Item::default()
+                },
+                container_x: Some(10),
+                container_y: Some(20),
+                serial: None,
+                spellbook: None,
+            }],
+            bank_box: Vec::new(),
+        };
+
+        let _ = restore_player_equipment(&mut world, player, 0x66, &legacy_items);
+
+        let restored = world
+            .get::<PersistedPlayerItems>(player)
+            .expect("還原後應重建物品快照");
+        let serial = restored.backpack[0].serial.expect("舊資料應補齊物品序列號");
+        assert_ne!(serial, 0);
+        assert!(
+            world
+                .resource::<EntityMappingManager>()
+                .get_entity(serial)
+                .is_some(),
+            "補齊的序列號應已註冊至實體映射"
+        );
+    }
+
+    #[test]
+    fn test_bank_items_persist_and_reload_via_entity_repository() {
+        use crate::persistence::entity_repository::{
+            EntityRepository, snapshot_entity_with_defaults,
+        };
+        use tempfile::tempdir;
+
+        let temp_dir = tempdir().expect("應建立暫存目錄");
+        let repository = EntityRepository::open(temp_dir.path().join("bank_persist.sqlite"))
+            .expect("應開啟 SQLite");
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x64, 100, 100);
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x64)
+            .expect("應有玩家");
+        let bank_open = open_or_load_bank_box(&mut world, player).expect("應建立銀行箱");
+        let bank_serial = bank_open.serial;
+        drain_packets(&mut rx);
+
+        let gem = world
+            .spawn((
+                Item {
+                    item_id: 0x0F16,
+                    amount: 3,
+                    weight: 6,
+                    stackable: true,
+                    color: 0x002B,
+                    name: "Amethyst".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 44, y: 55 },
+            ))
+            .id();
+        let gem_serial = world
+            .get_resource_mut::<EntityMappingManager>()
+            .map(|mut m| m.register_item(gem))
+            .expect("應註冊序列號");
+        assert!(
+            (0x4000_0000..0x8000_0000).contains(&gem_serial),
+            "物品序列號須落在 Item 區間: 0x{:08X}",
+            gem_serial
+        );
+        assert!(
+            world
+                .get_mut::<Inventory>(player)
+                .is_some_and(|mut inv| inv.add_item(gem, 6))
+        );
+        sync_backpack_container(&mut world, player, gem, true);
+
+        lift(&sender, &mut world, sid, 0x64, gem_serial, 3);
+        drop_to(&sender, &mut world, sid, 0x64, gem_serial, bank_serial);
+        drain_packets(&mut rx);
+
+        let expected_bp_count = world.get::<Inventory>(player).unwrap().items.len();
+        let expected_bp_weight = world.get::<Inventory>(player).unwrap().current_weight;
+
+        // 寫入 SQLite 持久化
+        let persistent_id = 64001u64;
+        let snap = snapshot_entity_with_defaults(player, persistent_id, &world)
+            .expect("應建立玩家持久化快照");
+        repository
+            .save_entity_data(&snap)
+            .expect("應成功寫入資料庫");
+
+        // 模擬離線銷毀後重新從資料庫載入
+        despawn_player_equipment(&mut world, player);
+        world.despawn(player);
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(player);
+        }
+
+        let mut reload_world = World::new();
+        let loaded_stub = repository
+            .load_entity(persistent_id, &mut reload_world)
+            .expect("應成功自資料庫讀取實體");
+        let saved_items = reload_world
+            .get::<PersistedPlayerItems>(loaded_stub)
+            .cloned()
+            .expect("應還原 PersistedPlayerItems");
+        assert_eq!(saved_items.bank_box.len(), 1);
+        assert_eq!(saved_items.bank_box[0].item.item_id, 0x0F16);
+        assert_eq!(saved_items.bank_box[0].item.amount, 3);
+        assert_eq!(saved_items.bank_box[0].serial, Some(gem_serial));
+
+        // 在遊戲世界重建玩家並還原裝備、背包與銀行箱
+        let (mut world2, sender2) = setup();
+        let (sid2, mut rx2) = join(&mut world2, &sender2, 0x64, 100, 100);
+        let player2 = world2
+            .resource::<EntityMappingManager>()
+            .get_entity(0x64)
+            .expect("應有玩家");
+        despawn_player_equipment(&mut world2, player2);
+        let _ = restore_player_equipment(&mut world2, player2, 0x64, &saved_items);
+        drain_packets(&mut rx2);
+
+        assert_eq!(
+            world2.get::<Inventory>(player2).unwrap().items.len(),
+            expected_bp_count
+        );
+        assert_eq!(
+            world2.get::<Inventory>(player2).unwrap().current_weight,
+            expected_bp_weight
+        );
+
+        let reopened = open_or_load_bank_box(&mut world2, player2).expect("重登後應開啟銀行箱");
+        assert_eq!(reopened.status, BankBoxOpenStatus::Existing);
+        assert_eq!(reopened.item_count, 1);
+        let restored_items = world2
+            .get::<PersistedPlayerItems>(player2)
+            .expect("還原後應重建物品快照");
+        assert_eq!(restored_items.bank_box[0].serial, Some(gem_serial));
+
+        let out = drain_packets(&mut rx2);
+        assert!(out.iter().any(|p| matches!(
+            p,
+            UoPacket::ContainerContent { items }
+                if items.len() == 1 && items[0].item_id == 0x0F16 && items[0].amount == 3
+        )));
+
+        // 重載後從銀行箱取出該物品至背包，確認可正常取出
+        let restored_gem = world2.get::<Container>(reopened.container).unwrap().items[0];
+        let restored_gem_serial = serial_of(&world2, restored_gem).expect("應有序列號");
+        assert_eq!(restored_gem_serial, gem_serial);
+        let bp2_serial = player_backpack_serial(&world2, player2, 0x64);
+        lift(&sender2, &mut world2, sid2, 0x64, restored_gem_serial, 3);
+        drop_to(
+            &sender2,
+            &mut world2,
+            sid2,
+            0x64,
+            restored_gem_serial,
+            bp2_serial,
+        );
+
+        assert!(
+            world2
+                .get::<Container>(reopened.container)
+                .unwrap()
+                .items
+                .is_empty()
+        );
+        assert_eq!(
+            world2.get::<Inventory>(player2).unwrap().items.len(),
+            expected_bp_count + 1
+        );
+        assert_eq!(
+            world2.get::<Inventory>(player2).unwrap().current_weight,
+            expected_bp_weight + 6
+        );
+    }
+
+    #[test]
+    fn despawn_player_equipment_is_idempotent_on_despawned_entity() {
+        let (mut world, sender) = setup();
+        let (_sid, _rx) = join(&mut world, &sender, 0x65, 100, 100);
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x65)
+            .expect("應有玩家");
+
+        despawn_player_equipment(&mut world, player);
+        world.despawn(player);
+
+        // 對已銷毀的玩家實體重複呼叫不得 Panic
+        despawn_player_equipment(&mut world, player);
+        sync_player_items_snapshot(&mut world, player);
+    }
+    #[test]
+    fn test_bank_check_issue_double_click_redeem_and_opl_value() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x314, 100, 100);
+        drain_packets(&mut rx);
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x314)
+            .expect("應有玩家");
+        let bank_open = open_or_load_bank_box(&mut world, player).expect("應建立銀行箱");
+
+        // 銀行箱預置兩堆金幣（60,000 + 10,000），重量以 0 計以避開測試容器上限
+        for amount in [60_000u16, 10_000u16] {
+            let gold = world
+                .spawn((
+                    Item {
+                        item_id: ITEM_ID_GOLD,
+                        amount,
+                        weight: amount,
+                        name: "Gold".to_string(),
+                        ..Item::default()
+                    },
+                    ItemLocation::BankBox { owner: player },
+                ))
+                .id();
+            world
+                .resource_mut::<EntityMappingManager>()
+                .register_entity(gold);
+            assert!(
+                world
+                    .get_mut::<Container>(bank_open.container)
+                    .expect("應有銀行箱容器")
+                    .add_item(gold, 0)
+            );
+        }
+
+        let check_serial =
+            issue_bank_check(&mut world, player, 0x314, 25_000).expect("開票應成功");
+        assert_eq!(bank_box_gold(&world, player), 45_000);
+        let check = world
+            .resource::<EntityMappingManager>()
+            .get_entity(check_serial)
+            .expect("應生成支票");
+        let check_item = world.get::<Item>(check).expect("支票應有 Item");
+        assert_eq!(check_item.item_id, ITEM_ID_BANK_CHECK);
+        assert_eq!(check_item.worth, 25_000);
+        assert_eq!(check_item.color, BANK_CHECK_HUE);
+        assert!(!check_item.stackable, "支票不可堆疊");
+        assert_eq!(check_item.loot_type, LootType::Blessed);
+
+        let (_, opl_packet) = crate::core::network_bridge::build_item_opl_packet_with_worth(
+            check_serial,
+            "Bank Check",
+            25_000,
+        );
+        let UoPacket::MegaClilocResponse { properties, .. } = opl_packet else {
+            unreachable!("應為 0xD6 MegaClilocResponse");
+        };
+        assert!(
+            properties
+                .iter()
+                .any(|prop| prop.arguments.contains("Value: 25000 gold")),
+            "OPL 應顯示支票面額"
+        );
+
+        drain_packets(&mut rx);
+        handle_use_item(&mut world, sid, 0x314, check_serial);
+
+        assert_eq!(bank_box_gold(&world, player), 70_000);
+        assert!(!world.entities().contains(check), "兌現後應刪除支票");
+        let stack_amounts: Vec<u16> = world
+            .get::<Container>(bank_open.container)
+            .expect("應有銀行箱容器")
+            .items
+            .iter()
+            .filter_map(|&entity| {
+                world
+                    .get::<Item>(entity)
+                    .filter(|item| item.item_id == ITEM_ID_GOLD)
+                    .map(|item| item.amount)
+            })
+            .collect();
+        assert!(
+            stack_amounts
+                .iter()
+                .all(|&amount| amount <= MAX_GOLD_STACK_AMOUNT),
+            "單堆金幣不得超過 60,000"
+        );
+        assert_eq!(
+            stack_amounts
+                .iter()
+                .map(|&amount| u64::from(amount))
+                .sum::<u64>(),
+            70_000
+        );
+        assert!(
+            drain_packets(&mut rx)
+                .iter()
+                .any(|packet| matches!(packet, UoPacket::DeleteObject { serial } if *serial == check_serial)),
+            "兌現應同步 0x1D 刪除支票"
+        );
+    }
+}
+
+#[cfg(test)]
+mod starter_kit_tests {
+    use super::*;
+
+    fn load_registry() -> StarterKitRegistry {
+        match StarterKitRegistry::from_toml_str(include_str!("../../data/starter_kits.toml")) {
+            Ok(registry) => registry,
+            Err(e) => panic!("內建 starter_kits.toml 應可解析：{e}"),
+        }
+    }
+
+    fn item_amount(kit: &StarterKit, item_id: u16) -> Option<u16> {
+        kit.items
+            .iter()
+            .chain(kit.reagents.iter())
+            .find(|entry| entry.item_id == item_id)
+            .map(|entry| entry.amount)
+    }
+
+    #[test]
+    fn starter_kit_loads_seven_professions() {
+        let registry = load_registry();
+        for profession in [
+            profession::WARRIOR,
+            profession::MAGE,
+            profession::BLACKSMITH,
+            profession::NECROMANCER,
+            profession::PALADIN,
+            profession::SAMURAI,
+            profession::NINJA,
+        ] {
+            assert!(
+                registry.kits.iter().any(|kit| kit.profession == profession),
+                "缺少職業 {profession} 的初始物資配置"
+            );
+        }
+    }
+
+    #[test]
+    fn starter_kit_warrior_equipment_and_gold() {
+        let kit = load_registry().kit_for(profession::WARRIOR);
+        assert_eq!(kit.gold, 100);
+        assert!(kit.book_item_id.is_none());
+        assert_eq!(kit.equipment.len(), 1);
+        assert_eq!(kit.equipment[0].item_id, 0x0F61);
+        assert_eq!(item_amount(&kit, ITEM_ID_BANDAGE), Some(10));
+    }
+
+    #[test]
+    fn starter_kit_mage_book_and_reagents() {
+        let kit = load_registry().kit_for(profession::MAGE);
+        assert_eq!(kit.book_item_id, Some(0x0EFA));
+        // 對齊 ServUO CharacterCreation 的初始法術位元遮罩。
+        assert_eq!(
+            kit.spells,
+            vec![4, 5, 6, 11, 12, 16, 18, 20, 22, 28, 29, 30]
+        );
+        // 附三張一至三圈卷軸供抄錄。
+        assert_eq!(item_amount(&kit, 0x1F2D), Some(1));
+        assert_eq!(item_amount(&kit, 0x1F35), Some(1));
+        assert_eq!(item_amount(&kit, 0x1F3D), Some(1));
+        assert_eq!(kit.reagents.len(), 3);
+        let reagent_total: u16 = kit.reagents.iter().map(|entry| entry.amount).sum();
+        assert_eq!(reagent_total, 15);
+        assert_eq!(item_amount(&kit, 0x0F7A), Some(5));
+    }
+
+    #[test]
+    fn starter_kit_blacksmith_tools_and_materials() {
+        let kit = load_registry().kit_for(profession::BLACKSMITH);
+        assert!(kit.book_item_id.is_none());
+        assert_eq!(kit.equipment[0].item_id, 0x13E3);
+        assert_eq!(item_amount(&kit, 0x0FBB), Some(1));
+        assert_eq!(item_amount(&kit, 0x1BF2), Some(50));
+    }
+
+    #[test]
+    fn starter_kit_necromancer_book_and_reagents() {
+        let kit = load_registry().kit_for(profession::NECROMANCER);
+        assert_eq!(kit.book_item_id, Some(0x2253));
+        assert_eq!(kit.spells, vec![101, 108, 112, 116]);
+        let reagent_total: u16 = kit.reagents.iter().map(|entry| entry.amount).sum();
+        assert_eq!(reagent_total, 15);
+    }
+
+    #[test]
+    fn starter_kit_paladin_samurai_ninja_books() {
+        let registry = load_registry();
+        let paladin = registry.kit_for(profession::PALADIN);
+        assert_eq!(paladin.book_item_id, Some(0x2252));
+        assert_eq!(paladin.spells, (201..=210).collect::<Vec<u32>>());
+        let samurai = registry.kit_for(profession::SAMURAI);
+        assert_eq!(samurai.book_item_id, Some(0x238C));
+        assert!(samurai.spells.is_empty(), "武士初始法書應為空書");
+        let ninja = registry.kit_for(profession::NINJA);
+        assert_eq!(ninja.book_item_id, Some(0x23A0));
+        assert!(ninja.spells.is_empty(), "忍者初始法書應為空書");
+        assert_eq!(item_amount(&ninja, 0x27AE), Some(25));
+    }
+
+    #[test]
+    fn starter_kit_missing_file_falls_back_without_panic() {
+        let registry =
+            StarterKitRegistry::load_or_default("/nonexistent/ardor_uo/starter_kits.toml");
+        assert!(registry.kits.len() >= 7);
+        let kit = registry.kit_for(profession::WARRIOR);
+        assert_eq!(kit.gold, 100);
+        assert!(kit.equipment.iter().any(|entry| entry.item_id == 0x0F61));
+    }
+
+    #[test]
+    fn starter_kit_unknown_profession_uses_safe_fallback() {
+        let kit = load_registry().kit_for(profession::CUSTOM);
+        assert!(!kit.items.is_empty());
+        assert_eq!(kit.gold, 100);
+    }
+
+    #[test]
+    fn mage_starter_book_carries_servuo_spell_mask_and_scrolls() {
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+        world.insert_resource(load_registry());
+        let player = world.spawn(Inventory::default()).id();
+        let appearance = CharacterAppearance {
+            profession: profession::MAGE,
+            ..CharacterAppearance::default()
+        };
+
+        let _ = spawn_starter_equipment(&mut world, player, 0x0000_1234, &appearance);
+
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("創角後應有背包");
+        let items = world
+            .get::<Container>(bp_entity)
+            .expect("背包應為容器")
+            .items
+            .clone();
+
+        let book_entity = items
+            .iter()
+            .copied()
+            .find(|&entity| {
+                world
+                    .get::<Item>(entity)
+                    .is_some_and(|item| item.item_id == SpellbookType::Magery.item_id())
+            })
+            .expect("法師創角應在背包生成魔法書");
+        let book = world
+            .get::<SpellbookComponent>(book_entity)
+            .expect("魔法書應掛載 SpellbookComponent");
+        assert_eq!(book.scroll_offset, 1);
+        assert!(book.has_spell(4), "應預寫 Heal");
+        assert!(book.has_spell(30), "應預寫 Lightning");
+        assert!(!book.has_spell(1), "不應預寫 Clumsy（僅可由卷軸抄錄）");
+
+        let scroll_count = items
+            .iter()
+            .filter(|&&entity| {
+                world
+                    .get::<Item>(entity)
+                    .is_some_and(|item| (0x1F2D..=0x1F6D).contains(&item.item_id))
+            })
+            .count();
+        assert_eq!(scroll_count, 3, "法師創角應附三張法術卷軸");
+    }
+
+    #[test]
+    fn test_corpse_death_preserves_body_id_name_loot_and_0x3c_for_rat_and_alligator() {
+        let mut world = World::new();
+        let (sender, mut bridge) = crate::core::network_bridge::create_network_bridge(16, 16);
+        let sid = sender.allocate_session_id();
+        let (tx, mut rx) = sender.create_outbound_channel();
+        let addr: std::net::SocketAddr = "127.0.0.1:2593".parse().expect("解析測試位址失敗");
+        bridge.register_session(sid, addr, tx);
+        world.insert_resource(bridge);
+        world.init_resource::<EntityMappingManager>();
+        world.init_resource::<Messages<EntityDiedEvent>>();
+
+        let player = world
+            .spawn((
+                Player::new("acc_rat".into(), "Hunter".into(), 0x1001),
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                SessionLink {
+                    session_id: sid,
+                    player_serial: 0x1001,
+                    persistent_entity_id: 1,
+                },
+                NetworkSerial::new(0x1001),
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(player, 0x1001);
+        // 生產環境於進世界時必定綁定玩家實體；測試須補齊，否則 `resolve_player`
+        // 因 `in_world=false` 拒絕雙擊請求而無法驗證屍體容器封包。
+        world
+            .resource_mut::<crate::core::network_bridge::EcsNetworkBridge>()
+            .bind_player_entity(
+                sid,
+                player,
+                "acc_rat".to_string(),
+                "Hunter".to_string(),
+                0x1001,
+                1,
+            );
+
+        let rat = world
+            .spawn((
+                Transform::new(Vec3::new(101.0, 100.0, 0.0), 0, 0),
+                CombatStats::default(),
+                UoAppearance {
+                    body_type: 0x00EE,
+                    hue: 0x01BB,
+                    ..UoAppearance::default()
+                },
+                Tag::new("老鼠"),
+            ))
+            .id();
+        let rat_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(rat);
+        world.entity_mut(rat).insert(NetworkSerial::new(rat_serial));
+
+        let alligator = world
+            .spawn((
+                Transform::new(Vec3::new(102.0, 100.0, 0.0), 0, 0),
+                CombatStats::default(),
+                UoAppearance {
+                    body_type: 0x00CA,
+                    hue: 0,
+                    ..UoAppearance::default()
+                },
+                Mobile {
+                    name_mod: Some("鱷魚".to_string()),
+                    ..Mobile::default()
+                },
+            ))
+            .id();
+        let gator_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(alligator);
+        world
+            .entity_mut(alligator)
+            .insert(NetworkSerial::new(gator_serial));
+
+        {
+            let mut msgs = world.resource_mut::<Messages<EntityDiedEvent>>();
+            msgs.write(EntityDiedEvent {
+                entity: rat,
+                killer: Some(player),
+                timestamp: Instant::now(),
+            });
+            msgs.write(EntityDiedEvent {
+                entity: alligator,
+                killer: Some(player),
+                timestamp: Instant::now(),
+            });
+        }
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems((corpse_death_system, apply_corpse_loot_system).chain());
+        schedule.run(&mut world);
+
+        // 1. 驗證兩個屍體的 Body ID (amount)、名稱、與非空戰利品
+        let mut corpses: Vec<(Entity, Item, Vec<Entity>)> = Vec::new();
+        {
+            let mut q = world.query::<(Entity, &Item, &Container, &Corpse)>();
+            for (ent, item, container, _) in q.iter(&world) {
+                corpses.push((ent, item.clone(), container.items.clone()));
+            }
+        }
+        assert_eq!(corpses.len(), 2, "應生成 2 具屍體");
+
+        let rat_corpse = corpses
+            .iter()
+            .find(|(_, item, _)| item.amount == 0x00EE)
+            .expect("應找到老鼠 Body ID (0x00EE) 的屍體");
+        assert_eq!(rat_corpse.1.item_id, ITEM_ID_CORPSE);
+        assert_eq!(rat_corpse.1.color, 0x01BB);
+        assert_eq!(rat_corpse.1.name, "老鼠 的屍體");
+        assert!(!rat_corpse.2.is_empty(), "老鼠屍體應包含掉落物");
+
+        let gator_corpse = corpses
+            .iter()
+            .find(|(_, item, _)| item.amount == 0x00CA)
+            .expect("應找到鱷魚 Body ID (0x00CA) 的屍體");
+        assert_eq!(gator_corpse.1.name, "鱷魚 的屍體");
+        assert!(!gator_corpse.2.is_empty(), "鱷魚屍體應包含掉落物");
+
+        // 2. 驗證所有掉落物皆有 NetworkSerial 與 ItemLocation::Corpse
+        for &(corpse_ent, _, ref loot_entities) in &corpses {
+            for &loot_ent in loot_entities {
+                assert!(
+                    world.get::<NetworkSerial>(loot_ent).is_some(),
+                    "戰利品應分配 NetworkSerial"
+                );
+                assert_eq!(
+                    world.get::<ItemLocation>(loot_ent),
+                    Some(&ItemLocation::Corpse { corpse: corpse_ent }),
+                    "戰利品應關聯至該屍體容器"
+                );
+            }
+        }
+
+        // 3. 驗證死亡廣播封包：0x1A WorldItem (amount=0x00EE)、0x89 CorpseClothing、0x54 死亡音效
+        let mut events = Vec::new();
+        while let Ok(ev) = rx.try_recv() {
+            events.push(ev);
+        }
+        assert!(events.iter().any(|e| matches!(
+            e,
+            EcsToNetEvent::SendPacket(UoPacket::WorldItem {
+                item_id: ITEM_ID_CORPSE,
+                amount: 0x00EE,
+                ..
+            })
+        )));
+        assert!(events.iter().any(|e| matches!(
+            e,
+            EcsToNetEvent::SendRawPacket(raw) if !raw.is_empty() && raw[0] == 0x89
+        )));
+        assert!(events.iter().any(|e| matches!(
+            e,
+            EcsToNetEvent::SendRawPacket(raw)
+                if raw.len() == 12
+                    && raw[0] == 0x54
+                    && u16::from_be_bytes([raw[2], raw[3]]) == creature_death_sound(0x00EE)
+        )));
+
+        // 4. 玩家雙擊老鼠屍體 -> 應收到 0x24 (gump=0x0009) 與非空 0x3C ContainerContent
+        let rat_corpse_serial = world
+            .get::<NetworkSerial>(rat_corpse.0)
+            .expect("屍體應有 serial")
+            .serial;
+        handle_use_item(&mut world, sid, 0x1001, rat_corpse_serial);
+
+        let mut open_gump = None;
+        let mut content_items = Vec::new();
+        while let Ok(ev) = rx.try_recv() {
+            match ev {
+                EcsToNetEvent::SendPacket(UoPacket::ContainerOpen { serial, gump_id })
+                    if serial == rat_corpse_serial =>
+                {
+                    open_gump = Some(gump_id);
+                }
+                EcsToNetEvent::SendPacket(UoPacket::ContainerContent { items }) => {
+                    content_items = items;
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(open_gump, Some(CORPSE_GUMP_ID));
+        assert!(
+            content_items.iter().any(|info| info.item_id == 0x09F1)
+                && content_items
+                    .iter()
+                    .any(|info| info.item_id == ITEM_ID_GOLD),
+            "雙擊老鼠屍體 0x3C 應包含生肉與金幣，實際：{content_items:?}"
+        );
+    }
+
+    #[test]
+    fn test_humanoid_npc_death_transfers_equipment_and_emits_0x89_clothing() {
+        let mut world = World::new();
+        let (sender, mut bridge) = crate::core::network_bridge::create_network_bridge(16, 16);
+        let sid = sender.allocate_session_id();
+        let (tx, mut rx) = sender.create_outbound_channel();
+        let addr: std::net::SocketAddr = "127.0.0.1:2593".parse().expect("解析測試位址失敗");
+        bridge.register_session(sid, addr, tx);
+        world.insert_resource(bridge);
+        world.init_resource::<EntityMappingManager>();
+        world.init_resource::<Messages<EntityDiedEvent>>();
+
+        world.spawn((
+            Player::new("acc_obs".into(), "Observer".into(), 0x1001),
+            Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+            SessionLink {
+                session_id: sid,
+                player_serial: 0x1001,
+                persistent_entity_id: 1,
+            },
+        ));
+
+        let dagger_ent = world
+            .spawn(Item {
+                item_id: ITEM_ID_DAGGER,
+                amount: 1,
+                weight: 1,
+                name: "匕首".to_string(),
+                movable: true,
+                ..Item::default()
+            })
+            .id();
+        let dagger_serial = allocate_item_serial(&world.resource::<EntityMappingManager>())
+            .expect("應可分配武器序號");
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(dagger_ent, dagger_serial);
+        world
+            .entity_mut(dagger_ent)
+            .insert(NetworkSerial::new(dagger_serial));
+
+        let mut npc_eq = PlayerEquipment::default();
+        npc_eq.layers.push((layer::ONE_HANDED, dagger_ent));
+
+        let bandit = world
+            .spawn((
+                Transform::new(Vec3::new(101.0, 100.0, 0.0), 0, 0),
+                CombatStats::default(),
+                UoAppearance {
+                    body_type: 0x0190,
+                    ..UoAppearance::default()
+                },
+                Tag::new("強盜"),
+                npc_eq,
+            ))
+            .id();
+        let bandit_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(bandit);
+        world
+            .entity_mut(bandit)
+            .insert(NetworkSerial::new(bandit_serial));
+
+        world
+            .resource_mut::<Messages<EntityDiedEvent>>()
+            .write(EntityDiedEvent {
+                entity: bandit,
+                killer: None,
+                timestamp: Instant::now(),
+            });
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems((corpse_death_system, apply_corpse_loot_system).chain());
+        schedule.run(&mut world);
+
+        let mut q = world.query::<(&Item, &Container, &Corpse)>();
+        let (corpse_item, corpse_container, _) = q.iter(&world).next().expect("應生成強盜屍體");
+        assert_eq!(corpse_item.amount, 0x0190);
+        assert_eq!(corpse_item.name, "強盜 的屍體");
+        assert!(
+            corpse_container.items.contains(&dagger_ent),
+            "人形怪物裝備的匕首應轉移至屍體容器"
+        );
+
+        let mut found_0x89_with_dagger = false;
+        while let Ok(ev) = rx.try_recv() {
+            if let EcsToNetEvent::SendRawPacket(raw) = ev
+                && raw.len() >= 13
+                && raw[0] == 0x89
+                && raw[7] == layer::ONE_HANDED
+                && u32::from_be_bytes([raw[8], raw[9], raw[10], raw[11]]) == dagger_serial
+            {
+                found_0x89_with_dagger = true;
+            }
+        }
+        assert!(
+            found_0x89_with_dagger,
+            "0x89 Corpse Clothing 應包含死者生前裝備層與序號"
+        );
+    }
+
+}

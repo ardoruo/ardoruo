@@ -1,0 +1,853 @@
+# Ilshenar (Map 2) — 動物配置
+# 檔案：data/world/ilshenar/animals.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "ilshenar_rat_fort_animal"
+map_id = 2
+x = 630
+y = 828
+z = -55
+max_count = 10
+home_range = 110
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_lakeshire_animal"
+map_id = 2
+x = 1127
+y = 1112
+z = -34
+max_count = 4
+home_range = 35
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_3a5bsdvaq5rb_animal"
+map_id = 2
+x = 1135
+y = 743
+z = -80
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 238
+name = "下水道老鼠"
+
+[[spawners.entries]]
+body_id = 202
+name = "鱷魚"
+
+[[spawners]]
+spawn_id = "ilshenar_compassion_ehyt5gn2qkhb_animal"
+map_id = 2
+x = 1110
+y = 542
+z = -77
+max_count = 3
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_t5ezdx0pxpl9_animal"
+map_id = 2
+x = 564
+y = 1142
+z = -99
+max_count = 10
+home_range = 65
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_compassion_1nbh8t9l6hdz_animal"
+map_id = 2
+x = 1108
+y = 492
+z = -80
+max_count = 5
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_rmko1vd01hgn_animal"
+map_id = 2
+x = 1593
+y = 602
+z = 7
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 210
+name = "沙漠陸行鳥"
+
+[[spawners]]
+spawn_id = "ilshenar_nox_tereg_7p5bq6jbdujd_animal"
+map_id = 2
+x = 430
+y = 1176
+z = -68
+max_count = 4
+home_range = 60
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners.entries]]
+body_id = 202
+name = "鱷魚"
+
+[[spawners]]
+spawn_id = "ilshenar_compassion_ncwel9klu5bq_animal"
+map_id = 2
+x = 1108
+y = 492
+z = -80
+max_count = 3
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "ilshenar_mistas_animal"
+map_id = 2
+x = 703
+y = 984
+z = -68
+max_count = 10
+home_range = 65
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_hqi8lg3vqnyz_animal"
+map_id = 2
+x = 646
+y = 1209
+z = -93
+max_count = 10
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_mushroom_cave_animal"
+map_id = 2
+x = 1480
+y = 1207
+z = -18
+max_count = 4
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "ilshenar_terort_skitas_animal"
+map_id = 2
+x = 685
+y = 340
+z = -64
+max_count = 10
+home_range = 170
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_uahfwtdf88l3_animal"
+map_id = 2
+x = 605
+y = 1061
+z = -84
+max_count = 10
+home_range = 55
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_j4g8gzdou9uj_animal"
+map_id = 2
+x = 460
+y = 469
+z = -49
+max_count = 10
+home_range = 75
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_animal"
+map_id = 2
+x = 733
+y = 1238
+z = -68
+max_count = 10
+home_range = 65
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_compassion_9oljhuw89d3q_animal"
+map_id = 2
+x = 1110
+y = 542
+z = -77
+max_count = 5
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_h4pr8d3shn4t_animal"
+map_id = 2
+x = 652
+y = 555
+z = -72
+max_count = 10
+home_range = 75
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_honor_animal"
+map_id = 2
+x = 588
+y = 674
+z = -60
+max_count = 10
+home_range = 100
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_humility_id8fk5kxnx64_animal"
+map_id = 2
+x = 468
+y = 874
+z = -80
+max_count = 10
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_ejl2h0tk1upx_animal"
+map_id = 2
+x = 605
+y = 973
+z = -82
+max_count = 10
+home_range = 65
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_nox_tereg_ysnqedo1pq0q_animal"
+map_id = 2
+x = 350
+y = 1204
+z = -38
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners.entries]]
+body_id = 202
+name = "鱷魚"
+
+[[spawners]]
+spawn_id = "ilshenar_valor_animal"
+map_id = 2
+x = 377
+y = 340
+z = -14
+max_count = 10
+home_range = 150
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_pleh0pr2cj2o_animal"
+map_id = 2
+x = 1160
+y = 681
+z = -80
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 238
+name = "下水道老鼠"
+
+[[spawners.entries]]
+body_id = 202
+name = "鱷魚"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_z3ct3fr0dfl6_animal"
+map_id = 2
+x = 514
+y = 1225
+z = -66
+max_count = 10
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_animal"
+map_id = 2
+x = 1592
+y = 1191
+z = -20
+max_count = 4
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "ilshenar_sheep_farm_animal"
+map_id = 2
+x = 1319
+y = 1331
+z = -14
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_animal"
+map_id = 2
+x = 66
+y = 1171
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "Nightmare"
+
+[[spawners]]
+spawn_id = "ilshenar_humility_fubgkd2xcdd5_animal"
+map_id = 2
+x = 397
+y = 958
+z = -80
+max_count = 10
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_passage_animal"
+map_id = 2
+x = 400
+y = 1334
+z = -37
+max_count = 4
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners.entries]]
+body_id = 202
+name = "鱷魚"
+
+[[spawners]]
+spawn_id = "ilshenar_sacrifice_animal"
+map_id = 2
+x = 1318
+y = 1246
+z = -13
+max_count = 4
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_p2wumzf5lix8_animal"
+map_id = 2
+x = 1070
+y = 750
+z = -80
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 238
+name = "下水道老鼠"
+
+[[spawners.entries]]
+body_id = 202
+name = "鱷魚"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_hu8r2zuhzlfy_animal"
+map_id = 2
+x = 1647
+y = 602
+z = -14
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 210
+name = "沙漠陸行鳥"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_9og99k32vqhf_animal"
+map_id = 2
+x = 681
+y = 1125
+z = -73
+max_count = 10
+home_range = 65
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "Tropicalbird"
+
+[[spawners.entries]]
+body_id = 290
+name = "野豬"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_animal"
+map_id = 2
+x = 2131
+y = 1173
+z = -46
+max_count = 3
+home_range = 8
+min_delay_s = 10
+max_delay_s = 60
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_desert_animal"
+map_id = 2
+x = 2160
+y = 1178
+z = -40
+max_count = 3
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"

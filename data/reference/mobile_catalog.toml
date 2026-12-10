@@ -1,0 +1,194 @@
+# ServUO 生物分類目錄（轉換自 Data/mobiles.cfg）
+
+[[categories]]
+path = "Mobiles"
+members = ["Mobile"]
+
+[[categories]]
+path = "Mobiles / Champions"
+members = ["Harrower", "Silvani", "HarrowerTentacles"]
+
+[[categories]]
+path = "Mobiles / Dummies"
+members = ["DummyMace", "DummyFence", "DummySword", "DummyNox", "DummyStun", "DummySuper", "DummyHealer", "DummyAssassin", "DummyThief"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals"
+members = ["Gorilla", "Walrus", "Alligator", "Llama", "PackLlama", "PackHorse", "BullFrog", "GiantToad", "Hind", "GreatHart", "DireWolf", "GreyWolf", "TimberWolf", "WhiteWolf", "HellHound", "Dog", "GrizzlyBear", "PolarBear", "BlackBear", "BrownBear", "Bull", "Cow", "Bird", "Eagle", "Chicken", "Boar", "Pig", "Rabbit", "JackRabbit", "Rat", "SewerRat", "GiantRat", "Goat", "MountainGoat", "Sheep", "Panther", "PredatorHellCat", "HellCat", "SnowLeopard", "Cougar", "Cat"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Birds & Fowl"
+members = ["Bird", "Eagle", "Chicken"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Bovines"
+members = ["Bull", "Cow"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Bruins"
+members = ["GrizzlyBear", "PolarBear", "BlackBear", "BrownBear"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Canines"
+members = ["DireWolf", "GreyWolf", "TimberWolf", "WhiteWolf", "HellHound", "Dog"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Deer"
+members = ["Hind", "GreatHart"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Felines"
+members = ["Panther", "PredatorHellCat", "HellCat", "SnowLeopard", "Cougar", "Cat"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Frogs & Toads"
+members = ["BullFrog", "GiantToad"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Lizards"
+members = ["Alligator"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Llamas & Pack Animals"
+members = ["Llama", "PackLlama", "PackHorse"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Rodents"
+members = ["Rabbit", "JackRabbit", "Rat", "SewerRat", "GiantRat"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Porcines"
+members = ["Boar", "Pig"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Ruminants"
+members = ["Goat", "MountainGoat", "Sheep"]
+
+[[categories]]
+path = "Mobiles / Creatures / Animals / Uncategorized"
+members = ["Gorilla", "Walrus"]
+
+[[categories]]
+path = "Mobiles / Creatures / Ants"
+members = ["RedSolenWorker", "RedSolenWarrior", "RedSolenQueen", "RedSolenInfiltratorQueen", "RedSolenInfiltratorWarrior", "BlackSolenWorker", "BlackSolenWarrior", "BlackSolenQueen", "BlackSolenInfiltratorQueen", "BlackSolenInfiltratorWarrior"]
+
+[[categories]]
+path = "Mobiles / Creatures / Ants / Red"
+members = ["RedSolenWorker", "RedSolenWarrior", "RedSolenQueen", "RedSolenInfiltratorQueen", "RedSolenInfiltratorWarrior"]
+
+[[categories]]
+path = "Mobiles / Creatures / Ants / Black"
+members = ["BlackSolenWorker", "BlackSolenWarrior", "BlackSolenQueen", "BlackSolenInfiltratorQueen", "BlackSolenInfiltratorWarrior"]
+
+[[categories]]
+path = "Mobiles / Creatures / Elementals"
+members = ["DullCopperElemental", "ShadowIronElemental", "CopperElemental", "BronzeElemental", "GoldenElemental", "AgapiteElemental", "VeriteElemental", "ValoriteElemental", "AirElemental", "BloodElemental", "FireElemental", "IceElemental", "WaterElemental", "PoisonElemental", "ToxicElemental", "EarthElemental", "SnowElemental"]
+
+[[categories]]
+path = "Mobiles / Creatures / Elementals / Ore Elementals"
+members = ["DullCopperElemental", "ShadowIronElemental", "CopperElemental", "BronzeElemental", "GoldenElemental", "AgapiteElemental", "VeriteElemental", "ValoriteElemental"]
+
+[[categories]]
+path = "Mobiles / Creatures / Marine"
+members = ["Dolphin", "SeaSerpent", "DeepSeaSerpent"]
+
+[[categories]]
+path = "Mobiles / Creatures / Good"
+members = ["Pixie", "Wisp", "EtherealWarrior", "Centaur"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Age of Shadows"
+members = ["FleshGolem", "Gibberling", "GoreFiend", "Ravager", "SkitteringHopper", "Treefellow", "VampireBat", "WailingBanshee", "AbysmalHorror", "BoneDemon", "CrystalElemental", "DarknightCreeper", "DemonKnight", "Devourer", "FleshRenderer", "Impaler", "MoundOfMaggots", "PatchworkSkeleton", "ShadowKnight", "WandererOfTheVoid", "ChaosDaemon", "HordeMinion"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Daemons"
+members = ["IceFiend", "Balron", "Daemon"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Dragons & Wyrms"
+members = ["Dragon", "WhiteWyrm", "SerpentineDragon", "AncientWyrm", "ShadowWyrm", "SkeletalDragon", "Drake", "Wyvern"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Gargoyles"
+members = ["Gargoyle", "FireGargoyle", "StoneGargoyle"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Harpies"
+members = ["Harpy", "StoneHarpy"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Humans"
+members = ["EvilMage", "EvilMageLord", "Betrayer", "Brigand", "Executioner", "Guardian", "KhaldunSummoner", "KhaldunZealot"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Lizards"
+members = ["LavaLizard", "Lizardman"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Mongbats, Imps, & Headless Ones"
+members = ["Mongbat", "StrongMongbat", "Imp", "HeadlessOne"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Ogres, Ettins, Trolls, Cyclopses, & Titans"
+members = ["Titan", "Cyclops", "Ettin", "FrostTroll", "Ogre", "Troll", "ArcticOgreLord", "OgreLord"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Ophidians"
+members = ["OphidianMage", "OphidianArchmage", "OphidianMatriarch", "OphidianWarrior", "OphidianKnight"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Orcs"
+members = ["OrcishMage", "Orc", "OrcishLord", "OrcBomber", "OrcCaptain", "OrcishLord", "OrcBrute"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Plague Beasts, Bog Things, & Slimes"
+members = ["Jwilson", "FrostOoze", "Slime", "PlagueSpawn", "PlagueBeast", "BogThing", "Bogling"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Plants"
+members = ["Corpser", "Quagmire", "WhippingVine", "SwampTentacle", "Reaper"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Ratmen"
+members = ["Ratman", "RatmanArcher", "RatmanMage"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Serpents"
+members = ["IceSerpent", "IceSnake", "LavaSerpent", "LavaSnake", "GiantSerpent", "SilverSerpent", "Snake"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Spiders"
+members = ["DreadSpider", "FrostSpider", "GiantSpider"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Terathans"
+members = ["TerathanMatriarch", "TerathanAvenger", "TerathanDrone", "TerathanWarrior"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Undead"
+members = ["AncientLich", "Bogle", "BoneMagi", "Lich", "LichLord", "Shade", "SkeletalMage", "Spectre", "Wraith", "BoneKnight", "SkeletalKnight", "Ghoul", "RottingCorpse", "Skeleton", "Zombie", "Mummy"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Undead / Ghosts"
+members = ["Bogle", "Shade", "Spectre", "Wraith", "Ghoul"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Undead / Skeletons"
+members = ["BoneMagi", "SkeletalMage", "BoneKnight", "SkeletalKnight", "Skeleton"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Undead / Walking Dead"
+members = ["RottingCorpse", "Zombie", "Mummy"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Undead / Liches"
+members = ["AncientLich", "Lich", "LichLord"]
+
+[[categories]]
+path = "Mobiles / Creatures / Evil / Vortexes & Blade Spirits"
+members = ["EnergyVortex", "SandVortex", "BladeSpirits"]
+
+[[categories]]
+path = "Mobiles / Uncategorized"
+members = ["Mobile"]
+

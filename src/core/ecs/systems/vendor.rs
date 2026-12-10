@@ -1,0 +1,1767 @@
+//! 商人買賣協議（W-23）：商人物品庫存、定價、金幣／銀行扣款與庫存補貨引擎。
+//!
+//! 本模組純粹為 ECS 邏輯，不涉及網路封包編碼；網路層透過
+//! [`crate::core::network_bridge`] 呼叫此處的結算函式，並自行下發 `0x74`/`0x9E`
+//! 視窗與狀態回饋。所有金幣操作皆採飽和運算，避免溢位與下溢，異常情境
+//! 以 [`VendorError`] 回傳而不 Panic。
+
+use std::collections::{HashMap, HashSet};
+use std::fmt;
+
+use bevy_ecs::component::Component;
+use bevy_ecs::entity::Entity;
+use bevy_ecs::world::World;
+
+use crate::core::ecs::components::Item;
+use crate::core::ecs::systems::inventory::Container;
+use crate::core::entity_mapping::EntityMappingManager;
+use crate::core::item_network::{
+    BankBox, ITEM_ID_GOLD, ItemLocation, PlayerEquipment, bank_box_gold,
+};
+
+/// 商人物品清單條目（共用於 `0x74 OpenBuyWindow` 與 `0x9E VendorSellList` 的線路表單）
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VendorListEntry {
+    /// 該物品在商人處的識別序號（僅供客戶端對照，結算時以 `item_id` 為準）
+    pub item_serial: u32,
+    pub item_id: u16,
+    pub amount: u16,
+    /// 該物品重量（用於檢查買入後玩家負重）
+    pub weight: u16,
+    /// 單價（金幣）
+    pub price: u32,
+}
+
+/// 預設商人業別，用於載入內建商店配置
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum VendorPreset {
+    Provisioner,
+    Blacksmith,
+    Mage,
+    Healer,
+}
+
+/// 單一可購買品項配置
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VendorForSaleConfig {
+    pub item_id: u16,
+    pub weight: u16,
+    pub base_price: u32,
+    pub initial_stock: u16,
+    pub max_stock: u16,
+    /// `[待確認規格]` 價格浮動／溢價百分比規則尚未定案，預設配置採固定 `0`
+    pub markup_percent: u32,
+}
+
+/// 單一可收購品項配置
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VendorBuyBackConfig {
+    pub item_id: u16,
+    pub unit_price: u32,
+}
+
+/// Vendor 商店預設配置資料結構
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VendorShopConfig {
+    pub preset_name: String,
+    /// `[待確認規格]` 補貨週期規則（固定時間／動態縮短）尚未定案，預設採靜態秒數
+    pub restock_interval_secs: u64,
+    pub for_sale: Vec<VendorForSaleConfig>,
+    pub buy_back: Vec<VendorBuyBackConfig>,
+}
+
+/// Vendor 配置載入與建構驗證錯誤
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VendorConfigError {
+    EmptyCatalog,
+    ZeroPrice {
+        item_id: u16,
+    },
+    InvalidStockBounds {
+        item_id: u16,
+        initial: u16,
+        max: u16,
+    },
+    DuplicateForSaleItem {
+        item_id: u16,
+    },
+    DuplicateBuyBackItem {
+        item_id: u16,
+    },
+}
+
+impl fmt::Display for VendorConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::EmptyCatalog => write!(f, "vendor catalog cannot be empty"),
+            Self::ZeroPrice { item_id } => {
+                write!(f, "item 0x{item_id:04X} must have a non-zero price")
+            }
+            Self::InvalidStockBounds {
+                item_id,
+                initial,
+                max,
+            } => write!(
+                f,
+                "item 0x{item_id:04X} has invalid stock bounds: initial={initial}, max={max}"
+            ),
+            Self::DuplicateForSaleItem { item_id } => {
+                write!(f, "duplicate for-sale item_id 0x{item_id:04X}")
+            }
+            Self::DuplicateBuyBackItem { item_id } => {
+                write!(f, "duplicate buy-back item_id 0x{item_id:04X}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for VendorConfigError {}
+
+/// `[待確認規格]` 預設補貨週期（秒），待後續確認實際遊戲平衡週期
+const DEFAULT_RESTOCK_INTERVAL_SECS: u64 = 3600;
+const PRESET_SERIAL_BASE: u32 = 0x4001_0000;
+
+/// 取得各業別預設商店配置
+pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
+    match preset {
+        VendorPreset::Provisioner => VendorShopConfig {
+            preset_name: "Provisioner".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0E75, // Backpack
+                    weight: 3,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F64, // Torch
+                    weight: 1,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x097B, // Cooked Fish Steak
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x0E75,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F64,
+                    unit_price: 4,
+                },
+            ],
+        },
+        VendorPreset::Blacksmith => VendorShopConfig {
+            preset_name: "Blacksmith".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0F51, // Dagger
+                    weight: 1,
+                    base_price: 21,
+                    initial_stock: 15,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x13B9, // Viking Sword
+                    weight: 6,
+                    base_price: 55,
+                    initial_stock: 10,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1B74, // Metal Kite Shield
+                    weight: 7,
+                    base_price: 123,
+                    initial_stock: 8,
+                    max_stock: 10,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x0F51,
+                    unit_price: 10,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1BF2, // Iron Ingot
+                    unit_price: 4,
+                },
+            ],
+        },
+        VendorPreset::Mage => VendorShopConfig {
+            preset_name: "Mage".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0F7A, // Black Pearl
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 50,
+                    max_stock: 50,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F7B, // Blood Moss
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 50,
+                    max_stock: 50,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F0E, // Empty Bottle
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 30,
+                    max_stock: 30,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![VendorBuyBackConfig {
+                item_id: 0x0F7A,
+                unit_price: 2,
+            }],
+        },
+        VendorPreset::Healer => VendorShopConfig {
+            preset_name: "Healer".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0E21, // Clean Bandage
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F0C, // Lesser Heal Potion
+                    weight: 1,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![VendorBuyBackConfig {
+                item_id: 0x0F0E,
+                unit_price: 2,
+            }],
+        },
+    }
+}
+
+/// 商人物品庫存元件，掛載於商人／店員 NPC 實體上
+#[derive(Component, Debug, Clone, Default)]
+pub struct VendorInventoryComponent {
+    /// 販售清單：玩家可從商人處購買的物品（對應 `0x74` 內容）
+    pub for_sale: Vec<VendorListEntry>,
+    /// 每個販售條目序號（`item_serial`）對應的最大庫存上限
+    pub max_stocks: HashMap<u32, u16>,
+    /// 收購價目：商人願意從玩家收購的物品類型與單價（對應 `0x9E` 內容）
+    pub buy_prices: Vec<(u16, u32)>,
+    /// 補貨週期（秒）
+    pub restock_interval_secs: u64,
+    /// 距下次補貨尚餘秒數（`vendor_restock_system` 於每 tick 遞減，歸零後補貨並重設）
+    pub restock_timer_secs: u64,
+}
+
+impl VendorInventoryComponent {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 依商店配置建構並驗證庫存元件
+    pub fn from_config(config: &VendorShopConfig) -> Result<Self, VendorConfigError> {
+        if config.for_sale.is_empty() && config.buy_back.is_empty() {
+            return Err(VendorConfigError::EmptyCatalog);
+        }
+
+        let mut seen_sale_ids = HashSet::with_capacity(config.for_sale.len());
+        let mut for_sale = Vec::with_capacity(config.for_sale.len());
+        let mut max_stocks = HashMap::with_capacity(config.for_sale.len());
+
+        for (idx, item) in config.for_sale.iter().enumerate() {
+            if !seen_sale_ids.insert(item.item_id) {
+                return Err(VendorConfigError::DuplicateForSaleItem {
+                    item_id: item.item_id,
+                });
+            }
+            if item.base_price == 0 {
+                return Err(VendorConfigError::ZeroPrice {
+                    item_id: item.item_id,
+                });
+            }
+            if item.max_stock == 0 || item.initial_stock > item.max_stock {
+                return Err(VendorConfigError::InvalidStockBounds {
+                    item_id: item.item_id,
+                    initial: item.initial_stock,
+                    max: item.max_stock,
+                });
+            }
+
+            let item_serial =
+                PRESET_SERIAL_BASE.saturating_add(u32::try_from(idx + 1).unwrap_or(u32::MAX));
+            let price = calculate_sale_price(item.base_price, item.markup_percent);
+            for_sale.push(VendorListEntry {
+                item_serial,
+                item_id: item.item_id,
+                amount: item.initial_stock,
+                weight: item.weight,
+                price,
+            });
+            max_stocks.insert(item_serial, item.max_stock);
+        }
+
+        let mut seen_buy_ids = HashSet::with_capacity(config.buy_back.len());
+        let mut buy_prices = Vec::with_capacity(config.buy_back.len());
+        for item in &config.buy_back {
+            if !seen_buy_ids.insert(item.item_id) {
+                return Err(VendorConfigError::DuplicateBuyBackItem {
+                    item_id: item.item_id,
+                });
+            }
+            if item.unit_price == 0 {
+                return Err(VendorConfigError::ZeroPrice {
+                    item_id: item.item_id,
+                });
+            }
+            buy_prices.push((item.item_id, item.unit_price));
+        }
+
+        Ok(Self {
+            for_sale,
+            max_stocks,
+            buy_prices,
+            restock_interval_secs: config.restock_interval_secs,
+            restock_timer_secs: config.restock_interval_secs,
+        })
+    }
+
+    /// 載入內建商人業別預設配置
+    pub fn load_preset(preset: VendorPreset) -> Result<Self, VendorConfigError> {
+        let config = default_vendor_config(preset);
+        Self::from_config(&config)
+    }
+
+    /// 查詢指定 `item_id` 的玩家購買單價（商人販售價）
+    pub fn query_buy_price(&self, item_id: u16) -> Option<u32> {
+        self.for_sale
+            .iter()
+            .find(|entry| entry.item_id == item_id)
+            .map(|entry| entry.price)
+    }
+
+    /// 查詢指定 `item_id` 的玩家出售單價（商人收購價）
+    pub fn query_sell_price(&self, item_id: u16) -> Option<u32> {
+        self.buy_prices
+            .iter()
+            .find(|&&(id, _)| id == item_id)
+            .map(|&(_, price)| price)
+    }
+
+    /// 查詢指定 `item_id` 的 `(當前庫存, 最大庫存)`
+    pub fn query_stock(&self, item_id: u16) -> Option<(u16, u16)> {
+        self.for_sale
+            .iter()
+            .find(|entry| entry.item_id == item_id)
+            .map(|entry| {
+                let max_stock = self
+                    .max_stocks
+                    .get(&entry.item_serial)
+                    .copied()
+                    .unwrap_or(entry.amount);
+                (entry.amount, max_stock)
+            })
+    }
+
+    /// 依 `item_serial` 查詢 `(當前庫存, 最大庫存)`
+    pub fn query_stock_by_serial(&self, item_serial: u32) -> Option<(u16, u16)> {
+        self.for_sale
+            .iter()
+            .find(|entry| entry.item_serial == item_serial)
+            .map(|entry| {
+                let max_stock = self
+                    .max_stocks
+                    .get(&entry.item_serial)
+                    .copied()
+                    .unwrap_or(entry.amount);
+                (entry.amount, max_stock)
+            })
+    }
+
+    /// 將販售清單補貨至各品項對應的最大庫存
+    pub fn restock_to_max(&mut self) {
+        for entry in &mut self.for_sale {
+            if let Some(&max_stock) = self.max_stocks.get(&entry.item_serial) {
+                entry.amount = max_stock;
+            }
+        }
+    }
+
+    /// 玩家出售物品給商人後更新商人庫存（僅更新既有販售品項，受 max_stocks 上限保護）
+    pub fn record_sold_item(&mut self, item_id: u16, amount: u16) {
+        if amount == 0 {
+            return;
+        }
+        if let Some(entry) = self.for_sale.iter_mut().find(|e| e.item_id == item_id) {
+            let next = entry.amount.saturating_add(amount);
+            entry.amount = match self.max_stocks.get(&entry.item_serial) {
+                Some(&max_stock) => next.min(max_stock.max(entry.amount)),
+                None => next,
+            };
+        }
+    }
+}
+
+/// 組裝玩家可向商人購買的物品清單（排除已售罄或單價為 0 的品項）
+pub fn build_buy_list(inventory: &VendorInventoryComponent) -> Vec<VendorListEntry> {
+    inventory
+        .for_sale
+        .iter()
+        .filter(|entry| entry.amount > 0 && entry.price > 0)
+        .cloned()
+        .collect()
+}
+
+/// 依商人收購價目與玩家隨身背包內容，組裝玩家可出售給商人的物品清單
+///
+/// 僅納入具有有效世界序號（`serial != 0`）、數量大於 0 且存在於
+/// [`VendorInventoryComponent::buy_prices`] 的背包根容器物品，與
+/// [`settle_sale`] 的持有驗證保持一致。
+pub fn build_sell_list(
+    world: &World,
+    player: Entity,
+    inventory: &VendorInventoryComponent,
+) -> Vec<VendorListEntry> {
+    let Some(bp) = world
+        .get::<PlayerEquipment>(player)
+        .and_then(|eq| eq.backpack_entity)
+    else {
+        return Vec::new();
+    };
+    let Some(container) = world.get::<Container>(bp) else {
+        return Vec::new();
+    };
+    let Some(mapping) = world.get_resource::<EntityMappingManager>() else {
+        return Vec::new();
+    };
+
+    let mut entries = Vec::new();
+    for &item_entity in &container.items {
+        let Some(item_serial) = mapping.get_serial(item_entity) else {
+            continue;
+        };
+        if item_serial == 0 {
+            continue;
+        }
+        let Some(item) = world.get::<Item>(item_entity) else {
+            continue;
+        };
+        if item.amount == 0 {
+            continue;
+        }
+        let Some(price) = inventory.query_sell_price(item.item_id) else {
+            continue;
+        };
+        if price == 0 {
+            continue;
+        }
+        entries.push(VendorListEntry {
+            item_serial,
+            item_id: item.item_id,
+            amount: item.amount,
+            weight: item.weight,
+            price,
+        });
+    }
+    entries
+}
+
+/// 定價：`base_price × (1 + markup_percent / 100)`，飽和運算防止溢位
+pub fn calculate_sale_price(base_price: u32, markup_percent: u32) -> u32 {
+    let base = u64::from(base_price);
+    let mult = u64::from(100u32.saturating_add(markup_percent));
+    let price = base.saturating_mul(mult) / 100;
+    u32::try_from(price).unwrap_or(u32::MAX)
+}
+
+/// 商人買賣結算錯誤
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VendorError {
+    VendorNotFound,
+    ItemNotForSale,
+    InsufficientStock,
+    PlayerOverweight,
+    ItemNotOwned,
+    InsufficientFunds,
+    AmountOverflow,
+    InvalidAmount,
+    BackpackNotFound,
+}
+
+/// 商人買賣結算結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VendorOutcome {
+    Purchased {
+        item_serial: u32,
+        item_id: u16,
+        amount: u16,
+        total_price: u32,
+    },
+    Sold {
+        item_serial: u32,
+        item_id: u16,
+        amount: u16,
+        total_price: u32,
+    },
+}
+
+/// 玩家隨身攜帶的金幣總量（背包內 `ITEM_ID_GOLD`）
+pub fn player_carried_gold(world: &World, player: Entity) -> u32 {
+    let Some(bp) = world
+        .get::<PlayerEquipment>(player)
+        .and_then(|eq| eq.backpack_entity)
+    else {
+        return 0;
+    };
+    let Some(container) = world.get::<Container>(bp) else {
+        return 0;
+    };
+    container
+        .items
+        .iter()
+        .copied()
+        .filter_map(|entity| world.get::<Item>(entity))
+        .filter(|item| item.item_id == ITEM_ID_GOLD)
+        .map(|item| u32::from(item.amount))
+        .sum()
+}
+
+/// 從玩家隨身背包扣除金幣（防下溢），回傳實際扣除數量
+fn remove_carried_gold(world: &mut World, player: Entity, amount: u32) -> Result<u32, VendorError> {
+    let Some(bp) = world
+        .get::<PlayerEquipment>(player)
+        .and_then(|eq| eq.backpack_entity)
+    else {
+        return Err(VendorError::InsufficientFunds);
+    };
+    // 兩階段收集：先在不可變借用期間蒐集金幣堆疊，避免持有引用進入可變借用
+    let gold_stacks: Vec<(Entity, u16, u16)> = world
+        .get::<Container>(bp)
+        .map(|container| {
+            container
+                .items
+                .iter()
+                .copied()
+                .filter_map(|entity| {
+                    world
+                        .get::<Item>(entity)
+                        .filter(|item| item.item_id == ITEM_ID_GOLD)
+                        .map(|item| (entity, item.amount, item.weight))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let total: u32 = gold_stacks
+        .iter()
+        .map(|&(_, amount, _)| u32::from(amount))
+        .sum();
+    if total < amount {
+        return Err(VendorError::InsufficientFunds);
+    }
+    let mut remaining = amount;
+    let mut removed = 0u32;
+    for (entity, stack_amount, weight) in gold_stacks {
+        if remaining == 0 {
+            break;
+        }
+        let take = u32::from(stack_amount).min(remaining);
+        let left = u32::from(stack_amount) - take;
+        if let Some(mut container) = world.get_mut::<Container>(bp) {
+            if left == 0 {
+                container.remove_item(entity, weight);
+                if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+                    mapping.unregister_entity(entity);
+                }
+                let _ = world.despawn(entity);
+            } else if let Some(mut item) = world.get_mut::<Item>(entity) {
+                item.amount = left as u16;
+                item.weight = left as u16;
+            }
+        }
+        remaining -= take;
+        removed += take;
+    }
+    Ok(removed)
+}
+
+/// 從玩家銀行箱扣除金幣（防下溢），回傳實際扣除數量
+fn remove_bank_gold(world: &mut World, player: Entity, amount: u32) -> Result<u32, VendorError> {
+    let Some(bank) = world.get::<BankBox>(player).copied() else {
+        return Err(VendorError::InsufficientFunds);
+    };
+    let gold_stacks: Vec<(Entity, u16, u16)> = world
+        .get::<Container>(bank.container)
+        .map(|container| {
+            container
+                .items
+                .iter()
+                .copied()
+                .filter_map(|entity| {
+                    world
+                        .get::<Item>(entity)
+                        .filter(|item| item.item_id == ITEM_ID_GOLD)
+                        .map(|item| (entity, item.amount, item.weight))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let total: u32 = gold_stacks
+        .iter()
+        .map(|&(_, amount, _)| u32::from(amount))
+        .sum();
+    if total < amount {
+        return Err(VendorError::InsufficientFunds);
+    }
+    let mut remaining = amount;
+    let mut removed = 0u32;
+    for (entity, stack_amount, weight) in gold_stacks {
+        if remaining == 0 {
+            break;
+        }
+        let take = u32::from(stack_amount).min(remaining);
+        let left = u32::from(stack_amount) - take;
+        if let Some(mut container) = world.get_mut::<Container>(bank.container) {
+            if left == 0 {
+                container.remove_item(entity, weight);
+                if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+                    mapping.unregister_entity(entity);
+                }
+                let _ = world.despawn(entity);
+            } else if let Some(mut item) = world.get_mut::<Item>(entity) {
+                item.amount = left as u16;
+                item.weight = left as u16;
+            }
+        }
+        remaining -= take;
+        removed += take;
+    }
+    Ok(removed)
+}
+
+/// 將金幣併入玩家隨身背包既有堆疊；若無則新增一疊並註冊序列號
+pub fn deposit_carried_gold(
+    world: &mut World,
+    player: Entity,
+    amount: u16,
+) -> Result<(), VendorError> {
+    deposit_carried_gold_u32(world, player, u32::from(amount))
+}
+
+/// 將任意 `u32` 金額金幣放入玩家隨身背包（超過單疊上限 `u16::MAX` 時自動拆疊）
+pub fn deposit_carried_gold_u32(
+    world: &mut World,
+    player: Entity,
+    amount: u32,
+) -> Result<(), VendorError> {
+    let Some(bp) = world
+        .get::<PlayerEquipment>(player)
+        .and_then(|eq| eq.backpack_entity)
+    else {
+        return Err(VendorError::InsufficientFunds);
+    };
+    if amount == 0 {
+        return Ok(());
+    }
+
+    let mut remaining = amount;
+    let existing_stacks: Vec<Entity> = world
+        .get::<Container>(bp)
+        .map(|container| {
+            container
+                .items
+                .iter()
+                .copied()
+                .filter(|&entity| {
+                    world
+                        .get::<Item>(entity)
+                        .is_some_and(|item| item.item_id == ITEM_ID_GOLD)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    for stack in existing_stacks {
+        if remaining == 0 {
+            break;
+        }
+        let mut added: u16 = 0;
+        if let Some(mut item) = world.get_mut::<Item>(stack) {
+            let room = u16::MAX.saturating_sub(item.amount);
+            let add = u16::try_from(remaining.min(u32::from(room))).unwrap_or(u16::MAX);
+            if add > 0 {
+                item.amount = item.amount.saturating_add(add);
+                item.weight = item.weight.saturating_add(add);
+                added = add;
+            }
+        }
+        if added > 0 {
+            if let Some(mut container) = world.get_mut::<Container>(bp) {
+                container.current_weight = container.current_weight.saturating_add(added);
+            }
+            remaining -= u32::from(added);
+        }
+    }
+
+    while remaining > 0 {
+        let chunk = u16::try_from(remaining.min(u32::from(u16::MAX))).unwrap_or(u16::MAX);
+        let entity = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: chunk,
+                    weight: chunk,
+                    name: "Gold".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.register_item(entity);
+        }
+        let added_ok = world
+            .get_mut::<Container>(bp)
+            .is_some_and(|mut container| container.add_item(entity, chunk));
+        if !added_ok {
+            if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+                mapping.unregister_entity(entity);
+            }
+            let _ = world.despawn(entity);
+            return Err(VendorError::PlayerOverweight);
+        }
+        remaining -= u32::from(chunk);
+    }
+    Ok(())
+}
+
+/// 從玩家隨身金幣與銀行箱扣款（優先隨身，不足時從銀行補足），回傳實際扣款總額
+/// `[待確認規格]` 金幣來源優先序為「隨身背包優先，不足再從銀行箱補足」。
+/// 若資金不足，會將已扣除的隨身金幣退回後回傳錯誤，不會 Panic。
+pub fn deduct_gold(
+    world: &mut World,
+    player: Entity,
+    _player_serial: u32,
+    amount: u32,
+) -> Result<u32, VendorError> {
+    if amount == 0 {
+        return Ok(0);
+    }
+    let carried = player_carried_gold(world, player);
+    if carried >= amount {
+        remove_carried_gold(world, player, amount)?;
+        return Ok(amount);
+    }
+    let bank_needed = amount
+        .checked_sub(carried)
+        .ok_or(VendorError::AmountOverflow)?;
+    let bank_available = bank_box_gold(world, player);
+    if bank_available < bank_needed {
+        return Err(VendorError::InsufficientFunds);
+    }
+    // 隨身不足且總額足夠：先扣光隨身，再從銀行補足
+    if carried > 0 {
+        remove_carried_gold(world, player, carried)?;
+    }
+    remove_bank_gold(world, player, bank_needed)?;
+    Ok(amount)
+}
+
+struct ValidatedPurchaseLine {
+    item_serial: u32,
+    item_id: u16,
+    amount: u16,
+    weight: u16,
+    total_price: u32,
+}
+
+/// 原子性結算玩家向商人批次購買多筆物品：
+/// 任一筆驗證失敗（數量為零、品項不存在、庫存不足、金額溢位、負重不足或金幣不足）時全部回滾。
+pub fn settle_purchase_batch(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    inventory: &mut VendorInventoryComponent,
+    requests: &[(u32, u16)],
+) -> Result<Vec<VendorOutcome>, VendorError> {
+    if requests.is_empty() {
+        return Err(VendorError::InvalidAmount);
+    }
+
+    let mut remaining_stock: HashMap<u32, u16> = inventory
+        .for_sale
+        .iter()
+        .map(|e| (e.item_serial, e.amount))
+        .collect();
+    let mut validated: Vec<ValidatedPurchaseLine> = Vec::with_capacity(requests.len());
+    let mut grand_total_price: u32 = 0;
+    let mut total_weight: u16 = 0;
+
+    for &(item_serial, amount) in requests {
+        if amount == 0 {
+            return Err(VendorError::InvalidAmount);
+        }
+        let entry = inventory
+            .for_sale
+            .iter()
+            .find(|e| e.item_serial == item_serial)
+            .ok_or(VendorError::ItemNotForSale)?;
+        let avail = remaining_stock
+            .get_mut(&item_serial)
+            .ok_or(VendorError::ItemNotForSale)?;
+        if *avail < amount {
+            return Err(VendorError::InsufficientStock);
+        }
+        *avail -= amount;
+
+        let line_price = entry
+            .price
+            .checked_mul(u32::from(amount))
+            .ok_or(VendorError::AmountOverflow)?;
+        grand_total_price = grand_total_price
+            .checked_add(line_price)
+            .ok_or(VendorError::AmountOverflow)?;
+        total_weight = total_weight
+            .checked_add(entry.weight)
+            .ok_or(VendorError::AmountOverflow)?;
+
+        validated.push(ValidatedPurchaseLine {
+            item_serial,
+            item_id: entry.item_id,
+            amount,
+            weight: entry.weight,
+            total_price: line_price,
+        });
+    }
+
+    let bp = world
+        .get::<PlayerEquipment>(player)
+        .and_then(|eq| eq.backpack_entity)
+        .ok_or(VendorError::BackpackNotFound)?;
+    let can_fit_all = world.get::<Container>(bp).is_some_and(|container| {
+        !container.is_locked
+            && container
+                .items
+                .len()
+                .checked_add(validated.len())
+                .is_some_and(|count| count <= container.max_items as usize)
+            && container
+                .current_weight
+                .checked_add(total_weight)
+                .is_some_and(|w| w <= container.max_weight)
+    });
+    if !can_fit_all {
+        return Err(VendorError::PlayerOverweight);
+    }
+
+    // 所有前置驗證已通過，執行不可逆階段：扣款 -> 發貨 -> 扣減商人庫存
+    deduct_gold(world, player, player_serial, grand_total_price)?;
+
+    let mut outcomes = Vec::with_capacity(validated.len());
+    for line in validated {
+        let item_entity = world
+            .spawn((
+                Item {
+                    item_id: line.item_id,
+                    amount: line.amount,
+                    weight: line.weight,
+                    name: format!("item_{}", line.item_id),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.register_item(item_entity);
+        }
+        if let Some(mut container) = world.get_mut::<Container>(bp) {
+            container.add_item(item_entity, line.weight);
+        }
+        if let Some(sale_entry) = inventory
+            .for_sale
+            .iter_mut()
+            .find(|e| e.item_serial == line.item_serial)
+        {
+            sale_entry.amount = sale_entry.amount.saturating_sub(line.amount);
+        }
+        outcomes.push(VendorOutcome::Purchased {
+            item_serial: line.item_serial,
+            item_id: line.item_id,
+            amount: line.amount,
+            total_price: line.total_price,
+        });
+    }
+
+    Ok(outcomes)
+}
+
+/// 結算玩家從商人購買單筆物品：扣款、發貨、減少商人庫存
+pub fn settle_purchase(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    inventory: &mut VendorInventoryComponent,
+    item_serial: u32,
+    amount: u16,
+) -> Result<VendorOutcome, VendorError> {
+    let mut outcomes = settle_purchase_batch(
+        world,
+        player,
+        player_serial,
+        inventory,
+        &[(item_serial, amount)],
+    )?;
+    outcomes.pop().ok_or(VendorError::InvalidAmount)
+}
+
+/// 結算玩家向商人出售物品：驗證持有與數量、移除玩家物品、給付金幣
+pub fn settle_sale(
+    world: &mut World,
+    player: Entity,
+    _player_serial: u32,
+    item_entity: Entity,
+    amount: u16,
+    price: u32,
+) -> Result<VendorOutcome, VendorError> {
+    if amount == 0 {
+        return Err(VendorError::InvalidAmount);
+    }
+    let Some(item) = world.get::<Item>(item_entity) else {
+        return Err(VendorError::ItemNotOwned);
+    };
+    let item_id = item.item_id;
+    let item_amount = item.amount;
+    let item_weight = item.weight;
+    let item_serial = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|m| m.get_serial(item_entity))
+        .unwrap_or(0);
+
+    if item_id == ITEM_ID_GOLD {
+        return Err(VendorError::ItemNotForSale);
+    }
+    if item_amount < amount {
+        return Err(VendorError::InsufficientStock);
+    }
+    let total_price = price
+        .checked_mul(u32::from(amount))
+        .ok_or(VendorError::AmountOverflow)?;
+
+    let bp = world
+        .get::<PlayerEquipment>(player)
+        .and_then(|eq| eq.backpack_entity)
+        .ok_or(VendorError::InsufficientFunds)?;
+    // 確認物品位於玩家背包樹內
+    let owned = world
+        .get::<Container>(bp)
+        .is_some_and(|container| container.items.contains(&item_entity));
+    if !owned {
+        return Err(VendorError::ItemNotOwned);
+    }
+
+    // 從背包移除物品（整堆銷毀或部分減量）
+    if item_amount == amount {
+        if let Some(mut container) = world.get_mut::<Container>(bp) {
+            container.remove_item(item_entity, item_weight);
+        }
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(item_entity);
+        }
+        let _ = world.despawn(item_entity);
+    } else if let Some(mut item) = world.get_mut::<Item>(item_entity) {
+        let remaining_amount = item_amount.saturating_sub(amount);
+        item.amount = remaining_amount;
+        item.weight = u16::try_from(
+            u32::from(item_weight) * u32::from(remaining_amount) / u32::from(item_amount),
+        )
+        .unwrap_or(0);
+        // 重算背包負重：先在不可變借用下加總，再分離的可變借用寫回，避免同時借用
+        let current_weight: u16 = world
+            .get::<Container>(bp)
+            .map(|container| {
+                container
+                    .items
+                    .iter()
+                    .copied()
+                    .filter_map(|e| world.get::<Item>(e).map(|i| u32::from(i.weight)))
+                    .sum::<u32>()
+                    .min(u32::from(u16::MAX)) as u16
+            })
+            .unwrap_or(0);
+        if let Some(mut container) = world.get_mut::<Container>(bp) {
+            container.current_weight = current_weight;
+        }
+    }
+
+    // 給付金幣（優先放入隨身，不再存入銀行；支援超過 u16::MAX 的大額結算）
+    deposit_carried_gold_u32(world, player, total_price)?;
+
+    Ok(VendorOutcome::Sold {
+        item_serial,
+        item_id,
+        amount,
+        total_price,
+    })
+}
+
+/// 依 Vendor 收購清單結算玩家出售物品：驗證品項在收購清單內、移除物品、發放金幣並更新商人庫存
+pub fn settle_sale_to_vendor(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+    inventory: &mut VendorInventoryComponent,
+    item_entity: Entity,
+    amount: u16,
+) -> Result<VendorOutcome, VendorError> {
+    if amount == 0 {
+        return Err(VendorError::InvalidAmount);
+    }
+    let Some(item) = world.get::<Item>(item_entity) else {
+        return Err(VendorError::ItemNotOwned);
+    };
+    let item_id = item.item_id;
+    let Some(price) = inventory.query_sell_price(item_id).filter(|&p| p > 0) else {
+        return Err(VendorError::ItemNotForSale);
+    };
+
+    let outcome = settle_sale(world, player, player_serial, item_entity, amount, price)?;
+    inventory.record_sold_item(item_id, amount);
+    Ok(outcome)
+}
+
+/// 商人庫存補貨系統：於每 tick 遞減補貨計時器，歸零後重設並（此處）重填庫存
+pub fn vendor_restock_system(world: &mut World) {
+    let mut vendors: Vec<Entity> = Vec::new();
+    {
+        let mut query = world.query::<(Entity, &VendorInventoryComponent)>();
+        for (entity, component) in query.iter(world) {
+            if component.restock_interval_secs > 0 {
+                vendors.push(entity);
+            }
+            let _ = component;
+        }
+    }
+    for entity in vendors {
+        let Some(mut component) = world.get_mut::<VendorInventoryComponent>(entity) else {
+            continue;
+        };
+        if component.restock_timer_secs > 0 {
+            component.restock_timer_secs = component.restock_timer_secs.saturating_sub(1);
+            continue;
+        }
+        // 補貨：將販售清單恢復至最大庫存並重設計時器
+        component.restock_to_max();
+        component.restock_timer_secs = component.restock_interval_secs;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy_ecs::world::World;
+
+    use crate::core::ecs::components::Player;
+
+    fn make_world() -> World {
+        World::new()
+    }
+
+    fn spawn_gold(world: &mut World, owner: Entity, amount: u16) -> Entity {
+        world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount,
+                    weight: amount,
+                    name: "Gold".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner },
+            ))
+            .id()
+    }
+
+    fn player_with_backpack(world: &mut World) -> (Entity, Entity) {
+        let player = world.spawn(Player::default()).id();
+        let bp = world
+            .spawn((
+                Container {
+                    items: Vec::new(),
+                    max_items: u16::MAX,
+                    max_weight: u16::MAX,
+                    current_weight: 0,
+                    is_locked: false,
+                },
+                ItemLocation::Ground,
+            ))
+            .id();
+        world.entity_mut(player).insert(PlayerEquipment {
+            backpack_entity: Some(bp),
+            backpack_serial: 0,
+            layers: Vec::new(),
+        });
+        (player, bp)
+    }
+
+    fn add_gold_to_container(world: &mut World, container: Entity, owner: Entity, amount: u16) {
+        let g = spawn_gold(world, owner, amount);
+        world.get_mut::<Container>(container).unwrap().items.push(g);
+    }
+
+    #[test]
+    fn test_deduct_gold_from_carried_only() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        add_gold_to_container(&mut world, bp, player, 100);
+        assert_eq!(player_carried_gold(&world, player), 100);
+
+        let res = deduct_gold(&mut world, player, 0, 30);
+        assert_eq!(res, Ok(30));
+        assert_eq!(player_carried_gold(&world, player), 70);
+    }
+
+    #[test]
+    fn test_deduct_gold_carry_and_bank() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        add_gold_to_container(&mut world, bp, player, 30);
+        let bank_cont = world
+            .spawn((
+                Container {
+                    items: Vec::new(),
+                    max_items: u16::MAX,
+                    max_weight: u16::MAX,
+                    current_weight: 0,
+                    is_locked: false,
+                },
+                ItemLocation::Ground,
+            ))
+            .id();
+        add_gold_to_container(&mut world, bank_cont, player, 100);
+        world.entity_mut(player).insert(BankBox {
+            container: bank_cont,
+            serial: 0,
+        });
+
+        // 支付 80：隨身 30 + 銀行 50
+        let res = deduct_gold(&mut world, player, 0, 80);
+        assert_eq!(res, Ok(80));
+        assert_eq!(player_carried_gold(&world, player), 0);
+        assert_eq!(bank_box_gold(&world, player), 50);
+    }
+
+    #[test]
+    fn test_deduct_gold_insufficient_rolls_back_carried() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        add_gold_to_container(&mut world, bp, player, 10);
+        assert_eq!(player_carried_gold(&world, player), 10);
+
+        // 欲支付 50，總資產只有 10，應失敗並將隨身扣款退回
+        let res = deduct_gold(&mut world, player, 0, 50);
+        assert_eq!(res, Err(VendorError::InsufficientFunds));
+        assert_eq!(player_carried_gold(&world, player), 10);
+    }
+
+    #[test]
+    fn test_settle_purchase_success() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        add_gold_to_container(&mut world, bp, player, 100);
+
+        let mut inventory = VendorInventoryComponent::default();
+        inventory.for_sale.push(VendorListEntry {
+            item_serial: 1,
+            item_id: 0x1234,
+            amount: 5,
+            weight: 2,
+            price: 10,
+        });
+
+        let res = settle_purchase(&mut world, player, 0, &mut inventory, 1, 2);
+        assert!(matches!(
+            res,
+            Ok(VendorOutcome::Purchased {
+                total_price: 20,
+                ..
+            })
+        ));
+        // 金幣 100 -> 80
+        assert_eq!(player_carried_gold(&world, player), 80);
+        // 商人庫存減少
+        assert_eq!(inventory.for_sale[0].amount, 3);
+        // 物品發放到背包
+        let container = world.get::<Container>(bp).unwrap();
+        assert_eq!(container.items.len(), 2); // 金幣堆疊 + 新物品
+    }
+
+    #[test]
+    fn test_settle_purchase_overweight_refunds() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        // 背包負重上限設為 0，無法放入任何重量物品
+        world.get_mut::<Container>(bp).unwrap().max_weight = 0;
+        add_gold_to_container(&mut world, bp, player, 100);
+
+        let mut inventory = VendorInventoryComponent::default();
+        inventory.for_sale.push(VendorListEntry {
+            item_serial: 2,
+            item_id: 0x5678,
+            amount: 1,
+            weight: 10,
+            price: 30,
+        });
+
+        let res = settle_purchase(&mut world, player, 0, &mut inventory, 2, 1);
+        assert_eq!(res, Err(VendorError::PlayerOverweight));
+        // 扣款應被退回
+        assert_eq!(player_carried_gold(&world, player), 100);
+    }
+
+    #[test]
+    fn test_settle_purchase_insufficient_funds() {
+        let mut world = make_world();
+        let (player, _bp) = player_with_backpack(&mut world);
+        // 無金幣
+        let mut inventory = VendorInventoryComponent::default();
+        inventory.for_sale.push(VendorListEntry {
+            item_serial: 3,
+            item_id: 0x9ABC,
+            amount: 1,
+            weight: 1,
+            price: 1000,
+        });
+
+        let res = settle_purchase(&mut world, player, 0, &mut inventory, 3, 1);
+        assert_eq!(res, Err(VendorError::InsufficientFunds));
+    }
+
+    #[test]
+    fn test_settle_sale_success() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        // 玩家背包中有一疊 5 的可出售物品
+        let item = world
+            .spawn((
+                Item {
+                    item_id: 0x1234,
+                    amount: 5,
+                    weight: 2,
+                    name: "Ore".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        world.get_mut::<Container>(bp).unwrap().items.push(item);
+
+        let res = settle_sale(&mut world, player, 0, item, 3, 10);
+        assert!(matches!(
+            res,
+            Ok(VendorOutcome::Sold {
+                total_price: 30,
+                ..
+            })
+        ));
+        // 玩家獲得 30 金幣
+        assert_eq!(player_carried_gold(&world, player), 30);
+        // 物品剩餘 2
+        let container = world.get::<Container>(bp).unwrap();
+        assert!(container.items.iter().any(|&e| e == item));
+        let remaining = world.get::<Item>(item).unwrap();
+        assert_eq!(remaining.amount, 2);
+    }
+
+    #[test]
+    fn test_calculate_sale_price_saturating() {
+        assert_eq!(calculate_sale_price(100, 20), 120);
+        assert_eq!(calculate_sale_price(100, 0), 100);
+        // 極大標價飽和而不 panic
+        assert_eq!(
+            calculate_sale_price(u32::MAX, 1000),
+            u32::try_from(u64::from(u32::MAX) * 1100 / 100).unwrap_or(u32::MAX)
+        );
+    }
+
+    #[test]
+    fn test_load_preset_and_query_prices_and_stock() {
+        let vendor = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load cleanly");
+
+        // Dagger (0x0F51): base_price=21, initial=15, max=20, buy_back=10
+        assert_eq!(vendor.query_buy_price(0x0F51), Some(21));
+        assert_eq!(vendor.query_sell_price(0x0F51), Some(10));
+        assert_eq!(vendor.query_stock(0x0F51), Some((15, 20)));
+
+        // Iron Ingot (0x1BF2): 僅收購不販售
+        assert_eq!(vendor.query_buy_price(0x1BF2), None);
+        assert_eq!(vendor.query_sell_price(0x1BF2), Some(4));
+        assert_eq!(vendor.query_stock(0x1BF2), None);
+
+        // 不存在的品項
+        assert_eq!(vendor.query_buy_price(0xDEAD), None);
+        assert_eq!(vendor.query_sell_price(0xDEAD), None);
+        assert_eq!(vendor.query_stock(0xDEAD), None);
+    }
+
+    #[test]
+    fn test_from_config_validates_bounds_and_prices() {
+        let empty = VendorShopConfig {
+            preset_name: "Empty".to_string(),
+            restock_interval_secs: 60,
+            for_sale: Vec::new(),
+            buy_back: Vec::new(),
+        };
+        assert_eq!(
+            VendorInventoryComponent::from_config(&empty).unwrap_err(),
+            VendorConfigError::EmptyCatalog
+        );
+
+        let bad_stock = VendorShopConfig {
+            preset_name: "BadStock".to_string(),
+            restock_interval_secs: 60,
+            for_sale: vec![VendorForSaleConfig {
+                item_id: 0x0F51,
+                weight: 1,
+                base_price: 10,
+                initial_stock: 15,
+                max_stock: 10,
+                markup_percent: 0,
+            }],
+            buy_back: Vec::new(),
+        };
+        assert_eq!(
+            VendorInventoryComponent::from_config(&bad_stock).unwrap_err(),
+            VendorConfigError::InvalidStockBounds {
+                item_id: 0x0F51,
+                initial: 15,
+                max: 10,
+            }
+        );
+
+        let zero_price = VendorShopConfig {
+            preset_name: "ZeroPrice".to_string(),
+            restock_interval_secs: 60,
+            for_sale: Vec::new(),
+            buy_back: vec![VendorBuyBackConfig {
+                item_id: 0x0F51,
+                unit_price: 0,
+            }],
+        };
+        assert_eq!(
+            VendorInventoryComponent::from_config(&zero_price).unwrap_err(),
+            VendorConfigError::ZeroPrice { item_id: 0x0F51 }
+        );
+    }
+
+    #[test]
+    fn test_restock_system_restores_stock_to_max() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        add_gold_to_container(&mut world, bp, player, 500);
+
+        let mut inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        inv.restock_interval_secs = 10;
+        inv.restock_timer_secs = 1;
+
+        let dagger_serial = inv.for_sale[0].item_serial;
+        let res = settle_purchase(&mut world, player, 0, &mut inv, dagger_serial, 5);
+        assert!(res.is_ok());
+        assert_eq!(inv.query_stock(0x0F51), Some((10, 20)));
+
+        let vendor_entity = world.spawn(inv).id();
+
+        // 第一次 tick：timer 1 -> 0（尚未觸發補貨）
+        vendor_restock_system(&mut world);
+        let after_first = world
+            .get::<VendorInventoryComponent>(vendor_entity)
+            .unwrap();
+        assert_eq!(after_first.query_stock(0x0F51), Some((10, 20)));
+        assert_eq!(after_first.restock_timer_secs, 0);
+
+        // 第二次 tick：timer == 0，觸發補貨至 max_stock=20 並重設 timer=10
+        vendor_restock_system(&mut world);
+        let after_second = world
+            .get::<VendorInventoryComponent>(vendor_entity)
+            .unwrap();
+        assert_eq!(after_second.query_stock(0x0F51), Some((20, 20)));
+        assert_eq!(after_second.restock_timer_secs, 10);
+    }
+
+    #[test]
+    fn test_build_buy_list_filters_zero_stock_and_matches_inventory() {
+        let mut inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        // 將第一筆庫存設為 0，模擬售罄品項
+        let sold_out_serial = inv.for_sale[0].item_serial;
+        inv.for_sale[0].amount = 0;
+
+        let buy_list = build_buy_list(&inv);
+        assert!(
+            buy_list.iter().all(|e| e.item_serial != sold_out_serial),
+            "已售罄品項不應出現在可購買清單中"
+        );
+        let expected_count = inv
+            .for_sale
+            .iter()
+            .filter(|e| e.amount > 0 && e.price > 0)
+            .count();
+        assert_eq!(buy_list.len(), expected_count);
+    }
+
+    #[test]
+    fn test_build_sell_list_matches_player_backpack_and_vendor_buy_prices() {
+        let mut world = make_world();
+        world.insert_resource(EntityMappingManager::new());
+        let (player, bp) = player_with_backpack(&mut world);
+
+        let inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        let buyable_id = inv.buy_prices[0].0;
+        let buyable_price = inv.buy_prices[0].1;
+
+        // 可售物品（有註冊序號）
+        let sellable_item = world
+            .spawn((
+                Item {
+                    item_id: buyable_id,
+                    amount: 3,
+                    weight: 6,
+                    name: "Dagger".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let sellable_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(sellable_item);
+        world
+            .get_mut::<Container>(bp)
+            .unwrap()
+            .items
+            .push(sellable_item);
+
+        // 商人不收購的物品
+        let non_buyable_item = world
+            .spawn((
+                Item {
+                    item_id: 0x9999,
+                    amount: 1,
+                    weight: 1,
+                    name: "Trash".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(non_buyable_item);
+        world
+            .get_mut::<Container>(bp)
+            .unwrap()
+            .items
+            .push(non_buyable_item);
+
+        // 未註冊序號的可售物品（應略過）
+        let unregistered_item = world
+            .spawn((
+                Item {
+                    item_id: buyable_id,
+                    amount: 2,
+                    weight: 4,
+                    name: "Unregistered".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        world
+            .get_mut::<Container>(bp)
+            .unwrap()
+            .items
+            .push(unregistered_item);
+
+        let sell_list = build_sell_list(&world, player, &inv);
+        assert_eq!(sell_list.len(), 1);
+        assert_eq!(
+            sell_list[0],
+            VendorListEntry {
+                item_serial: sellable_serial,
+                item_id: buyable_id,
+                amount: 3,
+                weight: 6,
+                price: buyable_price,
+            }
+        );
+    }
+
+    #[test]
+    fn test_build_sell_list_returns_empty_without_backpack() {
+        let mut world = make_world();
+        world.insert_resource(EntityMappingManager::new());
+        let player = world.spawn(Player::default()).id();
+        let inv = VendorInventoryComponent::load_preset(VendorPreset::Provisioner)
+            .expect("Provisioner preset should load");
+
+        assert!(build_sell_list(&world, player, &inv).is_empty());
+    }
+
+    #[test]
+    fn test_settle_sale_to_vendor_updates_stock_and_gold() {
+        let mut world = make_world();
+        world.insert_resource(EntityMappingManager::new());
+        let (player, bp) = player_with_backpack(&mut world);
+
+        let mut inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        // Dagger (0x0F51): initial=15, max=20, buy_back=10
+        let dagger = world
+            .spawn((
+                Item {
+                    item_id: 0x0F51,
+                    amount: 2,
+                    weight: 4,
+                    name: "Dagger".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let dagger_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(dagger);
+        world.get_mut::<Container>(bp).unwrap().add_item(dagger, 4);
+
+        let res = settle_sale_to_vendor(&mut world, player, 0, &mut inv, dagger, 2);
+        assert_eq!(
+            res,
+            Ok(VendorOutcome::Sold {
+                item_serial: dagger_serial,
+                item_id: 0x0F51,
+                amount: 2,
+                total_price: 20,
+            })
+        );
+        assert_eq!(player_carried_gold(&world, player), 20);
+        assert_eq!(inv.query_stock(0x0F51), Some((17, 20)));
+        assert!(!world.get::<Container>(bp).unwrap().items.contains(&dagger));
+        assert!(world.get::<Item>(dagger).is_none());
+    }
+
+    #[test]
+    fn test_settle_sale_to_vendor_rejects_unowned_non_buyback_and_zero_amount() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        let (other_player, other_bp) = player_with_backpack(&mut world);
+
+        let mut inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+
+        // 非持有物品（屬於其他玩家）
+        let foreign_dagger = world
+            .spawn((
+                Item {
+                    item_id: 0x0F51,
+                    amount: 1,
+                    weight: 2,
+                    name: "Dagger".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack {
+                    owner: other_player,
+                },
+            ))
+            .id();
+        world
+            .get_mut::<Container>(other_bp)
+            .unwrap()
+            .add_item(foreign_dagger, 2);
+        assert_eq!(
+            settle_sale_to_vendor(&mut world, player, 0, &mut inv, foreign_dagger, 1),
+            Err(VendorError::ItemNotOwned)
+        );
+
+        // 非收購品項
+        let trash = world
+            .spawn((
+                Item {
+                    item_id: 0x9999,
+                    amount: 1,
+                    weight: 1,
+                    name: "Trash".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        world.get_mut::<Container>(bp).unwrap().add_item(trash, 1);
+        assert_eq!(
+            settle_sale_to_vendor(&mut world, player, 0, &mut inv, trash, 1),
+            Err(VendorError::ItemNotForSale)
+        );
+
+        // 數量為 0
+        let valid_dagger = world
+            .spawn((
+                Item {
+                    item_id: 0x0F51,
+                    amount: 2,
+                    weight: 4,
+                    name: "Dagger".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        world
+            .get_mut::<Container>(bp)
+            .unwrap()
+            .add_item(valid_dagger, 4);
+        assert_eq!(
+            settle_sale_to_vendor(&mut world, player, 0, &mut inv, valid_dagger, 0),
+            Err(VendorError::InvalidAmount)
+        );
+        assert_eq!(player_carried_gold(&world, player), 0);
+        assert_eq!(inv.query_stock(0x0F51), Some((15, 20)));
+    }
+
+    #[test]
+    fn test_deposit_carried_gold_u32_splits_large_payout() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        // 先放入一疊接近 u16::MAX 的金幣（重量設為 0 以驗證拆疊邏輯不受 u16 負重上限干擾）
+        let existing = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: 60_000,
+                    weight: 0,
+                    name: "Gold".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        world
+            .get_mut::<Container>(bp)
+            .unwrap()
+            .add_item(existing, 0);
+
+        deposit_carried_gold_u32(&mut world, player, 10_000).expect("大額金幣應可拆疊發放");
+        assert_eq!(player_carried_gold(&world, player), 70_000);
+        assert_eq!(world.get::<Container>(bp).unwrap().items.len(), 2);
+    }
+
+    #[test]
+    fn test_settle_purchase_zero_amount_rejected_and_unchanged() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        add_gold_to_container(&mut world, bp, player, 100);
+
+        let mut inventory = VendorInventoryComponent::default();
+        inventory.for_sale.push(VendorListEntry {
+            item_serial: 10,
+            item_id: 0x0E21,
+            amount: 5,
+            weight: 1,
+            price: 10,
+        });
+
+        let res = settle_purchase(&mut world, player, 0, &mut inventory, 10, 0);
+        assert_eq!(res, Err(VendorError::InvalidAmount));
+        assert_eq!(player_carried_gold(&world, player), 100);
+        assert_eq!(inventory.for_sale[0].amount, 5);
+        assert_eq!(world.get::<Container>(bp).unwrap().items.len(), 1);
+    }
+
+    #[test]
+    fn test_settle_purchase_batch_success_and_atomic_rollbacks() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        add_gold_to_container(&mut world, bp, player, 100);
+
+        let mut inventory = VendorInventoryComponent::default();
+        inventory.for_sale.push(VendorListEntry {
+            item_serial: 1,
+            item_id: 0x0E21,
+            amount: 5,
+            weight: 1,
+            price: 10,
+        });
+        inventory.for_sale.push(VendorListEntry {
+            item_serial: 2,
+            item_id: 0x0F51,
+            amount: 3,
+            weight: 2,
+            price: 20,
+        });
+
+        // 1. 金額不足時整批回滾（第一筆不可部分成交）
+        let err_funds = settle_purchase_batch(
+            &mut world,
+            player,
+            0,
+            &mut inventory,
+            &[(1, 5), (2, 3)], // 50 + 60 = 110 > 100
+        );
+        assert_eq!(err_funds, Err(VendorError::InsufficientFunds));
+        assert_eq!(player_carried_gold(&world, player), 100);
+        assert_eq!(inventory.for_sale[0].amount, 5);
+        assert_eq!(inventory.for_sale[1].amount, 3);
+        assert_eq!(world.get::<Container>(bp).unwrap().items.len(), 1);
+
+        // 2. 重複品項累計超過庫存時整批回滾
+        let err_dup_stock =
+            settle_purchase_batch(&mut world, player, 0, &mut inventory, &[(1, 3), (1, 3)]);
+        assert_eq!(err_dup_stock, Err(VendorError::InsufficientStock));
+        assert_eq!(player_carried_gold(&world, player), 100);
+        assert_eq!(inventory.for_sale[0].amount, 5);
+
+        // 3. 任一筆數量為零時整批回滾
+        let err_zero =
+            settle_purchase_batch(&mut world, player, 0, &mut inventory, &[(1, 2), (2, 0)]);
+        assert_eq!(err_zero, Err(VendorError::InvalidAmount));
+        assert_eq!(player_carried_gold(&world, player), 100);
+        assert_eq!(inventory.for_sale[0].amount, 5);
+        assert_eq!(inventory.for_sale[1].amount, 3);
+
+        // 4. 全部合法且資金／庫存／負重充足時整批成交
+        let ok = settle_purchase_batch(&mut world, player, 0, &mut inventory, &[(1, 2), (2, 2)])
+            .expect("批次購買應成功");
+        assert_eq!(ok.len(), 2);
+        assert_eq!(player_carried_gold(&world, player), 40); // 100 - (20 + 40)
+        assert_eq!(inventory.for_sale[0].amount, 3);
+        assert_eq!(inventory.for_sale[1].amount, 1);
+        assert_eq!(world.get::<Container>(bp).unwrap().items.len(), 3);
+    }
+}

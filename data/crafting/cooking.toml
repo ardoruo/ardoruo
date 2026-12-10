@@ -1,0 +1,157 @@
+schema_version = 1
+system_key = "cooking"
+title = "烹飪選單 (Cooking)"
+skill_name = "Cooking"
+tool_tag = "skillet"
+requires_heat_source = true
+heat_source_range = 2
+failure_retain_ratio = 0.0
+
+[[categories]]
+key = "basic_preparations"
+name = "基礎食材與燒烤 (Basic & Barbecue)"
+
+[[categories.recipes]]
+id = "dough"
+name = "麵團 (Dough)"
+item_type = "dough"
+min_skill = 0
+max_skill = 50
+requires_heat = false
+requires_oven = false
+hunger_restore = 0
+ingredients = [
+  { key = "sack_of_flour", name = "麵粉袋", amount = 1 },
+  { key = "pitcher_of_water", name = "水壺", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "cooked_bird"
+name = "烤鳥肉 (Cooked Bird)"
+item_type = "cooked_bird"
+min_skill = 0
+max_skill = 50
+requires_heat = true
+requires_oven = false
+hunger_restore = 15
+ingredients = [
+  { key = "raw_bird", name = "生鳥肉", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "cooked_fish_steak"
+name = "烤魚排 (Cooked Fish Steak)"
+item_type = "cooked_fish_steak"
+min_skill = 0
+max_skill = 50
+requires_heat = true
+requires_oven = false
+hunger_restore = 15
+ingredients = [
+  { key = "raw_fish_steak", name = "生魚排", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "cooked_ribs"
+name = "烤肋排 (Cooked Ribs)"
+item_type = "cooked_ribs"
+min_skill = 0
+max_skill = 50
+requires_heat = true
+requires_oven = false
+hunger_restore = 20
+ingredients = [
+  { key = "raw_ribs", name = "生肋排", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "cooked_lamb_leg"
+name = "烤羊腿 (Cooked Lamb Leg)"
+item_type = "cooked_lamb_leg"
+min_skill = 10
+max_skill = 60
+requires_heat = true
+requires_oven = false
+hunger_restore = 25
+ingredients = [
+  { key = "raw_lamb_leg", name = "生羊腿", amount = 1 }
+]
+
+[[categories]]
+key = "bakery_and_ovens"
+name = "烘焙與進階料理 (Bakery & Advanced)"
+
+[[categories.recipes]]
+id = "bread_loaf"
+name = "麵包 (Bread Loaf)"
+item_type = "bread_loaf"
+min_skill = 15
+max_skill = 65
+requires_heat = true
+requires_oven = true
+hunger_restore = 25
+buff_stat = "strength"
+buff_amount = 3
+buff_duration = 180
+buff_icon = 1128
+buff_cliloc = 1075845
+ingredients = [
+  { key = "dough", name = "麵團", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "apple_pie"
+name = "蘋果派 (Apple Pie)"
+item_type = "apple_pie"
+min_skill = 40
+max_skill = 90
+requires_heat = true
+requires_oven = true
+hunger_restore = 35
+buff_stat = "dexterity"
+buff_amount = 5
+buff_duration = 300
+buff_icon = 1126
+buff_cliloc = 1075841
+ingredients = [
+  { key = "dough", name = "麵團", amount = 1 },
+  { key = "apple", name = "蘋果", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "meat_pie"
+name = "肉派 (Meat Pie)"
+item_type = "meat_pie"
+min_skill = 50
+max_skill = 100
+requires_heat = true
+requires_oven = true
+hunger_restore = 45
+buff_stat = "strength"
+buff_amount = 8
+buff_duration = 300
+buff_icon = 1128
+buff_cliloc = 1075845
+ingredients = [
+  { key = "dough", name = "麵團", amount = 1 },
+  { key = "raw_ribs", name = "生肋排", amount = 2 }
+]
+
+[[categories.recipes]]
+id = "honey_cake"
+name = "蜂蜜蛋糕 (Honey Cake)"
+item_type = "honey_cake"
+min_skill = 65
+max_skill = 110
+requires_heat = true
+requires_oven = true
+hunger_restore = 50
+buff_stat = "intelligence"
+buff_amount = 8
+buff_duration = 300
+buff_icon = 1127
+buff_cliloc = 1075843
+ingredients = [
+  { key = "dough", name = "麵團", amount = 1 },
+  { key = "jar_of_honey", name = "蜂蜜罐", amount = 2 }
+]

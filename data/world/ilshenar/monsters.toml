@@ -1,0 +1,7723 @@
+# Ilshenar (Map 2) — 怪物配置
+# 檔案：data/world/ilshenar/monsters.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_rigebm7lljyz_monster"
+map_id = 2
+x = 1859
+y = 115
+z = -28
+max_count = 1
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusJuggernaut"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusMinionLord"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_ifw7h7pmptan_monster"
+map_id = 2
+x = 1969
+y = 114
+z = -28
+max_count = 12
+home_range = 200
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "DupresChampion"
+
+[[spawners.entries]]
+body_id = 50
+name = "DupresKnight"
+
+[[spawners.entries]]
+body_id = 50
+name = "DupresSquire"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusDrone"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusSentinel"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusZealot"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_joztfjrtcgoh_monster"
+map_id = 2
+x = 1969
+y = 114
+z = -28
+max_count = 12
+home_range = 200
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "DupresChampion"
+
+[[spawners.entries]]
+body_id = 50
+name = "DupresKnight"
+
+[[spawners.entries]]
+body_id = 50
+name = "DupresSquire"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusDrone"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusSentinel"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusZealot"
+
+[[spawners]]
+spawn_id = "ilshenar_gargoyle_city_3kcqtf54iga5_monster"
+map_id = 2
+x = 946
+y = 641
+z = -79
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusArchZealot"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_qdffqjsgjbm5_monster"
+map_id = 2
+x = 278
+y = 53
+z = -28
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_humility_7lmgefes9qa6_monster"
+map_id = 2
+x = 366
+y = 881
+z = -73
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_hs0i0zjwr6r8_monster"
+map_id = 2
+x = 238
+y = 48
+z = -28
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 40
+name = "炎魔"
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_3q9wsr3c4ui3_monster"
+map_id = 2
+x = 1262
+y = 758
+z = -80
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_alexandrettas_bowl_i82y6mean209_monster"
+map_id = 2
+x = 1400
+y = 572
+z = -13
+max_count = 6
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 50
+name = "Efreet"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_fh5tict1qit2_monster"
+map_id = 2
+x = 1517
+y = 552
+z = 10
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_ye7q51l7v93b_monster"
+map_id = 2
+x = 133
+y = 114
+z = -28
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_alexandrettas_bowl_3ksd4nfcp910_monster"
+map_id = 2
+x = 1319
+y = 560
+z = -4
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_valor_oy2fjsu5q8bc_monster"
+map_id = 2
+x = 409
+y = 264
+z = -44
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_tc9jmdt9l2hc_monster"
+map_id = 2
+x = 1084
+y = 652
+z = -20
+max_count = 4
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "Golemcontroller"
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_rat_fort_rnt9zbnt8d9d_monster"
+map_id = 2
+x = 630
+y = 828
+z = -55
+max_count = 6
+home_range = 110
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_justice_y92swn5jd2wz_monster"
+map_id = 2
+x = 913
+y = 935
+z = -34
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 16
+name = "水元素"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_yito62niu3wu_monster"
+map_id = 2
+x = 2188
+y = 310
+z = -7
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_o7xw6emp6yhf_monster"
+map_id = 2
+x = 115
+y = 716
+z = -28
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_9c1381vffiv1_monster"
+map_id = 2
+x = 1503
+y = 239
+z = -7
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 18
+name = "雙頭巨人"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_6r0ag1ft7vzw_monster"
+map_id = 2
+x = 1043
+y = 710
+z = -80
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "tribalberry"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_vp5srgvtajpz_monster"
+map_id = 2
+x = 1088
+y = 661
+z = -60
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukamage"
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Juggernaut"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_ugy0kctjkri1_monster"
+map_id = 2
+x = 1098
+y = 698
+z = -60
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "Golemcontroller"
+
+[[spawners.entries]]
+body_id = 50
+name = "Golem"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_x9i4sp60gb68_monster"
+map_id = 2
+x = 310
+y = 92
+z = -13
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_bgm92gjhlc0u_monster"
+map_id = 2
+x = 2114
+y = 951
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_mkvp1k39kshh_monster"
+map_id = 2
+x = 1292
+y = 755
+z = -80
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_qfenkbn80mz2_monster"
+map_id = 2
+x = 78
+y = 688
+z = -28
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_lkwzlvp0fys2_monster"
+map_id = 2
+x = 775
+y = 1479
+z = -28
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 40
+name = "炎魔"
+
+[[spawners]]
+spawn_id = "ilshenar_pormir_harm_monster"
+map_id = 2
+x = 748
+y = 492
+z = -64
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 22
+name = "Eldergazer"
+
+[[spawners.entries]]
+body_id = 22
+name = "凝視者"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_bvpvc3l8jshs_monster"
+map_id = 2
+x = 31
+y = 1410
+z = -28
+max_count = 4
+home_range = 11
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_rx18e97rhyva_monster"
+map_id = 2
+x = 2138
+y = 97
+z = -27
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 22
+name = "ElderGazer"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_45lk0xlhfl7k_monster"
+map_id = 2
+x = 2170
+y = 920
+z = -28
+max_count = 1
+home_range = 32
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_m5se76s74oqf_monster"
+map_id = 2
+x = 964
+y = 1554
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_w2t3m5rs6ggs_monster"
+map_id = 2
+x = 638
+y = 555
+z = -75
+max_count = 3
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_36h6gsmon8me_monster"
+map_id = 2
+x = 1464
+y = 241
+z = 2
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 18
+name = "雙頭巨人"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_qi0rlyg61klp_monster"
+map_id = 2
+x = 1309
+y = 1525
+z = -28
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "bronzeelemental"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_p804xht8o7jq_monster"
+map_id = 2
+x = 962
+y = 1480
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_8b5en9hp5sml_monster"
+map_id = 2
+x = 1516
+y = 557
+z = 4
+max_count = 6
+home_range = 35
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_dys7y330ujfg_monster"
+map_id = 2
+x = 1243
+y = 732
+z = -80
+max_count = 5
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners.entries]]
+body_id = 50
+name = "savageshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "savagerider"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_mh22lq55shq0_monster"
+map_id = 2
+x = 1135
+y = 743
+z = -80
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 775
+name = "瘟疫巨獸"
+
+[[spawners.entries]]
+body_id = 158
+name = "劇毒元素"
+
+[[spawners.entries]]
+body_id = 780
+name = "沼澤巨怪"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_h4wno3x7sg5l_monster"
+map_id = 2
+x = 1135
+y = 743
+z = -80
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 779
+name = "沼澤小鬼"
+
+[[spawners.entries]]
+body_id = 215
+name = "巨鼠"
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "ilshenar_serpentine_passage_e37ntgy8gqry_monster"
+map_id = 2
+x = 438
+y = 1552
+z = -28
+max_count = 5
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Pixie"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_hbk9k6o11l59_monster"
+map_id = 2
+x = 1083
+y = 675
+z = -60
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Betrayer"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_dnwcbpkbid4j_monster"
+map_id = 2
+x = 1360
+y = 888
+z = -21
+max_count = 3
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "山巨魔"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_ta460q7j0w9o_monster"
+map_id = 2
+x = 427
+y = 95
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_xyyqhxdfsgor_monster"
+map_id = 2
+x = 936
+y = 1559
+z = -22
+max_count = 1
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 40
+name = "炎魔"
+
+[[spawners]]
+spawn_id = "ilshenar_humility_cwyni9srsm37_monster"
+map_id = 2
+x = 487
+y = 890
+z = -82
+max_count = 1
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jwilson"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_eqe29as4l6eh_monster"
+map_id = 2
+x = 1931
+y = 67
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_m1syn3pr1w7v_monster"
+map_id = 2
+x = 1979
+y = 192
+z = -28
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusOverseer"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusMinion"
+
+[[spawners]]
+spawn_id = "ilshenar_lake_shire_cru8ovg3es3p_monster"
+map_id = 2
+x = 1178
+y = 1194
+z = -25
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jelrice"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_7wuh4lxg4vwd_monster"
+map_id = 2
+x = 808
+y = 781
+z = -80
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "golemcontroller"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_736qqgo3mdnj_monster"
+map_id = 2
+x = 1181
+y = 691
+z = -80
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_serpentine_passage_xefbmwl8l1b0_monster"
+map_id = 2
+x = 473
+y = 1552
+z = -28
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "Serpentinedragon"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_omnytlv5u0aj_monster"
+map_id = 2
+x = 1517
+y = 541
+z = 11
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_swbeij3c0nm2_monster"
+map_id = 2
+x = 888
+y = 1471
+z = -28
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "ilshenar_spirituality_j86flv89vkzj_monster"
+map_id = 2
+x = 1571
+y = 1195
+z = -22
+max_count = 6
+home_range = 40
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "unicorn"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_raq19edz793l_monster"
+map_id = 2
+x = 1701
+y = 185
+z = 108
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 40
+name = "炎魔"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_tgfg3i9lum31_monster"
+map_id = 2
+x = 564
+y = 1142
+z = -99
+max_count = 6
+home_range = 65
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_uz1qbdqstpdy_monster"
+map_id = 2
+x = 1097
+y = 702
+z = -79
+max_count = 2
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "Golemcontroller"
+
+[[spawners.entries]]
+body_id = 50
+name = "Golem"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_8b8u9txgnz2f_monster"
+map_id = 2
+x = 1000
+y = 1512
+z = 0
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 76
+name = "泰坦"
+
+[[spawners.entries]]
+body_id = 75
+name = "獨眼巨人"
+
+[[spawners]]
+spawn_id = "ilshenar_rat_cave_9kxs8o47drr8_monster"
+map_id = 2
+x = 1059
+y = 1153
+z = -24
+max_count = 6
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 143
+name = "鼠人法師"
+
+[[spawners.entries]]
+body_id = 142
+name = "鼠人弓箭手"
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_od2tk6vrnjry_monster"
+map_id = 2
+x = 2032
+y = 184
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "GargoyleEnforcer"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_bwuo42zanmnj_monster"
+map_id = 2
+x = 55
+y = 1303
+z = -28
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_5jldpxykuhqb_monster"
+map_id = 2
+x = 783
+y = 448
+z = -47
+max_count = 12
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_2n3h922w8269_monster"
+map_id = 2
+x = 1436
+y = 960
+z = -22
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_ib9gmg6k804d_monster"
+map_id = 2
+x = 806
+y = 756
+z = -60
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "PowerGenerator"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_y1de93ximkkj_monster"
+map_id = 2
+x = 108
+y = 1110
+z = -27
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_compassion_2pytiqowxey9_monster"
+map_id = 2
+x = 1082
+y = 432
+z = -80
+max_count = 6
+home_range = 25
+min_delay_s = 59
+max_delay_s = 60
+
+[[spawners.entries]]
+body_id = 50
+name = "ridgeback"
+
+[[spawners]]
+spawn_id = "ilshenar_valor_2ectdmvlqyt8_monster"
+map_id = 2
+x = 449
+y = 264
+z = -57
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_ys0omcftxazh_monster"
+map_id = 2
+x = 447
+y = 19
+z = -28
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_cowarjhoq0kh_monster"
+map_id = 2
+x = 143
+y = 70
+z = -28
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_6ym683vm884j_monster"
+map_id = 2
+x = 1715
+y = 228
+z = 78
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 30
+name = "鷹身女妖"
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_6ll4pmfx4pb3_monster"
+map_id = 2
+x = 1593
+y = 602
+z = 7
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 30
+name = "鷹身女妖"
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners.entries]]
+body_id = 50
+name = "Efreet"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_1z59pkajpoib_monster"
+map_id = 2
+x = 155
+y = 21
+z = -28
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 40
+name = "炎魔"
+
+[[spawners.entries]]
+body_id = 22
+name = "Eldergazer"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_monster"
+map_id = 2
+x = 511
+y = 545
+z = -60
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Brigand"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_ch96v19f71q4_monster"
+map_id = 2
+x = 1585
+y = 990
+z = 20
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 215
+name = "巨鼠"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_mndbhpw6d7nz_monster"
+map_id = 2
+x = 1083
+y = 664
+z = -80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukalord"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_rdtnttgf928x_monster"
+map_id = 2
+x = 394
+y = 69
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "ilshenar_lake_shire_zyigy6v3n9dx_monster"
+map_id = 2
+x = 1203
+y = 1138
+z = -25
+max_count = 8
+home_range = 55
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "MeerWarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "MeerCaptain"
+
+[[spawners.entries]]
+body_id = 50
+name = "MeerMage"
+
+[[spawners.entries]]
+body_id = 50
+name = "MeerEternal"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_66dxudw02ixi_monster"
+map_id = 2
+x = 858
+y = 799
+z = -80
+max_count = 3
+home_range = 17
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "chaosdaemon"
+
+[[spawners.entries]]
+body_id = 50
+name = "Moloch"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_pc9fxvsuxv9m_monster"
+map_id = 2
+x = 34
+y = 1462
+z = -28
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_mitgw5kkmvx6_monster"
+map_id = 2
+x = 370
+y = 264
+z = -52
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_ieely88snshr_monster"
+map_id = 2
+x = 54
+y = 718
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ilshenar_rat_cave_77xqxubexplr_monster"
+map_id = 2
+x = 935
+y = 1159
+z = 13
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_s22iygzmrf6l_monster"
+map_id = 2
+x = 1580
+y = 554
+z = -13
+max_count = 2
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners.entries]]
+body_id = 142
+name = "鼠人弓箭手"
+
+[[spawners.entries]]
+body_id = 143
+name = "鼠人法師"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_l2e63qjgrlah_monster"
+map_id = 2
+x = 2146
+y = 951
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_lake_shire_d5qrg16jt3bv_monster"
+map_id = 2
+x = 1181
+y = 1189
+z = -25
+max_count = 1
+home_range = 12
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_3mjw8i67976r_monster"
+map_id = 2
+x = 1046
+y = 517
+z = -80
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savagerider"
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_v2515v3gqxwr_monster"
+map_id = 2
+x = 853
+y = 762
+z = -80
+max_count = 3
+home_range = 17
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "quagmire"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_4w4tibdye3c8_monster"
+map_id = 2
+x = 879
+y = 781
+z = -80
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "chaosdaemon"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_e4yzhm1ecdxu_monster"
+map_id = 2
+x = 1352
+y = 667
+z = 111
+max_count = 6
+home_range = 22
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "山巨魔"
+
+[[spawners.entries]]
+body_id = 60
+name = "亞龍"
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_yht53gbms5zd_monster"
+map_id = 2
+x = 1517
+y = 552
+z = 10
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners]]
+spawn_id = "ilshenar_nox_tereg_y627qvhncxi2_monster"
+map_id = 2
+x = 430
+y = 1176
+z = -68
+max_count = 6
+home_range = 60
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Swamptentacle"
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_7hdvsjvctu0l_monster"
+map_id = 2
+x = 1070
+y = 650
+z = -79
+max_count = 2
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukamage"
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_pass_of_karnaugh_fdg84447aii2_monster"
+map_id = 2
+x = 1041
+y = 272
+z = 56
+max_count = 7
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners.entries]]
+body_id = 162
+name = "毒元素"
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_elzv4cg50iug_monster"
+map_id = 2
+x = 2154
+y = 163
+z = -27
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_m4pjp34aho68_monster"
+map_id = 2
+x = 1445
+y = 384
+z = 22
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "山巨魔"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_3ipklgdp8j39_monster"
+map_id = 2
+x = 29
+y = 1009
+z = -27
+max_count = 2
+home_range = 35
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "巨龍"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_i1mcq3m2krgh_monster"
+map_id = 2
+x = 438
+y = 1431
+z = 15
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 13
+name = "氣元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_41sjz63udhlx_monster"
+map_id = 2
+x = 1576
+y = 597
+z = -14
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 48
+name = "SpeckledScorpion"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_mans_huts_arxff9ayon7q_monster"
+map_id = 2
+x = 295
+y = 1348
+z = -26
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_pzew5el76wps_monster"
+map_id = 2
+x = 214
+y = 67
+z = -28
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_spirituality_0isejb2ddy1w_monster"
+map_id = 2
+x = 1553
+y = 1191
+z = -25
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "arielle"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_tfdywd4aowet_monster"
+map_id = 2
+x = 1517
+y = 541
+z = 61
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_gsel6mra0zym_monster"
+map_id = 2
+x = 1747
+y = 1221
+z = -1
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_s2vlpqodlt8y_monster"
+map_id = 2
+x = 131
+y = 78
+z = 0
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_e18bp1dcj38n_monster"
+map_id = 2
+x = 254
+y = 20
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_wilderness_monster"
+map_id = 2
+x = 275
+y = 453
+z = -53
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 13
+name = "氣元素"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_55ho2ttf00mi_monster"
+map_id = 2
+x = 1995
+y = 67
+z = -28
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_wccqa3jjn0ss_monster"
+map_id = 2
+x = 1161
+y = 668
+z = -80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_8p7s2r26o88s_monster"
+map_id = 2
+x = 2114
+y = 846
+z = -28
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_01vefizxw6qe_monster"
+map_id = 2
+x = 2220
+y = 75
+z = -27
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 158
+name = "劇毒元素"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_6_lkuxmg4kgqvi_monster"
+map_id = 2
+x = 1400
+y = 434
+z = -11
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "gypsymaiden"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_9ku2oyb308ve_monster"
+map_id = 2
+x = 1817
+y = 976
+z = -28
+max_count = 4
+home_range = 45
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_hypolpt538kp_monster"
+map_id = 2
+x = 939
+y = 1492
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_nox_tereg_jrq96shdjhi6_monster"
+map_id = 2
+x = 353
+y = 1140
+z = -54
+max_count = 8
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_9nu6wbn0warb_monster"
+map_id = 2
+x = 385
+y = 421
+z = -62
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "巨龍"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_ljmnwuc2tgmo_monster"
+map_id = 2
+x = 50
+y = 689
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 600
+max_delay_s = 1200
+
+[[spawners.entries]]
+body_id = 12
+name = "巨龍"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_5wtz1hgjmd0j_monster"
+map_id = 2
+x = 447
+y = 425
+z = -60
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "巨龍"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_sjbyy216oyyb_monster"
+map_id = 2
+x = 2051
+y = 837
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_99igvtyviash_monster"
+map_id = 2
+x = 2044
+y = 87
+z = -28
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusMinion"
+
+[[spawners.entries]]
+body_id = 50
+name = "Golem"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_12bapj2umi0t_monster"
+map_id = 2
+x = 821
+y = 758
+z = -80
+max_count = 3
+home_range = 17
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "chaosdaemon"
+
+[[spawners.entries]]
+body_id = 50
+name = "Moloch"
+
+[[spawners.entries]]
+body_id = 50
+name = "Doppleganger"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_hixd40mp1hub_monster"
+map_id = 2
+x = 1336
+y = 1488
+z = 17
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "shadowironelemental"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_j484aoqlog0r_monster"
+map_id = 2
+x = 1075
+y = 628
+z = -80
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukamage"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_vuu4peo402ww_monster"
+map_id = 2
+x = 2031
+y = 48
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "GargoyleEnforcer"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_32xovgf00kdy_monster"
+map_id = 2
+x = 2155
+y = 24
+z = -32
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 162
+name = "毒元素"
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_d6r70jg9d3ub_monster"
+map_id = 2
+x = 79
+y = 687
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_mans_huts_b2674h7zas95_monster"
+map_id = 2
+x = 291
+y = 1313
+z = -25
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "ilshenar_serpentine_passage_yegyw86t9g14_monster"
+map_id = 2
+x = 474
+y = 1552
+z = -27
+max_count = 1
+home_range = 5
+min_delay_s = 45
+max_delay_s = 60
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentinedragon"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_gcqtjhyvlm8z_monster"
+map_id = 2
+x = 123
+y = 902
+z = -29
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "greaterdragon"
+
+[[spawners]]
+spawn_id = "ilshenar_shrine_of_honesty_monster"
+map_id = 2
+x = 722
+y = 1354
+z = -61
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners.entries]]
+body_id = 22
+name = "凝視者"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_euxfo3fp76mn_monster"
+map_id = 2
+x = 1400
+y = 687
+z = 32
+max_count = 3
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 30
+name = "鷹身女妖"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dozi3k8sk2fr_monster"
+map_id = 2
+x = 1624
+y = 1180
+z = -12
+max_count = 6
+home_range = 50
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "kirin"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_po2bylpvia0w_monster"
+map_id = 2
+x = 39
+y = 1491
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_tjmkzj2bkm44_monster"
+map_id = 2
+x = 2058
+y = 907
+z = -28
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_humility_m42q07m3wuo2_monster"
+map_id = 2
+x = 338
+y = 863
+z = -72
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_z8rccv8phhbn_monster"
+map_id = 2
+x = 1181
+y = 1512
+z = -68
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Skeletaldragon"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_w4xjg5ecgbz9_monster"
+map_id = 2
+x = 1187
+y = 685
+z = -80
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_0lp4x1sa1wwu_monster"
+map_id = 2
+x = 1160
+y = 681
+z = -80
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 775
+name = "瘟疫巨獸"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_tt8fgjscepgr_monster"
+map_id = 2
+x = 851
+y = 801
+z = -60
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "PowerGenerator"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_cqr6p9ymut4w_monster"
+map_id = 2
+x = 2138
+y = 868
+z = -14
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_mbue7fgjvu51_monster"
+map_id = 2
+x = 1224
+y = 1494
+z = -28
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_h7makod04qaa_monster"
+map_id = 2
+x = 102
+y = 959
+z = -43
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 162
+name = "毒元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_ivrr53qyfm47_monster"
+map_id = 2
+x = 124
+y = 1436
+z = -16
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "ilshenar_reg_volon_sxn9xe3h5vbs_monster"
+map_id = 2
+x = 1362
+y = 1073
+z = -13
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "EtherealWarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_7f04l48z99u3_monster"
+map_id = 2
+x = 1939
+y = 116
+z = -28
+max_count = 1
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusMinion"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_ypra4dggzaw2_monster"
+map_id = 2
+x = 372
+y = 410
+z = -61
+max_count = 1
+home_range = 20
+min_delay_s = 240
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 12
+name = "GreaterDragon"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_tug6tffq3us6_monster"
+map_id = 2
+x = 1964
+y = 164
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_ktqkw6mcfm08_monster"
+map_id = 2
+x = 1340
+y = 1502
+z = -3
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "dullcopperelemental"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_cchulk87aqwv_monster"
+map_id = 2
+x = 107
+y = 1390
+z = -28
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_4_monster"
+map_id = 2
+x = 855
+y = 464
+z = -2
+max_count = 12
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_eq5hvgx82ro5_monster"
+map_id = 2
+x = 963
+y = 456
+z = -80
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Exodusoverseer"
+
+[[spawners]]
+spawn_id = "ilshenar_mistas_j6zdskhx5f9b_monster"
+map_id = 2
+x = 703
+y = 984
+z = -68
+max_count = 6
+home_range = 65
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_mmyboewlsizj_monster"
+map_id = 2
+x = 1932
+y = 35
+z = -28
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners.entries]]
+body_id = 50
+name = "Golem"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_dl6g3eepoyq7_monster"
+map_id = 2
+x = 62
+y = 1446
+z = -28
+max_count = 3
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_srk7dyxlrwkx_monster"
+map_id = 2
+x = 1504
+y = 878
+z = 10
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_2r0qcr2jsikl_monster"
+map_id = 2
+x = 1213
+y = 719
+z = -80
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners.entries]]
+body_id = 50
+name = "savagerider"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_3zj7o3rhi872_monster"
+map_id = 2
+x = 336
+y = 37
+z = -28
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_j04gexp3gk1h_monster"
+map_id = 2
+x = 1840
+y = 980
+z = -28
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 70
+name = "泰拉森戰士"
+
+[[spawners.entries]]
+body_id = 72
+name = "泰拉森女皇"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_usr5yqz7m7wu_monster"
+map_id = 2
+x = 871
+y = 1531
+z = -28
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_6nz4k0gpn09w_monster"
+map_id = 2
+x = 1070
+y = 750
+z = -80
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 775
+name = "瘟疫巨獸"
+
+[[spawners.entries]]
+body_id = 158
+name = "劇毒元素"
+
+[[spawners]]
+spawn_id = "ilshenar_mistas_mikybx14toa0_monster"
+map_id = 2
+x = 830
+y = 1206
+z = -70
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Magecamp"
+
+[[spawners]]
+spawn_id = "ilshenar_reg_volon_komhqlflsrka_monster"
+map_id = 2
+x = 1363
+y = 1046
+z = -13
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Etherealwarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_2nngunfv67z7_monster"
+map_id = 2
+x = 455
+y = 70
+z = -28
+max_count = 5
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 158
+name = "劇毒元素"
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_2fskxg5utxt5_monster"
+map_id = 2
+x = 1416
+y = 317
+z = 74
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "巨龍"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_a97k8q1wik3k_monster"
+map_id = 2
+x = 131
+y = 1331
+z = -28
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_passage_6jb9wstzplna_monster"
+map_id = 2
+x = 350
+y = 1441
+z = 17
+max_count = 4
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 13
+name = "氣元素"
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_gargoyle_city_7jq78di3rqzp_monster"
+map_id = 2
+x = 964
+y = 638
+z = -80
+max_count = 12
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 50
+name = "Sandvortex"
+
+[[spawners.entries]]
+body_id = 50
+name = "Ridgeback"
+
+[[spawners.entries]]
+body_id = 50
+name = "Efreet"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_25vsed0tzm5m_monster"
+map_id = 2
+x = 1095
+y = 638
+z = -80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukamage"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_oe5afqcilio4_monster"
+map_id = 2
+x = 646
+y = 1209
+z = -93
+max_count = 6
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_n3yhd7cz11ob_monster"
+map_id = 2
+x = 87
+y = 1471
+z = -22
+max_count = 3
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_mushroom_cave_bilxv5xm98xo_monster"
+map_id = 2
+x = 1480
+y = 1207
+z = -18
+max_count = 6
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Pixie"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_sosto2idcmdw_monster"
+map_id = 2
+x = 1060
+y = 652
+z = -40
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Betrayer"
+
+[[spawners]]
+spawn_id = "ilshenar_compassion_umuis1kr0ext_monster"
+map_id = 2
+x = 1116
+y = 527
+z = -80
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners.entries]]
+body_id = 50
+name = "savageridgeback"
+
+[[spawners]]
+spawn_id = "ilshenar_mistas_v02i2i5rzh2m_monster"
+map_id = 2
+x = 817
+y = 1065
+z = -30
+max_count = 12
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "JukaWarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "JukaMage"
+
+[[spawners.entries]]
+body_id = 50
+name = "JukaLord"
+
+[[spawners.entries]]
+body_id = 50
+name = "ChaosDragoon"
+
+[[spawners.entries]]
+body_id = 50
+name = "ChaosDragoonElite"
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners.entries]]
+body_id = 50
+name = "Golem"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_wthlgr74ct6i_monster"
+map_id = 2
+x = 1588
+y = 610
+z = -14
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 48
+name = "SpeckledScorpion"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_j3ndng9p1tu9_monster"
+map_id = 2
+x = 1083
+y = 651
+z = -40
+max_count = 4
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Betrayer"
+
+[[spawners.entries]]
+body_id = 53
+name = "Golemcontroller"
+
+[[spawners]]
+spawn_id = "ilshenar_terort_skitas_vwbib7ipuq41_monster"
+map_id = 2
+x = 685
+y = 340
+z = -64
+max_count = 6
+home_range = 170
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_9fa7c5alanm1_monster"
+map_id = 2
+x = 1775
+y = 530
+z = 66
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 13
+name = "氣元素"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_30idhatukrl6_monster"
+map_id = 2
+x = 1251
+y = 703
+z = -80
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_rat_fort_u4dygprg2597_monster"
+map_id = 2
+x = 644
+y = 819
+z = -44
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 143
+name = "鼠人法師"
+
+[[spawners.entries]]
+body_id = 142
+name = "鼠人弓箭手"
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_1b6zr6asf13y_monster"
+map_id = 2
+x = 2177
+y = 836
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_t8dne75hn4aj_monster"
+map_id = 2
+x = 71
+y = 1521
+z = -28
+max_count = 5
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_kowq5pa1wq11_monster"
+map_id = 2
+x = 1279
+y = 781
+z = -80
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ridgeback"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_apsk4vnw67yx_monster"
+map_id = 2
+x = 1318
+y = 1511
+z = -28
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "agapiteelemental"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_vxg31nhscbyk_monster"
+map_id = 2
+x = 973
+y = 460
+z = -80
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_r2v8wnbb3ygu_monster"
+map_id = 2
+x = 1980
+y = 39
+z = -28
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusOverseer"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusMinion"
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_07a7iw2y057u_monster"
+map_id = 2
+x = 1896
+y = 72
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "GargoyleDestroyer"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_ndz8f9821s14_monster"
+map_id = 2
+x = 1895
+y = 160
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "GargoyleDestroyer"
+
+[[spawners]]
+spawn_id = "ilshenar_justice_plnz50du69ad_monster"
+map_id = 2
+x = 963
+y = 1028
+z = -31
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_brxfao3ex9m8_monster"
+map_id = 2
+x = 1234
+y = 760
+z = -80
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savageshaman"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_usokb75xpevd_monster"
+map_id = 2
+x = 427
+y = 67
+z = -28
+max_count = 2
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_85zzyjvp11n0_monster"
+map_id = 2
+x = 1060
+y = 659
+z = -80
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_9s09xozd2bh1_monster"
+map_id = 2
+x = 888
+y = 1568
+z = -28
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_8l3xs0a0rghl_monster"
+map_id = 2
+x = 806
+y = 801
+z = -60
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "PowerGenerator"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_pi6tb5xlqekc_monster"
+map_id = 2
+x = 605
+y = 1061
+z = -84
+max_count = 6
+home_range = 55
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_ag5e9jwd1n80_monster"
+map_id = 2
+x = 964
+y = 456
+z = -80
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_xw5vvetz2tr9_monster"
+map_id = 2
+x = 262
+y = 84
+z = -28
+max_count = 6
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_passage_o7cgn6a26wpt_monster"
+map_id = 2
+x = 314
+y = 1436
+z = 16
+max_count = 4
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 13
+name = "氣元素"
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_32m0fafeo7rb_monster"
+map_id = 2
+x = 1083
+y = 651
+z = -40
+max_count = 4
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Juggernaut"
+
+[[spawners.entries]]
+body_id = 50
+name = "Golem"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_qws7ev47smx5_monster"
+map_id = 2
+x = 1674
+y = 1074
+z = 32
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_8usxmvc8qe1l_monster"
+map_id = 2
+x = 460
+y = 469
+z = -49
+max_count = 6
+home_range = 75
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_t3b2ix2abqec_monster"
+map_id = 2
+x = 2125
+y = 137
+z = -32
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_ev4a77bpwncm_monster"
+map_id = 2
+x = 1191
+y = 696
+z = -80
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_honesty_monster"
+map_id = 2
+x = 822
+y = 1324
+z = -80
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 18
+name = "雙頭巨人"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_4shoheqjqyn1_monster"
+map_id = 2
+x = 1717
+y = 606
+z = 17
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "Orccamp"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_sia09mf1xhqf_monster"
+map_id = 2
+x = 63
+y = 1471
+z = -28
+max_count = 2
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_ylt39mdphrss_monster"
+map_id = 2
+x = 1996
+y = 164
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners]]
+spawn_id = "ilshenar_shrine_of_sacrifice_monster"
+map_id = 2
+x = 1183
+y = 1287
+z = -30
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_honor_o5mfe7mrwaeb_monster"
+map_id = 2
+x = 567
+y = 807
+z = -74
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Magecamp"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_myxjyiwxpu2m_monster"
+map_id = 2
+x = 1803
+y = 66
+z = -28
+max_count = 8
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Meerwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Meermage"
+
+[[spawners.entries]]
+body_id = 50
+name = "Meercaptain"
+
+[[spawners.entries]]
+body_id = 50
+name = "Meereternal"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_ayoeyrrshe39_monster"
+map_id = 2
+x = 160
+y = 59
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_6jtddwum2ogq_monster"
+map_id = 2
+x = 1299
+y = 1498
+z = -13
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "valoriteelemental"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_passage_7hqk04cmj1bo_monster"
+map_id = 2
+x = 302
+y = 1580
+z = -29
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "ilshenar_alexandrettas_bowl_dti0faxx0k11_monster"
+map_id = 2
+x = 1421
+y = 517
+z = 1
+max_count = 8
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 18
+name = "雙頭巨人"
+
+[[spawners.entries]]
+body_id = 53
+name = "山巨魔"
+
+[[spawners.entries]]
+body_id = 140
+name = "獸人法師"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_js6ezztmwivu_monster"
+map_id = 2
+x = 1894
+y = 116
+z = -28
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusOverseer"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_8t808ir8msbq_monster"
+map_id = 2
+x = 133
+y = 114
+z = -28
+max_count = 1
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_4pautz5sv4tt_monster"
+map_id = 2
+x = 733
+y = 1238
+z = -68
+max_count = 6
+home_range = 65
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_nvx3fera4n3k_monster"
+map_id = 2
+x = 2091
+y = 55
+z = -32
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "executioner"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_aibiuozb9g98_monster"
+map_id = 2
+x = 645
+y = 1220
+z = -91
+max_count = 5
+home_range = 25
+min_delay_s = 60
+max_delay_s = 60
+
+[[spawners.entries]]
+body_id = 12
+name = "swampdragon"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_ivkn4yb4md03_monster"
+map_id = 2
+x = 821
+y = 802
+z = -80
+max_count = 3
+home_range = 17
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "quagmire"
+
+[[spawners.entries]]
+body_id = 50
+name = "Doppleganger"
+
+[[spawners.entries]]
+body_id = 9
+name = "ArcaneDaemon"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_3tnio42g3h75_monster"
+map_id = 2
+x = 1088
+y = 637
+z = -60
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukamage"
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukalord"
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_bd5lsq3uaxec_monster"
+map_id = 2
+x = 109
+y = 44
+z = -28
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_bspu65rlz1yk_monster"
+map_id = 2
+x = 1733
+y = 1161
+z = -5
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_t1fd5cr2d6u8_monster"
+map_id = 2
+x = 930
+y = 519
+z = -80
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_n275k634d5ey_monster"
+map_id = 2
+x = 336
+y = 42
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_fywte7l4m4kv_monster"
+map_id = 2
+x = 132
+y = 1332
+z = -28
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_8an0gwavjhcc_monster"
+map_id = 2
+x = 2050
+y = 859
+z = -28
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_nt33by5zr9ue_monster"
+map_id = 2
+x = 939
+y = 1531
+z = -28
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_8mg1edv7dhu6_monster"
+map_id = 2
+x = 2094
+y = 56
+z = -32
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Executioner"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_a4fq3e0t26zv_monster"
+map_id = 2
+x = 1084
+y = 675
+z = -80
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukamage"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_2cm8o3g7ptwu_monster"
+map_id = 2
+x = 1090
+y = 646
+z = -60
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Betrayer"
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukalord"
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_424151x5k6a5_monster"
+map_id = 2
+x = 1307
+y = 1505
+z = -28
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "veriteelemental"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_passage_mes1evswpcp8_monster"
+map_id = 2
+x = 325
+y = 1576
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "ilshenar_sacrifice_tcm6yikmk9bn_monster"
+map_id = 2
+x = 1129
+y = 1236
+z = -4
+max_count = 4
+home_range = 12
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Brigand"
+
+[[spawners]]
+spawn_id = "ilshenar_pass_of_karnaugh_ymhzf093chxl_monster"
+map_id = 2
+x = 1000
+y = 272
+z = 56
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_vinculum_inn_iy4ct0hogoxp_monster"
+map_id = 2
+x = 664
+y = 665
+z = -15
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 142
+name = "鼠人弓箭手"
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_nw61is712ijc_monster"
+map_id = 2
+x = 960
+y = 524
+z = -80
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_nm3uqbcbj1b4_monster"
+map_id = 2
+x = 1546
+y = 631
+z = -14
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 48
+name = "SpeckledScorpion"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_eeax9opw1fji_monster"
+map_id = 2
+x = 648
+y = 1321
+z = -57
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners.entries]]
+body_id = 58
+name = "精靈光球"
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_c42hp7u92o5h_monster"
+map_id = 2
+x = 2207
+y = 113
+z = -27
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_ih0inoknmgqa_monster"
+map_id = 2
+x = 1700
+y = 546
+z = 5
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_gerjnxk7wx3n_monster"
+map_id = 2
+x = 2138
+y = 868
+z = -14
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_3launnrxfnys_monster"
+map_id = 2
+x = 652
+y = 555
+z = -72
+max_count = 6
+home_range = 75
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_honor_4lhic4dn7o9a_monster"
+map_id = 2
+x = 588
+y = 674
+z = -60
+max_count = 6
+home_range = 100
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_humility_61x9efg0wbu2_monster"
+map_id = 2
+x = 325
+y = 893
+z = -72
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_dhf27wuj5qkj_monster"
+map_id = 2
+x = 978
+y = 471
+z = -80
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners.entries]]
+body_id = 53
+name = "Golemcontroller"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_b1fgux14i6y3_monster"
+map_id = 2
+x = 1095
+y = 664
+z = -80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_cvi5bgqtkomb_monster"
+map_id = 2
+x = 2113
+y = 1017
+z = -28
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Succubus"
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners]]
+spawn_id = "ilshenar_serpentine_passage_dzlkot2quyqk_monster"
+map_id = 2
+x = 440
+y = 1564
+z = -29
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "centaur"
+
+[[spawners]]
+spawn_id = "ilshenar_alexandrettas_bowl_k8pkk15f19eh_monster"
+map_id = 2
+x = 1420
+y = 407
+z = 9
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Petrus"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_3_monster"
+map_id = 2
+x = 946
+y = 430
+z = -80
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_lake_shire_tb54e0pwi7k9_monster"
+map_id = 2
+x = 1180
+y = 1188
+z = -25
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_a649b8ahnfiq_monster"
+map_id = 2
+x = 878
+y = 527
+z = -77
+max_count = 7
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_lpz95sx0e7uv_monster"
+map_id = 2
+x = 383
+y = 29
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_ib3y759ikns6_monster"
+map_id = 2
+x = 907
+y = 780
+z = -80
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_dkixoq190adl_monster"
+map_id = 2
+x = 1203
+y = 762
+z = -80
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_1tu11thug3i6_monster"
+map_id = 2
+x = 146
+y = 83
+z = -28
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_p6s1olx68nvd_monster"
+map_id = 2
+x = 1607
+y = 598
+z = -14
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 48
+name = "SpeckledScorpion"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_2dg1ae2q9dfe_monster"
+map_id = 2
+x = 15
+y = 1503
+z = -27
+max_count = 4
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_u3g06zz8rr5b_monster"
+map_id = 2
+x = 49
+y = 846
+z = -30
+max_count = 1
+home_range = 12
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 162
+name = "毒元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_yr5xi1enpow8_monster"
+map_id = 2
+x = 1580
+y = 538
+z = -14
+max_count = 3
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners.entries]]
+body_id = 142
+name = "鼠人弓箭手"
+
+[[spawners.entries]]
+body_id = 143
+name = "鼠人法師"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_wj3v7fpgrfun_monster"
+map_id = 2
+x = 1274
+y = 728
+z = -80
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_msjx878ouih6_monster"
+map_id = 2
+x = 1828
+y = 601
+z = 38
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_hv3bnzj9d2od_monster"
+map_id = 2
+x = 1316
+y = 633
+z = 106
+max_count = 5
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "山巨魔"
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 60
+name = "亞龍"
+
+[[spawners]]
+spawn_id = "ilshenar_humility_750tcb7ofvqk_monster"
+map_id = 2
+x = 468
+y = 874
+z = -80
+max_count = 6
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_bln4cn515bjp_monster"
+map_id = 2
+x = 605
+y = 973
+z = -82
+max_count = 6
+home_range = 65
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_sdmpk7eviko0_monster"
+map_id = 2
+x = 311
+y = 91
+z = -13
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 162
+name = "毒元素"
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_wwxt415qmy3y_monster"
+map_id = 2
+x = 350
+y = 42
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_nox_tereg_nnzpsm25ummz_monster"
+map_id = 2
+x = 350
+y = 1204
+z = -38
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Swamptentacle"
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners]]
+spawn_id = "ilshenar_valor_lzhiqdb6dx5e_monster"
+map_id = 2
+x = 377
+y = 340
+z = -14
+max_count = 6
+home_range = 150
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_eq96w7pfybsh_monster"
+map_id = 2
+x = 67
+y = 70
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_wq9e0gm4t0pc_monster"
+map_id = 2
+x = 1092
+y = 628
+z = -80
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_dldleeww8udv_monster"
+map_id = 2
+x = 775
+y = 1480
+z = -28
+max_count = 5
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_qvbxcpcv0yb4_monster"
+map_id = 2
+x = 1445
+y = 681
+z = -1
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_ad58ljumw3qu_monster"
+map_id = 2
+x = 29
+y = 1016
+z = -27
+max_count = 4
+home_range = 35
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 60
+name = "亞龍"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_ik9hu5mg9rle_monster"
+map_id = 2
+x = 1763
+y = 344
+z = 52
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "巨龍"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_0b9y0zl7eczq_monster"
+map_id = 2
+x = 281
+y = 20
+z = -28
+max_count = 6
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 22
+name = "Eldergazer"
+
+[[spawners.entries]]
+body_id = 22
+name = "凝視者"
+
+[[spawners.entries]]
+body_id = 22
+name = "Gazerlarva"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_potaw4iycu71_monster"
+map_id = 2
+x = 2058
+y = 163
+z = -28
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "GargoyleEnforcer"
+
+[[spawners.entries]]
+body_id = 4
+name = "GargoyleDestroyer"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_qjz02qfbj17v_monster"
+map_id = 2
+x = 1932
+y = 196
+z = -28
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners.entries]]
+body_id = 50
+name = "Golem"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_i5nhu1rkqzha_monster"
+map_id = 2
+x = 2044
+y = 143
+z = -28
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners.entries]]
+body_id = 50
+name = "Golem"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusMinion"
+
+[[spawners]]
+spawn_id = "ilshenar_terort_skitas_2n3453rrhpoi_monster"
+map_id = 2
+x = 565
+y = 343
+z = -77
+max_count = 2
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_97wyx5jbwu1b_monster"
+map_id = 2
+x = 987
+y = 791
+z = -80
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_hw19mnw6wmkl_monster"
+map_id = 2
+x = 1643
+y = 310
+z = 48
+max_count = 12
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Phoenix"
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 21
+name = "Lavaserpent"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_9tnx0qpbfz7r_monster"
+map_id = 2
+x = 1160
+y = 681
+z = -80
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 779
+name = "沼澤小鬼"
+
+[[spawners.entries]]
+body_id = 215
+name = "巨鼠"
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_dqlpgcx213pr_monster"
+map_id = 2
+x = 160
+y = 9
+z = -28
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Efreet"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_u5gtbsxw3url_monster"
+map_id = 2
+x = 514
+y = 1225
+z = -66
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_b7u72gfgqlca_monster"
+map_id = 2
+x = 1372
+y = 623
+z = 111
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "山巨魔"
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 21
+name = "Iceserpent"
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_ubt9ymcxh33a_monster"
+map_id = 2
+x = 1678
+y = 971
+z = 10
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 30
+name = "鷹身女妖"
+
+[[spawners.entries]]
+body_id = 30
+name = "鷹身女妖"
+
+[[spawners]]
+spawn_id = "ilshenar_spirituality_3t5wlwecgvp3_monster"
+map_id = 2
+x = 1595
+y = 1209
+z = -16
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "AriellesBauble"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_ct7kigplxi30_monster"
+map_id = 2
+x = 681
+y = 1535
+z = -28
+max_count = 6
+home_range = 60
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 58
+name = "精靈光球"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_passage_x2ylix83a0hu_monster"
+map_id = 2
+x = 278
+y = 1440
+z = 15
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Efreet"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_gu5b0au3fp9e_monster"
+map_id = 2
+x = 901
+y = 1507
+z = 2
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_pass_of_karnaugh_lrq5dv7omqcx_monster"
+map_id = 2
+x = 1041
+y = 272
+z = 56
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_pu7rd7mxaftp_monster"
+map_id = 2
+x = 1592
+y = 1191
+z = -20
+max_count = 6
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Pixie"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_1cken9i1me56_monster"
+map_id = 2
+x = 1600
+y = 629
+z = -14
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 48
+name = "SpeckledScorpion"
+
+[[spawners]]
+spawn_id = "ilshenar_vinculum_inn_f3ak7zwn7el0_monster"
+map_id = 2
+x = 664
+y = 665
+z = -35
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 143
+name = "鼠人法師"
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_9vyxq7hs4pv0_monster"
+map_id = 2
+x = 1856
+y = 517
+z = -14
+max_count = 3
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Brigand"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_6_9fvog18jn6t4_monster"
+map_id = 2
+x = 1390
+y = 423
+z = -24
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Yorus"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_3qhu1ustear8_monster"
+map_id = 2
+x = 1643
+y = 310
+z = 48
+max_count = 4
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Succubus"
+
+[[spawners.entries]]
+body_id = 50
+name = "Efreet"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_iwnbg6wywmze_monster"
+map_id = 2
+x = 2229
+y = 143
+z = -32
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "Executioner"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_kjx7cs9pigg8_monster"
+map_id = 2
+x = 2090
+y = 868
+z = -14
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_o34q1vialjgq_monster"
+map_id = 2
+x = 129
+y = 1530
+z = -28
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners.entries]]
+body_id = 142
+name = "鼠人弓箭手"
+
+[[spawners.entries]]
+body_id = 143
+name = "鼠人法師"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_a4981yhos8sw_monster"
+map_id = 2
+x = 1809
+y = 966
+z = -28
+max_count = 3
+home_range = 45
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 70
+name = "泰拉森戰士"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_nngqo1xlhh5r_monster"
+map_id = 2
+x = 2124
+y = 96
+z = -32
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 162
+name = "毒元素"
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_cgz9anpcgo12_monster"
+map_id = 2
+x = 431
+y = 16
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_e8ds5joz3e9s_monster"
+map_id = 2
+x = 1496
+y = 280
+z = -10
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_humility_8eu6wqgtnsvc_monster"
+map_id = 2
+x = 397
+y = 958
+z = -80
+max_count = 6
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_g7n98dz4d9wq_monster"
+map_id = 2
+x = 118
+y = 1545
+z = -28
+max_count = 4
+home_range = 20
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_dptwsmsxoupm_monster"
+map_id = 2
+x = 1224
+y = 1524
+z = -28
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_qcmkwb4hzwxy_monster"
+map_id = 2
+x = 1059
+y = 675
+z = -79
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_vpjuzlgv80r3_monster"
+map_id = 2
+x = 1060
+y = 643
+z = -80
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_bo0rld14t0th_monster"
+map_id = 2
+x = 1790
+y = 435
+z = -10
+max_count = 3
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_dqed4a3kfvn3_monster"
+map_id = 2
+x = 1091
+y = 702
+z = -40
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Golem"
+
+[[spawners]]
+spawn_id = "ilshenar_spirituality_0s921c85kgiz_monster"
+map_id = 2
+x = 1543
+y = 1188
+z = -25
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ariellesbauble"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_1_iq0s2sc5l3qp_monster"
+map_id = 2
+x = 1534
+y = 631
+z = -14
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_3hkkgwe5axsy_monster"
+map_id = 2
+x = 262
+y = 84
+z = -28
+max_count = 3
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_opbars16s2az_monster"
+map_id = 2
+x = 1442
+y = 576
+z = -11
+max_count = 6
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_19ayhyrhh520_monster"
+map_id = 2
+x = 1852
+y = 484
+z = -13
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_q4vj0qgiz46z_monster"
+map_id = 2
+x = 1191
+y = 696
+z = -80
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savagerider"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_a2w6gai9a1r3_monster"
+map_id = 2
+x = 855
+y = 1566
+z = -28
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_cjz01j4jirjf_monster"
+map_id = 2
+x = 462
+y = 16
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_0ykjbq8crk4o_monster"
+map_id = 2
+x = 1592
+y = 1191
+z = -20
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Unicorn"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_q2ucojvjhjtc_monster"
+map_id = 2
+x = 86
+y = 1447
+z = -28
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_passage_zmfbhf5rv8uk_monster"
+map_id = 2
+x = 400
+y = 1334
+z = -37
+max_count = 6
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Swamptentacle"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_01yuavqh4na7_monster"
+map_id = 2
+x = 1772
+y = 67
+z = -28
+max_count = 8
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Meerwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Meermage"
+
+[[spawners.entries]]
+body_id = 50
+name = "Meercaptain"
+
+[[spawners.entries]]
+body_id = 50
+name = "Meereternal"
+
+[[spawners]]
+spawn_id = "ilshenar_compassion_45ghire3f5bt_monster"
+map_id = 2
+x = 1237
+y = 473
+z = -4
+max_count = 5
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners.entries]]
+body_id = 142
+name = "鼠人弓箭手"
+
+[[spawners.entries]]
+body_id = 143
+name = "鼠人法師"
+
+[[spawners]]
+spawn_id = "ilshenar_sacrifice_swqjuc75umz3_monster"
+map_id = 2
+x = 1318
+y = 1246
+z = -13
+max_count = 4
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Pixie"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_anieqk43a9up_monster"
+map_id = 2
+x = 2127
+y = 29
+z = -32
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_serpentine_passage_f5j2v9s5i8fc_monster"
+map_id = 2
+x = 451
+y = 1552
+z = -27
+max_count = 3
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 58
+name = "精靈光球"
+
+[[spawners]]
+spawn_id = "ilshenar_mushroom_cave_oh11asdb9m0u_monster"
+map_id = 2
+x = 1480
+y = 1207
+z = -18
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Unicorn"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_mp0dlqqwhpm8_monster"
+map_id = 2
+x = 489
+y = 488
+z = -62
+max_count = 3
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 22
+name = "Eldergazer"
+
+[[spawners.entries]]
+body_id = 22
+name = "凝視者"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_so88aqge4bil_monster"
+map_id = 2
+x = 87
+y = 1051
+z = -29
+max_count = 6
+home_range = 35
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_pz0spewo7fb6_monster"
+map_id = 2
+x = 941
+y = 471
+z = -38
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_10qn1g2r4ro5_monster"
+map_id = 2
+x = 1665
+y = 244
+z = 93
+max_count = 5
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 60
+name = "亞龍"
+
+[[spawners]]
+spawn_id = "ilshenar_humility_wejv7b5sp1v9_monster"
+map_id = 2
+x = 485
+y = 891
+z = -82
+max_count = 12
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners.entries]]
+body_id = 143
+name = "鼠人法師"
+
+[[spawners.entries]]
+body_id = 142
+name = "鼠人弓箭手"
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 51
+name = "史萊姆"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_uuzzi9swp2nt_monster"
+map_id = 2
+x = 827
+y = 1479
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_p9g9wrrv42p2_monster"
+map_id = 2
+x = 1805
+y = 469
+z = -9
+max_count = 10
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners.entries]]
+body_id = 13
+name = "氣元素"
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_7bvz5uqecxms_monster"
+map_id = 2
+x = 2115
+y = 917
+z = -23
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 40
+name = "炎魔"
+
+[[spawners]]
+spawn_id = "ilshenar_vinculum_inn_wko8immervg5_monster"
+map_id = 2
+x = 664
+y = 668
+z = 5
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 143
+name = "鼠人法師"
+
+[[spawners.entries]]
+body_id = 142
+name = "鼠人弓箭手"
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners]]
+spawn_id = "ilshenar_alexandrettas_bowl_g3vz202tvydx_monster"
+map_id = 2
+x = 1275
+y = 401
+z = -1
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 60
+name = "亞龍"
+
+[[spawners.entries]]
+body_id = 30
+name = "鷹身女妖"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_ur0jqs4gwet6_monster"
+map_id = 2
+x = 981
+y = 470
+z = -80
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_valor_3uyfefi2gepk_monster"
+map_id = 2
+x = 739
+y = 264
+z = -54
+max_count = 4
+home_range = 35
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 75
+name = "獨眼巨人"
+
+[[spawners.entries]]
+body_id = 76
+name = "泰坦"
+
+[[spawners.entries]]
+body_id = 18
+name = "雙頭巨人"
+
+[[spawners]]
+spawn_id = "ilshenar_pass_of_karnaugh_9pqnxh99xw8b_monster"
+map_id = 2
+x = 1000
+y = 272
+z = 56
+max_count = 7
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 22
+name = "Eldergazer"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_x0if2shnhkhi_monster"
+map_id = 2
+x = 2125
+y = 165
+z = -32
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "Executioner"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_gtaftwl5o4cc_monster"
+map_id = 2
+x = 1046
+y = 517
+z = -80
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savageshaman"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_dungeon_hjdlhi6bwgst_monster"
+map_id = 2
+x = 124
+y = 1435
+z = -16
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners]]
+spawn_id = "ilshenar_rock_dungeon_a0uh84jhynvm_monster"
+map_id = 2
+x = 2183
+y = 85
+z = -32
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_9f28urnuf4f0_monster"
+map_id = 2
+x = 1087
+y = 698
+z = -80
+max_count = 2
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "Golemcontroller"
+
+[[spawners.entries]]
+body_id = 50
+name = "Golem"
+
+[[spawners]]
+spawn_id = "ilshenar_savage_camp_skjs85eiigkn_monster"
+map_id = 2
+x = 1070
+y = 750
+z = -80
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 779
+name = "沼澤小鬼"
+
+[[spawners.entries]]
+body_id = 215
+name = "巨鼠"
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_v1tfq8bm03wn_monster"
+map_id = 2
+x = 1932
+y = 164
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_i1jvcwtjk2ir_monster"
+map_id = 2
+x = 1280
+y = 770
+z = -80
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_vdjfmdg37to2_monster"
+map_id = 2
+x = 855
+y = 1567
+z = -28
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners]]
+spawn_id = "ilshenar_montor_q56cb9afoumz_monster"
+map_id = 2
+x = 1571
+y = 253
+z = 14
+max_count = 3
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_4f49umicq0zc_monster"
+map_id = 2
+x = 2058
+y = 932
+z = -28
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_k0tm97kub2qv_monster"
+map_id = 2
+x = 1070
+y = 639
+z = -79
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukalord"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_chdrjoaxhbhc_monster"
+map_id = 2
+x = 2071
+y = 116
+z = -28
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners.entries]]
+body_id = 50
+name = "ExodusOverseer"
+
+[[spawners]]
+spawn_id = "ilshenar_terort_skitas_xjiez9rznm8s_monster"
+map_id = 2
+x = 742
+y = 440
+z = -59
+max_count = 2
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_cyclops_temple_monster"
+map_id = 2
+x = 902
+y = 1308
+z = -71
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 76
+name = "泰坦"
+
+[[spawners.entries]]
+body_id = 75
+name = "獨眼巨人"
+
+[[spawners.entries]]
+body_id = 18
+name = "雙頭巨人"
+
+[[spawners]]
+spawn_id = "ilshenar_valor_77y8mdicowh3_monster"
+map_id = 2
+x = 445
+y = 318
+z = -64
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "巨龍"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_ws3yt651csxg_monster"
+map_id = 2
+x = 1072
+y = 651
+z = -60
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_w2bf13j740uv_monster"
+map_id = 2
+x = 114
+y = 908
+z = -26
+max_count = 3
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_ymvkn4gpnvkf_monster"
+map_id = 2
+x = 2063
+y = 183
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "GargoyleEnforcer"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_heumqja3dlm5_monster"
+map_id = 2
+x = 148
+y = 953
+z = -29
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Kirin"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_58en13sr73zo_monster"
+map_id = 2
+x = 1980
+y = 116
+z = -28
+max_count = 2
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "EnslavedGargoyle"
+
+[[spawners.entries]]
+body_id = 53
+name = "GolemController"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_c0vpiekz7ple_monster"
+map_id = 2
+x = 45
+y = 905
+z = -29
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners]]
+spawn_id = "ilshenar_humility_ba3bfxal0n35_monster"
+map_id = 2
+x = 330
+y = 881
+z = -73
+max_count = 12
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_8yi39ejst0w6_monster"
+map_id = 2
+x = 961
+y = 1502
+z = -28
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 18
+name = "雙頭巨人"
+
+[[spawners]]
+spawn_id = "ilshenar_valor_adhgumkps0yb_monster"
+map_id = 2
+x = 756
+y = 208
+z = -40
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 75
+name = "獨眼巨人"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_5vpgk31tydcq_monster"
+map_id = 2
+x = 783
+y = 448
+z = -47
+max_count = 2
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_ufuzam8853bt_monster"
+map_id = 2
+x = 1214
+y = 744
+z = -80
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_dofj8wpfymay_monster"
+map_id = 2
+x = 1647
+y = 602
+z = -14
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 30
+name = "鷹身女妖"
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners.entries]]
+body_id = 50
+name = "Efreet"
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_yf8mqxerddbb_monster"
+map_id = 2
+x = 1530
+y = 667
+z = -14
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_spider_cave_b0axe1wo51zd_monster"
+map_id = 2
+x = 1789
+y = 977
+z = -28
+max_count = 2
+home_range = 50
+min_delay_s = 240
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 50
+name = "GiantBlackWidow"
+
+[[spawners]]
+spawn_id = "ilshenar_wisp_dungeon_wegky8yurmgq_monster"
+map_id = 2
+x = 959
+y = 1530
+z = -28
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_7l2wzj9z023i_monster"
+map_id = 2
+x = 1083
+y = 638
+z = -80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_bet_lem_reg_monster"
+map_id = 2
+x = 1249
+y = 957
+z = -14
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Pixie"
+
+[[spawners]]
+spawn_id = "ilshenar_kirin_passage_lpvefx2qhe2l_monster"
+map_id = 2
+x = 99
+y = 1158
+z = -23
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 158
+name = "劇毒元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_q263ftw0bp0z_monster"
+map_id = 2
+x = 82
+y = 718
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ilshenar_lizard_passage_mg4zgwyc6cqx_monster"
+map_id = 2
+x = 223
+y = 1360
+z = -15
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "巨龍"
+
+[[spawners.entries]]
+body_id = 62
+name = "雙足飛龍"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_0mp3fjdvjhvd_monster"
+map_id = 2
+x = 938
+y = 453
+z = -80
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_xws57mxafi1m_monster"
+map_id = 2
+x = 1086
+y = 702
+z = -60
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 53
+name = "Golemcontroller"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_a444lebd0qfo_monster"
+map_id = 2
+x = 2083
+y = 951
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_mdajm36088ut_monster"
+map_id = 2
+x = 462
+y = 16
+z = -28
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_lair_e5y0im28owd1_monster"
+map_id = 2
+x = 911
+y = 502
+z = -80
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_ankh_kur8uv8918q0_monster"
+map_id = 2
+x = 681
+y = 1125
+z = -73
+max_count = 6
+home_range = 65
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ilshenar_terort_skitas_bkfohz0tjnl8_monster"
+map_id = 2
+x = 742
+y = 440
+z = -59
+max_count = 12
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners]]
+spawn_id = "ilshenar_gypsy_camp_1_wy79jz7w74lw_monster"
+map_id = 2
+x = 1534
+y = 600
+z = -14
+max_count = 8
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "ilshenar_compassion_qq4fzptodq27_monster"
+map_id = 2
+x = 1103
+y = 514
+z = -80
+max_count = 6
+home_range = 40
+min_delay_s = 59
+max_delay_s = 60
+
+[[spawners.entries]]
+body_id = 50
+name = "ridgeback"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_4f9xjjej56co_monster"
+map_id = 2
+x = 1327
+y = 1536
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "copperelemental"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_yy0sz0horac5_monster"
+map_id = 2
+x = 1083
+y = 628
+z = -60
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukawarrior"
+
+[[spawners]]
+spawn_id = "ilshenar_blood_dungeon_8or4ny8audj5_monster"
+map_id = 2
+x = 2177
+y = 858
+z = -28
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "小惡魔"
+
+[[spawners]]
+spawn_id = "ilshenar_ancient_citadel_ga3aiy8yw0a5_monster"
+map_id = 2
+x = 1517
+y = 558
+z = 5
+max_count = 6
+home_range = 35
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "ilshenar_ratman_cave_dkoo8max3ydz_monster"
+map_id = 2
+x = 1310
+y = 1519
+z = -28
+max_count = 6
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 42
+name = "鼠人"
+
+[[spawners.entries]]
+body_id = 143
+name = "鼠人法師"
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners]]
+spawn_id = "ilshenar_valor_uw7ktdmrepgo_monster"
+map_id = 2
+x = 778
+y = 264
+z = -38
+max_count = 4
+home_range = 35
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 75
+name = "獨眼巨人"
+
+[[spawners.entries]]
+body_id = 76
+name = "泰坦"
+
+[[spawners.entries]]
+body_id = 18
+name = "雙頭巨人"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_aiq6thqnopsv_monster"
+map_id = 2
+x = 336
+y = 48
+z = -28
+max_count = 2
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_yesmg812dqkx_monster"
+map_id = 2
+x = 313
+y = 91
+z = -18
+max_count = 4
+home_range = 15
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners.entries]]
+body_id = 162
+name = "毒元素"
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "ilshenar_juka_camp_h4djhg448vm1_monster"
+map_id = 2
+x = 1231
+y = 694
+z = -80
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "savage"
+
+[[spawners.entries]]
+body_id = 50
+name = "savageshaman"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_758v4hlf0mnr_monster"
+map_id = 2
+x = 445
+y = 366
+z = -66
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "巨龍"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_dungeon_kdxf8qq4rwqj_monster"
+map_id = 2
+x = 2038
+y = 67
+z = -28
+max_count = 1
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "GargoyleDestroyer"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_bs0idh7s9yc2_monster"
+map_id = 2
+x = 305
+y = 20
+z = -28
+max_count = 5
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "Dullcopperelemental"
+
+[[spawners]]
+spawn_id = "ilshenar_lord_blackthorns_ilshenar_castle_z5b09t38308i_monster"
+map_id = 2
+x = 1107
+y = 627
+z = -59
+max_count = 1
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukamage"
+
+[[spawners]]
+spawn_id = "ilshenar_spectre_dungeon_monster"
+map_id = 2
+x = 1981
+y = 1059
+z = -28
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners]]
+spawn_id = "ilshenar_exodus_rj2izmti5rhk_monster"
+map_id = 2
+x = 851
+y = 756
+z = -60
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "PowerGenerator"
+
+[[spawners]]
+spawn_id = "ilshenar_sorcerers_dungeon_4rqaszxycqck_monster"
+map_id = 2
+x = 235
+y = 128
+z = -28
+max_count = 6
+home_range = 5
+min_delay_s = 60
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_p5gfk7qq7x8i_monster"
+map_id = 2
+x = 2222
+y = 1222
+z = 9
+max_count = 1
+home_range = 8
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "Swoop"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_tjti6m7zfb6m_monster"
+map_id = 2
+x = 2166
+y = 1235
+z = -60
+max_count = 2
+home_range = 25
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "whippingvine"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_desert_c3na8kl50xg1_monster"
+map_id = 2
+x = 2210
+y = 1192
+z = -35
+max_count = 4
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "cusidhe"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_mkxlc8y2low2_monster"
+map_id = 2
+x = 2158
+y = 1224
+z = -60
+max_count = 1
+home_range = 25
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "Irk"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_lepdvcs3zpfu_monster"
+map_id = 2
+x = 2130
+y = 1174
+z = -46
+max_count = 1
+home_range = 8
+min_delay_s = 120
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 50
+name = "Gnaw"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_nhfdhzi0dwvz_monster"
+map_id = 2
+x = 2158
+y = 1217
+z = -60
+max_count = 2
+home_range = 25
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "quagmire"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_desert_gx18ikt3pn4n_monster"
+map_id = 2
+x = 2200
+y = 1192
+z = -35
+max_count = 3
+home_range = 20
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "MLDryad"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_desert_hpkp1be1o3p9_monster"
+map_id = 2
+x = 2193
+y = 1170
+z = -36
+max_count = 4
+home_range = 25
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "changeling"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_desert_rhvjet5ao53g_monster"
+map_id = 2
+x = 2211
+y = 1169
+z = -37
+max_count = 1
+home_range = 12
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "mldryad"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_7h9phdnr2j7c_monster"
+map_id = 2
+x = 2179
+y = 1214
+z = -60
+max_count = 1
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "LadySabrix"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_desert_92k78ybcfjvc_monster"
+map_id = 2
+x = 2150
+y = 1188
+z = -46
+max_count = 2
+home_range = 20
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "changeling"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_desert_me26zcjzld1v_monster"
+map_id = 2
+x = 2207
+y = 1191
+z = -36
+max_count = 2
+home_range = 20
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "satyr"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_he1r4uu6xuto_monster"
+map_id = 2
+x = 2173
+y = 1213
+z = -60
+max_count = 1
+home_range = 30
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "Guile"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_03ka9rz2b3vh_monster"
+map_id = 2
+x = 2141
+y = 1209
+z = -60
+max_count = 2
+home_range = 18
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "whippingvine"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_m7o7ws56w9ew_monster"
+map_id = 2
+x = 2174
+y = 1203
+z = -60
+max_count = 1
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "LadyLissith"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_ckf2pd0m7x84_monster"
+map_id = 2
+x = 2174
+y = 1213
+z = -60
+max_count = 1
+home_range = 30
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "spite"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_4djp43s7yy05_monster"
+map_id = 2
+x = 2159
+y = 1223
+z = -60
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "BlightedCotton"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_desert_zorc3g6twwca_monster"
+map_id = 2
+x = 2211
+y = 1170
+z = -35
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ThornyBriar"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_vxo4rg1u7she_monster"
+map_id = 2
+x = 2137
+y = 1216
+z = -60
+max_count = 4
+home_range = 5
+min_delay_s = 30
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "giantblackwidow"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_rpejfilixmwv_monster"
+map_id = 2
+x = 2170
+y = 1247
+z = -60
+max_count = 4
+home_range = 10
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "Malefic"
+
+[[spawners.entries]]
+body_id = 50
+name = "Virulent"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_j8zxf65nhony_monster"
+map_id = 2
+x = 2177
+y = 1229
+z = -60
+max_count = 4
+home_range = 5
+min_delay_s = 30
+max_delay_s = 90
+
+[[spawners.entries]]
+body_id = 50
+name = "silk"
+
+[[spawners]]
+spawn_id = "ilshenar_twisted_weald_5dk9chlgrkvs_monster"
+map_id = 2
+x = 2167
+y = 1266
+z = -60
+max_count = 3
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "Malefic"

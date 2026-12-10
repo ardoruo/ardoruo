@@ -1,0 +1,14 @@
+# 刷怪群組定義（轉換自 ServUO Data/SpawnDefinitions.xml）
+
+[[groups]]
+name = "escortables"
+members = ["EscortableMage", "Noble", "SeekerOfAdventure"]
+
+[[groups]]
+name = "reagents"
+members = ["BlackPearl", "Bloodmoss", "Garlic", "Ginseng", "MandrakeRoot", "Nightshade", "SulfurousAsh", "SpidersSilk"]
+
+[[groups]]
+name = "townanimals"
+members = ["Cat", "Dog"]
+

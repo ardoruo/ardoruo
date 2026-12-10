@@ -1,0 +1,715 @@
+# Ter Mur (Map 5) — 動物配置
+# 檔案：data/world/ter_mur/animals.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_u6k8orz3964c_animal"
+map_id = 5
+x = 506
+y = 1582
+z = 40
+max_count = 3
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 6
+name = "tropicalbird"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_msjo6kere5yi_animal"
+map_id = 5
+x = 614
+y = 1748
+z = 48
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 6
+name = "TropicalBird"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_us1yjrs1i9tj_animal"
+map_id = 5
+x = 347
+y = 1911
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 6
+name = "TropicalBird"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_q62joi22k703_animal"
+map_id = 5
+x = 398
+y = 1896
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 6
+name = "TropicalBird"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_bdaug1ztr3xq_animal"
+map_id = 5
+x = 454
+y = 1895
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 6
+name = "TropicalBird"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_dkw07chgukiv_animal"
+map_id = 5
+x = 607
+y = 1647
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 29
+name = "大猩猩"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners.entries]]
+body_id = 6
+name = "TropicalBird"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_a3sghzm1imbp_animal"
+map_id = 5
+x = 286
+y = 1804
+z = 80
+max_count = 3
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 6
+name = "tropicalbird"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_43147ydlvuql_animal"
+map_id = 5
+x = 512
+y = 1915
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 6
+name = "TropicalBird"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_dsdsml82s2j8_animal"
+map_id = 5
+x = 801
+y = 2003
+z = 80
+max_count = 3
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 6
+name = "tropicalbird"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_jei5jqh8y55e_animal"
+map_id = 5
+x = 341
+y = 1418
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 202
+name = "鱷魚"
+
+[[spawners.entries]]
+body_id = 81
+name = "牛蛙"
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_hscmp4oemxvi_animal"
+map_id = 5
+x = 424
+y = 1404
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 202
+name = "鱷魚"
+
+[[spawners.entries]]
+body_id = 81
+name = "牛蛙"
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_0zzrx94vitmp_animal"
+map_id = 5
+x = 267
+y = 1433
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 202
+name = "鱷魚"
+
+[[spawners.entries]]
+body_id = 81
+name = "牛蛙"
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_70cmgcus73yj_animal"
+map_id = 5
+x = 319
+y = 1502
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 202
+name = "鱷魚"
+
+[[spawners.entries]]
+body_id = 81
+name = "牛蛙"
+
+[[spawners.entries]]
+body_id = 80
+name = "巨型蟾蜍"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_jhk2r4338bn8_animal"
+map_id = 5
+x = 606
+y = 1574
+z = 40
+max_count = 3
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 6
+name = "tropicalbird"
+
+[[spawners.entries]]
+body_id = 218
+name = "森林陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_great_ape_lair_yq6ybemecw76_animal"
+map_id = 5
+x = 921
+y = 1410
+z = 0
+max_count = 3
+home_range = 150
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 29
+name = "Silverbackgorilla"
+
+[[spawners]]
+spawn_id = "ter_mur_great_ape_lair_xr26c7wp0eor_animal"
+map_id = 5
+x = 876
+y = 1425
+z = 0
+max_count = 1
+home_range = 150
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 29
+name = "Silverbackgorilla"
+
+[[spawners]]
+spawn_id = "ter_mur_great_ape_lair_jrtsmvx7glbt_animal"
+map_id = 5
+x = 857
+y = 1383
+z = 0
+max_count = 1
+home_range = 150
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 29
+name = "Silverbackgorilla"
+
+[[spawners]]
+spawn_id = "ter_mur_kotl_city_animal"
+map_id = 5
+x = 473
+y = 2398
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 201
+name = "DescicatedMyrmidexLarvae"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_4a142ur5wpz1_animal"
+map_id = 5
+x = 851
+y = 3635
+z = -43
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "ter_mur_atoll_bend_animal"
+map_id = 5
+x = 1128
+y = 3479
+z = -42
+max_count = 3
+home_range = 5
+min_delay_s = 180
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_park_5xnxdslyxiqh_animal"
+map_id = 5
+x = 586
+y = 3283
+z = 37
+max_count = 4
+home_range = 20
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_7eeyrzjmlgyp_animal"
+map_id = 5
+x = 1035
+y = 2993
+z = 50
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 210
+name = "沙漠陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_fv0k5nd87cj4_animal"
+map_id = 5
+x = 1055
+y = 2987
+z = 62
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 210
+name = "沙漠陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_hsyevk39eyza_animal"
+map_id = 5
+x = 1074
+y = 3008
+z = 63
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 210
+name = "沙漠陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_ght6lx1y52y7_animal"
+map_id = 5
+x = 1040
+y = 3004
+z = 50
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 210
+name = "沙漠陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_void_island_animal"
+map_id = 5
+x = 555
+y = 3495
+z = 38
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_vspkz7eka7hy_animal"
+map_id = 5
+x = 879
+y = 3562
+z = -43
+max_count = 2
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 208
+name = "chickenlizard"
+
+[[spawners]]
+spawn_id = "ter_mur_chicken_chase_animal"
+map_id = 5
+x = 534
+y = 3421
+z = 37
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 208
+name = "chickenlizard"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_park_4vkoxg6rcekx_animal"
+map_id = 5
+x = 808
+y = 3228
+z = 40
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_ymeoe41lpvrp_animal"
+map_id = 5
+x = 1030
+y = 2959
+z = 61
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 210
+name = "沙漠陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_fdmyd5a4v0ax_animal"
+map_id = 5
+x = 1089
+y = 2979
+z = 51
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 210
+name = "沙漠陸行鳥"
+
+[[spawners]]
+spawn_id = "ter_mur_raptor_island_animal"
+map_id = 5
+x = 810
+y = 3800
+z = -42
+max_count = 4
+home_range = 75
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_animal"
+map_id = 5
+x = 997
+y = 3904
+z = -42
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_h7p4tyjurw4f_animal"
+map_id = 5
+x = 1180
+y = 978
+z = -27
+max_count = 3
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 225
+name = "wolfspider"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_ob0lvgjpjp8c_animal"
+map_id = 5
+x = 1082
+y = 988
+z = -22
+max_count = 2
+home_range = 12
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 225
+name = "WolfSpider"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_q6q6yhcy2p1m_animal"
+map_id = 5
+x = 1215
+y = 984
+z = -27
+max_count = 4
+home_range = 20
+min_delay_s = 30
+max_delay_s = 60
+
+[[spawners.entries]]
+body_id = 225
+name = "wolfspider"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_vnmq14ntt58e_animal"
+map_id = 5
+x = 1126
+y = 1007
+z = -41
+max_count = 4
+home_range = 22
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 225
+name = "wolfspider"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_pqydkbavu16z_animal"
+map_id = 5
+x = 1163
+y = 985
+z = -42
+max_count = 4
+home_range = 18
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 225
+name = "wolfspider"

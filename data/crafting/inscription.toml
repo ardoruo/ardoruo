@@ -1,0 +1,1631 @@
+schema_version = 1
+system_key = "inscription"
+title = "抄寫與灌魔選單 (Inscription & Imbuing)"
+skill_name = "Inscription"
+imbuing_skill_name = "Imbuing"
+tool_tag = "scribes_pen"
+imbuing_tool_tag = "soul_forge"
+retain_scroll_on_failure = true
+
+# ==============================================================================
+# 1～8 環魔法卷軸 (Magery Scrolls, spell_id 1..64)
+# ==============================================================================
+
+[[categories]]
+key = "magery_circle_1"
+name = "第一環魔法卷軸 (1st Circle)"
+
+[[categories.recipes]]
+id = "clumsy_scroll"
+name = "笨拙術卷軸 (Clumsy)"
+item_type = "clumsy_scroll"
+book_type = "Magery"
+spell_id = 1
+circle = 1
+mana_cost = 4
+min_skill = 0
+max_skill = 50
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "create_food_scroll"
+name = "造食術卷軸 (Create Food)"
+item_type = "create_food_scroll"
+book_type = "Magery"
+spell_id = 2
+circle = 1
+mana_cost = 4
+min_skill = 0
+max_skill = 50
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "ginseng", name = "人參", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "feeblemind_scroll"
+name = "心智衰弱卷軸 (Feeblemind)"
+item_type = "feeblemind_scroll"
+book_type = "Magery"
+spell_id = 3
+circle = 1
+mana_cost = 4
+min_skill = 0
+max_skill = 50
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "ginseng", name = "人參", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "heal_scroll"
+name = "初級治療卷軸 (Heal)"
+item_type = "heal_scroll"
+book_type = "Magery"
+spell_id = 4
+circle = 1
+mana_cost = 4
+min_skill = 0
+max_skill = 50
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "ginseng", name = "人參", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "magic_arrow_scroll"
+name = "魔法箭卷軸 (Magic Arrow)"
+item_type = "magic_arrow_scroll"
+book_type = "Magery"
+spell_id = 5
+circle = 1
+mana_cost = 4
+min_skill = 0
+max_skill = 50
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "night_sight_scroll"
+name = "夜視術卷軸 (Night Sight)"
+item_type = "night_sight_scroll"
+book_type = "Magery"
+spell_id = 6
+circle = 1
+mana_cost = 4
+min_skill = 0
+max_skill = 50
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "reactive_armor_scroll"
+name = "反應裝甲卷軸 (Reactive Armor)"
+item_type = "reactive_armor_scroll"
+book_type = "Magery"
+spell_id = 7
+circle = 1
+mana_cost = 4
+min_skill = 0
+max_skill = 50
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "weaken_scroll"
+name = "虛弱術卷軸 (Weaken)"
+item_type = "weaken_scroll"
+book_type = "Magery"
+spell_id = 8
+circle = 1
+mana_cost = 4
+min_skill = 0
+max_skill = 50
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories]]
+key = "magery_circle_2"
+name = "第二環魔法卷軸 (2nd Circle)"
+
+[[categories.recipes]]
+id = "agility_scroll"
+name = "敏捷術卷軸 (Agility)"
+item_type = "agility_scroll"
+book_type = "Magery"
+spell_id = 9
+circle = 2
+mana_cost = 6
+min_skill = 5
+max_skill = 55
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "cunning_scroll"
+name = "狡詐術卷軸 (Cunning)"
+item_type = "cunning_scroll"
+book_type = "Magery"
+spell_id = 10
+circle = 2
+mana_cost = 6
+min_skill = 5
+max_skill = 55
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "cure_scroll"
+name = "解毒術卷軸 (Cure)"
+item_type = "cure_scroll"
+book_type = "Magery"
+spell_id = 11
+circle = 2
+mana_cost = 6
+min_skill = 5
+max_skill = 55
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "ginseng", name = "人參", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "harm_scroll"
+name = "傷害術卷軸 (Harm)"
+item_type = "harm_scroll"
+book_type = "Magery"
+spell_id = 12
+circle = 2
+mana_cost = 6
+min_skill = 5
+max_skill = 55
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "nightshade", name = "顛茄", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "magic_trap_scroll"
+name = "魔法陷阱卷軸 (Magic Trap)"
+item_type = "magic_trap_scroll"
+book_type = "Magery"
+spell_id = 13
+circle = 2
+mana_cost = 6
+min_skill = 5
+max_skill = 55
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "magic_untrap_scroll"
+name = "解除陷阱卷軸 (Magic Untrap)"
+item_type = "magic_untrap_scroll"
+book_type = "Magery"
+spell_id = 14
+circle = 2
+mana_cost = 6
+min_skill = 5
+max_skill = 55
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "protection_scroll"
+name = "防護術卷軸 (Protection)"
+item_type = "protection_scroll"
+book_type = "Magery"
+spell_id = 15
+circle = 2
+mana_cost = 6
+min_skill = 5
+max_skill = 55
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "ginseng", name = "人參", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "strength_scroll"
+name = "力量術卷軸 (Strength)"
+item_type = "strength_scroll"
+book_type = "Magery"
+spell_id = 16
+circle = 2
+mana_cost = 6
+min_skill = 5
+max_skill = 55
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories]]
+key = "magery_circle_3"
+name = "第三環魔法卷軸 (3rd Circle)"
+
+[[categories.recipes]]
+id = "bless_scroll"
+name = "祝福術卷軸 (Bless)"
+item_type = "bless_scroll"
+book_type = "Magery"
+spell_id = 17
+circle = 3
+mana_cost = 9
+min_skill = 15
+max_skill = 65
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "fireball_scroll"
+name = "火球術卷軸 (Fireball)"
+item_type = "fireball_scroll"
+book_type = "Magery"
+spell_id = 18
+circle = 3
+mana_cost = 9
+min_skill = 15
+max_skill = 65
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "magic_lock_scroll"
+name = "魔法鎖卷軸 (Magic Lock)"
+item_type = "magic_lock_scroll"
+book_type = "Magery"
+spell_id = 19
+circle = 3
+mana_cost = 9
+min_skill = 15
+max_skill = 65
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "poison_scroll"
+name = "施毒術卷軸 (Poison)"
+item_type = "poison_scroll"
+book_type = "Magery"
+spell_id = 20
+circle = 3
+mana_cost = 9
+min_skill = 15
+max_skill = 65
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "telekinesis_scroll"
+name = "念力術卷軸 (Telekinesis)"
+item_type = "telekinesis_scroll"
+book_type = "Magery"
+spell_id = 21
+circle = 3
+mana_cost = 9
+min_skill = 15
+max_skill = 65
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "teleport_scroll"
+name = "瞬間移動卷軸 (Teleport)"
+item_type = "teleport_scroll"
+book_type = "Magery"
+spell_id = 22
+circle = 3
+mana_cost = 9
+min_skill = 15
+max_skill = 65
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "unlock_scroll"
+name = "開鎖術卷軸 (Unlock)"
+item_type = "unlock_scroll"
+book_type = "Magery"
+spell_id = 23
+circle = 3
+mana_cost = 9
+min_skill = 15
+max_skill = 65
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "wall_of_stone_scroll"
+name = "石牆術卷軸 (Wall of Stone)"
+item_type = "wall_of_stone_scroll"
+book_type = "Magery"
+spell_id = 24
+circle = 3
+mana_cost = 9
+min_skill = 15
+max_skill = 65
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "garlic", name = "大蒜", amount = 1 }
+]
+
+[[categories]]
+key = "magery_circle_4"
+name = "第四環魔法卷軸 (4th Circle)"
+
+[[categories.recipes]]
+id = "arch_cure_scroll"
+name = "群體解毒卷軸 (Arch Cure)"
+item_type = "arch_cure_scroll"
+book_type = "Magery"
+spell_id = 25
+circle = 4
+mana_cost = 11
+min_skill = 25
+max_skill = 75
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "ginseng", name = "人參", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "arch_protection_scroll"
+name = "群體防護卷軸 (Arch Protection)"
+item_type = "arch_protection_scroll"
+book_type = "Magery"
+spell_id = 26
+circle = 4
+mana_cost = 11
+min_skill = 25
+max_skill = 75
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "ginseng", name = "人參", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "curse_scroll"
+name = "詛咒術卷軸 (Curse)"
+item_type = "curse_scroll"
+book_type = "Magery"
+spell_id = 27
+circle = 4
+mana_cost = 11
+min_skill = 25
+max_skill = 75
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "fire_field_scroll"
+name = "火牆術卷軸 (Fire Field)"
+item_type = "fire_field_scroll"
+book_type = "Magery"
+spell_id = 28
+circle = 4
+mana_cost = 11
+min_skill = 25
+max_skill = 75
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "greater_heal_scroll"
+name = "高級治療卷軸 (Greater Heal)"
+item_type = "greater_heal_scroll"
+book_type = "Magery"
+spell_id = 29
+circle = 4
+mana_cost = 11
+min_skill = 25
+max_skill = 75
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "ginseng", name = "人參", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "lightning_scroll"
+name = "閃電術卷軸 (Lightning)"
+item_type = "lightning_scroll"
+book_type = "Magery"
+spell_id = 30
+circle = 4
+mana_cost = 11
+min_skill = 25
+max_skill = 75
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "mana_drain_scroll"
+name = "吸魔術卷軸 (Mana Drain)"
+item_type = "mana_drain_scroll"
+book_type = "Magery"
+spell_id = 31
+circle = 4
+mana_cost = 11
+min_skill = 25
+max_skill = 75
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "recall_scroll"
+name = "召回術卷軸 (Recall)"
+item_type = "recall_scroll"
+book_type = "Magery"
+spell_id = 32
+circle = 4
+mana_cost = 11
+min_skill = 25
+max_skill = 75
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 }
+]
+
+[[categories]]
+key = "magery_circle_5"
+name = "第五環魔法卷軸 (5th Circle)"
+
+[[categories.recipes]]
+id = "blade_spirits_scroll"
+name = "刀靈術卷軸 (Blade Spirits)"
+item_type = "blade_spirits_scroll"
+book_type = "Magery"
+spell_id = 33
+circle = 5
+mana_cost = 14
+min_skill = 40
+max_skill = 90
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "dispel_field_scroll"
+name = "驅散結界卷軸 (Dispel Field)"
+item_type = "dispel_field_scroll"
+book_type = "Magery"
+spell_id = 34
+circle = 5
+mana_cost = 14
+min_skill = 40
+max_skill = 90
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "incognito_scroll"
+name = "隱姓埋名卷軸 (Incognito)"
+item_type = "incognito_scroll"
+book_type = "Magery"
+spell_id = 35
+circle = 5
+mana_cost = 14
+min_skill = 40
+max_skill = 90
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "magic_reflection_scroll"
+name = "魔法反射卷軸 (Magic Reflection)"
+item_type = "magic_reflection_scroll"
+book_type = "Magery"
+spell_id = 36
+circle = 5
+mana_cost = 14
+min_skill = 40
+max_skill = 90
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "mind_blast_scroll"
+name = "心靈震爆卷軸 (Mind Blast)"
+item_type = "mind_blast_scroll"
+book_type = "Magery"
+spell_id = 37
+circle = 5
+mana_cost = 14
+min_skill = 40
+max_skill = 90
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "paralyze_scroll"
+name = "麻痺術卷軸 (Paralyze)"
+item_type = "paralyze_scroll"
+book_type = "Magery"
+spell_id = 38
+circle = 5
+mana_cost = 14
+min_skill = 40
+max_skill = 90
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "poison_field_scroll"
+name = "毒霧結界卷軸 (Poison Field)"
+item_type = "poison_field_scroll"
+book_type = "Magery"
+spell_id = 39
+circle = 5
+mana_cost = 14
+min_skill = 40
+max_skill = 90
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "summon_creature_scroll"
+name = "召喚生物卷軸 (Summon Creature)"
+item_type = "summon_creature_scroll"
+book_type = "Magery"
+spell_id = 40
+circle = 5
+mana_cost = 14
+min_skill = 40
+max_skill = 90
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories]]
+key = "magery_circle_6"
+name = "第六環魔法卷軸 (6th Circle)"
+
+[[categories.recipes]]
+id = "dispel_scroll"
+name = "驅散術卷軸 (Dispel)"
+item_type = "dispel_scroll"
+book_type = "Magery"
+spell_id = 41
+circle = 6
+mana_cost = 20
+min_skill = 55
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "energy_bolt_scroll"
+name = "能量箭卷軸 (Energy Bolt)"
+item_type = "energy_bolt_scroll"
+book_type = "Magery"
+spell_id = 42
+circle = 6
+mana_cost = 20
+min_skill = 55
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "explosion_scroll"
+name = "爆裂術卷軸 (Explosion)"
+item_type = "explosion_scroll"
+book_type = "Magery"
+spell_id = 43
+circle = 6
+mana_cost = 20
+min_skill = 55
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "invisibility_scroll"
+name = "隱形術卷軸 (Invisibility)"
+item_type = "invisibility_scroll"
+book_type = "Magery"
+spell_id = 44
+circle = 6
+mana_cost = 20
+min_skill = 55
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "mark_scroll"
+name = "標記術卷軸 (Mark)"
+item_type = "mark_scroll"
+book_type = "Magery"
+spell_id = 45
+circle = 6
+mana_cost = 20
+min_skill = 55
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "mass_curse_scroll"
+name = "群體詛咒卷軸 (Mass Curse)"
+item_type = "mass_curse_scroll"
+book_type = "Magery"
+spell_id = 46
+circle = 6
+mana_cost = 20
+min_skill = 55
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "paralyze_field_scroll"
+name = "麻痺結界卷軸 (Paralyze Field)"
+item_type = "paralyze_field_scroll"
+book_type = "Magery"
+spell_id = 47
+circle = 6
+mana_cost = 20
+min_skill = 55
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "ginseng", name = "人參", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "reveal_scroll"
+name = "顯形術卷軸 (Reveal)"
+item_type = "reveal_scroll"
+book_type = "Magery"
+spell_id = 48
+circle = 6
+mana_cost = 20
+min_skill = 55
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories]]
+key = "magery_circle_7"
+name = "第七環魔法卷軸 (7th Circle)"
+
+[[categories.recipes]]
+id = "chain_lightning_scroll"
+name = "連鎖閃電卷軸 (Chain Lightning)"
+item_type = "chain_lightning_scroll"
+book_type = "Magery"
+spell_id = 49
+circle = 7
+mana_cost = 40
+min_skill = 70
+max_skill = 110
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "energy_field_scroll"
+name = "能量結界卷軸 (Energy Field)"
+item_type = "energy_field_scroll"
+book_type = "Magery"
+spell_id = 50
+circle = 7
+mana_cost = 40
+min_skill = 70
+max_skill = 110
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "flame_strike_scroll"
+name = "烈焰風暴卷軸 (Flame Strike)"
+item_type = "flame_strike_scroll"
+book_type = "Magery"
+spell_id = 51
+circle = 7
+mana_cost = 40
+min_skill = 70
+max_skill = 110
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "gate_travel_scroll"
+name = "傳送門卷軸 (Gate Travel)"
+item_type = "gate_travel_scroll"
+book_type = "Magery"
+spell_id = 52
+circle = 7
+mana_cost = 40
+min_skill = 70
+max_skill = 110
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "mana_vampire_scroll"
+name = "法力吸血卷軸 (Mana Vampire)"
+item_type = "mana_vampire_scroll"
+book_type = "Magery"
+spell_id = 53
+circle = 7
+mana_cost = 40
+min_skill = 70
+max_skill = 110
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "mass_dispel_scroll"
+name = "群體驅散卷軸 (Mass Dispel)"
+item_type = "mass_dispel_scroll"
+book_type = "Magery"
+spell_id = 54
+circle = 7
+mana_cost = 40
+min_skill = 70
+max_skill = 110
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "meteor_swarm_scroll"
+name = "流星群卷軸 (Meteor Swarm)"
+item_type = "meteor_swarm_scroll"
+book_type = "Magery"
+spell_id = 55
+circle = 7
+mana_cost = 40
+min_skill = 70
+max_skill = 110
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "polymorph_scroll"
+name = "變形術卷軸 (Polymorph)"
+item_type = "polymorph_scroll"
+book_type = "Magery"
+spell_id = 56
+circle = 7
+mana_cost = 40
+min_skill = 70
+max_skill = 110
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories]]
+key = "magery_circle_8"
+name = "第八環魔法卷軸 (8th Circle)"
+
+[[categories.recipes]]
+id = "earthquake_scroll"
+name = "地震術卷軸 (Earthquake)"
+item_type = "earthquake_scroll"
+book_type = "Magery"
+spell_id = 57
+circle = 8
+mana_cost = 50
+min_skill = 80
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "ginseng", name = "人參", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "energy_vortex_scroll"
+name = "能量漩渦卷軸 (Energy Vortex)"
+item_type = "energy_vortex_scroll"
+book_type = "Magery"
+spell_id = 58
+circle = 8
+mana_cost = 50
+min_skill = 80
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "nightshade", name = "顛茄", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "resurrection_scroll"
+name = "復活術卷軸 (Resurrection)"
+item_type = "resurrection_scroll"
+book_type = "Magery"
+spell_id = 59
+circle = 8
+mana_cost = 50
+min_skill = 80
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "ginseng", name = "人參", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "air_elemental_scroll"
+name = "氣元素召喚卷軸 (Air Elemental)"
+item_type = "air_elemental_scroll"
+book_type = "Magery"
+spell_id = 60
+circle = 8
+mana_cost = 50
+min_skill = 80
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "summon_daemon_scroll"
+name = "惡魔召喚卷軸 (Summon Daemon)"
+item_type = "summon_daemon_scroll"
+book_type = "Magery"
+spell_id = 61
+circle = 8
+mana_cost = 50
+min_skill = 80
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "earth_elemental_scroll"
+name = "土元素召喚卷軸 (Earth Elemental)"
+item_type = "earth_elemental_scroll"
+book_type = "Magery"
+spell_id = 62
+circle = 8
+mana_cost = 50
+min_skill = 80
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "fire_elemental_scroll"
+name = "火元素召喚卷軸 (Fire Elemental)"
+item_type = "fire_elemental_scroll"
+book_type = "Magery"
+spell_id = 63
+circle = 8
+mana_cost = 50
+min_skill = 80
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 },
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "water_elemental_scroll"
+name = "水元素召喚卷軸 (Water Elemental)"
+item_type = "water_elemental_scroll"
+book_type = "Magery"
+spell_id = 64
+circle = 8
+mana_cost = 50
+min_skill = 80
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "mandrake_root", name = "曼德拉草根", amount = 1 },
+  { key = "spiders_silk", name = "蜘蛛絲", amount = 1 }
+]
+
+# ==============================================================================
+# 死靈法術卷軸 (Necromancy Scrolls, spell_id 101..117)
+# ==============================================================================
+
+[[categories]]
+key = "necromancy_scrolls"
+name = "死靈法術卷軸 (Necromancy)"
+
+[[categories.recipes]]
+id = "animate_dead_scroll"
+name = "操屍術卷軸 (Animate Dead)"
+item_type = "animate_dead_scroll"
+book_type = "Necromancy"
+spell_id = 101
+circle = 1
+mana_cost = 23
+min_skill = 40
+max_skill = 90
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "grave_dust", name = "墓土", amount = 1 },
+  { key = "daemon_blood", name = "惡魔之血", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "blood_oath_scroll"
+name = "血之誓約卷軸 (Blood Oath)"
+item_type = "blood_oath_scroll"
+book_type = "Necromancy"
+spell_id = 102
+circle = 1
+mana_cost = 13
+min_skill = 20
+max_skill = 70
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "daemon_blood", name = "惡魔之血", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "corpse_skin_scroll"
+name = "屍膚術卷軸 (Corpse Skin)"
+item_type = "corpse_skin_scroll"
+book_type = "Necromancy"
+spell_id = 103
+circle = 2
+mana_cost = 11
+min_skill = 20
+max_skill = 70
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "bat_wing", name = "蝙蝠翼", amount = 1 },
+  { key = "grave_dust", name = "墓土", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "curse_weapon_scroll"
+name = "詛咒武器卷軸 (Curse Weapon)"
+item_type = "curse_weapon_scroll"
+book_type = "Necromancy"
+spell_id = 104
+circle = 3
+mana_cost = 7
+min_skill = 0
+max_skill = 50
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "pig_iron", name = "生鐵粉", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "evil_omen_scroll"
+name = "厄兆降臨卷軸 (Evil Omen)"
+item_type = "evil_omen_scroll"
+book_type = "Necromancy"
+spell_id = 105
+circle = 3
+mana_cost = 11
+min_skill = 20
+max_skill = 70
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "bat_wing", name = "蝙蝠翼", amount = 1 },
+  { key = "nox_crystal", name = "劇毒結晶", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "horrific_beast_scroll"
+name = "恐怖巨獸變身卷軸 (Horrific Beast)"
+item_type = "horrific_beast_scroll"
+book_type = "Necromancy"
+spell_id = 106
+circle = 4
+mana_cost = 11
+min_skill = 40
+max_skill = 90
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "bat_wing", name = "蝙蝠翼", amount = 1 },
+  { key = "daemon_blood", name = "惡魔之血", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "lich_form_scroll"
+name = "巫妖形態卷軸 (Lich Form)"
+item_type = "lich_form_scroll"
+book_type = "Necromancy"
+spell_id = 107
+circle = 4
+mana_cost = 23
+min_skill = 70
+max_skill = 110
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "grave_dust", name = "墓土", amount = 1 },
+  { key = "daemon_blood", name = "惡魔之血", amount = 1 },
+  { key = "nox_crystal", name = "劇毒結晶", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "mind_rot_scroll"
+name = "心智腐蝕卷軸 (Mind Rot)"
+item_type = "mind_rot_scroll"
+book_type = "Necromancy"
+spell_id = 108
+circle = 3
+mana_cost = 17
+min_skill = 30
+max_skill = 80
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "bat_wing", name = "蝙蝠翼", amount = 1 },
+  { key = "daemon_blood", name = "惡魔之血", amount = 1 },
+  { key = "pig_iron", name = "生鐵粉", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "pain_spike_scroll"
+name = "痛苦尖刺卷軸 (Pain Spike)"
+item_type = "pain_spike_scroll"
+book_type = "Necromancy"
+spell_id = 109
+circle = 3
+mana_cost = 5
+min_skill = 20
+max_skill = 70
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "grave_dust", name = "墓土", amount = 1 },
+  { key = "pig_iron", name = "生鐵粉", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "poison_strike_scroll"
+name = "劇毒打擊卷軸 (Poison Strike)"
+item_type = "poison_strike_scroll"
+book_type = "Necromancy"
+spell_id = 110
+circle = 3
+mana_cost = 17
+min_skill = 50
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "nox_crystal", name = "劇毒結晶", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "strangle_scroll"
+name = "窒息術卷軸 (Strangle)"
+item_type = "strangle_scroll"
+book_type = "Necromancy"
+spell_id = 111
+circle = 4
+mana_cost = 29
+min_skill = 65
+max_skill = 115
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "daemon_blood", name = "惡魔之血", amount = 1 },
+  { key = "nox_crystal", name = "劇毒結晶", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "summon_familiar_scroll"
+name = "召喚魔寵卷軸 (Summon Familiar)"
+item_type = "summon_familiar_scroll"
+book_type = "Necromancy"
+spell_id = 112
+circle = 4
+mana_cost = 17
+min_skill = 30
+max_skill = 80
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "bat_wing", name = "蝙蝠翼", amount = 1 },
+  { key = "grave_dust", name = "墓土", amount = 1 },
+  { key = "daemon_blood", name = "惡魔之血", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "vampiric_embrace_scroll"
+name = "吸血鬼擁抱卷軸 (Vampiric Embrace)"
+item_type = "vampiric_embrace_scroll"
+book_type = "Necromancy"
+spell_id = 113
+circle = 5
+mana_cost = 23
+min_skill = 99
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "bat_wing", name = "蝙蝠翼", amount = 1 },
+  { key = "nox_crystal", name = "劇毒結晶", amount = 1 },
+  { key = "pig_iron", name = "生鐵粉", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "vengeful_spirit_scroll"
+name = "復仇怨靈卷軸 (Vengeful Spirit)"
+item_type = "vengeful_spirit_scroll"
+book_type = "Necromancy"
+spell_id = 114
+circle = 5
+mana_cost = 41
+min_skill = 80
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "bat_wing", name = "蝙蝠翼", amount = 1 },
+  { key = "grave_dust", name = "墓土", amount = 1 },
+  { key = "pig_iron", name = "生鐵粉", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "wither_scroll"
+name = "枯萎術卷軸 (Wither)"
+item_type = "wither_scroll"
+book_type = "Necromancy"
+spell_id = 115
+circle = 6
+mana_cost = 23
+min_skill = 60
+max_skill = 110
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "grave_dust", name = "墓土", amount = 1 },
+  { key = "nox_crystal", name = "劇毒結晶", amount = 1 },
+  { key = "pig_iron", name = "生鐵粉", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "wraith_form_scroll"
+name = "幽靈形態卷軸 (Wraith Form)"
+item_type = "wraith_form_scroll"
+book_type = "Necromancy"
+spell_id = 116
+circle = 6
+mana_cost = 17
+min_skill = 20
+max_skill = 70
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "nox_crystal", name = "劇毒結晶", amount = 1 },
+  { key = "pig_iron", name = "生鐵粉", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "exorcism_scroll"
+name = "驅魔術卷軸 (Exorcism)"
+item_type = "exorcism_scroll"
+book_type = "Necromancy"
+spell_id = 117
+circle = 7
+mana_cost = 40
+min_skill = 80
+max_skill = 120
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 1, retain_on_fail = true },
+  { key = "nox_crystal", name = "劇毒結晶", amount = 1 },
+  { key = "pig_iron", name = "生鐵粉", amount = 1 }
+]
+
+# ==============================================================================
+# 法術書與符文書製作 (Spellbooks & Runebooks)
+# ==============================================================================
+
+[[categories]]
+key = "books_and_runebooks"
+name = "法術書與符文書 (Books & Runebooks)"
+
+[[categories.recipes]]
+id = "magery_spellbook"
+name = "空魔法術書 (Blank Spellbook)"
+item_type = "magery_spellbook"
+book_type = "Magery"
+scroll_offset = 1
+item_graphic = 0x0F61
+min_skill = 50
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 10 },
+  { key = "leather", name = "皮革", amount = 2 }
+]
+
+[[categories.recipes]]
+id = "necromancy_spellbook"
+name = "空死靈法術書 (Blank Necromancer Spellbook)"
+item_type = "necromancy_spellbook"
+book_type = "Necromancy"
+scroll_offset = 101
+item_graphic = 0x2253
+min_skill = 50
+max_skill = 100
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 10 },
+  { key = "leather", name = "皮革", amount = 2 },
+  { key = "daemon_blood", name = "惡魔之血", amount = 1 }
+]
+
+[[categories.recipes]]
+id = "runebook"
+name = "符文書 (Runebook)"
+item_type = "runebook"
+book_type = "Runebook"
+max_charges = 10
+max_runes = 16
+min_skill = 45
+max_skill = 95
+ingredients = [
+  { key = "blank_scroll", name = "空白卷軸", amount = 8 },
+  { key = "recall_scroll", name = "召回術卷軸", amount = 1 },
+  { key = "gate_travel_scroll", name = "傳送門卷軸", amount = 1 },
+  { key = "unmarked_rune", name = "未標記符石", amount = 1 }
+]
+
+# ==============================================================================
+# 灌魔系統設定 (Imbuing 56)
+# ==============================================================================
+
+[imbuing]
+max_properties_per_item = 5
+default_weight_cap = 500
+gump_id = 0x5601
+
+[imbuing.weight_caps]
+common = 350
+uncommon = 450
+rare = 500
+epic = 550
+legendary = 600
+artifact = 600
+
+[imbuing.unravel]
+residue_threshold = 200
+essence_threshold = 400
+
+[[imbuing.properties]]
+id = "damage_increase"
+name = "武器傷害增加 (Damage Increase)"
+slot_types = ["weapon", "jewelry"]
+max_intensity = 50
+max_weight = 100
+min_skill = 0
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 5 },
+  { key = "enchanted_essence", name = "附魔精華", amount = 2 }
+]
+
+[[imbuing.properties]]
+id = "swing_speed_increase"
+name = "攻擊速度增加 (Swing Speed Increase)"
+slot_types = ["weapon"]
+max_intensity = 30
+max_weight = 110
+min_skill = 30
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 5 },
+  { key = "relic_fragment", name = "遺物碎片", amount = 1 }
+]
+
+[[imbuing.properties]]
+id = "hit_chance_increase"
+name = "命中率增加 (Hit Chance Increase)"
+slot_types = ["weapon", "shield", "jewelry"]
+max_intensity = 15
+max_weight = 130
+min_skill = 20
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 5 },
+  { key = "enchanted_essence", name = "附魔精華", amount = 2 }
+]
+
+[[imbuing.properties]]
+id = "defense_chance_increase"
+name = "閃避率增加 (Defense Chance Increase)"
+slot_types = ["weapon", "shield", "jewelry"]
+max_intensity = 15
+max_weight = 130
+min_skill = 20
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 5 },
+  { key = "enchanted_essence", name = "附魔精華", amount = 2 }
+]
+
+[[imbuing.properties]]
+id = "spell_damage_increase"
+name = "法術傷害增加 (Spell Damage Increase)"
+slot_types = ["spellbook", "jewelry", "weapon"]
+max_intensity = 12
+max_weight = 100
+min_skill = 25
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 4 },
+  { key = "enchanted_essence", name = "附魔精華", amount = 3 }
+]
+
+[[imbuing.properties]]
+id = "faster_casting"
+name = "施法加速 (Faster Casting)"
+slot_types = ["spellbook", "jewelry", "weapon"]
+max_intensity = 1
+max_weight = 140
+min_skill = 50
+ingredients = [
+  { key = "enchanted_essence", name = "附魔精華", amount = 4 },
+  { key = "relic_fragment", name = "遺物碎片", amount = 1 }
+]
+
+[[imbuing.properties]]
+id = "faster_cast_recovery"
+name = "施法恢復加速 (Faster Cast Recovery)"
+slot_types = ["jewelry", "spellbook"]
+max_intensity = 3
+max_weight = 120
+min_skill = 50
+ingredients = [
+  { key = "enchanted_essence", name = "附魔精華", amount = 4 },
+  { key = "relic_fragment", name = "遺物碎片", amount = 1 }
+]
+
+[[imbuing.properties]]
+id = "lower_mana_cost"
+name = "降低法力消耗 (Lower Mana Cost)"
+slot_types = ["armor", "jewelry", "spellbook"]
+max_intensity = 8
+max_weight = 110
+min_skill = 40
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 5 },
+  { key = "enchanted_essence", name = "附魔精華", amount = 3 }
+]
+
+[[imbuing.properties]]
+id = "lower_reagent_cost"
+name = "降低藥材消耗 (Lower Reagent Cost)"
+slot_types = ["armor", "jewelry", "spellbook"]
+max_intensity = 20
+max_weight = 100
+min_skill = 30
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 5 },
+  { key = "enchanted_essence", name = "附魔精華", amount = 2 }
+]
+
+[[imbuing.properties]]
+id = "hit_point_increase"
+name = "生命值上限增加 (Hit Point Increase)"
+slot_types = ["armor", "shield"]
+max_intensity = 5
+max_weight = 110
+min_skill = 20
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 4 },
+  { key = "enchanted_essence", name = "附魔精華", amount = 1 }
+]
+
+[[imbuing.properties]]
+id = "mana_increase"
+name = "法力值上限增加 (Mana Increase)"
+slot_types = ["armor", "spellbook"]
+max_intensity = 8
+max_weight = 110
+min_skill = 20
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 4 },
+  { key = "enchanted_essence", name = "附魔精華", amount = 1 }
+]
+
+[[imbuing.properties]]
+id = "physical_resist"
+name = "物理抗性 (Physical Resist)"
+slot_types = ["armor", "shield"]
+max_intensity = 15
+max_weight = 100
+min_skill = 0
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 4 }
+]
+
+[[imbuing.properties]]
+id = "fire_resist"
+name = "火焰抗性 (Fire Resist)"
+slot_types = ["armor", "shield"]
+max_intensity = 15
+max_weight = 100
+min_skill = 0
+ingredients = [
+  { key = "magical_residue", name = "魔法殘渣", amount = 4 }
+]

@@ -1,0 +1,3889 @@
+# Tokuno (Map 4) — 怪物配置
+# 檔案：data/world/tokuno/monsters.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_y3vgr71o30dz_monster"
+map_id = 4
+x = 181
+y = 588
+z = 45
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_fjpdzechwdgr_monster"
+map_id = 4
+x = 1215
+y = 1086
+z = 25
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_aticqxy7y8zs_monster"
+map_id = 4
+x = 200
+y = 803
+z = 62
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_e1u1xgfc1r5n_monster"
+map_id = 4
+x = 1064
+y = 1029
+z = 32
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_oa3ynt6v02ic_monster"
+map_id = 4
+x = 425
+y = 443
+z = 32
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_mxexkc7xz1wq_monster"
+map_id = 4
+x = 907
+y = 394
+z = 10
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_ao9zm1n17rda_monster"
+map_id = 4
+x = 1344
+y = 769
+z = 21
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "CitadelTele"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_tz9peo9izu33_monster"
+map_id = 4
+x = 1184
+y = 837
+z = 36
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "lesserhiryu"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_r64ztbiowp4j_monster"
+map_id = 4
+x = 918
+y = 439
+z = 14
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_g1rbve7wwzhd_monster"
+map_id = 4
+x = 358
+y = 396
+z = 32
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_0c3h8jqlbh3s_monster"
+map_id = 4
+x = 374
+y = 820
+z = 34
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "raiju"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_4mcfkluyo2fl_monster"
+map_id = 4
+x = 794
+y = 890
+z = 31
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_ql0ie7vi1tue_monster"
+map_id = 4
+x = 562
+y = 984
+z = 43
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_zento_ipsq5kyxt73m_monster"
+map_id = 4
+x = 678
+y = 1277
+z = 47
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "IharaSoko"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_o3c4orjhfupr_monster"
+map_id = 4
+x = 773
+y = 229
+z = 64
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_ec66d8x9bhax_monster"
+map_id = 4
+x = 1016
+y = 292
+z = 30
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_r1gkvsz1ut8i_monster"
+map_id = 4
+x = 524
+y = 934
+z = 19
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_ydmu8a1umr9t_monster"
+map_id = 4
+x = 892
+y = 391
+z = 14
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_90727i5vh0v6_monster"
+map_id = 4
+x = 1036
+y = 366
+z = 7
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_0025ss9tvgfy_monster"
+map_id = 4
+x = 289
+y = 477
+z = 32
+max_count = 1
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_d8pmf7tdwy7d_monster"
+map_id = 4
+x = 221
+y = 968
+z = 34
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_gltqk8qjkupz_monster"
+map_id = 4
+x = 232
+y = 1116
+z = 10
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 50
+name = "swamptentacle"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_3m7ra9rmwkw1_monster"
+map_id = 4
+x = 159
+y = 688
+z = 24
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_w3t51z6xnrlp_monster"
+map_id = 4
+x = 208
+y = 936
+z = 43
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_g4gzd2ib5s8c_monster"
+map_id = 4
+x = 770
+y = 875
+z = 30
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_y8zv7j2dk5po_monster"
+map_id = 4
+x = 1058
+y = 799
+z = 13
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_r3e0lvjrdt5e_monster"
+map_id = 4
+x = 1052
+y = 976
+z = 26
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_dcmtskpfh3lo_monster"
+map_id = 4
+x = 210
+y = 1085
+z = 10
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 215
+name = "巨鼠"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_69e8u1cgcima_monster"
+map_id = 4
+x = 454
+y = 374
+z = 32
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_vvr5dnk0zzkl_monster"
+map_id = 4
+x = 615
+y = 556
+z = 37
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "bakekitsune"
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_nesxe3xon3yn_monster"
+map_id = 4
+x = 769
+y = 152
+z = 12
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_557r7etzlevh_monster"
+map_id = 4
+x = 725
+y = 823
+z = 24
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_jbbz0ubr8t37_monster"
+map_id = 4
+x = 680
+y = 956
+z = 44
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_txvlqzbkbuog_monster"
+map_id = 4
+x = 1321
+y = 847
+z = 13
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_qpf8m9djq9an_monster"
+map_id = 4
+x = 643
+y = 540
+z = 24
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "bakekitsune"
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_4r4bb6z3a94q_monster"
+map_id = 4
+x = 1084
+y = 464
+z = 15
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yamandon"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_lvwe5i8yodpv_monster"
+map_id = 4
+x = 1354
+y = 700
+z = 33
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_jiwr62mfj2k3_monster"
+map_id = 4
+x = 803
+y = 961
+z = 14
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_q2r10w9ydk1r_monster"
+map_id = 4
+x = 947
+y = 103
+z = 46
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 21
+name = "iceserpent"
+
+[[spawners.entries]]
+body_id = 50
+name = "ladyofthesnow"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_jhix8v7jxoxh_monster"
+map_id = 4
+x = 273
+y = 606
+z = 7
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_yq4anrq4szm4_monster"
+map_id = 4
+x = 360
+y = 466
+z = 32
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_xu0tzy9p44yu_monster"
+map_id = 4
+x = 1006
+y = 857
+z = 15
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 50
+name = "giantblackwidow"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_wkm97k6shl0v_monster"
+map_id = 4
+x = 1105
+y = 855
+z = 50
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 50
+name = "giantblackwidow"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_0mvsxs3rjqry_monster"
+map_id = 4
+x = 356
+y = 722
+z = 54
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_srb0fbbblbrc_monster"
+map_id = 4
+x = 251
+y = 1074
+z = 10
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 50
+name = "swamptentacle"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_kl2094p8yddu_monster"
+map_id = 4
+x = 1134
+y = 705
+z = 72
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 21
+name = "lavaserpent"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_56wgt10qanu5_monster"
+map_id = 4
+x = 667
+y = 943
+z = 43
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_gg4y91zc38en_monster"
+map_id = 4
+x = 677
+y = 446
+z = 31
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "revenantlion"
+
+[[spawners.entries]]
+body_id = 50
+name = "bakekitsune"
+
+[[spawners.entries]]
+body_id = 50
+name = "oni"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_ajwnaihi732t_monster"
+map_id = 4
+x = 819
+y = 902
+z = 27
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_c93ku8bo2hxy_monster"
+map_id = 4
+x = 601
+y = 930
+z = 32
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_7sedtw5bldtg_monster"
+map_id = 4
+x = 258
+y = 709
+z = 41
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_r97es8zxyub4_monster"
+map_id = 4
+x = 899
+y = 271
+z = 34
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_51g3pfslh3f7_monster"
+map_id = 4
+x = 914
+y = 55
+z = 36
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 21
+name = "iceserpent"
+
+[[spawners.entries]]
+body_id = 50
+name = "ladyofthesnow"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_p63n9rbxigng_monster"
+map_id = 4
+x = 1012
+y = 631
+z = 11
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "lesserhiryu"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_1o6nd3dwsdtn_monster"
+map_id = 4
+x = 1336
+y = 810
+z = 9
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_vu3gmfqew3af_monster"
+map_id = 4
+x = 1062
+y = 564
+z = 22
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_3jwuiu35xm50_monster"
+map_id = 4
+x = 824
+y = 280
+z = 33
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_y8hiiu87uwms_monster"
+map_id = 4
+x = 638
+y = 866
+z = 23
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_zento_iydpfj0yz5v2_monster"
+map_id = 4
+x = 735
+y = 1256
+z = 30
+max_count = 6
+home_range = 80
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "hirebeggar"
+
+[[spawners.entries]]
+body_id = 50
+name = "samurai"
+
+[[spawners.entries]]
+body_id = 50
+name = "ninja"
+
+[[spawners]]
+spawn_id = "tokuno_zento_3dsl7szd5rfb_monster"
+map_id = 4
+x = 761
+y = 1200
+z = 25
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "AnsellaGryen"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_rdbzmu9hsgs0_monster"
+map_id = 4
+x = 232
+y = 1116
+z = 10
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 215
+name = "巨鼠"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_wfavudxkxs2z_monster"
+map_id = 4
+x = 637
+y = 357
+z = 32
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "revenantlion"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_riyywcewgd49_monster"
+map_id = 4
+x = 983
+y = 448
+z = -1
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_6ybl4dwivqog_monster"
+map_id = 4
+x = 294
+y = 748
+z = 55
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_cfs4v0jgd6ph_monster"
+map_id = 4
+x = 725
+y = 246
+z = 36
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_sf1ctxe1twte_monster"
+map_id = 4
+x = 789
+y = 276
+z = 56
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_19g0anxsikcn_monster"
+map_id = 4
+x = 1343
+y = 654
+z = 35
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "lesserhiryu"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_og04ts49dcvk_monster"
+map_id = 4
+x = 951
+y = 467
+z = 12
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_rne0m2wdvgsk_monster"
+map_id = 4
+x = 688
+y = 979
+z = 44
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_wzzxhs60u7b4_monster"
+map_id = 4
+x = 1150
+y = 1072
+z = 14
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_uexysp869l9h_monster"
+map_id = 4
+x = 1197
+y = 813
+z = 27
+max_count = 3
+home_range = 30
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "hiryu"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_hx6wxw0kr36s_monster"
+map_id = 4
+x = 700
+y = 443
+z = 19
+max_count = 1
+home_range = 30
+min_delay_s = 30
+max_delay_s = 45
+
+[[spawners.entries]]
+body_id = 50
+name = "Oni"
+
+[[spawners]]
+spawn_id = "tokuno_bushido_dojo_z6uo1g2ip32w_monster"
+map_id = 4
+x = 284
+y = 423
+z = 31
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_rvp5objmrm3w_monster"
+map_id = 4
+x = 1377
+y = 882
+z = 21
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "lavaserpent"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_hh4se74nxizk_monster"
+map_id = 4
+x = 892
+y = 652
+z = 17
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_6vpvylp77nvu_monster"
+map_id = 4
+x = 1247
+y = 791
+z = 6
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "lesserhiryu"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_t097uvlx560a_monster"
+map_id = 4
+x = 873
+y = 326
+z = 37
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_4rzvuye6digv_monster"
+map_id = 4
+x = 581
+y = 953
+z = 33
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_hh6y3z0afsuv_monster"
+map_id = 4
+x = 668
+y = 986
+z = 46
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_16grijfd1ixe_monster"
+map_id = 4
+x = 180
+y = 586
+z = 45
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 50
+name = "revenantlion"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_qc06vns6iuzn_monster"
+map_id = 4
+x = 186
+y = 534
+z = 41
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_txdmixg0e5ft_monster"
+map_id = 4
+x = 771
+y = 979
+z = 29
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_fgqf26yp1rhu_monster"
+map_id = 4
+x = 1086
+y = 910
+z = 61
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_glx3786wcl0w_monster"
+map_id = 4
+x = 980
+y = 278
+z = 30
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_xabxy131bsus_monster"
+map_id = 4
+x = 980
+y = 815
+z = 15
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 50
+name = "giantblackwidow"
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_id6dwgdcs08m_monster"
+map_id = 4
+x = 157
+y = 685
+z = 25
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 50
+name = "revenantlion"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_794xbsjyna1c_monster"
+map_id = 4
+x = 415
+y = 351
+z = 28
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_dqvpazuk8ie3_monster"
+map_id = 4
+x = 999
+y = 580
+z = 14
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_nmznjwshm6n3_monster"
+map_id = 4
+x = 976
+y = 144
+z = 35
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 21
+name = "iceserpent"
+
+[[spawners.entries]]
+body_id = 50
+name = "ladyofthesnow"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_jpj9zrfh02rh_monster"
+map_id = 4
+x = 1344
+y = 774
+z = 19
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "lesserhiryu"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_hq2bo3fwgl78_monster"
+map_id = 4
+x = 518
+y = 477
+z = 32
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "bakekitsune"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_u9lg4q304flp_monster"
+map_id = 4
+x = 1291
+y = 695
+z = 19
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "lesserhiryu"
+
+[[spawners.entries]]
+body_id = 50
+name = "revenantlion"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_npoc90xz61aw_monster"
+map_id = 4
+x = 1184
+y = 616
+z = 19
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "lavaserpent"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_tyxkghrbscn7_monster"
+map_id = 4
+x = 931
+y = 833
+z = 23
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_4gfjbt03rrac_monster"
+map_id = 4
+x = 526
+y = 889
+z = 11
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_759vxs5uiryu_monster"
+map_id = 4
+x = 907
+y = 292
+z = 19
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_sy1zsc7p0ocx_monster"
+map_id = 4
+x = 771
+y = 824
+z = 16
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_bvhxmqczbo56_monster"
+map_id = 4
+x = 248
+y = 525
+z = 41
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_nukjtnej0gs6_monster"
+map_id = 4
+x = 285
+y = 1156
+z = 13
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 215
+name = "巨鼠"
+
+[[spawners]]
+spawn_id = "tokuno_bushido_dojo_fgbobe3do0mx_monster"
+map_id = 4
+x = 326
+y = 454
+z = 32
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_h4f7fau5xdsf_monster"
+map_id = 4
+x = 861
+y = 335
+z = 37
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_tti0canual8f_monster"
+map_id = 4
+x = 246
+y = 768
+z = 55
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_p4mcb0j2mn9s_monster"
+map_id = 4
+x = 384
+y = 460
+z = 32
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_che8xjuzzmrx_monster"
+map_id = 4
+x = 927
+y = 451
+z = 14
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_s6xga6q68y6s_monster"
+map_id = 4
+x = 570
+y = 840
+z = 0
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_wz9y2xfzaj9x_monster"
+map_id = 4
+x = 700
+y = 826
+z = 36
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_j503b2vsl0ps_monster"
+map_id = 4
+x = 932
+y = 364
+z = 3
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_236u92oa8dcd_monster"
+map_id = 4
+x = 930
+y = 405
+z = 11
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_2gu7rpntmwc0_monster"
+map_id = 4
+x = 582
+y = 505
+z = 32
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "bakekitsune"
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_72zowyc85yhs_monster"
+map_id = 4
+x = 573
+y = 933
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_4myzqhxi5wt4_monster"
+map_id = 4
+x = 502
+y = 553
+z = 32
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "oni"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_hemjk94suahm_monster"
+map_id = 4
+x = 527
+y = 393
+z = 53
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_65p0t40pqiqo_monster"
+map_id = 4
+x = 1258
+y = 531
+z = 31
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_ksmaiyxdd0sh_monster"
+map_id = 4
+x = 528
+y = 552
+z = 32
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "lesserhiryu"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_jxs21e7iis4k_monster"
+map_id = 4
+x = 1042
+y = 559
+z = 22
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_nbhohj85tx3i_monster"
+map_id = 4
+x = 198
+y = 924
+z = 42
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_falqpj7af4ic_monster"
+map_id = 4
+x = 248
+y = 928
+z = 36
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_48momke0end8_monster"
+map_id = 4
+x = 192
+y = 1014
+z = 10
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 50
+name = "swamptentacle"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_36jmmgiaakiq_monster"
+map_id = 4
+x = 649
+y = 409
+z = 36
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "raiju"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_605fpf7gjyn8_monster"
+map_id = 4
+x = 879
+y = 128
+z = 44
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 21
+name = "iceserpent"
+
+[[spawners.entries]]
+body_id = 50
+name = "ladyofthesnow"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_tqaa4q8hpyna_monster"
+map_id = 4
+x = 948
+y = 247
+z = 19
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_e86y2cftaqy9_monster"
+map_id = 4
+x = 932
+y = 685
+z = 12
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_j9jpla9wb32z_monster"
+map_id = 4
+x = 511
+y = 956
+z = 27
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_zento_3cu9b920bsun_monster"
+map_id = 4
+x = 675
+y = 1265
+z = 25
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "bard"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_hp4pjl75jquk_monster"
+map_id = 4
+x = 883
+y = 604
+z = 39
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "hiryu"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_wvaftfb4u8dv_monster"
+map_id = 4
+x = 192
+y = 770
+z = 56
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_msmwhv3ljpj1_monster"
+map_id = 4
+x = 1092
+y = 980
+z = 33
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_el8hb6c1pfop_monster"
+map_id = 4
+x = 261
+y = 1186
+z = 20
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_h0wy6vrb56gq_monster"
+map_id = 4
+x = 916
+y = 225
+z = 23
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_wjalv5lkvneo_monster"
+map_id = 4
+x = 201
+y = 731
+z = 30
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_ddq8x2kx3eot_monster"
+map_id = 4
+x = 1120
+y = 1099
+z = 25
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 50
+name = "revenantlion"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_6z7m3utlr6g1_monster"
+map_id = 4
+x = 742
+y = 1012
+z = 33
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_rlrxjcvlw93g_monster"
+map_id = 4
+x = 1008
+y = 246
+z = 37
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_2grs25356os1_monster"
+map_id = 4
+x = 666
+y = 896
+z = 28
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_gaxfint5gymd_monster"
+map_id = 4
+x = 709
+y = 877
+z = 18
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_84zfic5yzbxw_monster"
+map_id = 4
+x = 644
+y = 1005
+z = 55
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_fztp0fewmp1j_monster"
+map_id = 4
+x = 997
+y = 407
+z = -2
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_us6cuw94eijw_monster"
+map_id = 4
+x = 979
+y = 477
+z = 2
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_jwm3jt6tmkmf_monster"
+map_id = 4
+x = 1321
+y = 619
+z = 38
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "revenantlion"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_vg1skwsuj8k6_monster"
+map_id = 4
+x = 798
+y = 377
+z = 25
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_7d665mh02ics_monster"
+map_id = 4
+x = 683
+y = 857
+z = 31
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_6hvln2pvkhiz_monster"
+map_id = 4
+x = 533
+y = 991
+z = 53
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_pngtun62m6ke_monster"
+map_id = 4
+x = 418
+y = 463
+z = 32
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_r2anhu16w22i_monster"
+map_id = 4
+x = 662
+y = 495
+z = 28
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "bakekitsune"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_twqb6p1rzoow_monster"
+map_id = 4
+x = 1293
+y = 864
+z = -1
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "lesserhiryu"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_bjiuvyi6e330_monster"
+map_id = 4
+x = 185
+y = 1046
+z = 10
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 215
+name = "巨鼠"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_9ppk4ppxnkgy_monster"
+map_id = 4
+x = 926
+y = 145
+z = 49
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 163
+name = "雪元素"
+
+[[spawners.entries]]
+body_id = 21
+name = "iceserpent"
+
+[[spawners.entries]]
+body_id = 50
+name = "ladyofthesnow"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_b6wzgnuvz01u_monster"
+map_id = 4
+x = 123
+y = 647
+z = 36
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 50
+name = "revenantlion"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_u9014cqb5hqo_monster"
+map_id = 4
+x = 1172
+y = 535
+z = 23
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_b5as1xh9fjyg_monster"
+map_id = 4
+x = 938
+y = 722
+z = 10
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_gjfv0b7zxl3z_monster"
+map_id = 4
+x = 715
+y = 831
+z = 36
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_qelmnxf3uzn1_monster"
+map_id = 4
+x = 722
+y = 916
+z = 40
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_etswr5v7dsdg_monster"
+map_id = 4
+x = 760
+y = 941
+z = 37
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_wfg8x835d3bf_monster"
+map_id = 4
+x = 185
+y = 1046
+z = 10
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 50
+name = "swamptentacle"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_higy5ipklecv_monster"
+map_id = 4
+x = 166
+y = 583
+z = 49
+max_count = 1
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yamandon"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_qw5o23t2wetn_monster"
+map_id = 4
+x = 1055
+y = 887
+z = 38
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_41c5nbdpkr21_monster"
+map_id = 4
+x = 1105
+y = 753
+z = 44
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_g511sdnkfphm_monster"
+map_id = 4
+x = 874
+y = 971
+z = 45
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_k7ozjfkuqtnz_monster"
+map_id = 4
+x = 517
+y = 513
+z = 32
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "bakekitsune"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_255txuprmna9_monster"
+map_id = 4
+x = 124
+y = 646
+z = 37
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_nu0ml4ng3u6x_monster"
+map_id = 4
+x = 729
+y = 934
+z = 42
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_s3g0395u68u3_monster"
+map_id = 4
+x = 1021
+y = 802
+z = 0
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 50
+name = "giantblackwidow"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_0vk0lmgz4kho_monster"
+map_id = 4
+x = 1282
+y = 898
+z = 12
+max_count = 2
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "oni"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_b7gborfsll3d_monster"
+map_id = 4
+x = 819
+y = 208
+z = 38
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_el48pncmzctv_monster"
+map_id = 4
+x = 526
+y = 556
+z = 32
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "bakekitsune"
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_tksmm9wgs2p9_monster"
+map_id = 4
+x = 1034
+y = 293
+z = 21
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_6koak3ngcm7y_monster"
+map_id = 4
+x = 1233
+y = 762
+z = 4
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_u3qklftz7ets_monster"
+map_id = 4
+x = 962
+y = 203
+z = 23
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_ma8p7mr7wamo_monster"
+map_id = 4
+x = 285
+y = 1156
+z = 13
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 50
+name = "swamptentacle"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_oarx6mvpk3t1_monster"
+map_id = 4
+x = 1196
+y = 507
+z = 26
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_dit4yueikb1s_monster"
+map_id = 4
+x = 243
+y = 1031
+z = 13
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 215
+name = "巨鼠"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_jhxcl945zlzp_monster"
+map_id = 4
+x = 265
+y = 406
+z = 22
+max_count = 1
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_mipacl2h0jrk_monster"
+map_id = 4
+x = 190
+y = 856
+z = 52
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_tcsffz2z7zq4_monster"
+map_id = 4
+x = 493
+y = 378
+z = 45
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_fqq5u3bie2wh_monster"
+map_id = 4
+x = 588
+y = 1012
+z = 62
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_zlumu9y44ity_monster"
+map_id = 4
+x = 819
+y = 944
+z = 22
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_o98z7ogv99l1_monster"
+map_id = 4
+x = 765
+y = 189
+z = 42
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_h5j73zus3p9f_monster"
+map_id = 4
+x = 251
+y = 1074
+z = 10
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 215
+name = "巨鼠"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_x0ktltig7vqn_monster"
+map_id = 4
+x = 499
+y = 530
+z = 32
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "lesserhiryu"
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners.entries]]
+body_id = 50
+name = "oni"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_9kirh28qhysb_monster"
+map_id = 4
+x = 737
+y = 853
+z = 35
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_mfd5zcg21lgv_monster"
+map_id = 4
+x = 384
+y = 460
+z = 32
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_s2eq5bw08pez_monster"
+map_id = 4
+x = 1214
+y = 652
+z = 90
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 21
+name = "lavaserpent"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_amg5ig3o4ye9_monster"
+map_id = 4
+x = 1144
+y = 667
+z = 70
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 21
+name = "lavaserpent"
+
+[[spawners]]
+spawn_id = "tokuno_fan_dancers_dojo_xb2anjwdn89h_monster"
+map_id = 4
+x = 977
+y = 218
+z = 23
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_cyz8s2e2uppr_monster"
+map_id = 4
+x = 535
+y = 918
+z = 14
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_rd6rrv1yqdgs_monster"
+map_id = 4
+x = 1197
+y = 813
+z = 27
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "hiryu"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_fxaptns7s8fe_monster"
+map_id = 4
+x = 243
+y = 1031
+z = 13
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 50
+name = "swamptentacle"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_j1yp75a6woic_monster"
+map_id = 4
+x = 407
+y = 399
+z = 32
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_o84r3p7hf9ju_monster"
+map_id = 4
+x = 418
+y = 463
+z = 32
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_rajtivsnlrez_monster"
+map_id = 4
+x = 1311
+y = 776
+z = 10
+max_count = 2
+home_range = 15
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "hiryu"
+
+[[spawners]]
+spawn_id = "tokuno_yomotsu_mines_801643wka1e7_monster"
+map_id = 4
+x = 206
+y = 891
+z = 56
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_nwzfgb9jxkv5_monster"
+map_id = 4
+x = 612
+y = 888
+z = 25
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_v0c9ycujk28f_monster"
+map_id = 4
+x = 212
+y = 646
+z = 31
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 50
+name = "revenantlion"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_jkhntjgqbzce_monster"
+map_id = 4
+x = 841
+y = 326
+z = 32
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners.entries]]
+body_id = 124
+name = "邪惡法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_3892mzt3ak7x_monster"
+map_id = 4
+x = 1345
+y = 881
+z = 13
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_2gojqturkqcm_monster"
+map_id = 4
+x = 1176
+y = 701
+z = 72
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 21
+name = "lavaserpent"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_960q0zmsm44e_monster"
+map_id = 4
+x = 526
+y = 299
+z = 26
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "yamandon"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_hja76005aqr5_monster"
+map_id = 4
+x = 554
+y = 476
+z = 32
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "bakekitsune"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_lxer0ec3gz3u_monster"
+map_id = 4
+x = 948
+y = 522
+z = 7
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_pf66tx1vkfzo_monster"
+map_id = 4
+x = 1086
+y = 452
+z = 14
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "runebeetle"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_bushido_dojo_8g5d8bj10u48_monster"
+map_id = 4
+x = 323
+y = 374
+z = 32
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_rmhgucpz7s5w_monster"
+map_id = 4
+x = 208
+y = 641
+z = 36
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_m84iloedyh2h_monster"
+map_id = 4
+x = 853
+y = 386
+z = 19
+max_count = 4
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_bfsr590dthck_monster"
+map_id = 4
+x = 210
+y = 1085
+z = 10
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kappa"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners.entries]]
+body_id = 50
+name = "swamptentacle"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_lti9xvqojb7n_monster"
+map_id = 4
+x = 951
+y = 409
+z = 9
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_ir4wwtjal0x8_monster"
+map_id = 4
+x = 1311
+y = 776
+z = 10
+max_count = 1
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "hiryu"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_ikwfpkrw0iw9_monster"
+map_id = 4
+x = 840
+y = 714
+z = 16
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "tokuno_homare_jima_x3u6ww4pqfvi_monster"
+map_id = 4
+x = 571
+y = 550
+z = 32
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "bakekitsune"
+
+[[spawners.entries]]
+body_id = 50
+name = "kazekemono"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_cm1ch5vxmccs_monster"
+map_id = 4
+x = 992
+y = 383
+z = 5
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 35
+name = "蜥蜴人"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_bqyfzalc359p_monster"
+map_id = 4
+x = 619
+y = 981
+z = 45
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_makoto_jima_kv2rcyrcashy_monster"
+map_id = 4
+x = 792
+y = 920
+z = 31
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "死鐘甲蟲"
+
+[[spawners]]
+spawn_id = "tokuno_isamu_jima_zwk34eo6yqzp_monster"
+map_id = 4
+x = 1076
+y = 864
+z = 56
+max_count = 4
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners.entries]]
+body_id = 50
+name = "giantblackwidow"

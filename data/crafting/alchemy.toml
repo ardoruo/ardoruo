@@ -1,0 +1,371 @@
+# [待確認規格] 煉金（Alchemy）製作配方與失敗損耗規則定義檔
+# - 完整藥水配方清單、技能門檻、藥材與空瓶需求均標註為 [待確認規格]，可於此檔案直接擴充或調整。
+# - 成功率公式沿用 CraftEngine::calculate_success_chance（[min_skill, max_skill] 線性內插）。
+# - 失敗時藥材保留比例（failure_retain_ratio = 0.0）與空瓶保留規則（retain_bottle_on_failure = true）為可設定參數 [待確認規格]。
+schema_version = 1
+system_key = "alchemy"
+title = "煉金選單 (Alchemy)"
+skill_name = "Alchemy"
+tool_tag = "mortar_pestle"
+requires_heat_source = false
+potion_keg_capacity = 100
+failure_retain_ratio = 0.0
+retain_bottle_on_failure = true
+
+[[categories]]
+key = "healing_and_cure"
+name = "治療與解毒藥水 (Healing & Cure)"
+
+[[categories.recipes]]
+id = "lesser_heal_potion"
+name = "初級治療藥水 (Lesser Heal Potion)"
+item_type = "lesser_heal_potion"
+min_skill = 0
+max_skill = 40
+cooldown_group = "heal"
+cooldown_ms = 10000
+effect_type = "heal"
+min_power = 6
+max_power = 10
+hue = 253
+ingredients = [
+  { key = "ginseng", name = "人參", amount = 1 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "heal_potion"
+name = "治療藥水 (Heal Potion)"
+item_type = "heal_potion"
+min_skill = 20
+max_skill = 70
+cooldown_group = "heal"
+cooldown_ms = 10000
+effect_type = "heal"
+min_power = 13
+max_power = 16
+hue = 253
+ingredients = [
+  { key = "ginseng", name = "人參", amount = 3 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "greater_heal_potion"
+name = "高級治療藥水 (Greater Heal Potion)"
+item_type = "greater_heal_potion"
+min_skill = 55
+max_skill = 105
+cooldown_group = "heal"
+cooldown_ms = 10000
+effect_type = "heal"
+min_power = 20
+max_power = 25
+hue = 253
+ingredients = [
+  { key = "ginseng", name = "人參", amount = 7 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "lesser_cure_potion"
+name = "初級解毒藥水 (Lesser Cure Potion)"
+item_type = "lesser_cure_potion"
+min_skill = 0
+max_skill = 40
+cooldown_group = "cure"
+cooldown_ms = 0
+effect_type = "cure"
+cure_level = 1
+hue = 43
+ingredients = [
+  { key = "garlic", name = "大蒜", amount = 1 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "cure_potion"
+name = "解毒藥水 (Cure Potion)"
+item_type = "cure_potion"
+min_skill = 25
+max_skill = 75
+cooldown_group = "cure"
+cooldown_ms = 0
+effect_type = "cure"
+cure_level = 3
+hue = 43
+ingredients = [
+  { key = "garlic", name = "大蒜", amount = 3 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "greater_cure_potion"
+name = "高級解毒藥水 (Greater Cure Potion)"
+item_type = "greater_cure_potion"
+min_skill = 65
+max_skill = 115
+cooldown_group = "cure"
+cooldown_ms = 0
+effect_type = "cure"
+cure_level = 5
+hue = 43
+ingredients = [
+  { key = "garlic", name = "大蒜", amount = 6 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories]]
+key = "stat_and_refresh"
+name = "屬性與活力藥水 (Stat & Refresh)"
+
+[[categories.recipes]]
+id = "agility_potion"
+name = "敏捷藥水 (Agility Potion)"
+item_type = "agility_potion"
+min_skill = 15
+max_skill = 65
+cooldown_group = "agility"
+cooldown_ms = 0
+effect_type = "stat_buff"
+buff_stat = "dexterity"
+buff_amount = 10
+buff_duration = 120
+buff_icon = 1126
+buff_cliloc = 1075841
+hue = 93
+ingredients = [
+  { key = "blood_moss", name = "血苔", amount = 1 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "greater_agility_potion"
+name = "高級敏捷藥水 (Greater Agility Potion)"
+item_type = "greater_agility_potion"
+min_skill = 35
+max_skill = 85
+cooldown_group = "agility"
+cooldown_ms = 0
+effect_type = "stat_buff"
+buff_stat = "dexterity"
+buff_amount = 20
+buff_duration = 120
+buff_icon = 1126
+buff_cliloc = 1075841
+hue = 93
+ingredients = [
+  { key = "blood_moss", name = "血苔", amount = 3 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "strength_potion"
+name = "力量藥水 (Strength Potion)"
+item_type = "strength_potion"
+min_skill = 25
+max_skill = 75
+cooldown_group = "strength"
+cooldown_ms = 0
+effect_type = "stat_buff"
+buff_stat = "strength"
+buff_amount = 10
+buff_duration = 120
+buff_icon = 1128
+buff_cliloc = 1075845
+hue = 1001
+ingredients = [
+  { key = "mandrake_root", name = "曼陀羅根", amount = 2 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "greater_strength_potion"
+name = "高級力量藥水 (Greater Strength Potion)"
+item_type = "greater_strength_potion"
+min_skill = 45
+max_skill = 95
+cooldown_group = "strength"
+cooldown_ms = 0
+effect_type = "stat_buff"
+buff_stat = "strength"
+buff_amount = 20
+buff_duration = 120
+buff_icon = 1128
+buff_cliloc = 1075845
+hue = 1001
+ingredients = [
+  { key = "mandrake_root", name = "曼陀羅根", amount = 5 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "refresh_potion"
+name = "活力藥水 (Refresh Potion)"
+item_type = "refresh_potion"
+min_skill = 0
+max_skill = 45
+cooldown_group = "refresh"
+cooldown_ms = 0
+effect_type = "refresh"
+stamina_restore = 25
+hue = 38
+ingredients = [
+  { key = "black_pearl", name = "黑珍珠", amount = 1 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "total_refresh_potion"
+name = "完全活力藥水 (Total Refresh Potion)"
+item_type = "total_refresh_potion"
+min_skill = 30
+max_skill = 80
+cooldown_group = "refresh"
+cooldown_ms = 0
+effect_type = "refresh"
+stamina_restore = 100
+hue = 38
+ingredients = [
+  { key = "black_pearl", name = "黑珍珠", amount = 5 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories]]
+key = "offensive_and_poison"
+name = "爆炸與劇毒藥水 (Explosion & Poison)"
+
+[[categories.recipes]]
+id = "lesser_explosion_potion"
+name = "初級爆炸藥水 (Lesser Explosion Potion)"
+item_type = "lesser_explosion_potion"
+min_skill = 5
+max_skill = 55
+cooldown_group = "explosion"
+cooldown_ms = 2000
+effect_type = "explosion"
+min_power = 5
+max_power = 10
+hue = 19
+ingredients = [
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 3 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "explosion_potion"
+name = "爆炸藥水 (Explosion Potion)"
+item_type = "explosion_potion"
+min_skill = 35
+max_skill = 85
+cooldown_group = "explosion"
+cooldown_ms = 2000
+effect_type = "explosion"
+min_power = 10
+max_power = 20
+hue = 19
+ingredients = [
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 5 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "greater_explosion_potion"
+name = "高級爆炸藥水 (Greater Explosion Potion)"
+item_type = "greater_explosion_potion"
+min_skill = 65
+max_skill = 115
+cooldown_group = "explosion"
+cooldown_ms = 2000
+effect_type = "explosion"
+min_power = 20
+max_power = 40
+hue = 19
+ingredients = [
+  { key = "sulfurous_ash", name = "硫磺灰", amount = 10 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "lesser_poison_potion"
+name = "初級毒藥水 (Lesser Poison Potion)"
+item_type = "lesser_poison_potion"
+min_skill = 0
+max_skill = 40
+cooldown_group = "poison"
+cooldown_ms = 0
+effect_type = "poison"
+poison_level = 1
+hue = 63
+ingredients = [
+  { key = "nightshade", name = "龍葵", amount = 1 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "poison_potion"
+name = "毒藥水 (Poison Potion)"
+item_type = "poison_potion"
+min_skill = 20
+max_skill = 70
+cooldown_group = "poison"
+cooldown_ms = 0
+effect_type = "poison"
+poison_level = 2
+hue = 63
+ingredients = [
+  { key = "nightshade", name = "龍葵", amount = 2 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "greater_poison_potion"
+name = "高級毒藥水 (Greater Poison Potion)"
+item_type = "greater_poison_potion"
+min_skill = 45
+max_skill = 95
+cooldown_group = "poison"
+cooldown_ms = 0
+effect_type = "poison"
+poison_level = 3
+hue = 63
+ingredients = [
+  { key = "nightshade", name = "龍葵", amount = 4 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories.recipes]]
+id = "deadly_poison_potion"
+name = "致命毒藥水 (Deadly Poison Potion)"
+item_type = "deadly_poison_potion"
+min_skill = 85
+max_skill = 120
+cooldown_group = "poison"
+cooldown_ms = 0
+effect_type = "poison"
+poison_level = 4
+hue = 63
+ingredients = [
+  { key = "nightshade", name = "龍葵", amount = 8 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]
+
+[[categories]]
+key = "containers"
+name = "藥水容器 (Containers)"
+
+[[categories.recipes]]
+id = "potion_keg"
+name = "藥水桶 (Potion Keg)"
+item_type = "potion_keg"
+min_skill = 75
+max_skill = 100
+cooldown_group = "none"
+cooldown_ms = 0
+effect_type = "keg"
+keg_capacity = 100
+hue = 0
+ingredients = [
+  { key = "empty_keg", name = "空木桶", amount = 1, retain_on_fail = true },
+  { key = "empty_bottle", name = "空瓶", amount = 10, retain_on_fail = true }
+]

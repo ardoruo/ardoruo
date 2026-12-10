@@ -1,0 +1,3703 @@
+# Ter Mur (Map 5) — 怪物配置
+# 檔案：data/world/ter_mur/monsters.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_mac20lpg8rr3_monster"
+map_id = 5
+x = 856
+y = 2132
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 21
+name = "LavaSerpent"
+
+[[spawners.entries]]
+body_id = 52
+name = "熔岩蛇"
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_slsebllu8m6j_monster"
+map_id = 5
+x = 506
+y = 1582
+z = 40
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_pblpfka7kk75_monster"
+map_id = 5
+x = 929
+y = 2013
+z = 50
+max_count = 2
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 13
+name = "氣元素"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_9s9jtq5p9sp9_monster"
+map_id = 5
+x = 325
+y = 1870
+z = -3
+max_count = 5
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "tribewarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Kurak"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeshaman"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_e74ezzyev9cj_monster"
+map_id = 5
+x = 614
+y = 1748
+z = 48
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "WanderingShaman"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_oc2ca9zf8hpq_monster"
+map_id = 5
+x = 175
+y = 1861
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "GiantBlackWidow"
+
+[[spawners.entries]]
+body_id = 48
+name = "DesertScorpion"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexLarvae"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexDrone"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexWarrior"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_xeylzjbh0seb_monster"
+map_id = 5
+x = 347
+y = 1911
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "wanderingshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildtiger"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildwhitetiger"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildblacktiger"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_rfxanwhpr14a_monster"
+map_id = 5
+x = 398
+y = 1896
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "wanderingshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildtiger"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildwhitetiger"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildblacktiger"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_ajfc8luqokpz_monster"
+map_id = 5
+x = 454
+y = 1895
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "wanderingshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildtiger"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildwhitetiger"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildblacktiger"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_tal3y8k02mv6_monster"
+map_id = 5
+x = 607
+y = 1647
+z = 40
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "WanderingShaman"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_9ky6mqcv0q5u_monster"
+map_id = 5
+x = 720
+y = 1860
+z = 40
+max_count = 3
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 58
+name = "精靈光球"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_bo6dyp1l7jyr_monster"
+map_id = 5
+x = 340
+y = 1418
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "allosaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "anchisaur"
+
+[[spawners.entries]]
+body_id = 50
+name = "archaeosaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "dimetrosaur"
+
+[[spawners.entries]]
+body_id = 50
+name = "gallusaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "najasaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "saurosaurus"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_t31mu1h7d74e_monster"
+map_id = 5
+x = 286
+y = 1804
+z = 80
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_b32l3w43mo4w_monster"
+map_id = 5
+x = 355
+y = 1676
+z = 40
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "sandvortex"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_438reihx2ltl_monster"
+map_id = 5
+x = 512
+y = 1915
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "wanderingshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildtiger"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildwhitetiger"
+
+[[spawners.entries]]
+body_id = 50
+name = "wildblacktiger"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_73tkfitijgtg_monster"
+map_id = 5
+x = 942
+y = 2076
+z = 55
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 13
+name = "氣元素"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_atua2oifuywy_monster"
+map_id = 5
+x = 341
+y = 1418
+z = 40
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "wanderingshaman"
+
+[[spawners.entries]]
+body_id = 14
+name = "acidelemental"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_bhkpeu8imb7q_monster"
+map_id = 5
+x = 678
+y = 1720
+z = 100
+max_count = 2
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "TribeWarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Barako"
+
+[[spawners.entries]]
+body_id = 50
+name = "TribeShaman"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_vrr41m1b9bof_monster"
+map_id = 5
+x = 425
+y = 1404
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "allosaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "anchisaur"
+
+[[spawners.entries]]
+body_id = 50
+name = "archaeosaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "dimetrosaur"
+
+[[spawners.entries]]
+body_id = 50
+name = "gallusaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "najasaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "saurosaurus"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_16wlsrafzsfg_monster"
+map_id = 5
+x = 689
+y = 1737
+z = 100
+max_count = 3
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "TribeWarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Barako"
+
+[[spawners.entries]]
+body_id = 50
+name = "TribeShaman"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_tp7jciuehqd3_monster"
+map_id = 5
+x = 362
+y = 1848
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "tribewarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Kurak"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribechieftan"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_q3pkk43p1v68_monster"
+map_id = 5
+x = 424
+y = 1404
+z = 40
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "wanderingshaman"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_p5mno206ad07_monster"
+map_id = 5
+x = 647
+y = 1739
+z = 100
+max_count = 2
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "TribeWarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Barako"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_9tkbimveaf4p_monster"
+map_id = 5
+x = 117
+y = 1740
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "GiantBlackWidow"
+
+[[spawners.entries]]
+body_id = 48
+name = "DesertScorpion"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexLarvae"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexDrone"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexWarrior"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_54gm5oszdv1b_monster"
+map_id = 5
+x = 267
+y = 1433
+z = 40
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "wanderingshaman"
+
+[[spawners.entries]]
+body_id = 14
+name = "acidelemental"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_9nikggofdudb_monster"
+map_id = 5
+x = 319
+y = 1502
+z = 40
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "wanderingshaman"
+
+[[spawners.entries]]
+body_id = 14
+name = "acidelemental"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_wtxupuetmndy_monster"
+map_id = 5
+x = 628
+y = 1719
+z = 100
+max_count = 2
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "TribeWarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Barako"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_9hvicttu0pqh_monster"
+map_id = 5
+x = 319
+y = 1501
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "allosaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "anchisaur"
+
+[[spawners.entries]]
+body_id = 50
+name = "archaeosaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "dimetrosaur"
+
+[[spawners.entries]]
+body_id = 50
+name = "gallusaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "najasaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "saurosaurus"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_6xy1vwz5al3l_monster"
+map_id = 5
+x = 177
+y = 1813
+z = 80
+max_count = 5
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "tribewarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Barrab"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribechieftan"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_f8jzia755xft_monster"
+map_id = 5
+x = 366
+y = 1591
+z = 40
+max_count = 5
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "tribewarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Urali"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribechieftan"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_l42qow3uyxh5_monster"
+map_id = 5
+x = 701
+y = 2106
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "tribewarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Jukari"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribechieftan"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_z7xevsqvkizu_monster"
+map_id = 5
+x = 126
+y = 1692
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "GiantBlackWidow"
+
+[[spawners.entries]]
+body_id = 48
+name = "DesertScorpion"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexLarvae"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexDrone"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexWarrior"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_j4qt50ih0tjv_monster"
+map_id = 5
+x = 122
+y = 1805
+z = 0
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "GiantBlackWidow"
+
+[[spawners.entries]]
+body_id = 48
+name = "DesertScorpion"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexLarvae"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexDrone"
+
+[[spawners.entries]]
+body_id = 50
+name = "MyrmidexWarrior"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_metoexqhcpi2_monster"
+map_id = 5
+x = 150
+y = 1769
+z = 80
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "tribewarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Barrab"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeChieftan"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_4m6kpmd6t9pz_monster"
+map_id = 5
+x = 412
+y = 1595
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "tribewarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Urali"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribechieftan"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_r36n2ys2xmzv_monster"
+map_id = 5
+x = 268
+y = 1433
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "allosaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "anchisaur"
+
+[[spawners.entries]]
+body_id = 50
+name = "archaeosaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "dimetrosaur"
+
+[[spawners.entries]]
+body_id = 50
+name = "gallusaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "najasaurus"
+
+[[spawners.entries]]
+body_id = 50
+name = "saurosaurus"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_6iavt1ghrecu_monster"
+map_id = 5
+x = 394
+y = 1844
+z = 0
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "tribewarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Kurak"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeshaman"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_jbuxo3jos40l_monster"
+map_id = 5
+x = 651
+y = 1708
+z = 100
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "TribeWarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Barako"
+
+[[spawners.entries]]
+body_id = 50
+name = "TribeShaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribechieftan"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_1eqdyxrlhelo_monster"
+map_id = 5
+x = 554
+y = 1425
+z = 40
+max_count = 5
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "tribewarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Sakkhra"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribechieftan"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_edrym3cps96e_monster"
+map_id = 5
+x = 606
+y = 1574
+z = 40
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners.entries]]
+body_id = 50
+name = "wanderingshaman"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_9hbvfb3689el_monster"
+map_id = 5
+x = 554
+y = 1467
+z = 40
+max_count = 6
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "tribewarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "Sakkhra"
+
+[[spawners.entries]]
+body_id = 50
+name = "tribeshaman"
+
+[[spawners.entries]]
+body_id = 50
+name = "TribeChieftan"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_zcvok9ekqnqc_monster"
+map_id = 5
+x = 684
+y = 1867
+z = 40
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "hawkwind"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_tn2ae7hzgnt7_monster"
+map_id = 5
+x = 412
+y = 1443
+z = 40
+max_count = 1
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "trex"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_mazy868i8ijo_monster"
+map_id = 5
+x = 417
+y = 1576
+z = 40
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "UraliHighChieftess"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_97gdr0kdyjm9_monster"
+map_id = 5
+x = 428
+y = 1893
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "cubenclosure"
+
+[[spawners]]
+spawn_id = "ter_mur_great_ape_lair_monster"
+map_id = 5
+x = 879
+y = 1407
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "greatape"
+
+[[spawners.entries]]
+body_id = 50
+name = "true"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_azdq3vpmlrl6_monster"
+map_id = 5
+x = 364
+y = 1729
+z = 40
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "NestWithEgg"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_w530cgl1e5fo_monster"
+map_id = 5
+x = 354
+y = 1678
+z = 40
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "NestWithEgg"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_prk3c58yoexb_monster"
+map_id = 5
+x = 928
+y = 1615
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 14
+name = "VolcanoElemental"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_3qp8qc3rlgf6_monster"
+map_id = 5
+x = 380
+y = 1908
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "cubenclosure"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_ubtpm2yapspm_monster"
+map_id = 5
+x = 686
+y = 2127
+z = 40
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "JukariHighChief"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_4d05ayip3zv3_monster"
+map_id = 5
+x = 550
+y = 1420
+z = 40
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "SakkhraHighChieftess"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_nmfqpvh178i2_monster"
+map_id = 5
+x = 329
+y = 1918
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "cubenclosure"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_flfgkt17oien_monster"
+map_id = 5
+x = 379
+y = 1737
+z = 40
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "NestWithEgg"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_zzfa6qhrimir_monster"
+map_id = 5
+x = 360
+y = 1846
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "KurakHighChief"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_86p6v5kgwn92_monster"
+map_id = 5
+x = 338
+y = 1719
+z = 40
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "NestWithEgg"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_lurx5ra21ohs_monster"
+map_id = 5
+x = 268
+y = 1735
+z = 80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "SirGeoffery"
+
+[[spawners]]
+spawn_id = "ter_mur_wilderness_tp28zxd9unes_monster"
+map_id = 5
+x = 651
+y = 1709
+z = 100
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "BarakoHighChief"
+
+[[spawners]]
+spawn_id = "ter_mur_kotl_city_o4jxb55sbtde_monster"
+map_id = 5
+x = 541
+y = 2406
+z = 10
+max_count = 4
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ter_mur_kotl_city_duwx2gu20ta6_monster"
+map_id = 5
+x = 597
+y = 2397
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "IgnisFatalis"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_jnqi4gg2oc5c_monster"
+map_id = 5
+x = 708
+y = 3425
+z = -20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Percolem"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_0cdg03c3w5k0_monster"
+map_id = 5
+x = 805
+y = 3398
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Laifem"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_94b3nq1oypjr_monster"
+map_id = 5
+x = 792
+y = 3436
+z = -10
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Beninort"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_fmlp7nd5b1ov_monster"
+map_id = 5
+x = 801
+y = 3436
+z = -10
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Ansikart"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_7y2iuopo7gj1_monster"
+map_id = 5
+x = 851
+y = 3635
+z = -43
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners]]
+spawn_id = "ter_mur_atoll_bend_monster"
+map_id = 5
+x = 1128
+y = 3479
+z = -42
+max_count = 6
+home_range = 5
+min_delay_s = 180
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "lowlandboura"
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners.entries]]
+body_id = 39
+name = "greatermongbat"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners]]
+spawn_id = "ter_mur_serpents_lair_s0sbbvnlon3f_monster"
+map_id = 5
+x = 816
+y = 658
+z = 22
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 52
+name = "coralsnake"
+
+[[spawners]]
+spawn_id = "ter_mur_northern_steppes_316jslkf1psr_monster"
+map_id = 5
+x = 771
+y = 3058
+z = 37
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "RuddyBoura"
+
+[[spawners]]
+spawn_id = "ter_mur_abyss_1mkxmsmn9wm8_monster"
+map_id = 5
+x = 1020
+y = 223
+z = -12
+max_count = 4
+home_range = 15
+min_delay_s = 30
+max_delay_s = 30
+
+[[spawners.entries]]
+body_id = 50
+name = "GargishOutcast"
+
+[[spawners.entries]]
+body_id = 50
+name = "GargishRouser"
+
+[[spawners]]
+spawn_id = "ter_mur_northern_steppes_9xm9gcut1nom_monster"
+map_id = 5
+x = 919
+y = 3108
+z = 61
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "RuddyBoura"
+
+[[spawners]]
+spawn_id = "ter_mur_lava_caldera_monster"
+map_id = 5
+x = 581
+y = 898
+z = -73
+max_count = 6
+home_range = 5
+min_delay_s = 120
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners.entries]]
+body_id = 52
+name = "熔岩蛇"
+
+[[spawners.entries]]
+body_id = 50
+name = "fireant"
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 21
+name = "lavaserpent"
+
+[[spawners.entries]]
+body_id = 14
+name = "lavaelemental"
+
+[[spawners.entries]]
+body_id = 9
+name = "firedaemon"
+
+[[spawners.entries]]
+body_id = 9
+name = "firedaemonrenowned"
+
+[[spawners]]
+spawn_id = "ter_mur_silver_sapling_monster"
+map_id = 5
+x = 344
+y = 618
+z = 26
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "pixie"
+
+[[spawners.entries]]
+body_id = 58
+name = "精靈光球"
+
+[[spawners]]
+spawn_id = "ter_mur_kepetch_waste_4dybmujgnxrq_monster"
+map_id = 5
+x = 452
+y = 3133
+z = 38
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "lavaelemental"
+
+[[spawners.entries]]
+body_id = 21
+name = "lavaserpent"
+
+[[spawners.entries]]
+body_id = 52
+name = "熔岩蛇"
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners]]
+spawn_id = "ter_mur_kepetch_waste_fu9hcbofjgav_monster"
+map_id = 5
+x = 399
+y = 3128
+z = 37
+max_count = 6
+home_range = 5
+min_delay_s = 180
+max_delay_s = 240
+
+[[spawners.entries]]
+body_id = 14
+name = "lavaelemental"
+
+[[spawners.entries]]
+body_id = 9
+name = "firedaemon"
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ter_mur_fractured_city_monster"
+map_id = 5
+x = 689
+y = 485
+z = -15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners]]
+spawn_id = "ter_mur_tomb_of_kings_2fkzsqa3plx0_monster"
+map_id = 5
+x = 35
+y = 99
+z = -5
+max_count = 6
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners.entries]]
+body_id = 26
+name = "gargoyleshade"
+
+[[spawners.entries]]
+body_id = 4
+name = "Effeteputridgargoyle"
+
+[[spawners.entries]]
+body_id = 4
+name = "effeteundeadgargoyle"
+
+[[spawners]]
+spawn_id = "ter_mur_serpents_lair_p4l54y996zx4_monster"
+map_id = 5
+x = 698
+y = 773
+z = 28
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 50
+name = "coil"
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners]]
+spawn_id = "ter_mur_skeletal_dragon_monster"
+map_id = 5
+x = 676
+y = 831
+z = -109
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "skeletallich"
+
+[[spawners.entries]]
+body_id = 50
+name = "skeletaldragonrenowned"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_fc7qif6ez3vq_monster"
+map_id = 5
+x = 926
+y = 3870
+z = -40
+max_count = 4
+home_range = 5
+min_delay_s = 5
+max_delay_s = 10
+
+[[spawners.entries]]
+body_id = 50
+name = "creepyweeds"
+
+[[spawners]]
+spawn_id = "ter_mur_serpents_lair_zz66py1k3q6v_monster"
+map_id = 5
+x = 764
+y = 746
+z = 23
+max_count = 6
+home_range = 5
+min_delay_s = 120
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "hydra"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners.entries]]
+body_id = 52
+name = "熔岩蛇"
+
+[[spawners]]
+spawn_id = "ter_mur_raptor_island_ku5830ohkg72_monster"
+map_id = 5
+x = 833
+y = 3731
+z = -43
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "raptor"
+
+[[spawners]]
+spawn_id = "ter_mur_fishermans_reach_fdm5k3qbipmk_monster"
+map_id = 5
+x = 655
+y = 3013
+z = 49
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "GargishRefugee"
+
+[[spawners]]
+spawn_id = "ter_mur_spiders_guarde_i9027gkrwjie_monster"
+map_id = 5
+x = 1152
+y = 3640
+z = -42
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "toxicslith"
+
+[[spawners.entries]]
+body_id = 39
+name = "greatermongbat"
+
+[[spawners]]
+spawn_id = "ter_mur_spiders_guarde_q9lz5lezw6h2_monster"
+map_id = 5
+x = 1172
+y = 3603
+z = -42
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "skree"
+
+[[spawners.entries]]
+body_id = 50
+name = "stoneslith"
+
+[[spawners]]
+spawn_id = "ter_mur_kepetch_waste_ypgdy24oq6st_monster"
+map_id = 5
+x = 492
+y = 3139
+z = 38
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "stoneslith"
+
+[[spawners]]
+spawn_id = "ter_mur_slith_valley_3uq8q3vfynww_monster"
+map_id = 5
+x = 1082
+y = 3325
+z = -42
+max_count = 4
+home_range = 15
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "ToxicSlith"
+
+[[spawners]]
+spawn_id = "ter_mur_volcano_e5vs7tza9dph_monster"
+map_id = 5
+x = 432
+y = 3071
+z = 39
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 52
+name = "熔岩蛇"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_park_monster"
+map_id = 5
+x = 586
+y = 3283
+z = 37
+max_count = 6
+home_range = 20
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "highplainsboura"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_5pdks028a3z7_monster"
+map_id = 5
+x = 1035
+y = 2993
+z = 50
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "CoralSnake"
+
+[[spawners.entries]]
+body_id = 50
+name = "KepetchAmbusher"
+
+[[spawners.entries]]
+body_id = 50
+name = "SandVortex"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 50
+name = "ToxicSlith"
+
+[[spawners]]
+spawn_id = "ter_mur_treefellow_course_monster"
+map_id = 5
+x = 507
+y = 2938
+z = 33
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "firedaemon"
+
+[[spawners]]
+spawn_id = "ter_mur_volcano_f0yhj1rtphtq_monster"
+map_id = 5
+x = 416
+y = 2939
+z = 36
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "lavaelemental"
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 52
+name = "熔岩蛇"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_1lljq2wddey4_monster"
+map_id = 5
+x = 1016
+y = 3935
+z = -42
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Naxatilor"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_qhfj1aw36wh3_monster"
+map_id = 5
+x = 771
+y = 3475
+z = -20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "thepem"
+
+[[spawners.entries]]
+body_id = 50
+name = "Zosilem"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_0on9jl63vpnh_monster"
+map_id = 5
+x = 1055
+y = 2987
+z = 62
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "CoralSnake"
+
+[[spawners.entries]]
+body_id = 50
+name = "KepetchAmbusher"
+
+[[spawners.entries]]
+body_id = 50
+name = "SandVortex"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 50
+name = "ToxicSlith"
+
+[[spawners]]
+spawn_id = "ter_mur_volcano_246owr0g62p5_monster"
+map_id = 5
+x = 365
+y = 2952
+z = 40
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners.entries]]
+body_id = 50
+name = "fireant"
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners]]
+spawn_id = "ter_mur_serpents_lair_vtmwb9qqcqf8_monster"
+map_id = 5
+x = 775
+y = 770
+z = 23
+max_count = 4
+home_range = 5
+min_delay_s = 180
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 21
+name = "SerpentNest"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ter_mur_kepetch_waste_gbdylwr4nzmd_monster"
+map_id = 5
+x = 365
+y = 3138
+z = 36
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners]]
+spawn_id = "ter_mur_queens_palace_2lsjwys8dmpu_monster"
+map_id = 5
+x = 749
+y = 3365
+z = -65
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "gargishwarrior"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_654harm9r37p_monster"
+map_id = 5
+x = 1074
+y = 3008
+z = 63
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "CoralSnake"
+
+[[spawners.entries]]
+body_id = 50
+name = "KepetchAmbusher"
+
+[[spawners.entries]]
+body_id = 50
+name = "SandVortex"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 50
+name = "ToxicSlith"
+
+[[spawners]]
+spawn_id = "ter_mur_serpents_lair_4c7w83ksa9i0_monster"
+map_id = 5
+x = 806
+y = 734
+z = 22
+max_count = 4
+home_range = 5
+min_delay_s = 180
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners.entries]]
+body_id = 21
+name = "SerpentNest"
+
+[[spawners]]
+spawn_id = "ter_mur_queens_palace_7shdoy6qantn_monster"
+map_id = 5
+x = 739
+y = 3357
+z = 55
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Prassel"
+
+[[spawners]]
+spawn_id = "ter_mur_lava_lake_monster"
+map_id = 5
+x = 511
+y = 3042
+z = 38
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "ortanord"
+
+[[spawners.entries]]
+body_id = 52
+name = "熔岩蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "lavaserpent"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_39nufs2e8pon_monster"
+map_id = 5
+x = 1040
+y = 3004
+z = 50
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "CoralSnake"
+
+[[spawners.entries]]
+body_id = 50
+name = "KepetchAmbusher"
+
+[[spawners.entries]]
+body_id = 50
+name = "SandVortex"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 50
+name = "ToxicSlith"
+
+[[spawners]]
+spawn_id = "ter_mur_kepetch_waste_0n5m0hujdbfo_monster"
+map_id = 5
+x = 475
+y = 3188
+z = 37
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kepetch"
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners.entries]]
+body_id = 50
+name = "stoneslith"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_5ivftm0xyks4_monster"
+map_id = 5
+x = 816
+y = 3438
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Aliabeth"
+
+[[spawners]]
+spawn_id = "ter_mur_volcano_g9wstui6kepd_monster"
+map_id = 5
+x = 436
+y = 3021
+z = 17
+max_count = 5
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "fireant"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_tpxekcj502im_monster"
+map_id = 5
+x = 645
+y = 3333
+z = 39
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "sliem"
+
+[[spawners]]
+spawn_id = "ter_mur_tomb_of_kings_iygh38wwki98_monster"
+map_id = 5
+x = 35
+y = 159
+z = 0
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners.entries]]
+body_id = 26
+name = "gargoyleshade"
+
+[[spawners]]
+spawn_id = "ter_mur_serpents_lair_xnsdtaw29wqe_monster"
+map_id = 5
+x = 735
+y = 687
+z = -47
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners.entries]]
+body_id = 52
+name = "coralsnake"
+
+[[spawners]]
+spawn_id = "ter_mur_slith_valley_aic8jdhf3mr2_monster"
+map_id = 5
+x = 1165
+y = 3366
+z = -42
+max_count = 6
+home_range = 5
+min_delay_s = 180
+max_delay_s = 240
+
+[[spawners.entries]]
+body_id = 50
+name = "ruddyboura"
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners.entries]]
+body_id = 39
+name = "greatermongbat"
+
+[[spawners.entries]]
+body_id = 50
+name = "toxicslith"
+
+[[spawners.entries]]
+body_id = 50
+name = "slith"
+
+[[spawners]]
+spawn_id = "ter_mur_northern_steppes_3b22haquz0t5_monster"
+map_id = 5
+x = 872
+y = 3073
+z = 38
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "RuddyBoura"
+
+[[spawners]]
+spawn_id = "ter_mur_serpents_lair_r2i5s6dyqejb_monster"
+map_id = 5
+x = 795
+y = 759
+z = 23
+max_count = 4
+home_range = 5
+min_delay_s = 120
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "hydra"
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners]]
+spawn_id = "ter_mur_volcano_jtfj23tsd36b_monster"
+map_id = 5
+x = 465
+y = 3042
+z = 19
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "firedaemon"
+
+[[spawners.entries]]
+body_id = 50
+name = "efreet"
+
+[[spawners]]
+spawn_id = "ter_mur_queens_palace_88audqnjmrc9_monster"
+map_id = 5
+x = 749
+y = 3347
+z = 61
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "QueenZhah"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_5t2e6w83wpq9_monster"
+map_id = 5
+x = 837
+y = 3512
+z = -47
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Egwexem"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_mxrlvzmwe4wz_monster"
+map_id = 5
+x = 657
+y = 3416
+z = 12
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Axem"
+
+[[spawners]]
+spawn_id = "ter_mur_void_island_monster"
+map_id = 5
+x = 555
+y = 3495
+z = 38
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "kepetch"
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners]]
+spawn_id = "ter_mur_chicken_chase_monster"
+map_id = 5
+x = 534
+y = 3421
+z = 37
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 92
+name = "銀蛇"
+
+[[spawners]]
+spawn_id = "ter_mur_volcano_109lks8wqywf_monster"
+map_id = 5
+x = 465
+y = 2977
+z = 34
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 15
+name = "火元素"
+
+[[spawners.entries]]
+body_id = 14
+name = "lavaelemental"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners]]
+spawn_id = "ter_mur_lost_settlement_59u3ubyyegrb_monster"
+map_id = 5
+x = 495
+y = 3831
+z = -34
+max_count = 6
+home_range = 50
+min_delay_s = 60
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "MinionOfScelestus"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_d6caeq7ro0gc_monster"
+map_id = 5
+x = 1030
+y = 2959
+z = 61
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "CoralSnake"
+
+[[spawners.entries]]
+body_id = 50
+name = "KepetchAmbusher"
+
+[[spawners.entries]]
+body_id = 50
+name = "SandVortex"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 50
+name = "ToxicSlith"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_zep6a29g3537_monster"
+map_id = 5
+x = 808
+y = 3425
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Agralem"
+
+[[spawners]]
+spawn_id = "ter_mur_serpents_lair_zbmi331tfgc7_monster"
+map_id = 5
+x = 795
+y = 771
+z = 22
+max_count = 4
+home_range = 5
+min_delay_s = 120
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 21
+name = "SerpentNest"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners]]
+spawn_id = "ter_mur_abyss_sybj2ocxjpbz_monster"
+map_id = 5
+x = 649
+y = 703
+z = 13
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 52
+name = "熔岩蛇"
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners.entries]]
+body_id = 52
+name = "coralsnake"
+
+[[spawners]]
+spawn_id = "ter_mur_volcano_fwfz1c5buf5m_monster"
+map_id = 5
+x = 394
+y = 3008
+z = -30
+max_count = 2
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "firedaemon"
+
+[[spawners]]
+spawn_id = "ter_mur_chamber_of_virtue_monster"
+map_id = 5
+x = 749
+y = 475
+z = -17
+max_count = 1
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "SlasherOfVeils"
+
+[[spawners]]
+spawn_id = "ter_mur_volcano_ik3aywy0zage_monster"
+map_id = 5
+x = 386
+y = 3062
+z = 29
+max_count = 8
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "efreet"
+
+[[spawners.entries]]
+body_id = 14
+name = "lavaelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "phoenix"
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ter_mur_toxic_desert_rc82xoyl8xf1_monster"
+map_id = 5
+x = 1089
+y = 2979
+z = 51
+max_count = 10
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "CoralSnake"
+
+[[spawners.entries]]
+body_id = 50
+name = "KepetchAmbusher"
+
+[[spawners.entries]]
+body_id = 50
+name = "SandVortex"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 50
+name = "ToxicSlith"
+
+[[spawners]]
+spawn_id = "ter_mur_raptor_island_4mxxwkusow9x_monster"
+map_id = 5
+x = 810
+y = 3800
+z = -42
+max_count = 8
+home_range = 75
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners.entries]]
+body_id = 50
+name = "raptor"
+
+[[spawners.entries]]
+body_id = 50
+name = "skree"
+
+[[spawners.entries]]
+body_id = 50
+name = "toxicslith"
+
+[[spawners]]
+spawn_id = "ter_mur_lost_settlement_cv3s8eufkyb3_monster"
+map_id = 5
+x = 546
+y = 3821
+z = -53
+max_count = 6
+home_range = 35
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "MinionOfScelestus"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_6tfh21213jhf_monster"
+map_id = 5
+x = 801
+y = 3427
+z = -10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Agralem"
+
+[[spawners]]
+spawn_id = "ter_mur_abyss_zl64gpszfznc_monster"
+map_id = 5
+x = 970
+y = 291
+z = -12
+max_count = 4
+home_range = 15
+min_delay_s = 30
+max_delay_s = 30
+
+[[spawners.entries]]
+body_id = 50
+name = "GargishOutcast"
+
+[[spawners.entries]]
+body_id = 50
+name = "GargishRouser"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_9z1ppo2kkoug_monster"
+map_id = 5
+x = 872
+y = 3488
+z = -43
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "GargishRefugee"
+
+[[spawners]]
+spawn_id = "ter_mur_abyss_gksy5s00n156_monster"
+map_id = 5
+x = 485
+y = 859
+z = -61
+max_count = 4
+home_range = 15
+min_delay_s = 30
+max_delay_s = 30
+
+[[spawners.entries]]
+body_id = 50
+name = "GargishOutcast"
+
+[[spawners.entries]]
+body_id = 50
+name = "GargishRouser"
+
+[[spawners]]
+spawn_id = "ter_mur_serpents_lair_gsynbrrx6u3l_monster"
+map_id = 5
+x = 778
+y = 732
+z = 23
+max_count = 4
+home_range = 5
+min_delay_s = 180
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 21
+name = "巨蟒"
+
+[[spawners.entries]]
+body_id = 21
+name = "SerpentNest"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_xgw4u47a4i0v_monster"
+map_id = 5
+x = 792
+y = 3427
+z = -10
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Aurvidlem"
+
+[[spawners]]
+spawn_id = "ter_mur_queens_palace_nyllpc20jxfl_monster"
+map_id = 5
+x = 758
+y = 3356
+z = 55
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Xeninlor"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_6etispvedmr1_monster"
+map_id = 5
+x = 946
+y = 3858
+z = -40
+max_count = 2
+home_range = 0
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 50
+name = "SET"
+
+[[spawners.entries]]
+body_id = 50
+name = "0x400029C7"
+
+[[spawners]]
+spawn_id = "ter_mur_holy_city_n9ysbej47soj_monster"
+map_id = 5
+x = 997
+y = 3904
+z = -42
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 39
+name = "greatermongbat"
+
+[[spawners]]
+spawn_id = "ter_mur_spider_island_monster"
+map_id = 5
+x = 1111
+y = 3733
+z = -42
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "giantblackwidow"
+
+[[spawners.entries]]
+body_id = 28
+name = "巨型蜘蛛"
+
+[[spawners]]
+spawn_id = "ter_mur_royal_city_448trzx8gko6_monster"
+map_id = 5
+x = 817
+y = 3546
+z = -43
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "gargishrefugee"
+
+[[spawners]]
+spawn_id = "ter_mur_waterfall_point_monster"
+map_id = 5
+x = 657
+y = 2906
+z = -3
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "firedaemon"
+
+[[spawners]]
+spawn_id = "ter_mur_volcano_h2x8lwadwyh9_monster"
+map_id = 5
+x = 418
+y = 2982
+z = 26
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "lavaelemental"
+
+[[spawners.entries]]
+body_id = 206
+name = "熔岩蜥蜴"
+
+[[spawners.entries]]
+body_id = 52
+name = "熔岩蛇"
+
+[[spawners]]
+spawn_id = "ter_mur_volcano_mznltb9tan2n_monster"
+map_id = 5
+x = 375
+y = 2999
+z = -2
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 4
+name = "石像鬼"
+
+[[spawners]]
+spawn_id = "ter_mur_fishermans_reach_ay4rh3ov6mzk_monster"
+map_id = 5
+x = 619
+y = 3000
+z = 36
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "GargishRefugee"
+
+[[spawners]]
+spawn_id = "ter_mur_tomb_of_kings_4iq0i1yyye3m_monster"
+map_id = 5
+x = 145
+y = 158
+z = -20
+max_count = 1
+home_range = 5
+min_delay_s = 180
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "Niporailem"
+
+[[spawners]]
+spawn_id = "ter_mur_kepetch_waste_dz85epc3zuks_monster"
+map_id = 5
+x = 483
+y = 3117
+z = 38
+max_count = 2
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "LifeStealer"
+
+[[spawners]]
+spawn_id = "ter_mur_kepetch_waste_rwk2h8ii7smh_monster"
+map_id = 5
+x = 417
+y = 3133
+z = 38
+max_count = 2
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "LifeStealer"
+
+[[spawners]]
+spawn_id = "ter_mur_kepetch_waste_64p29mug0i29_monster"
+map_id = 5
+x = 451
+y = 3133
+z = 38
+max_count = 2
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "LifeStealer"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_v04762ckqzse_monster"
+map_id = 5
+x = 1060
+y = 1159
+z = -42
+max_count = 3
+home_range = 25
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "bloodworm"
+
+[[spawners.entries]]
+body_id = 50
+name = "rotworm"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_94cmwhcwtyhk_monster"
+map_id = 5
+x = 1180
+y = 863
+z = 0
+max_count = 1
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "TyballsShadow"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_3e8jrhujl49x_monster"
+map_id = 5
+x = 1189
+y = 989
+z = -27
+max_count = 1
+home_range = 0
+min_delay_s = 1
+max_delay_s = 5
+
+[[spawners.entries]]
+body_id = 50
+name = "Barreraak"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_fqlgl9ug1g0s_monster"
+map_id = 5
+x = 1145
+y = 999
+z = -40
+max_count = 3
+home_range = 16
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "IronBeetle"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_vqb47xzs38y0_monster"
+map_id = 5
+x = 1038
+y = 1180
+z = -52
+max_count = 4
+home_range = 12
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "rotworm"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_t72kn6eo4hr4_monster"
+map_id = 5
+x = 1014
+y = 1000
+z = -43
+max_count = 1
+home_range = 0
+min_delay_s = 1
+max_delay_s = 5
+
+[[spawners.entries]]
+body_id = 50
+name = "Xenrr"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_wpsbghlqu2wq_monster"
+map_id = 5
+x = 1104
+y = 1128
+z = -52
+max_count = 1
+home_range = 0
+min_delay_s = 1
+max_delay_s = 5
+
+[[spawners.entries]]
+body_id = 50
+name = "Dugan"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_vf1xtxomhbfa_monster"
+map_id = 5
+x = 1197
+y = 1186
+z = -78
+max_count = 3
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "tanglingroots"
+
+[[spawners.entries]]
+body_id = 16
+name = "水元素"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_af4g4xnvu5ik_monster"
+map_id = 5
+x = 1040
+y = 1196
+z = -46
+max_count = 4
+home_range = 10
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "rotworm"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_rxdgz549wsji_monster"
+map_id = 5
+x = 1111
+y = 1173
+z = -29
+max_count = 4
+home_range = 2
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 51
+name = "史萊姆"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_49vw5oiejk94_monster"
+map_id = 5
+x = 1113
+y = 1164
+z = -18
+max_count = 2
+home_range = 1
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 51
+name = "史萊姆"
+
+[[spawners]]
+spawn_id = "ter_mur_npc_encampment_monster"
+map_id = 5
+x = 1089
+y = 1128
+z = -42
+max_count = 1
+home_range = 0
+min_delay_s = 1
+max_delay_s = 5
+
+[[spawners.entries]]
+body_id = 50
+name = "Gretchen"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_5kfaj4obm4al_monster"
+map_id = 5
+x = 1128
+y = 1165
+z = -12
+max_count = 1
+home_range = 0
+min_delay_s = 1
+max_delay_s = 5
+
+[[spawners.entries]]
+body_id = 50
+name = "Garamon"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_r2egq3udvq7p_monster"
+map_id = 5
+x = 1180
+y = 978
+z = -27
+max_count = 4
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "graygoblin"
+
+[[spawners.entries]]
+body_id = 50
+name = "graygoblinmage"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_wpsuwwl75dfp_monster"
+map_id = 5
+x = 1111
+y = 1022
+z = -48
+max_count = 1
+home_range = 12
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 159
+name = "血元素"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_3jgm0xbz880i_monster"
+map_id = 5
+x = 1096
+y = 1072
+z = -70
+max_count = 3
+home_range = 7
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "TanglingRoots"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_j7fv863aotmz_monster"
+map_id = 5
+x = 1018
+y = 1116
+z = -42
+max_count = 6
+home_range = 20
+min_delay_s = 1
+max_delay_s = 60
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_tcaqc4jddjjf_monster"
+map_id = 5
+x = 1147
+y = 1189
+z = -32
+max_count = 4
+home_range = 10
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "rotworm"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_lsv1ypqgbu3d_monster"
+map_id = 5
+x = 1025
+y = 1018
+z = -42
+max_count = 4
+home_range = 12
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "rotworm"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_bgydhe20xyai_monster"
+map_id = 5
+x = 1035
+y = 1175
+z = -52
+max_count = 1
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "bloodworm"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_h7fiax77q4ii_monster"
+map_id = 5
+x = 1041
+y = 1074
+z = -33
+max_count = 1
+home_range = 5
+min_delay_s = 1
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 14
+name = "GreaterPoisonElemental"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_b2i198d2iszr_monster"
+map_id = 5
+x = 1099
+y = 1189
+z = -36
+max_count = 4
+home_range = 7
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "AcidSlug"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_4angdxkrcxut_monster"
+map_id = 5
+x = 1033
+y = 1004
+z = -43
+max_count = 4
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "greengoblin"
+
+[[spawners.entries]]
+body_id = 50
+name = "greengoblinscout"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_y7aqcndtupsb_monster"
+map_id = 5
+x = 1193
+y = 1023
+z = -42
+max_count = 6
+home_range = 20
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "graygoblin"
+
+[[spawners.entries]]
+body_id = 50
+name = "graygoblinmage"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_u7x50xb40bgj_monster"
+map_id = 5
+x = 1135
+y = 1132
+z = -42
+max_count = 1
+home_range = 0
+min_delay_s = 1
+max_delay_s = 5
+
+[[spawners.entries]]
+body_id = 50
+name = "QuartermasterFlint"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_vvbd4rqa3j4j_monster"
+map_id = 5
+x = 1219
+y = 1075
+z = -52
+max_count = 4
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_u4u7upcar60c_monster"
+map_id = 5
+x = 1215
+y = 984
+z = -27
+max_count = 6
+home_range = 20
+min_delay_s = 30
+max_delay_s = 60
+
+[[spawners.entries]]
+body_id = 50
+name = "graygoblin"
+
+[[spawners.entries]]
+body_id = 50
+name = "graygoblinmage"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_jfgc9cl1mnr4_monster"
+map_id = 5
+x = 1037
+y = 1199
+z = -46
+max_count = 1
+home_range = 15
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "bloodworm"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_6h3tp9295axg_monster"
+map_id = 5
+x = 1040
+y = 976
+z = -42
+max_count = 6
+home_range = 20
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "greengoblin"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_pj4qrj5vutg0_monster"
+map_id = 5
+x = 1105
+y = 1086
+z = -60
+max_count = 2
+home_range = 7
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "TanglingRoots"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_e588b421rsdc_monster"
+map_id = 5
+x = 1081
+y = 988
+z = -20
+max_count = 1
+home_range = 12
+min_delay_s = 1
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 28
+name = "SentinelSpider"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_j0wknnxol66f_monster"
+map_id = 5
+x = 1204
+y = 1041
+z = -42
+max_count = 1
+home_range = 0
+min_delay_s = 1
+max_delay_s = 5
+
+[[spawners.entries]]
+body_id = 50
+name = "Jaacar"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_azmkucdq53yk_monster"
+map_id = 5
+x = 1076
+y = 1117
+z = -65
+max_count = 1
+home_range = 35
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "Kraken"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_7uwbig59kyq6_monster"
+map_id = 5
+x = 1148
+y = 1166
+z = -32
+max_count = 1
+home_range = 10
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "rotworm"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_90liq3bgcqgk_monster"
+map_id = 5
+x = 1121
+y = 1132
+z = -42
+max_count = 1
+home_range = 0
+min_delay_s = 1
+max_delay_s = 5
+
+[[spawners.entries]]
+body_id = 50
+name = "Tobin"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_bflgfowvxwpd_monster"
+map_id = 5
+x = 1015
+y = 976
+z = -27
+max_count = 1
+home_range = 0
+min_delay_s = 1
+max_delay_s = 5
+
+[[spawners.entries]]
+body_id = 50
+name = "Vernix"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_5sjofyf736ie_monster"
+map_id = 5
+x = 1198
+y = 1052
+z = -42
+max_count = 4
+home_range = 12
+min_delay_s = 1
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "graygoblin"
+
+[[spawners.entries]]
+body_id = 50
+name = "graygoblinmage"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_nhsvkwnh9t3p_monster"
+map_id = 5
+x = 1218
+y = 1075
+z = -52
+max_count = 4
+home_range = 15
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_5bmakh84aftr_monster"
+map_id = 5
+x = 1054
+y = 1044
+z = -32
+max_count = 1
+home_range = 15
+min_delay_s = 60
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "Greengoblin"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_rl8uvtn7te9t_monster"
+map_id = 5
+x = 1031
+y = 1152
+z = -65
+max_count = 1
+home_range = 30
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 50
+name = "Kraken"
+
+[[spawners]]
+spawn_id = "ter_mur_underworld_2kf37evjutk9_monster"
+map_id = 5
+x = 1053
+y = 864
+z = -32
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Navrey"

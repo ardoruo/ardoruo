@@ -1,0 +1,9789 @@
+# Felucca (Map 0) — NPC配置
+# 檔案：data/world/felucca/npcs.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "felucca_jhelom_t8005nil353j_npc"
+map_id = 0
+x = 1330
+y = 3778
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_shame_naw4x8a5iu1g_npc"
+map_id = 0
+x = 485
+y = 1398
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_delucia_e865345pg9kj_npc"
+map_id = 0
+x = 5225
+y = 4000
+z = 38
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_miscellaneous_o3lax4bv8khf_npc"
+map_id = 0
+x = 977
+y = 1638
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_vesper_b5ldmpjvc1lc_npc"
+map_id = 0
+x = 2855
+y = 734
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "minerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_wind_0bopnx00a9cs_npc"
+map_id = 0
+x = 5213
+y = 118
+z = 1
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_3q7l8yvjk4w3_npc"
+map_id = 0
+x = 2709
+y = 2130
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_svmctrkuvbn2_npc"
+map_id = 0
+x = 2479
+y = 3582
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_8fmps4z3xk1g_npc"
+map_id = 0
+x = 4545
+y = 860
+z = 30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_britain_4d9fy1w75iq0_npc"
+map_id = 0
+x = 1405
+y = 1810
+z = 0
+max_count = 1
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_vesper_wq8oedih6ltk_npc"
+map_id = 0
+x = 2916
+y = 671
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_painted_caves_7pk2mjhyja4m_npc"
+map_id = 0
+x = 1685
+y = 2985
+z = 0
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_bumut8cuhdr8_npc"
+map_id = 0
+x = 3667
+y = 2586
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_area_c_tt3a8fqocvsy_npc"
+map_id = 0
+x = 1634
+y = 2645
+z = 5
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_8yyre67qw8kq_npc"
+map_id = 0
+x = 579
+y = 2227
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_magincia_xy8dlmo63u1v_npc"
+map_id = 0
+x = 3650
+y = 2080
+z = 21
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_wind_ikp9v3tw15nd_npc"
+map_id = 0
+x = 5306
+y = 37
+z = 40
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_sanctuary_xhusofq0suai_npc"
+map_id = 0
+x = 6264
+y = 128
+z = 5
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_zje8ecpkprbe_npc"
+map_id = 0
+x = 3764
+y = 1317
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_8ogjy6yxqk0j_npc"
+map_id = 0
+x = 3018
+y = 3426
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_miscellaneous_lmq03l56eyb1_npc"
+map_id = 0
+x = 1057
+y = 765
+z = 1
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_phskhrdjduuv_npc"
+map_id = 0
+x = 1503
+y = 2207
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_rn26dmovor27_npc"
+map_id = 0
+x = 1452
+y = 3770
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_minoc_0ma3as03idfr_npc"
+map_id = 0
+x = 2513
+y = 477
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_50img8t525eh_npc"
+map_id = 0
+x = 4451
+y = 1153
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_area_b_4fpk3s2ewnz2_npc"
+map_id = 0
+x = 2513
+y = 782
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_yew_4d9jhdu61h7n_npc"
+map_id = 0
+x = 846
+y = 1071
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_painted_caves_05zc4vb27u3a_npc"
+map_id = 0
+x = 1711
+y = 2986
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "EvilHealer"
+
+[[spawners]]
+spawn_id = "felucca_britain_0sbkkgew05j1_npc"
+map_id = 0
+x = 1798
+y = 1471
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_britain_wzaxb3ek8o09_npc"
+map_id = 0
+x = 1362
+y = 1574
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_vesper_geg4t8bb9dr5_npc"
+map_id = 0
+x = 3172
+y = 664
+z = 8
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_shame_ipir0na3qm6x_npc"
+map_id = 0
+x = 510
+y = 1563
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_m6vw995wgk0f_npc"
+map_id = 0
+x = 1935
+y = 2766
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_vesper_0mzhwkc1asva_npc"
+map_id = 0
+x = 2895
+y = 686
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_wind_0oiv7jozicew_npc"
+map_id = 0
+x = 5202
+y = 86
+z = 5
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_papua_56e1xp5bynjy_npc"
+map_id = 0
+x = 5714
+y = 3202
+z = 12
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_ywjgqdko15k9_npc"
+map_id = 0
+x = 2085
+y = 658
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_yew_6pb99vulnade_npc"
+map_id = 0
+x = 748
+y = 669
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_0ia47g9i83yr_npc"
+map_id = 0
+x = 3429
+y = 2650
+z = 43
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_sfmzwzymzleu_npc"
+map_id = 0
+x = 3645
+y = 2661
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_rowscwqdb08e_npc"
+map_id = 0
+x = 3555
+y = 1171
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_wind_4v6k7mc50ffm_npc"
+map_id = 0
+x = 5148
+y = 60
+z = 25
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_3ok73sud15ye_npc"
+map_id = 0
+x = 3629
+y = 2608
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_vesper_8ph09bodl6yh_npc"
+map_id = 0
+x = 3038
+y = 827
+z = -2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_vesper_kvvpfvg2n4i6_npc"
+map_id = 0
+x = 2899
+y = 790
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_moongates_npc"
+map_id = 0
+x = 3554
+y = 2140
+z = 21
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "EvilWanderingHealer"
+
+[[spawners]]
+spawn_id = "felucca_britain_b0dyd4av0r2o_npc"
+map_id = 0
+x = 1231
+y = 1462
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_48tjwvfkvyyy_npc"
+map_id = 0
+x = 2967
+y = 3408
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_r0dbojxbiu02_npc"
+map_id = 0
+x = 1437
+y = 3750
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_j3gyyniyp4rl_npc"
+map_id = 0
+x = 1590
+y = 1654
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_vesper_noxakbmys25w_npc"
+map_id = 0
+x = 2882
+y = 723
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_papua_v46bdx1otovy_npc"
+map_id = 0
+x = 5691
+y = 3209
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_xzy4k23vbzt1_npc"
+map_id = 0
+x = 1981
+y = 2838
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_vesper_isin8fy4nw40_npc"
+map_id = 0
+x = 2961
+y = 621
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_er0ba40tbym3_npc"
+map_id = 0
+x = 1547
+y = 1764
+z = 10
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_terathan_keep_npc"
+map_id = 0
+x = 5468
+y = 3154
+z = -58
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_k2g4gxmgmpro_npc"
+map_id = 0
+x = 3695
+y = 2511
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_britain_z50u57zlvhbn_npc"
+map_id = 0
+x = 1471
+y = 1611
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_6in3zjslqxw8_npc"
+map_id = 0
+x = 3003
+y = 3355
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_q2aw4a06kses_npc"
+map_id = 0
+x = 2998
+y = 3590
+z = 15
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_britain_a42kiln22pbw_npc"
+map_id = 0
+x = 1351
+y = 1816
+z = 0
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "escortablemage"
+
+[[spawners]]
+spawn_id = "felucca_britain_lljhp6jalimo_npc"
+map_id = 0
+x = 1455
+y = 1557
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bardguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_8tdmlap8j67z_npc"
+map_id = 0
+x = 1481
+y = 1584
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_britain_tb273q3km0c7_npc"
+map_id = 0
+x = 1498
+y = 1659
+z = 27
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "felucca_britain_1gdlmmj0kcxu_npc"
+map_id = 0
+x = 1296
+y = 1759
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "felucca_britain_ilmm3jip17kn_npc"
+map_id = 0
+x = 1483
+y = 1760
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_9fjk18hhr9t7_npc"
+map_id = 0
+x = 3394
+y = 628
+z = 5
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_94bjteyexxad_npc"
+map_id = 0
+x = 2972
+y = 3425
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_39u1ro29dfl3_npc"
+map_id = 0
+x = 603
+y = 2141
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_fslnds2j711y_npc"
+map_id = 0
+x = 1454
+y = 4003
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_sanctuary_entrance_npc"
+map_id = 0
+x = 761
+y = 1644
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_bm5701iult0e_npc"
+map_id = 0
+x = 1360
+y = 3815
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_wind_0iib5duevcik_npc"
+map_id = 0
+x = 5236
+y = 142
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_hmslpgaply9c_npc"
+map_id = 0
+x = 3003
+y = 3355
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_magincia_tc51t1v0hwp7_npc"
+map_id = 0
+x = 3669
+y = 2258
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "FisherGuildmaster"
+
+[[spawners]]
+spawn_id = "felucca_minoc_aegvq80mqrvn_npc"
+map_id = 0
+x = 2515
+y = 557
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_sacrifice_p29hkwr3illl_npc"
+map_id = 0
+x = 3206
+y = 366
+z = 9
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_minoc_aq5e8y3ing9d_npc"
+map_id = 0
+x = 2450
+y = 428
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_2xodyciconlj_npc"
+map_id = 0
+x = 4540
+y = 1454
+z = 8
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_payzecf7jty0_npc"
+map_id = 0
+x = 1459
+y = 1963
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_magincia_82wemsmhnogx_npc"
+map_id = 0
+x = 3705
+y = 2250
+z = 20
+max_count = 2
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "TailorGuildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_uew6v0i38rzt_npc"
+map_id = 0
+x = 1417
+y = 1578
+z = 30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "minerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_ri2s2xqwwjzs_npc"
+map_id = 0
+x = 1451
+y = 1679
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_britain_vxwhbm1blkm8_npc"
+map_id = 0
+x = 1421
+y = 1698
+z = 7
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_yew_hnrjeesgzl78_npc"
+map_id = 0
+x = 551
+y = 824
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Miller"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_dqew8p3l4tkb_npc"
+map_id = 0
+x = 3008
+y = 3389
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_4c8p61aa509x_npc"
+map_id = 0
+x = 4395
+y = 1137
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_magincia_9xff9w72dech_npc"
+map_id = 0
+x = 3695
+y = 2207
+z = 20
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "TownCrier"
+
+[[spawners]]
+spawn_id = "felucca_delucia_5zwhrva09cjp_npc"
+map_id = 0
+x = 5191
+y = 3989
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_9cszx7936lvv_npc"
+map_id = 0
+x = 3009
+y = 3455
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_factions_d560u4wk1742_npc"
+map_id = 0
+x = 1222
+y = 2378
+z = 5
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_j8cgtq5vulfc_npc"
+map_id = 0
+x = 2946
+y = 2168
+z = 44
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_cove_53dqhifrlery_npc"
+map_id = 0
+x = 2554
+y = 1142
+z = 5
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_yggcx256rkvu_npc"
+map_id = 0
+x = 1425
+y = 3981
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_prism_of_light_ff7dscsy7eup_npc"
+map_id = 0
+x = 6579
+y = 184
+z = 32
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_4wsxyiao1b55_npc"
+map_id = 0
+x = 3013
+y = 3353
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_pe81yxwgjn7i_npc"
+map_id = 0
+x = 650
+y = 2161
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_vesper_dpb5w34jnap0_npc"
+map_id = 0
+x = 2748
+y = 660
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_britain_z96qv4r1iewj_npc"
+map_id = 0
+x = 1306
+y = 1804
+z = 0
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "orderguard"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_vcvkeaplrtnk_npc"
+map_id = 0
+x = 3665
+y = 2531
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bardguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_idk1slp6n1wx_npc"
+map_id = 0
+x = 3009
+y = 3455
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_j2km1xmko9m1_npc"
+map_id = 0
+x = 4417
+y = 1064
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_britain_mgj61hrnuxuw_npc"
+map_id = 0
+x = 1602
+y = 1712
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_4527hw40g2vm_npc"
+map_id = 0
+x = 3774
+y = 1264
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_2f0xf49382j7_npc"
+map_id = 0
+x = 1877
+y = 2066
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "EvilHealer"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_ncr07flzxv61_npc"
+map_id = 0
+x = 630
+y = 2194
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_vesper_yhu6mxc18scd_npc"
+map_id = 0
+x = 2920
+y = 854
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_rhl18apar8zj_npc"
+map_id = 0
+x = 1435
+y = 3820
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_crx7o3zu49se_npc"
+map_id = 0
+x = 573
+y = 2245
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_wind_k5qnloph5zmo_npc"
+map_id = 0
+x = 5263
+y = 129
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_yew_6tmorxp0j192_npc"
+map_id = 0
+x = 570
+y = 969
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_britain_o07uramzubh6_npc"
+map_id = 0
+x = 1547
+y = 1659
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_covetous_v4yxp1vcfee5_npc"
+map_id = 0
+x = 2289
+y = 917
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_delucia_hgdi1mpbw9da_npc"
+map_id = 0
+x = 5219
+y = 4011
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_minoc_j0g5bd1gcsf9_npc"
+map_id = 0
+x = 2513
+y = 477
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_delucia_lxvesy8pwjlf_npc"
+map_id = 0
+x = 5234
+y = 4025
+z = 37
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_osyrr1oaubgs_npc"
+map_id = 0
+x = 2934
+y = 3408
+z = 1
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "EvilHealer"
+
+[[spawners]]
+spawn_id = "felucca_britain_lietjqp9bnnx_npc"
+map_id = 0
+x = 1590
+y = 1654
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_chaos_ihddgx77whhl_npc"
+map_id = 0
+x = 1388
+y = 784
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_miscellaneous_8ji79dcod1a0_npc"
+map_id = 0
+x = 4446
+y = 3706
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_188zldzoipmn_npc"
+map_id = 0
+x = 4409
+y = 1111
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "felucca_cove_lipvjbchoccy_npc"
+map_id = 0
+x = 2245
+y = 1230
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_vesper_4rt2cch6zi2c_npc"
+map_id = 0
+x = 2881
+y = 684
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_britain_ftanhgohvlf4_npc"
+map_id = 0
+x = 1662
+y = 1611
+z = 19
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_britain_al1lgp4zrxje_npc"
+map_id = 0
+x = 1430
+y = 1597
+z = 20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_delucia_swmzuevg6gee_npc"
+map_id = 0
+x = 5189
+y = 3988
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_wind_oqqzihkcenxz_npc"
+map_id = 0
+x = 5300
+y = 90
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_uhuew3z32qqj_npc"
+map_id = 0
+x = 3673
+y = 2614
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_k1dlphb7yjwy_npc"
+map_id = 0
+x = 4454
+y = 1084
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_britain_b0cd25djx7yu_npc"
+map_id = 0
+x = 1450
+y = 1617
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_poyfqck6sfir_npc"
+map_id = 0
+x = 2019
+y = 2748
+z = 30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_55n6gxlew9sm_npc"
+map_id = 0
+x = 3546
+y = 1194
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_5g9ivec688s7_npc"
+map_id = 0
+x = 1846
+y = 2716
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_vesper_nl2y56kgjj2p_npc"
+map_id = 0
+x = 2954
+y = 705
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "beekeeper"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_nhhx7r7pb2wr_npc"
+map_id = 0
+x = 1895
+y = 2653
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_flss039qgx9a_npc"
+map_id = 0
+x = 1070
+y = 2069
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_or4g8vv6yons_npc"
+map_id = 0
+x = 1450
+y = 4026
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_britain_9um1meyt93cm_npc"
+map_id = 0
+x = 1650
+y = 1608
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_tzo6mtywy3bt_npc"
+map_id = 0
+x = 570
+y = 2121
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "felucca_minoc_tjjpghujawq8_npc"
+map_id = 0
+x = 2475
+y = 397
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_8ci4w9357x2g_npc"
+map_id = 0
+x = 4336
+y = 1130
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_wiwyrhgtxvin_npc"
+map_id = 0
+x = 1802
+y = 495
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_ahrclut9zd0q_npc"
+map_id = 0
+x = 1452
+y = 3770
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_8uljm1rok02p_npc"
+map_id = 0
+x = 2731
+y = 2192
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_lnydljdjkoki_npc"
+map_id = 0
+x = 1822
+y = 2739
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_la872debgvr9_npc"
+map_id = 0
+x = 1356
+y = 3780
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_wind_qdqigako9v9p_npc"
+map_id = 0
+x = 5161
+y = 32
+z = 17
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_miscellaneous_6zp9080o8f42_npc"
+map_id = 0
+x = 4682
+y = 3662
+z = 77
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_miscellaneous_4qjp8jc8hpx4_npc"
+map_id = 0
+x = 1063
+y = 541
+z = 16
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_minoc_ezbczvwnxtk5_npc"
+map_id = 0
+x = 2577
+y = 599
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_eixmwbbjq27o_npc"
+map_id = 0
+x = 4622
+y = 1203
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_britain_zl2i3v1z7u89_npc"
+map_id = 0
+x = 1546
+y = 1764
+z = 10
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_eh1dcjrh6ywq_npc"
+map_id = 0
+x = 1441
+y = 3719
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_qrxeqkxkinp2_npc"
+map_id = 0
+x = 3036
+y = 3464
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "felucca_britain_qeve7h836c9q_npc"
+map_id = 0
+x = 1470
+y = 1578
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_delucia_tdzrqjibkzeq_npc"
+map_id = 0
+x = 5225
+y = 4004
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_9x46jrp13a4g_npc"
+map_id = 0
+x = 2975
+y = 3353
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_pumd8bydyrhm_npc"
+map_id = 0
+x = 1372
+y = 3912
+z = -2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_d7ixqtzblow9_npc"
+map_id = 0
+x = 4440
+y = 1162
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_vesper_qujm0khasv40_npc"
+map_id = 0
+x = 2920
+y = 856
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_8o3g9jcfm3oe_npc"
+map_id = 0
+x = 1355
+y = 1754
+z = 20
+max_count = 2
+home_range = 14
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "orderguard"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_yc1klm6xv6iu_npc"
+map_id = 0
+x = 1843
+y = 2735
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_magincia_sad6efjdeuhs_npc"
+map_id = 0
+x = 3705
+y = 2246
+z = 20
+max_count = 2
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "BlacksmithGuildmaster"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_8qea6clz3t3p_npc"
+map_id = 0
+x = 3554
+y = 1202
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_area_a_qftxcutgjo3t_npc"
+map_id = 0
+x = 725
+y = 1483
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_wind_ddf84lhn55ve_npc"
+map_id = 0
+x = 5218
+y = 175
+z = 5
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_hythloth_npc"
+map_id = 0
+x = 4729
+y = 3820
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_hrcepnn6ozj0_npc"
+map_id = 0
+x = 1911
+y = 2805
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_vesper_jkh32agmpr67_npc"
+map_id = 0
+x = 2992
+y = 844
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_i8itoe2l5dl6_npc"
+map_id = 0
+x = 559
+y = 2081
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_o19evsz7hht5_npc"
+map_id = 0
+x = 2883
+y = 3502
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_blackthorn_castle_64wsne3vcnen_npc"
+map_id = 0
+x = 1521
+y = 1457
+z = 15
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Chaosguard"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_v9wh1gsigd0p_npc"
+map_id = 0
+x = 2906
+y = 3485
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_goow10gt4xc5_npc"
+map_id = 0
+x = 4394
+y = 1083
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_sb52sj5l43v6_npc"
+map_id = 0
+x = 3546
+y = 1185
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_area_c_87lv9wzpnzsb_npc"
+map_id = 0
+x = 1700
+y = 2790
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_delucia_jc5xn5z2pqkf_npc"
+map_id = 0
+x = 5275
+y = 3977
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_britain_r0qmicaq4g5f_npc"
+map_id = 0
+x = 1341
+y = 1733
+z = 20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_r0224jqgqhue_npc"
+map_id = 0
+x = 1848
+y = 2680
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_wind_bob87y0a7aby_npc"
+map_id = 0
+x = 5149
+y = 59
+z = 25
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_minoc_4vx1t4qjnxyu_npc"
+map_id = 0
+x = 2455
+y = 487
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "minerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_rob8psfb0m8b_npc"
+map_id = 0
+x = 3815
+y = 1217
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_j3138snuiv0w_npc"
+map_id = 0
+x = 3666
+y = 2649
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_xas0q5gkwf6n_npc"
+map_id = 0
+x = 1386
+y = 3825
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_vesper_fgohqqz3zw3v_npc"
+map_id = 0
+x = 3012
+y = 780
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_britain_rl0zk58on1p3_npc"
+map_id = 0
+x = 1486
+y = 1301
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_papua_lvxf3s7gb48a_npc"
+map_id = 0
+x = 5714
+y = 3202
+z = 12
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_cove_p8b7nkk9yaui_npc"
+map_id = 0
+x = 2216
+y = 1192
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_delucia_q9gxvrybud84_npc"
+map_id = 0
+x = 5290
+y = 3987
+z = 37
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_rrq1jznlzco4_npc"
+map_id = 0
+x = 1425
+y = 3981
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_vesper_0fgw7klvcekc_npc"
+map_id = 0
+x = 2917
+y = 798
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_s348e8lmqhxm_npc"
+map_id = 0
+x = 994
+y = 2361
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_4q6740x2s5wc_npc"
+map_id = 0
+x = 4478
+y = 3218
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_eq0r438c3kba_npc"
+map_id = 0
+x = 1939
+y = 2739
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_3ry5k5ewehpw_npc"
+map_id = 0
+x = 1447
+y = 3981
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_oeeodgqk87ss_npc"
+map_id = 0
+x = 2010
+y = 2804
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "felucca_britain_2myl1axd8oi4_npc"
+map_id = 0
+x = 1409
+y = 1590
+z = 42
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_vwcjachq0mbb_npc"
+map_id = 0
+x = 3612
+y = 2466
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_nn94im1jot14_npc"
+map_id = 0
+x = 2880
+y = 3472
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_despise_nihsyy1ibkzw_npc"
+map_id = 0
+x = 1092
+y = 1010
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_06j1thb0n7cc_npc"
+map_id = 0
+x = 1852
+y = 2831
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_udnhtkgervo5_npc"
+map_id = 0
+x = 4416
+y = 1085
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_minoc_seyi6jymcex8_npc"
+map_id = 0
+x = 2526
+y = 375
+z = 23
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_y3methsdxzkl_npc"
+map_id = 0
+x = 4458
+y = 1060
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_n6y3j4l779au_npc"
+map_id = 0
+x = 627
+y = 2163
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_bnuofj0r1n0u_npc"
+map_id = 0
+x = 4484
+y = 1063
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_gruhwke1gy4x_npc"
+map_id = 0
+x = 1435
+y = 3820
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_destard_e1uy8frj5vvw_npc"
+map_id = 0
+x = 1167
+y = 2640
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "EvilHealer"
+
+[[spawners]]
+spawn_id = "felucca_vesper_l68ir24eg4dd_npc"
+map_id = 0
+x = 2961
+y = 621
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_wind_junv4jefmkw5_npc"
+map_id = 0
+x = 5302
+y = 89
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_prism_of_light_tk4dqgso1uc1_npc"
+map_id = 0
+x = 6579
+y = 180
+z = 30
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_britain_cvs5c4titamt_npc"
+map_id = 0
+x = 1433
+y = 1687
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_britain_v71e73arw9vd_npc"
+map_id = 0
+x = 1489
+y = 1688
+z = 20
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_britain_qicijr5blpli_npc"
+map_id = 0
+x = 1510
+y = 1543
+z = 25
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_v5mdfxh3dg5p_npc"
+map_id = 0
+x = 4471
+y = 1157
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_ocfojhy86vx8_npc"
+map_id = 0
+x = 586
+y = 2169
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_yew_puywdfdbd7g9_npc"
+map_id = 0
+x = 564
+y = 1011
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_ice_npc"
+map_id = 0
+x = 1996
+y = 72
+z = 8
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_britain_q98p52o12qf7_npc"
+map_id = 0
+x = 1388
+y = 1655
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners.entries]]
+body_id = 400
+name = "Veterinarian"
+
+[[spawners]]
+spawn_id = "felucca_area_d_pzuhmod7vjql_npc"
+map_id = 0
+x = 1695
+y = 809
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_pi2e33li43rp_npc"
+map_id = 0
+x = 3740
+y = 1197
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bardguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_oa274pbha1d9_npc"
+map_id = 0
+x = 1894
+y = 2942
+z = 19
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_wind_9ycqkzvx58xs_npc"
+map_id = 0
+x = 5347
+y = 76
+z = 25
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_britain_bw84vtn6zcct_npc"
+map_id = 0
+x = 1474
+y = 1597
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "merchantguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_wdmwr8syleab_npc"
+map_id = 0
+x = 601
+y = 2236
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_magincia_a9en0qs5hcq3_npc"
+map_id = 0
+x = 3785
+y = 2242
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_vesper_rglm3tu4bkzj_npc"
+map_id = 0
+x = 2890
+y = 652
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_97unqbmm5ujz_npc"
+map_id = 0
+x = 3058
+y = 3400
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_papua_gq5z2b4shon5_npc"
+map_id = 0
+x = 5698
+y = 3282
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_yew_071c89wtsqkt_npc"
+map_id = 0
+x = 529
+y = 1008
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_vesper_y5dfkbwne05g_npc"
+map_id = 0
+x = 2916
+y = 800
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_belh9cizg7ng_npc"
+map_id = 0
+x = 2994
+y = 3451
+z = 16
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_vesper_t76rhr98d7z5_npc"
+map_id = 0
+x = 2841
+y = 907
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_ugqqct96a3wx_npc"
+map_id = 0
+x = 3627
+y = 2541
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_minoc_crsj700qyalh_npc"
+map_id = 0
+x = 2505
+y = 432
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "minerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_vesper_au2txoz54k5y_npc"
+map_id = 0
+x = 2998
+y = 760
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_blackthorn_castle_cpnzc5wbkjwl_npc"
+map_id = 0
+x = 1525
+y = 1457
+z = 15
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Chaosguard"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_l9z2o942dst5_npc"
+map_id = 0
+x = 2627
+y = 2100
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_minoc_eizlz4uhd363_npc"
+map_id = 0
+x = 2450
+y = 428
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_wind_uycnxx0lnip4_npc"
+map_id = 0
+x = 1371
+y = 891
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_minoc_tieilorrbsvv_npc"
+map_id = 0
+x = 2450
+y = 428
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_xjhi3xx4y0l7_npc"
+map_id = 0
+x = 1475
+y = 3865
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_zp8ca8w2vsfx_npc"
+map_id = 0
+x = 1897
+y = 2805
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_zyolt4uszsl3_npc"
+map_id = 0
+x = 3729
+y = 1259
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_vesper_t2c6y3dlr479_npc"
+map_id = 0
+x = 2840
+y = 883
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_klc4jixi9117_npc"
+map_id = 0
+x = 1620
+y = 1586
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_vesper_j8rish1tfw9r_npc"
+map_id = 0
+x = 2918
+y = 672
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_area_b_kgks761vhjyu_npc"
+map_id = 0
+x = 2618
+y = 761
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_palace_of_paroxysmus_npc"
+map_id = 0
+x = 5593
+y = 3020
+z = 36
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_9t4wpott7pwc_npc"
+map_id = 0
+x = 1416
+y = 3779
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_7rjsg96mfdla_npc"
+map_id = 0
+x = 1467
+y = 1686
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_rit770ei04gd_npc"
+map_id = 0
+x = 1482
+y = 1761
+z = -2
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "towncrier"
+
+[[spawners]]
+spawn_id = "felucca_vesper_uhueobaxso1f_npc"
+map_id = 0
+x = 2861
+y = 812
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_b9t5qoz4sae2_npc"
+map_id = 0
+x = 2659
+y = 2194
+z = 4
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "thiefguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_tovflg0onbgr_npc"
+map_id = 0
+x = 1333
+y = 1808
+z = 0
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "escortablehealer"
+
+[[spawners]]
+spawn_id = "felucca_delucia_4jd0ro15f0nv_npc"
+map_id = 0
+x = 5197
+y = 4060
+z = 37
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_cove_17u8cy21r1iu_npc"
+map_id = 0
+x = 2254
+y = 1207
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_papua_xpk4o2iu6k4q_npc"
+map_id = 0
+x = 5746
+y = 3200
+z = 16
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_9pkpgcu8ldoz_npc"
+map_id = 0
+x = 1456
+y = 3850
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_minoc_e7o5omiwrt9u_npc"
+map_id = 0
+x = 2471
+y = 564
+z = 5
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_papua_6qeivytxjfyo_npc"
+map_id = 0
+x = 5669
+y = 3131
+z = 14
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_r1x25mra7crj_npc"
+map_id = 0
+x = 2188
+y = 1986
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_papua_ud62tbg6d0g3_npc"
+map_id = 0
+x = 5662
+y = 3150
+z = 13
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_25y6pu5la10i_npc"
+map_id = 0
+x = 2680
+y = 2238
+z = 2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_britain_awsxuonmaqew_npc"
+map_id = 0
+x = 1427
+y = 1715
+z = 20
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_cove_h8d1etisgwle_npc"
+map_id = 0
+x = 2227
+y = 1199
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_v4oh9e3npww4_npc"
+map_id = 0
+x = 3718
+y = 2736
+z = 38
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_22mexdtpjniz_npc"
+map_id = 0
+x = 1356
+y = 3780
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_w6re34gcc5id_npc"
+map_id = 0
+x = 1317
+y = 3773
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_papua_wotu2f0fh023_npc"
+map_id = 0
+x = 5691
+y = 3209
+z = 11
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_britain_f4dhlt00t5zk_npc"
+map_id = 0
+x = 1469
+y = 1668
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_britain_9u4chjiac8yy_npc"
+map_id = 0
+x = 1422
+y = 1654
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_wokrdl58gv02_npc"
+map_id = 0
+x = 3652
+y = 2619
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_6lqnmggagkkr_npc"
+map_id = 0
+x = 611
+y = 2156
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_vesper_dnbwrhc6o9ig_npc"
+map_id = 0
+x = 2782
+y = 969
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_minoc_p3w1hvf5chd2_npc"
+map_id = 0
+x = 2478
+y = 427
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_yew_eo32xujzez2o_npc"
+map_id = 0
+x = 540
+y = 966
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_z4chxf3y44u1_npc"
+map_id = 0
+x = 3031
+y = 3350
+z = 35
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "warriorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_k06kovcocae2_npc"
+map_id = 0
+x = 1458
+y = 1525
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_44t97anzv4fs_npc"
+map_id = 0
+x = 4392
+y = 1117
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_delucia_gz85l200kfkd_npc"
+map_id = 0
+x = 5275
+y = 3977
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_12pz6ezdwlb2_npc"
+map_id = 0
+x = 1989
+y = 2889
+z = 5
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_t8mrlnuespwo_npc"
+map_id = 0
+x = 3632
+y = 2595
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_britain_nyih54i69ae9_npc"
+map_id = 0
+x = 1493
+y = 1616
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_ozjinphths9d_npc"
+map_id = 0
+x = 210
+y = 1447
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_dh6n36k63fbu_npc"
+map_id = 0
+x = 4401
+y = 1165
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_minoc_89196cw4gwca_npc"
+map_id = 0
+x = 2513
+y = 477
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_kxy189o94w2f_npc"
+map_id = 0
+x = 3051
+y = 3367
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_86t0qzp50am5_npc"
+map_id = 0
+x = 2997
+y = 3428
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_vl2e8zw1pyyb_npc"
+map_id = 0
+x = 2627
+y = 2100
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_1zgphr4mw6ph_npc"
+map_id = 0
+x = 3667
+y = 2586
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_papua_48rthtr6s3y9_npc"
+map_id = 0
+x = 5775
+y = 3161
+z = 14
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_britain_2oyfcchaegru_npc"
+map_id = 0
+x = 1400
+y = 1628
+z = 28
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Orderguard"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_8bhrtgxpsbw4_npc"
+map_id = 0
+x = 554
+y = 2171
+z = 0
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_orc_cave_eeylw96td6yf_npc"
+map_id = 0
+x = 1023
+y = 1430
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_nmt1vb2w1vjz_npc"
+map_id = 0
+x = 3646
+y = 2668
+z = -2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_hmt2evpbmoo3_npc"
+map_id = 0
+x = 562
+y = 2148
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "rangerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_3j62ozxhzn84_npc"
+map_id = 0
+x = 3774
+y = 1265
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_0rv3h0wagntb_npc"
+map_id = 0
+x = 2654
+y = 2286
+z = 9
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_vesper_7ci3du5mtwon_npc"
+map_id = 0
+x = 2865
+y = 852
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_vesper_8w4xmrek32aa_npc"
+map_id = 0
+x = 2962
+y = 885
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_f2m4h7o8ddjq_npc"
+map_id = 0
+x = 2905
+y = 3517
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_xaudrsy78ppo_npc"
+map_id = 0
+x = 2002
+y = 2721
+z = 30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_w6g7b0cf5uwq_npc"
+map_id = 0
+x = 1829
+y = 2811
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_papua_wqvcqu3a4c6s_npc"
+map_id = 0
+x = 5736
+y = 3263
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_7an6de9bje82_npc"
+map_id = 0
+x = 586
+y = 2146
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_orc_cave_g70dgqqx9oc7_npc"
+map_id = 0
+x = 5308
+y = 1372
+z = 0
+max_count = 1
+home_range = 8
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_britain_1kfa83ohzkpt_npc"
+map_id = 0
+x = 1650
+y = 1642
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_bk75zokctu29_npc"
+map_id = 0
+x = 602
+y = 2180
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_9q6clrv91t2k_npc"
+map_id = 0
+x = 1850
+y = 2795
+z = -8
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_papua_28aprmrqnivp_npc"
+map_id = 0
+x = 5752
+y = 3272
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_bw02ocmmsi2u_npc"
+map_id = 0
+x = 1395
+y = 3705
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_vesper_m43m91wchcqq_npc"
+map_id = 0
+x = 2890
+y = 651
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_britain_1drcmy4oitxf_npc"
+map_id = 0
+x = 1547
+y = 1659
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_papua_z9kx9jh5rgfm_npc"
+map_id = 0
+x = 5731
+y = 3192
+z = 9
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_britain_aksakjhe2a14_npc"
+map_id = 0
+x = 1418
+y = 1547
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_islands_qz2r4pu4o424_npc"
+map_id = 0
+x = 1126
+y = 3688
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_britain_khlosnu9o65c_npc"
+map_id = 0
+x = 1585
+y = 1591
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_minoc_bchl4l75hd1k_npc"
+map_id = 0
+x = 2503
+y = 552
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_minoc_qpd2g0j913e5_npc"
+map_id = 0
+x = 2735
+y = 417
+z = 15
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_oefkvqwhywta_npc"
+map_id = 0
+x = 2891
+y = 3474
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_vesper_s6pa3mfh6zv5_npc"
+map_id = 0
+x = 2835
+y = 805
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_miscellaneous_28a6tsxw2o2e_npc"
+map_id = 0
+x = 4604
+y = 3628
+z = 30
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_81gx4h6k98wp_npc"
+map_id = 0
+x = 3778
+y = 1172
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_blighted_grove_npc"
+map_id = 0
+x = 579
+y = 1642
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_yew_o178ndmmg3p2_npc"
+map_id = 0
+x = 627
+y = 864
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_97hp9hmx4fmv_npc"
+map_id = 0
+x = 1364
+y = 3732
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_vesper_3wilnt4gf2b1_npc"
+map_id = 0
+x = 2986
+y = 637
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_yew_b1f3a90mvr6x_npc"
+map_id = 0
+x = 565
+y = 1011
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "architect"
+
+[[spawners]]
+spawn_id = "felucca_britain_b5426mfdgwhi_npc"
+map_id = 0
+x = 1620
+y = 1586
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_xu8rr381bil5_npc"
+map_id = 0
+x = 1354
+y = 3754
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_3e6f6yjfjy5h_npc"
+map_id = 0
+x = 3628
+y = 2541
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_papua_yq2lcm7vvfyw_npc"
+map_id = 0
+x = 5685
+y = 3148
+z = -4
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_britain_klk8mmrctx4w_npc"
+map_id = 0
+x = 1447
+y = 1647
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_l9t7gyb3x6sj_npc"
+map_id = 0
+x = 1387
+y = 3771
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_area_a_z9zd5yngfqjh_npc"
+map_id = 0
+x = 736
+y = 1441
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_leer63orllyi_npc"
+map_id = 0
+x = 1442
+y = 3802
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_2pgw489a3ycy_npc"
+map_id = 0
+x = 3007
+y = 3408
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_66s5xwnlt7ud_npc"
+map_id = 0
+x = 2033
+y = 2802
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_deceit_npc"
+map_id = 0
+x = 4116
+y = 441
+z = 5
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_fbpdjyuwnin6_npc"
+map_id = 0
+x = 1813
+y = 2825
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_minoc_imoqbdxbgpno_npc"
+map_id = 0
+x = 2526
+y = 546
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_w1br7opjkl0x_npc"
+map_id = 0
+x = 3731
+y = 1320
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_5vqbwht0c77n_npc"
+map_id = 0
+x = 4632
+y = 1164
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_yew_bb2w1wryw6dz_npc"
+map_id = 0
+x = 631
+y = 883
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_destard_cg663wio6ixp_npc"
+map_id = 0
+x = 1005
+y = 2647
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_minoc_pbrpepzrfna5_npc"
+map_id = 0
+x = 2533
+y = 572
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_u4gttiultwy5_npc"
+map_id = 0
+x = 2883
+y = 3502
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_yew_p9iw81trey7h_npc"
+map_id = 0
+x = 652
+y = 820
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_ypt3dy92raul_npc"
+map_id = 0
+x = 673
+y = 2235
+z = -3
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_britain_yyie32jhhchn_npc"
+map_id = 0
+x = 1349
+y = 1778
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_papua_slnzr8n2wd3z_npc"
+map_id = 0
+x = 5671
+y = 3287
+z = 11
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "felucca_wind_iq1cf6fitvkg_npc"
+map_id = 0
+x = 5242
+y = 180
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_mkiqd6hh7yjs_npc"
+map_id = 0
+x = 3769
+y = 1218
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_britain_wojoe6yy5n4d_npc"
+map_id = 0
+x = 1485
+y = 1550
+z = 30
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_yew_4vto2iyuvzxv_npc"
+map_id = 0
+x = 553
+y = 985
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_aaqjv1w8rvu3_npc"
+map_id = 0
+x = 2634
+y = 2083
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_delucia_gr4y5u6e2jdg_npc"
+map_id = 0
+x = 5234
+y = 4025
+z = 37
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_nbellrfp6w36_npc"
+map_id = 0
+x = 1419
+y = 3859
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "blacksmithguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_minoc_c3z8eo64m0a0_npc"
+map_id = 0
+x = 2438
+y = 410
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_vt7cgvq15t3g_npc"
+map_id = 0
+x = 3786
+y = 1106
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_vh06fhq9p1f6_npc"
+map_id = 0
+x = 3708
+y = 2649
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_ebailee1bhfx_npc"
+map_id = 0
+x = 1914
+y = 2687
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_pokl91penzor_npc"
+map_id = 0
+x = 582
+y = 2186
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_britain_pnj349q67u2x_npc"
+map_id = 0
+x = 1494
+y = 1715
+z = 6
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_xz4tp4kfzuum_npc"
+map_id = 0
+x = 2737
+y = 2250
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_gpattag18h5a_npc"
+map_id = 0
+x = 1867
+y = 1244
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_9eww1mpaquzo_npc"
+map_id = 0
+x = 2971
+y = 3423
+z = 15
+max_count = 4
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_yew_enljgml55vq6_npc"
+map_id = 0
+x = 643
+y = 1083
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_papua_alsj2yzsrutk_npc"
+map_id = 0
+x = 5737
+y = 3222
+z = 11
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_britain_iin4awy4fuqw_npc"
+map_id = 0
+x = 1449
+y = 1723
+z = 6
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_1eg7hl0h88ar_npc"
+map_id = 0
+x = 3607
+y = 2417
+z = 45
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_papua_5zibwkt8iwsh_npc"
+map_id = 0
+x = 5731
+y = 3192
+z = 9
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_wind_n1khpvvkvgea_npc"
+map_id = 0
+x = 5203
+y = 86
+z = 5
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_papua_t4s3ehk77f27_npc"
+map_id = 0
+x = 5805
+y = 3300
+z = 11
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_vesper_ygt2ashstw9k_npc"
+map_id = 0
+x = 2895
+y = 915
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_rd9wc8f6q019_npc"
+map_id = 0
+x = 3610
+y = 2577
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_delucia_zqp9nm28t3ke_npc"
+map_id = 0
+x = 5296
+y = 3978
+z = 37
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_48r4qzox7obb_npc"
+map_id = 0
+x = 1897
+y = 2684
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners.entries]]
+body_id = 400
+name = "銀行員"
+
+[[spawners]]
+spawn_id = "felucca_britain_u4fi8efxtb7b_npc"
+map_id = 0
+x = 1388
+y = 1588
+z = 30
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_vesper_x9kvc4nwo926_npc"
+map_id = 0
+x = 2963
+y = 813
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_vesper_md7a9fybo9mu_npc"
+map_id = 0
+x = 2840
+y = 885
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_covetous_entrance_npc"
+map_id = 0
+x = 2504
+y = 921
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_xkcwsap6a2gx_npc"
+map_id = 0
+x = 2715
+y = 2098
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_delucia_xafz8v54xm16_npc"
+map_id = 0
+x = 5219
+y = 4012
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_delucia_hq9ref5jrmwr_npc"
+map_id = 0
+x = 5296
+y = 3978
+z = 37
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_minoc_tcomltqwt5jn_npc"
+map_id = 0
+x = 2461
+y = 457
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_wind_d3lxw6618z2r_npc"
+map_id = 0
+x = 5154
+y = 97
+z = 5
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_2109wkm2ybkk_npc"
+map_id = 0
+x = 650
+y = 2178
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_f0ncu6dxv893_npc"
+map_id = 0
+x = 2993
+y = 3450
+z = 16
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_papua_wfikww4jvvsl_npc"
+map_id = 0
+x = 5752
+y = 3272
+z = 16
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_fxmke9o9tyjk_npc"
+map_id = 0
+x = 3749
+y = 1404
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_8163hwlj0fxg_npc"
+map_id = 0
+x = 621
+y = 2218
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners.entries]]
+body_id = 400
+name = "healerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_ch6db5gzws9u_npc"
+map_id = 0
+x = 4398
+y = 1049
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_vesper_lqcgk2hfmyep_npc"
+map_id = 0
+x = 3041
+y = 827
+z = -3
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_vr4zloimr6s8_npc"
+map_id = 0
+x = 3636
+y = 2565
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cobbler"
+
+[[spawners]]
+spawn_id = "felucca_britain_wh67oil4o9ka_npc"
+map_id = 0
+x = 1509
+y = 1568
+z = 20
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Veterinarian"
+
+[[spawners]]
+spawn_id = "felucca_yew_hmrysdyxsl5p_npc"
+map_id = 0
+x = 631
+y = 883
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_5nnm2fxvnhsk_npc"
+map_id = 0
+x = 2068
+y = 2854
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_wind_x5nptkfo6dv4_npc"
+map_id = 0
+x = 5215
+y = 117
+z = 1
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "felucca_area_d_7sk1g5eu3fiv_npc"
+map_id = 0
+x = 1729
+y = 811
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_minoc_cxjyqpau7ce3_npc"
+map_id = 0
+x = 2475
+y = 398
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_5zkx104r7mdt_npc"
+map_id = 0
+x = 1372
+y = 3916
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Escortablemage"
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners]]
+spawn_id = "felucca_wilderness_m09iwsy5cb72_npc"
+map_id = 0
+x = 2864
+y = 150
+z = 0
+max_count = 1
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "治療師"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_67pixvfz73zo_npc"
+map_id = 0
+x = 3773
+y = 1308
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Towncrier"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_3xahpyvvon9n_npc"
+map_id = 0
+x = 1880
+y = 2802
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_magincia_9e2nnplr5n7n_npc"
+map_id = 0
+x = 3693
+y = 2252
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_0nray7h3xnr6_npc"
+map_id = 0
+x = 3013
+y = 3354
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_xndwd1mofeyr_npc"
+map_id = 0
+x = 1454
+y = 4003
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_cove_9wsh8hhelnq8_npc"
+map_id = 0
+x = 2216
+y = 1167
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_islands_2qjhzjdh8p8t_npc"
+map_id = 0
+x = 1126
+y = 3687
+z = -2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "城鎮守衛"
+
+[[spawners.entries]]
+body_id = 400
+name = "escortablemage"
+
+[[spawners]]
+spawn_id = "felucca_vesper_5fvqc6anuyi2_npc"
+map_id = 0
+x = 2987
+y = 777
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_vesper_ty1fgkbeak2r_npc"
+map_id = 0
+x = 2992
+y = 844
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 400
+name = "customhairstylist"
+
+[[spawners]]
+spawn_id = "felucca_wind_4lra81t5ylpu_npc"
+map_id = 0
+x = 5351
+y = 56
+z = 15
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_despise_entrance_npc"
+map_id = 0
+x = 1300
+y = 1069
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "EvilHealer"
+
+[[spawners]]
+spawn_id = "felucca_yew_alstdkd0oric_npc"
+map_id = 0
+x = 624
+y = 1145
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_fipy9v67o4ui_npc"
+map_id = 0
+x = 3764
+y = 1221
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_britain_sbnb611mcfnq_npc"
+map_id = 0
+x = 1637
+y = 1693
+z = 37
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners.entries]]
+body_id = 400
+name = "鐵匠"
+
+[[spawners]]
+spawn_id = "felucca_minoc_vjh5ru521ygh_npc"
+map_id = 0
+x = 2424
+y = 555
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bardguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_nekmnhwr2jzw_npc"
+map_id = 0
+x = 2680
+y = 2238
+z = 2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_britain_7a05onrgf3nr_npc"
+map_id = 0
+x = 1400
+y = 1623
+z = 28
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Orderguard"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_taur14by9oiu_npc"
+map_id = 0
+x = 1926
+y = 2795
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_delucia_astv9vy3u29h_npc"
+map_id = 0
+x = 5297
+y = 4007
+z = 40
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "馴獸師"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_l6j5799ssasj_npc"
+map_id = 0
+x = 590
+y = 2206
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_yew_kgn1spmjxqq1_npc"
+map_id = 0
+x = 610
+y = 810
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_ah2yj0jc4wmp_npc"
+map_id = 0
+x = 4481
+y = 1085
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_tvndudmyzhue_npc"
+map_id = 0
+x = 1404
+y = 3802
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_j1p9ku39cijj_npc"
+map_id = 0
+x = 659
+y = 2141
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners.entries]]
+body_id = 401
+name = "法師公會供應商"
+
+[[spawners]]
+spawn_id = "felucca_vesper_921y0s3mb6se_npc"
+map_id = 0
+x = 3017
+y = 761
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_britain_tz6l637w1cy3_npc"
+map_id = 0
+x = 1434
+y = 1717
+z = 20
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "merchant"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_55wcae91j5kb_npc"
+map_id = 0
+x = 4392
+y = 1068
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_fopdhpmj9ok2_npc"
+map_id = 0
+x = 3729
+y = 1258
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "cook"
+
+[[spawners.entries]]
+body_id = 400
+name = "barkeeper"
+
+[[spawners]]
+spawn_id = "felucca_wrong_entrance_npc"
+map_id = 0
+x = 2051
+y = 237
+z = 10
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "evilhealer"
+
+[[spawners]]
+spawn_id = "felucca_britain_nsfmdeql36yk_npc"
+map_id = 0
+x = 1389
+y = 1588
+z = 30
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "weaver"
+
+[[spawners.entries]]
+body_id = 400
+name = "tailorguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_fbhg85bfcqyy_npc"
+map_id = 0
+x = 2940
+y = 3500
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners]]
+spawn_id = "felucca_papua_nhpkdjq62y9j_npc"
+map_id = 0
+x = 5726
+y = 3243
+z = 16
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tinkerguildmaster"
+
+[[spawners.entries]]
+body_id = 400
+name = "雜貨商"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_swx0iqf5h3ur_npc"
+map_id = 0
+x = 1399
+y = 3743
+z = -21
+max_count = 8
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HireBard"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireBardArcher"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireFighter"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireMage"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireRanger"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireRangerArcher"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireSailor"
+
+[[spawners.entries]]
+body_id = 400
+name = "HireThief"
+
+[[spawners]]
+spawn_id = "felucca_britain_u0b3rqmsc9kc_npc"
+map_id = 0
+x = 1477
+y = 1741
+z = 0
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hiresailor"
+
+[[spawners]]
+spawn_id = "felucca_britain_686c8qp5scfr_npc"
+map_id = 0
+x = 1448
+y = 1664
+z = 10
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Emilio"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_hfhd4qwgd5zj_npc"
+map_id = 0
+x = 1452
+y = 3770
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_minoc_os266rrtvido_npc"
+map_id = 0
+x = 2513
+y = 477
+z = 15
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_dqtmdpw9qype_npc"
+map_id = 0
+x = 2992
+y = 3451
+z = 16
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_818qjduaz3gf_npc"
+map_id = 0
+x = 1990
+y = 2867
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_ucsh87yq2glg_npc"
+map_id = 0
+x = 2072
+y = 2856
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_ga0xtsnc6pap_npc"
+map_id = 0
+x = 3645
+y = 2661
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_vesper_p9mimdaq8i3f_npc"
+map_id = 0
+x = 3038
+y = 827
+z = -2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners.entries]]
+body_id = 400
+name = "seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_papua_lel6uc97dfcf_npc"
+map_id = 0
+x = 5691
+y = 3209
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_britain_5y7vjg2igcfl_npc"
+map_id = 0
+x = 1547
+y = 1764
+z = 10
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_islands_jw6uj9riumso_npc"
+map_id = 0
+x = 1512
+y = 3989
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_1lixfvcf8jtt_npc"
+map_id = 0
+x = 3632
+y = 2640
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "felucca_britain_66skgpvinga4_npc"
+map_id = 0
+x = 1304
+y = 1826
+z = 0
+max_count = 1
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "peasant"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_2ue61vjq1ws5_npc"
+map_id = 0
+x = 2940
+y = 3410
+z = 1
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_britain_afjb4kr1x4rc_npc"
+map_id = 0
+x = 1483
+y = 1760
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_41gw081n4uxb_npc"
+map_id = 0
+x = 2972
+y = 3425
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_magincia_j93fd09pzy8n_npc"
+map_id = 0
+x = 3669
+y = 2258
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Mapmaker"
+
+[[spawners.entries]]
+body_id = 400
+name = "Shipwright"
+
+[[spawners]]
+spawn_id = "felucca_britain_n5dpslgxb4ul_npc"
+map_id = 0
+x = 1416
+y = 1754
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_qurjk9ymh0cb_npc"
+map_id = 0
+x = 656
+y = 2235
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_kw042bnq8oj1_npc"
+map_id = 0
+x = 3009
+y = 3455
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_a15qb9tlkq2c_npc"
+map_id = 0
+x = 3009
+y = 3455
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_britain_488boua0rlbu_npc"
+map_id = 0
+x = 1228
+y = 1572
+z = 0
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners.entries]]
+body_id = 400
+name = "rancher"
+
+[[spawners.entries]]
+body_id = 400
+name = "hirepeasant"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_islands_bm0h6bvgb43l_npc"
+map_id = 0
+x = 1125
+y = 3687
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_osywt1av5cv7_npc"
+map_id = 0
+x = 1435
+y = 3820
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_b5qeks9ir82e_npc"
+map_id = 0
+x = 573
+y = 2245
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_minoc_fhkgeeccanoo_npc"
+map_id = 0
+x = 2513
+y = 477
+z = 15
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_britain_wgbkf890kwkp_npc"
+map_id = 0
+x = 1430
+y = 1612
+z = 20
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "felucca_britain_ru8qb7vpf75q_npc"
+map_id = 0
+x = 1430
+y = 1597
+z = 20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_minoc_s6na55uru1y2_npc"
+map_id = 0
+x = 2475
+y = 397
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_0ub4flxo9ceu_npc"
+map_id = 0
+x = 3647
+y = 2681
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_minoc_r2z8vd0dxbko_npc"
+map_id = 0
+x = 2522
+y = 524
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_85r18mdr28hs_npc"
+map_id = 0
+x = 1452
+y = 3770
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_uro6t1femsma_npc"
+map_id = 0
+x = 2752
+y = 2155
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_britain_ntmt9et2o3xk_npc"
+map_id = 0
+x = 1546
+y = 1764
+z = 10
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_bslje1b77ew4_npc"
+map_id = 0
+x = 1372
+y = 3908
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_van03ggmf85t_npc"
+map_id = 0
+x = 1372
+y = 3912
+z = -2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "seekerofadventure"
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_britain_a2q9y8ehsuoq_npc"
+map_id = 0
+x = 1355
+y = 1754
+z = 20
+max_count = 2
+home_range = 14
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirefighter"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_i1qm7thi0aui_npc"
+map_id = 0
+x = 3545
+y = 1178
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_z749csb8qcfl_npc"
+map_id = 0
+x = 593
+y = 2277
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "felucca_cove_q0umbs32vru7_npc"
+map_id = 0
+x = 2256
+y = 1181
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_britain_7nydp9w3t867_npc"
+map_id = 0
+x = 1341
+y = 1733
+z = 20
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirefighter"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_6uwb9t11e448_npc"
+map_id = 0
+x = 3815
+y = 1217
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_k1lv0lz0xe3q_npc"
+map_id = 0
+x = 1386
+y = 3825
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "felucca_magincia_646y6ll0zdp2_npc"
+map_id = 0
+x = 3677
+y = 2298
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Fisherman"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_3p97djxr60wc_npc"
+map_id = 0
+x = 4406
+y = 1038
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_vesper_mhr95a4n9x6r_npc"
+map_id = 0
+x = 3012
+y = 780
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "felucca_cove_2rtcmaof6s65_npc"
+map_id = 0
+x = 2216
+y = 1192
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "felucca_vesper_1g7t6cnn2dls_npc"
+map_id = 0
+x = 2917
+y = 798
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_britain_8hsze30i85ae_npc"
+map_id = 0
+x = 1438
+y = 1761
+z = -2
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hiresailor"
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_6hz4ifeerttg_npc"
+map_id = 0
+x = 4416
+y = 1085
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_britain_mtgvxookgmbc_npc"
+map_id = 0
+x = 1470
+y = 1765
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_vesper_ao65517wz38w_npc"
+map_id = 0
+x = 2995
+y = 815
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_c7u0ech7gd0q_npc"
+map_id = 0
+x = 627
+y = 2163
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_britain_rk69rwcj4tok_npc"
+map_id = 0
+x = 1243
+y = 1699
+z = 0
+max_count = 2
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners.entries]]
+body_id = 400
+name = "rancher"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_d6qps4cdra45_npc"
+map_id = 0
+x = 1435
+y = 3820
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_iym1la5d24uv_npc"
+map_id = 0
+x = 1452
+y = 3747
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "felucca_britain_jnn5ee9ukxqz_npc"
+map_id = 0
+x = 1489
+y = 1688
+z = 20
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_yew_b5lszmk3siqd_npc"
+map_id = 0
+x = 564
+y = 1011
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_islands_nnvz0pidgi8k_npc"
+map_id = 0
+x = 1504
+y = 3693
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_vesper_arpwwdy29gsl_npc"
+map_id = 0
+x = 2916
+y = 800
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_0qtdru8ufapp_npc"
+map_id = 0
+x = 2994
+y = 3451
+z = 16
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_3yg9bgp47l2d_npc"
+map_id = 0
+x = 2627
+y = 2100
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_zo0jldsresgf_npc"
+map_id = 0
+x = 3729
+y = 1259
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_britain_z5vuhh038bw8_npc"
+map_id = 0
+x = 1362
+y = 1825
+z = 0
+max_count = 1
+home_range = 12
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "artist"
+
+[[spawners]]
+spawn_id = "felucca_britain_8nogs54g4dg3_npc"
+map_id = 0
+x = 1620
+y = 1586
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_an_onion_field_in_britain_1_npc"
+map_id = 0
+x = 1231
+y = 1714
+z = 0
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirepeasant"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_ebtme4aaeg7v_npc"
+map_id = 0
+x = 2680
+y = 2238
+z = 2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_britain_s2voi50yxro9_npc"
+map_id = 0
+x = 1427
+y = 1715
+z = 20
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_vesper_u39xba1nr0ns_npc"
+map_id = 0
+x = 2860
+y = 999
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "felucca_papua_bp99hq174g8q_npc"
+map_id = 0
+x = 5691
+y = 3209
+z = 11
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_fin7m5qcjsnr_npc"
+map_id = 0
+x = 611
+y = 2156
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_jh2v9574oaa2_npc"
+map_id = 0
+x = 2627
+y = 2100
+z = 10
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_britain_g8hj4umfcpgc_npc"
+map_id = 0
+x = 1295
+y = 1773
+z = 10
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bridegroom"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_2te6eubi0snx_npc"
+map_id = 0
+x = 3646
+y = 2668
+z = -2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "seekerofadventure"
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_papua_cu5qe9y4fpcl_npc"
+map_id = 0
+x = 5839
+y = 3256
+z = 2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_britain_eqovoa9d9m7k_npc"
+map_id = 0
+x = 1316
+y = 1747
+z = 10
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirefighter"
+
+[[spawners]]
+spawn_id = "felucca_britain_l984k9tritij_npc"
+map_id = 0
+x = 1150
+y = 1619
+z = 0
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners.entries]]
+body_id = 400
+name = "rancher"
+
+[[spawners.entries]]
+body_id = 400
+name = "hirepeasant"
+
+[[spawners]]
+spawn_id = "felucca_britain_iyjysvx1dbo1_npc"
+map_id = 0
+x = 1149
+y = 1547
+z = 0
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners.entries]]
+body_id = 400
+name = "rancher"
+
+[[spawners.entries]]
+body_id = 400
+name = "hirepeasant"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_islands_s3i8bu8yywqg_npc"
+map_id = 0
+x = 1126
+y = 3688
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_magincia_30a3p964pbwv_npc"
+map_id = 0
+x = 3647
+y = 2297
+z = -2
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Fisherman"
+
+[[spawners]]
+spawn_id = "felucca_papua_30lavy3hukt1_npc"
+map_id = 0
+x = 5805
+y = 3270
+z = 11
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners]]
+spawn_id = "felucca_britain_c3oujbnwqdt0_npc"
+map_id = 0
+x = 1427
+y = 1726
+z = 20
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "hirebard"
+
+[[spawners]]
+spawn_id = "felucca_yew_b69l1eru3nec_npc"
+map_id = 0
+x = 565
+y = 1011
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "realestatebroker"
+
+[[spawners]]
+spawn_id = "felucca_britain_ph9kbijahwln_npc"
+map_id = 0
+x = 1620
+y = 1586
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_yew_rokivumurqtb_npc"
+map_id = 0
+x = 631
+y = 883
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_yew_ban7hfaio7ap_npc"
+map_id = 0
+x = 517
+y = 986
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "felucca_skara_brae_a2rwldaibr4l_npc"
+map_id = 0
+x = 673
+y = 2235
+z = -3
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_nq4wfisznfij_npc"
+map_id = 0
+x = 2026
+y = 2845
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_irnrf5liuuqg_npc"
+map_id = 0
+x = 2707
+y = 2178
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_n8h74pgr422y_npc"
+map_id = 0
+x = 3769
+y = 1218
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_x44u0r9mgrtw_npc"
+map_id = 0
+x = 2971
+y = 3423
+z = 15
+max_count = 4
+home_range = 1
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_vesper_94wzs7ja3c9k_npc"
+map_id = 0
+x = 2895
+y = 915
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_rb10u2m8e7x4_npc"
+map_id = 0
+x = 3545
+y = 1178
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_xns9h1g6s7ry_npc"
+map_id = 0
+x = 3700
+y = 1214
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "felucca_ocllo_frz4r4l3ft9t_npc"
+map_id = 0
+x = 3602
+y = 2615
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "tanner"
+
+[[spawners.entries]]
+body_id = 400
+name = "furtrader"
+
+[[spawners]]
+spawn_id = "felucca_serpents_hold_g7wkawljmu6z_npc"
+map_id = 0
+x = 2993
+y = 3450
+z = 16
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners.entries]]
+body_id = 400
+name = "seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_96jn8sw4iheu_npc"
+map_id = 0
+x = 3749
+y = 1404
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_47fo7waqyzvv_npc"
+map_id = 0
+x = 4398
+y = 1049
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_vesper_0gfv0jsrw63x_npc"
+map_id = 0
+x = 3041
+y = 827
+z = -3
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_vesper_hofe34h7gmh5_npc"
+map_id = 0
+x = 3034
+y = 827
+z = -3
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners]]
+spawn_id = "felucca_yew_atgu010rkwsl_npc"
+map_id = 0
+x = 631
+y = 883
+z = 0
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_kkzus8aojh63_npc"
+map_id = 0
+x = 2068
+y = 2854
+z = 0
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_minoc_o3yly810ofcs_npc"
+map_id = 0
+x = 2475
+y = 398
+z = 15
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_uab61zikdiew_npc"
+map_id = 0
+x = 1372
+y = 3916
+z = -2
+max_count = 3
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_magincia_zhp1wyk0ng9q_npc"
+map_id = 0
+x = 3693
+y = 2252
+z = 26
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Waiter"
+
+[[spawners]]
+spawn_id = "felucca_jhelom_islands_l0vgodz9od7g_npc"
+map_id = 0
+x = 1126
+y = 3687
+z = -2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "fisherman"
+
+[[spawners.entries]]
+body_id = 400
+name = "seekerofadventure"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_hxitunfyr585_npc"
+map_id = 0
+x = 3764
+y = 1221
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_buccaneers_den_2wq4jne3bp6e_npc"
+map_id = 0
+x = 2680
+y = 2238
+z = 2
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_trinsic_5m3ve9uu9m12_npc"
+map_id = 0
+x = 1926
+y = 2795
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_moonglow_43z9onya60i8_npc"
+map_id = 0
+x = 4481
+y = 1085
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "felucca_britain_kr1cx6t7tsop_npc"
+map_id = 0
+x = 1190
+y = 1707
+z = 0
+max_count = 3
+home_range = 8
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners.entries]]
+body_id = 400
+name = "rancher"
+
+[[spawners.entries]]
+body_id = 400
+name = "hirepeasant"
+
+[[spawners]]
+spawn_id = "felucca_vesper_ccbsbaqdoxeh_npc"
+map_id = 0
+x = 3017
+y = 761
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "farmer"
+
+[[spawners]]
+spawn_id = "felucca_yew_6pagae478twh_npc"
+map_id = 0
+x = 631
+y = 1034
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "shipwright"
+
+[[spawners.entries]]
+body_id = 400
+name = "mapmaker"
+
+[[spawners]]
+spawn_id = "felucca_nujelm_hguwyy71ehyz_npc"
+map_id = 0
+x = 3729
+y = 1258
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "waiter"
+
+[[spawners]]
+spawn_id = "felucca_britain_lqrujgs6p443_npc"
+map_id = 0
+x = 1481
+y = 1705
+z = 0
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Evan"
+
+[[spawners]]
+spawn_id = "felucca_britain_7j8fv1nk220m_npc"
+map_id = 0
+x = 1455
+y = 1557
+z = 30
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bard"
+
+[[spawners]]
+spawn_id = "felucca_britain_kjo6w7e5cntj_npc"
+map_id = 0
+x = 1422
+y = 1619
+z = 20
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Sarakki"
+
+[[spawners]]
+spawn_id = "felucca_britain_x2lwhgwjer12_npc"
+map_id = 0
+x = 1436
+y = 1752
+z = 14
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "harbormaster"
+
+[[spawners]]
+spawn_id = "felucca_britain_zgyykg4kq61l_npc"
+map_id = 0
+x = 1416
+y = 1604
+z = 30
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "Verity"
+
+[[spawners]]
+spawn_id = "felucca_magincia_29zyhprjghg3_npc"
+map_id = 0
+x = 3709
+y = 2296
+z = -2
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "HarborMaster"
+
+[[spawners]]
+spawn_id = "felucca_minoc_20lfk6odku11_npc"
+map_id = 0
+x = 2424
+y = 555
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "bard"
+
+[[spawners]]
+spawn_id = "felucca_britain_9g3d30n24gx5_npc"
+map_id = 0
+x = 1449
+y = 1553
+z = 51
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 400
+name = "sirhareus"
+
+[[spawners.entries]]
+body_id = 400
+name = "sirberran"
+
+[[spawners.entries]]
+body_id = 400
+name = "sirfelean"

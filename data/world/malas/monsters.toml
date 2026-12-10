@@ -1,0 +1,4153 @@
+# Malas (Map 3) — 怪物配置
+# 檔案：data/world/malas/monsters.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "malas_labyrinth_tapotb9rr2if_monster"
+map_id = 3
+x = 346
+y = 1910
+z = 0
+max_count = 4
+home_range = 12
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "minotaurscout"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_7gzldttbbymd_monster"
+map_id = 3
+x = 382
+y = 1932
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 50
+name = "Grim"
+
+[[spawners]]
+spawn_id = "malas_doom_hbjagdn4y9uq_monster"
+map_id = 3
+x = 479
+y = 168
+z = -1
+max_count = 5
+home_range = 20
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "malas_yomotsu_mines_p8bhhps5sl75_monster"
+map_id = 3
+x = 107
+y = 23
+z = -1
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 242
+name = "FireBeetle"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_og4kvlsu6mk6_monster"
+map_id = 3
+x = 111
+y = 352
+z = -1
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "hordeminion"
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners]]
+spawn_id = "malas_crumbling_continent_yt8ep1qvfucz_monster"
+map_id = 3
+x = 942
+y = 1154
+z = -90
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "elfbrigandcamp"
+
+[[spawners.entries]]
+body_id = 50
+name = "elfbrigand"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_qusdmockoeh2_monster"
+map_id = 3
+x = 175
+y = 660
+z = -1
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "hordeminion"
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners.entries]]
+body_id = 40
+name = "炎魔"
+
+[[spawners]]
+spawn_id = "malas_ninja_start_location_obmd08mkatlc_monster"
+map_id = 3
+x = 411
+y = 810
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Emino"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_6z86ns55m6nq_monster"
+map_id = 3
+x = 418
+y = 1109
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_g0uqipv8ur94_monster"
+map_id = 3
+x = 96
+y = 540
+z = -1
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners.entries]]
+body_id = 50
+name = "ronin"
+
+[[spawners]]
+spawn_id = "malas_gravewater_lake_ymp3rggjzbtn_monster"
+map_id = 3
+x = 1741
+y = 1487
+z = -110
+max_count = 10
+home_range = 100
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners.entries]]
+body_id = 50
+name = "sandvortex"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_lgvctya4hpcw_monster"
+map_id = 3
+x = 419
+y = 1118
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_doom_jxsaqxibi37o_monster"
+map_id = 3
+x = 356
+y = 40
+z = -1
+max_count = 4
+home_range = 8
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_up7vq5rnvg9k_monster"
+map_id = 3
+x = 339
+y = 741
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "FierceDragon"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_n69nkvmo4czu_monster"
+map_id = 3
+x = 1023
+y = 192
+z = -50
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_pja86qmp6kbj_monster"
+map_id = 3
+x = 88
+y = 332
+z = -1
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_xjy1r681fiai_monster"
+map_id = 3
+x = 403
+y = 1118
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_5x9x4ir3lgmv_monster"
+map_id = 3
+x = 384
+y = 1932
+z = 10
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "minotaur"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_2twv6riqypih_monster"
+map_id = 3
+x = 81
+y = 1892
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners]]
+spawn_id = "malas_doom_fjt855qzoul5_monster"
+map_id = 3
+x = 400
+y = 174
+z = -1
+max_count = 4
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_9yk1075bjj5i_monster"
+map_id = 3
+x = 355
+y = 1918
+z = 0
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "reptalon"
+
+[[spawners.entries]]
+body_id = 50
+name = "minotaur"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_7g5v5voch99z_monster"
+map_id = 3
+x = 162
+y = 1899
+z = 0
+max_count = 4
+home_range = 20
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners]]
+spawn_id = "malas_forgotten_pyramid_blpdcmsdowdg_monster"
+map_id = 3
+x = 1899
+y = 1609
+z = -110
+max_count = 8
+home_range = 100
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners.entries]]
+body_id = 50
+name = "sandvortex"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_a02tzzkcb8ig_monster"
+map_id = 3
+x = 419
+y = 1111
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_bedlam_j1na5807l4it_monster"
+map_id = 3
+x = 108
+y = 1670
+z = 1
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "MasterMikael"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_dj1zfm7g54fc_monster"
+map_id = 3
+x = 1205
+y = 700
+z = -88
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 900
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners]]
+spawn_id = "malas_bedlam_vdzlbza186br_monster"
+map_id = 3
+x = 99
+y = 1651
+z = 0
+max_count = 6
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 50
+name = "Gibberling"
+
+[[spawners.entries]]
+body_id = 9
+name = "GoreFiend"
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "malas_orc_fortress_fec5hq1i75xo_monster"
+map_id = 3
+x = 1346
+y = 1225
+z = -90
+max_count = 4
+home_range = 25
+min_delay_s = 600
+max_delay_s = 1200
+
+[[spawners.entries]]
+body_id = 138
+name = "獸人領主"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_a3qce2jb6ezz_monster"
+map_id = 3
+x = 82
+y = 1875
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners]]
+spawn_id = "malas_protected_island_c9sbuf9stfzc_monster"
+map_id = 3
+x = 2291
+y = 295
+z = -90
+max_count = 6
+home_range = 60
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "Gorefiend"
+
+[[spawners]]
+spawn_id = "malas_doom_gb96wz4tcqvf_monster"
+map_id = 3
+x = 423
+y = 195
+z = -1
+max_count = 1
+home_range = 2
+min_delay_s = 60
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Victoria"
+
+[[spawners]]
+spawn_id = "malas_northern_crags_4jnflwxnlcph_monster"
+map_id = 3
+x = 1406
+y = 422
+z = -90
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "elfbrigandcamp"
+
+[[spawners.entries]]
+body_id = 50
+name = "elfbrigand"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_x9tzgv14ksz3_monster"
+map_id = 3
+x = 155
+y = 1869
+z = 0
+max_count = 5
+home_range = 10
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners]]
+spawn_id = "malas_umbra_nwf8h7pn34j7_monster"
+map_id = 3
+x = 2110
+y = 1306
+z = -50
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Mardoth"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_wjk3hcelwhmk_monster"
+map_id = 3
+x = 179
+y = 1869
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawthief"
+
+[[spawners]]
+spawn_id = "malas_yomotsu_mines_uinipfzerevy_monster"
+map_id = 3
+x = 83
+y = 114
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 14
+name = "dullcopperelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsupriest"
+
+[[spawners]]
+spawn_id = "malas_umbra_jdsciwcjfm6o_monster"
+map_id = 3
+x = 1943
+y = 1270
+z = -90
+max_count = 12
+home_range = 180
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners.entries]]
+body_id = 22
+name = "凝視者"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners.entries]]
+body_id = 1
+name = "食人魔"
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "malas_bedlam_ll06vzwmncba_monster"
+map_id = 3
+x = 82
+y = 1650
+z = 0
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Nythalia"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_hipkuf3ttk6n_monster"
+map_id = 3
+x = 110
+y = 649
+z = -1
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners.entries]]
+body_id = 40
+name = "炎魔"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_o0un93uohgiz_monster"
+map_id = 3
+x = 403
+y = 1112
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_doom_g59y1e55b4io_monster"
+map_id = 3
+x = 2304
+y = 1258
+z = -86
+max_count = 12
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 1
+name = "食人魔"
+
+[[spawners.entries]]
+body_id = 18
+name = "雙頭巨人"
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_eukoiamyl8a9_monster"
+map_id = 3
+x = 911
+y = 194
+z = -79
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 900
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 138
+name = "獸人領主"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_087vgo4frcsf_monster"
+map_id = 3
+x = 155
+y = 1869
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners]]
+spawn_id = "malas_doom_u3yxpj2xn6nk_monster"
+map_id = 3
+x = 330
+y = 136
+z = 0
+max_count = 2
+home_range = 15
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_7dyueqwsq58o_monster"
+map_id = 3
+x = 1364
+y = 596
+z = -86
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 900
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners]]
+spawn_id = "malas_doom_vkergialxepz_monster"
+map_id = 3
+x = 487
+y = 118
+z = -1
+max_count = 4
+home_range = 8
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_vy9jomzi9pyy_monster"
+map_id = 3
+x = 140
+y = 1974
+z = 0
+max_count = 4
+home_range = 8
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_gy0xl514mxje_monster"
+map_id = 3
+x = 147
+y = 646
+z = -1
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_su4jms8le9zq_monster"
+map_id = 3
+x = 366
+y = 1928
+z = 0
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 60
+name = "亞龍"
+
+[[spawners.entries]]
+body_id = 13
+name = "氣元素"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_n6e7386raaow_monster"
+map_id = 3
+x = 404
+y = 1101
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_pb8yjozsi4tw_monster"
+map_id = 3
+x = 170
+y = 1974
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfanghighexecutioner"
+
+[[spawners]]
+spawn_id = "malas_wilderness_f1g1eb8pwh87_monster"
+map_id = 3
+x = 796
+y = 1446
+z = -83
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "gypsy"
+
+[[spawners]]
+spawn_id = "malas_yomotsu_mines_vwoeornaypls_monster"
+map_id = 3
+x = 116
+y = 61
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 14
+name = "dullcopperelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsupriest"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_e8vmxjb8vw9y_monster"
+map_id = 3
+x = 335
+y = 1919
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "miasma"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_bxogalxvyjzl_monster"
+map_id = 3
+x = 335
+y = 1920
+z = 0
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "miasma"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_n3aq3x0a9qdy_monster"
+map_id = 3
+x = 168
+y = 1972
+z = 0
+max_count = 5
+home_range = 5
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfanghighexecutioner"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_z2ov97ucya4n_monster"
+map_id = 3
+x = 1274
+y = 300
+z = -50
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_g7lo652mzjks_monster"
+map_id = 3
+x = 1641
+y = 1797
+z = -110
+max_count = 7
+home_range = 100
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners.entries]]
+body_id = 50
+name = "sandvortex"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "malas_bedlam_cym8qgp6apoh_monster"
+map_id = 3
+x = 116
+y = 1675
+z = 1
+max_count = 1
+home_range = 11
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "MasterJonath"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_gdyad2byt7mp_monster"
+map_id = 3
+x = 139
+y = 1868
+z = 0
+max_count = 6
+home_range = 8
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawthief"
+
+[[spawners.entries]]
+body_id = 12
+name = "DragonsFlameGrandMage"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_28ixd7jwv4it_monster"
+map_id = 3
+x = 179
+y = 1869
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawthief"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners]]
+spawn_id = "malas_yomotsu_mines_xhxfaqk2dsh4_monster"
+map_id = 3
+x = 71
+y = 29
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 14
+name = "dullcopperelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsupriest"
+
+[[spawners]]
+spawn_id = "malas_crumbling_continent_afid1eyhqi4b_monster"
+map_id = 3
+x = 953
+y = 1047
+z = -90
+max_count = 4
+home_range = 15
+min_delay_s = 180
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 50
+name = "gibberling"
+
+[[spawners]]
+spawn_id = "malas_doom_9xd7hlnk8lsb_monster"
+map_id = 3
+x = 309
+y = 15
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "malas_orc_fortress_qyafwtyt544c_monster"
+map_id = 3
+x = 1590
+y = 1281
+z = -90
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "elfbrigandcamp"
+
+[[spawners.entries]]
+body_id = 50
+name = "elfbrigand"
+
+[[spawners]]
+spawn_id = "malas_wilderness_qqrvpj3unh2j_monster"
+map_id = 3
+x = 795
+y = 1449
+z = -90
+max_count = 5
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "gypsy"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_x3mdd3wegnkw_monster"
+map_id = 3
+x = 183
+y = 1961
+z = 0
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_s45do90fndid_monster"
+map_id = 3
+x = 404
+y = 1093
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "JedahEntille"
+
+[[spawners]]
+spawn_id = "malas_doom_2ka17mg52jww_monster"
+map_id = 3
+x = 325
+y = 172
+z = -1
+max_count = 6
+home_range = 35
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "malas_doom_qkn65hzmq7bl_monster"
+map_id = 3
+x = 287
+y = 81
+z = -1
+max_count = 6
+home_range = 40
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "malas_protected_island_x1vao0yd2ipa_monster"
+map_id = 3
+x = 2179
+y = 124
+z = -90
+max_count = 3
+home_range = 10
+min_delay_s = 180
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 50
+name = "Kirin"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_tjx2vm65o3bd_monster"
+map_id = 3
+x = 342
+y = 736
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 74
+name = "DeadlyImp"
+
+[[spawners]]
+spawn_id = "malas_doom_loc4i2svf2r4_monster"
+map_id = 3
+x = 442
+y = 205
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "malas_doom_1p2nftg8fs5w_monster"
+map_id = 3
+x = 493
+y = 202
+z = -1
+max_count = 4
+home_range = 12
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_n2gxredzewor_monster"
+map_id = 3
+x = 1364
+y = 596
+z = -86
+max_count = 2
+home_range = 30
+min_delay_s = 900
+max_delay_s = 1500
+
+[[spawners.entries]]
+body_id = 17
+name = "orcbrute"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_ttbvuj8pwmwl_monster"
+map_id = 3
+x = 1980
+y = 660
+z = -50
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_zni3forffhvy_monster"
+map_id = 3
+x = 1665
+y = 356
+z = -50
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 900
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners]]
+spawn_id = "malas_bedlam_z6lozw8dj6pa_monster"
+map_id = 3
+x = 82
+y = 1649
+z = 0
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Gnosos"
+
+[[spawners]]
+spawn_id = "malas_doom_x7550t7gyy40_monster"
+map_id = 3
+x = 305
+y = 28
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "gibberling"
+
+[[spawners]]
+spawn_id = "malas_doom_d39qrkeze0n3_monster"
+map_id = 3
+x = 468
+y = 141
+z = -1
+max_count = 2
+home_range = 6
+min_delay_s = 60
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "malas_doom_lv468mp9h9ag_monster"
+map_id = 3
+x = 330
+y = 136
+z = 0
+max_count = 1
+home_range = 4
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_96oe4gcwad2b_monster"
+map_id = 3
+x = 182
+y = 1897
+z = 0
+max_count = 4
+home_range = 20
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_hut7bxekr4d6_monster"
+map_id = 3
+x = 139
+y = 1868
+z = 0
+max_count = 4
+home_range = 8
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawthief"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners]]
+spawn_id = "malas_yomotsu_mines_rplw5vw6k1k4_monster"
+map_id = 3
+x = 54
+y = 67
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 14
+name = "dullcopperelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsupriest"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_x6s8dfnuxsr9_monster"
+map_id = 3
+x = 419
+y = 1102
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_doom_kys3x9l5j7we_monster"
+map_id = 3
+x = 395
+y = 33
+z = -1
+max_count = 4
+home_range = 8
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "malas_luna_6p7a1y6i15x7_monster"
+map_id = 3
+x = 962
+y = 743
+z = -83
+max_count = 3
+home_range = 15
+min_delay_s = 180
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 50
+name = "gibberling"
+
+[[spawners]]
+spawn_id = "malas_yomotsu_mines_8vcdg6lvl304_monster"
+map_id = 3
+x = 25
+y = 19
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 14
+name = "dullcopperelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsupriest"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_h8fdaj2ma8zi_monster"
+map_id = 3
+x = 403
+y = 1110
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_bedlam_45u8k7mao15j_monster"
+map_id = 3
+x = 88
+y = 1645
+z = 20
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Cohenn"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_v9sbxqdwwoy7_monster"
+map_id = 3
+x = 2030
+y = 500
+z = -50
+max_count = 6
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_7pq9wae563oj_monster"
+map_id = 3
+x = 173
+y = 615
+z = -1
+max_count = 8
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "hordeminion"
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners.entries]]
+body_id = 50
+name = "oni"
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_y1iol1t0hiqy_monster"
+map_id = 3
+x = 81
+y = 1892
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners]]
+spawn_id = "malas_northern_crags_2ggmbtbaepp4_monster"
+map_id = 3
+x = 1482
+y = 347
+z = -50
+max_count = 6
+home_range = 60
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_r1t4c1ol7u5n_monster"
+map_id = 3
+x = 100
+y = 499
+z = -1
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners]]
+spawn_id = "malas_doom_4sl9i721wjyo_monster"
+map_id = 3
+x = 382
+y = 82
+z = -1
+max_count = 6
+home_range = 40
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_9k208b4bgyx2_monster"
+map_id = 3
+x = 1205
+y = 700
+z = -88
+max_count = 2
+home_range = 20
+min_delay_s = 900
+max_delay_s = 1500
+
+[[spawners.entries]]
+body_id = 17
+name = "orcbrute"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_j7x0p1p4ixx3_monster"
+map_id = 3
+x = 418
+y = 1103
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_doom_zeied5wpoeiu_monster"
+map_id = 3
+x = 470
+y = 30
+z = -2
+max_count = 6
+home_range = 20
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_4mfxzyimwlai_monster"
+map_id = 3
+x = 920
+y = 356
+z = -85
+max_count = 6
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "Crystalelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "Skitteringhopper"
+
+[[spawners]]
+spawn_id = "malas_doom_sio95rppzukn_monster"
+map_id = 3
+x = 278
+y = 233
+z = 0
+max_count = 4
+home_range = 30
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_xuusaygilhv8_monster"
+map_id = 3
+x = 129
+y = 1945
+z = 0
+max_count = 1
+home_range = 7
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners]]
+spawn_id = "malas_bedlam_jfkr85brvng5_monster"
+map_id = 3
+x = 104
+y = 1659
+z = 1
+max_count = 1
+home_range = 11
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "LadyMarai"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_0sqoh6itfe7x_monster"
+map_id = 3
+x = 403
+y = 1094
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "EnshroudedFigure"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_39t6z5rtsb3n_monster"
+map_id = 3
+x = 379
+y = 710
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Relnia"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_dgiqu2qoxbab_monster"
+map_id = 3
+x = 134
+y = 651
+z = -1
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 201
+name = "地獄貓"
+
+[[spawners]]
+spawn_id = "malas_doom_2z8nng6k5g7o_monster"
+map_id = 3
+x = 496
+y = 75
+z = 0
+max_count = 3
+home_range = 8
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners]]
+spawn_id = "malas_doom_dxguajja2g1y_monster"
+map_id = 3
+x = 447
+y = 25
+z = -1
+max_count = 2
+home_range = 15
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_y9ge9f4bz4sp_monster"
+map_id = 3
+x = 1194
+y = 638
+z = -84
+max_count = 6
+home_range = 120
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "Crystalelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "Skitteringhopper"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_hbrx19qjrt7d_monster"
+map_id = 3
+x = 337
+y = 1893
+z = 0
+max_count = 2
+home_range = 5
+min_delay_s = 240
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 50
+name = "Reptalon"
+
+[[spawners]]
+spawn_id = "malas_yomotsu_mines_sjovyw35yffu_monster"
+map_id = 3
+x = 16
+y = 56
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 14
+name = "dullcopperelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsupriest"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_xm2l8y2e2081_monster"
+map_id = 3
+x = 2233
+y = 555
+z = -90
+max_count = 6
+home_range = 60
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_sky9oynw5dr1_monster"
+map_id = 3
+x = 123
+y = 387
+z = -1
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_f69chjhv8j0j_monster"
+map_id = 3
+x = 427
+y = 1923
+z = 5
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "minotaur"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_4vjaqpuwg7q3_monster"
+map_id = 3
+x = 106
+y = 685
+z = -1
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 50
+name = "succubus"
+
+[[spawners]]
+spawn_id = "malas_forgotten_pyramid_ag06thb4lncw_monster"
+map_id = 3
+x = 1837
+y = 1803
+z = -110
+max_count = 10
+home_range = 100
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners.entries]]
+body_id = 147
+name = "骷髏騎士"
+
+[[spawners.entries]]
+body_id = 148
+name = "白骨法師"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_5ek0087gyr4s_monster"
+map_id = 3
+x = 120
+y = 415
+z = -1
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "hordeminion"
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_cmd1n7fb9m6q_monster"
+map_id = 3
+x = 397
+y = 1906
+z = 0
+max_count = 8
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Minotaur"
+
+[[spawners.entries]]
+body_id = 50
+name = "MinotaurScout"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 50
+name = "MinotaurCaptain"
+
+[[spawners]]
+spawn_id = "malas_doom_iwlbqftwr8tk_monster"
+map_id = 3
+x = 289
+y = 154
+z = 5
+max_count = 1
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_i6eemikhffug_monster"
+map_id = 3
+x = 1869
+y = 480
+z = -50
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_doom_js16zlrbosti_monster"
+map_id = 3
+x = 266
+y = 26
+z = 0
+max_count = 2
+home_range = 8
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_qhc2xn3xuvdu_monster"
+map_id = 3
+x = 1598
+y = 1819
+z = -110
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 900
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 138
+name = "獸人領主"
+
+[[spawners.entries]]
+body_id = 140
+name = "獸人法師"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_vhs8nvllia9q_monster"
+map_id = 3
+x = 185
+y = 1920
+z = 0
+max_count = 2
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "DragonsFlameGrandMage"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_b5gava7p7ep5_monster"
+map_id = 3
+x = 421
+y = 1922
+z = 0
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "MinotaurArtifact"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_12jzo21lmv83_monster"
+map_id = 3
+x = 78
+y = 546
+z = -1
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 50
+name = "succubus"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_p3u0y6qv9rfz_monster"
+map_id = 3
+x = 185
+y = 1920
+z = 0
+max_count = 2
+home_range = 7
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners]]
+spawn_id = "malas_doom_4tfj19p2wl5t_monster"
+map_id = 3
+x = 441
+y = 78
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners]]
+spawn_id = "malas_doom_dx1z7mddlrv7_monster"
+map_id = 3
+x = 456
+y = 48
+z = -1
+max_count = 4
+home_range = 15
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "fleshgolem"
+
+[[spawners.entries]]
+body_id = 50
+name = "devourer"
+
+[[spawners]]
+spawn_id = "malas_bedlam_7wztinxt6t69_monster"
+map_id = 3
+x = 81
+y = 1667
+z = 0
+max_count = 6
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "LadyJennifyr"
+
+[[spawners.entries]]
+body_id = 50
+name = "GIbberling"
+
+[[spawners.entries]]
+body_id = 9
+name = "GoreFiend"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_fvobe5ok12xi_monster"
+map_id = 3
+x = 140
+y = 1974
+z = 0
+max_count = 2
+home_range = 8
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "DragonsFlameGrandMage"
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners]]
+spawn_id = "malas_wilderness_2nh6w253r8is_monster"
+map_id = 3
+x = 1265
+y = 1744
+z = -91
+max_count = 4
+home_range = 3
+min_delay_s = 15
+max_delay_s = 15
+
+[[spawners.entries]]
+body_id = 50
+name = "pixie"
+
+[[spawners]]
+spawn_id = "malas_doom_41dxhqjb7rvf_monster"
+map_id = 3
+x = 480
+y = 227
+z = -1
+max_count = 3
+home_range = 20
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "malas_yomotsu_mines_dh8veddee47q_monster"
+map_id = 3
+x = 111
+y = 20
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 14
+name = "dullcopperelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsupriest"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_rm4sbyau69mw_monster"
+map_id = 3
+x = 377
+y = 1909
+z = 5
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "pyre"
+
+[[spawners.entries]]
+body_id = 50
+name = "rend"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_k2d1nqwfyud8_monster"
+map_id = 3
+x = 403
+y = 1103
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_bedlam_z7xn5li537q9_monster"
+map_id = 3
+x = 118
+y = 1666
+z = 0
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Kia"
+
+[[spawners]]
+spawn_id = "malas_wilderness_bjs8zbqfrhxe_monster"
+map_id = 3
+x = 2403
+y = 630
+z = -90
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "elfbrigandcamp"
+
+[[spawners.entries]]
+body_id = 50
+name = "elfbrigand"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_bks9l2g69hu0_monster"
+map_id = 3
+x = 134
+y = 1947
+z = 0
+max_count = 2
+home_range = 7
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "DragonsFlameGrandMage"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners]]
+spawn_id = "malas_crystal_fens_monster"
+map_id = 3
+x = 1434
+y = 607
+z = -89
+max_count = 6
+home_range = 120
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "Crystalelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "Skitteringhopper"
+
+[[spawners]]
+spawn_id = "malas_bedlam_dv070ecm06o8_monster"
+map_id = 3
+x = 99
+y = 1661
+z = 0
+max_count = 5
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "SirPatrick"
+
+[[spawners.entries]]
+body_id = 50
+name = "Gibberling"
+
+[[spawners.entries]]
+body_id = 9
+name = "GoreFiend"
+
+[[spawners]]
+spawn_id = "malas_doom_azlxpikmsfbf_monster"
+map_id = 3
+x = 480
+y = 227
+z = -1
+max_count = 2
+home_range = 20
+min_delay_s = 180
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "malas_orc_fortress_k6x3fc98ngq9_monster"
+map_id = 3
+x = 1346
+y = 1225
+z = -90
+max_count = 2
+home_range = 25
+min_delay_s = 1500
+max_delay_s = 2100
+
+[[spawners.entries]]
+body_id = 17
+name = "orcbrute"
+
+[[spawners]]
+spawn_id = "malas_doom_ibo3kw4h0w8p_monster"
+map_id = 3
+x = 480
+y = 227
+z = -1
+max_count = 1
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners]]
+spawn_id = "malas_doom_egux5t287jjv_monster"
+map_id = 3
+x = 320
+y = 114
+z = -1
+max_count = 6
+home_range = 35
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "malas_doom_3mv0w6t2px76_monster"
+map_id = 3
+x = 443
+y = 128
+z = -1
+max_count = 6
+home_range = 40
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "malas_ninja_start_location_3vffebzjtlmt_monster"
+map_id = 3
+x = 388
+y = 817
+z = -1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Zoel"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_aov7hwmg6bj4_monster"
+map_id = 3
+x = 1206
+y = 191
+z = -50
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_crumbling_continent_s39vhqwfpvhy_monster"
+map_id = 3
+x = 771
+y = 1277
+z = -90
+max_count = 6
+home_range = 220
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 18
+name = "雙頭巨人"
+
+[[spawners.entries]]
+body_id = 30
+name = "鷹身女妖"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_f94ogqoaxx1b_monster"
+map_id = 3
+x = 1665
+y = 356
+z = -50
+max_count = 3
+home_range = 10
+min_delay_s = 600
+max_delay_s = 900
+
+[[spawners.entries]]
+body_id = 138
+name = "獸人領主"
+
+[[spawners.entries]]
+body_id = 140
+name = "獸人法師"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_xd9uhypa6jg3_monster"
+map_id = 3
+x = 1659
+y = 112
+z = -80
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_doom_cwz4bxvtwwg4_monster"
+map_id = 3
+x = 320
+y = 114
+z = -1
+max_count = 3
+home_range = 25
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_ibkk2vsb2w4x_monster"
+map_id = 3
+x = 1710
+y = 403
+z = -50
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_lk53nl9u4g4q_monster"
+map_id = 3
+x = 381
+y = 1882
+z = 3
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Mistral"
+
+[[spawners.entries]]
+body_id = 50
+name = "Flurry"
+
+[[spawners.entries]]
+body_id = 50
+name = "Tempest"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_sp51mizurq3r_monster"
+map_id = 3
+x = 348
+y = 1948
+z = 0
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "minotaur"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_kk5vnghcqkk0_monster"
+map_id = 3
+x = 1137
+y = 223
+z = -50
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_8q3tb42atetk_monster"
+map_id = 3
+x = 174
+y = 1900
+z = 0
+max_count = 5
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "malas_doom_7o5dby8fnc25_monster"
+map_id = 3
+x = 379
+y = 147
+z = -1
+max_count = 6
+home_range = 40
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "malas_doom_r1f9aqt5ei8t_monster"
+map_id = 3
+x = 372
+y = 201
+z = -1
+max_count = 4
+home_range = 20
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_80l5emwnx4g1_monster"
+map_id = 3
+x = 145
+y = 1898
+z = 0
+max_count = 2
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawthief"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners]]
+spawn_id = "malas_doom_8405fqbyk1dh_monster"
+map_id = 3
+x = 323
+y = 90
+z = -1
+max_count = 6
+home_range = 40
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners.entries]]
+body_id = 50
+name = "patchworkskeleton"
+
+[[spawners]]
+spawn_id = "malas_bedlam_02aket0dd34u_monster"
+map_id = 3
+x = 89
+y = 1639
+z = 0
+max_count = 1
+home_range = 2
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Emerillo"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_gpksg1yk9ufr_monster"
+map_id = 3
+x = 142
+y = 1921
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawthief"
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawMaster"
+
+[[spawners]]
+spawn_id = "malas_crystal_cave_entrance_monster"
+map_id = 3
+x = 1192
+y = 513
+z = -90
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Horus"
+
+[[spawners]]
+spawn_id = "malas_doom_3w57j9sv3zno_monster"
+map_id = 3
+x = 400
+y = 174
+z = -1
+max_count = 1
+home_range = 5
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_bevfriefbdl1_monster"
+map_id = 3
+x = 361
+y = 1906
+z = 0
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "flurry"
+
+[[spawners.entries]]
+body_id = 50
+name = "grim"
+
+[[spawners.entries]]
+body_id = 50
+name = "mistral"
+
+[[spawners.entries]]
+body_id = 50
+name = "tempest"
+
+[[spawners]]
+spawn_id = "malas_wilderness_6hqv9l1samjj_monster"
+map_id = 3
+x = 881
+y = 927
+z = -90
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "pixie"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_4tnrcu7oezom_monster"
+map_id = 3
+x = 181
+y = 1883
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawthief"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_8utrjh1eqx5d_monster"
+map_id = 3
+x = 336
+y = 1888
+z = 0
+max_count = 1
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "rend"
+
+[[spawners]]
+spawn_id = "malas_gravewater_lake_q1paqc5ih14d_monster"
+map_id = 3
+x = 1668
+y = 1512
+z = -110
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "elfbrigandcamp"
+
+[[spawners.entries]]
+body_id = 50
+name = "elfbrigand"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_rqsb3c7ms0uu_monster"
+map_id = 3
+x = 82
+y = 1875
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "malas_dry_highlands_monster"
+map_id = 3
+x = 2231
+y = 1605
+z = -95
+max_count = 10
+home_range = 160
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 39
+name = "翼蝠怪"
+
+[[spawners.entries]]
+body_id = 50
+name = "sandvortex"
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_pjpsdv8435h3_monster"
+map_id = 3
+x = 415
+y = 1897
+z = 5
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "pyre"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_qdc1bhxitb8o_monster"
+map_id = 3
+x = 70
+y = 376
+z = -1
+max_count = 8
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners.entries]]
+body_id = 50
+name = "hordeminion"
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners]]
+spawn_id = "malas_bedlam_l0jvkwty5xke_monster"
+map_id = 3
+x = 89
+y = 1627
+z = 1
+max_count = 1
+home_range = 6
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "MasterTheophilus"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_vf6jtfz4qdjv_monster"
+map_id = 3
+x = 79
+y = 521
+z = -1
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners]]
+spawn_id = "malas_northern_crags_0x8d8p6v7tpf_monster"
+map_id = 3
+x = 1381
+y = 340
+z = -50
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_3qxp9mnf6tqk_monster"
+map_id = 3
+x = 131
+y = 1955
+z = 0
+max_count = 1
+home_range = 7
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners]]
+spawn_id = "malas_samurai_start_location_x48sunc80td2_monster"
+map_id = 3
+x = 377
+y = 742
+z = 1
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Haochi"
+
+[[spawners]]
+spawn_id = "malas_doom_jl3po55424ws_monster"
+map_id = 3
+x = 427
+y = 256
+z = -1
+max_count = 4
+home_range = 30
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 79
+name = "巫妖領主"
+
+[[spawners.entries]]
+body_id = 50
+name = "restlesssoul"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_yr5tjkvbt0xl_monster"
+map_id = 3
+x = 64
+y = 488
+z = -1
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners.entries]]
+body_id = 50
+name = "hordeminion"
+
+[[spawners]]
+spawn_id = "malas_orc_fortress_3jk4azztvzyi_monster"
+map_id = 3
+x = 1346
+y = 1225
+z = -90
+max_count = 3
+home_range = 25
+min_delay_s = 900
+max_delay_s = 1500
+
+[[spawners.entries]]
+body_id = 17
+name = "orcbomber"
+
+[[spawners]]
+spawn_id = "malas_doom_95jkx2kwngpo_monster"
+map_id = 3
+x = 287
+y = 81
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "malas_doom_6v6piokgm8bs_monster"
+map_id = 3
+x = 2267
+y = 1218
+z = -85
+max_count = 12
+home_range = 180
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 11
+name = "恐懼蜘蛛"
+
+[[spawners.entries]]
+body_id = 22
+name = "凝視者"
+
+[[spawners.entries]]
+body_id = 153
+name = "食屍鬼"
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners.entries]]
+body_id = 154
+name = "木乃伊"
+
+[[spawners.entries]]
+body_id = 1
+name = "食人魔"
+
+[[spawners.entries]]
+body_id = 47
+name = "收割樹人"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 26
+name = "幽靈"
+
+[[spawners.entries]]
+body_id = 3
+name = "殭屍"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_iliovsuyesu4_monster"
+map_id = 3
+x = 766
+y = 114
+z = -90
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_doom_05jaehbi7rgv_monster"
+map_id = 3
+x = 290
+y = 28
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 9
+name = "gorefiend"
+
+[[spawners]]
+spawn_id = "malas_orc_fortress_6xta19ey6lhz_monster"
+map_id = 3
+x = 1346
+y = 1225
+z = -90
+max_count = 6
+home_range = 25
+min_delay_s = 300
+max_delay_s = 900
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 140
+name = "獸人法師"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_p52d8k810f0y_monster"
+map_id = 3
+x = 418
+y = 1120
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_bedlam_9qj0spv2me2r_monster"
+map_id = 3
+x = 110
+y = 1643
+z = 1
+max_count = 1
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "RedDeath"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_uycflgyiiiuj_monster"
+map_id = 3
+x = 2121
+y = 597
+z = -50
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_ubgd7momaquc_monster"
+map_id = 3
+x = 140
+y = 1946
+z = 0
+max_count = 5
+home_range = 5
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 12
+name = "DragonsFlameGrandMage"
+
+[[spawners.entries]]
+body_id = 50
+name = "EliteNinja"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners]]
+spawn_id = "malas_crumbling_continent_qlkrt4yrmh84_monster"
+map_id = 3
+x = 769
+y = 1277
+z = -90
+max_count = 6
+home_range = 220
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 76
+name = "泰坦"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_oiklfsx3rm3q_monster"
+map_id = 3
+x = 145
+y = 1898
+z = 0
+max_count = 3
+home_range = 25
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawthief"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "malas_protected_island_xbx2b2jg0uo9_monster"
+map_id = 3
+x = 2205
+y = 145
+z = -90
+max_count = 3
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Unicorn"
+
+[[spawners]]
+spawn_id = "malas_orc_fortress_oaskfblqiudw_monster"
+map_id = 3
+x = 1471
+y = 1357
+z = -85
+max_count = 6
+home_range = 180
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 22
+name = "凝視者"
+
+[[spawners.entries]]
+body_id = 50
+name = "treefellow"
+
+[[spawners]]
+spawn_id = "malas_doom_hza1qeylyidb_monster"
+map_id = 3
+x = 447
+y = 25
+z = -1
+max_count = 4
+home_range = 10
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "malas_doom_rnna0hgondpb_monster"
+map_id = 3
+x = 320
+y = 207
+z = -1
+max_count = 2
+home_range = 15
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 24
+name = "巫妖"
+
+[[spawners]]
+spawn_id = "malas_umbra_97ceqf84yru4_monster"
+map_id = 3
+x = 1984
+y = 1364
+z = -80
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Drithen"
+
+[[spawners]]
+spawn_id = "malas_doom_b21rsqp6s66h_monster"
+map_id = 3
+x = 496
+y = 75
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "vampirebat"
+
+[[spawners]]
+spawn_id = "malas_luna_odxbkpogc2ge_monster"
+map_id = 3
+x = 986
+y = 891
+z = -90
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "gibberling"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_t6tsw3g4locy_monster"
+map_id = 3
+x = 392
+y = 1917
+z = 0
+max_count = 6
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "minotaur"
+
+[[spawners.entries]]
+body_id = 50
+name = "minotaurscout"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_gg28bg7xx8nc_monster"
+map_id = 3
+x = 183
+y = 1961
+z = 0
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_wksq6cls4t9n_monster"
+map_id = 3
+x = 390
+y = 1883
+z = 0
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "minotaurscout"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_e1kgfbvn11jn_monster"
+map_id = 3
+x = 142
+y = 692
+z = -1
+max_count = 2
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "fandancer"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_l86k7uglpaq4_monster"
+map_id = 3
+x = 99
+y = 387
+z = -1
+max_count = 4
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_pqs6sx5qei7u_monster"
+map_id = 3
+x = 142
+y = 1921
+z = 0
+max_count = 5
+home_range = 5
+min_delay_s = 1
+max_delay_s = 1
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawthief"
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawmaster"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "malas_isle_of_the_divide_monster"
+map_id = 3
+x = 1742
+y = 990
+z = -84
+max_count = 4
+home_range = 12
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 48
+name = "巨蠍"
+
+[[spawners.entries]]
+body_id = 52
+name = "毒蛇"
+
+[[spawners]]
+spawn_id = "malas_doom_cy93yn7dw47k_monster"
+map_id = 3
+x = 479
+y = 168
+z = -1
+max_count = 4
+home_range = 20
+min_delay_s = 120
+max_delay_s = 180
+
+[[spawners.entries]]
+body_id = 50
+name = "devourer"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_f671meyvzrn9_monster"
+map_id = 3
+x = 1674
+y = 659
+z = -84
+max_count = 6
+home_range = 120
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "Crystalelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "Skitteringhopper"
+
+[[spawners]]
+spawn_id = "malas_bedlam_gqs5o889so45_monster"
+map_id = 3
+x = 87
+y = 1617
+z = 0
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Gibberling"
+
+[[spawners.entries]]
+body_id = 9
+name = "GoreFiend"
+
+[[spawners]]
+spawn_id = "malas_doom_s84umvzzwiix_monster"
+map_id = 3
+x = 378
+y = 236
+z = -1
+max_count = 2
+home_range = 8
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "devourer"
+
+[[spawners]]
+spawn_id = "malas_doom_pry4505ruluz_monster"
+map_id = 3
+x = 356
+y = 234
+z = -1
+max_count = 3
+home_range = 15
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "devourer"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_ezg2ddffd979_monster"
+map_id = 3
+x = 110
+y = 540
+z = -1
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 9
+name = "惡魔"
+
+[[spawners.entries]]
+body_id = 98
+name = "地獄犬"
+
+[[spawners.entries]]
+body_id = 50
+name = "succubus"
+
+[[spawners]]
+spawn_id = "malas_ninja_cave_6adaisjm89dn_monster"
+map_id = 3
+x = 405
+y = 1118
+z = 0
+max_count = 1
+home_range = 0
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "HiddenFigure"
+
+[[spawners]]
+spawn_id = "malas_fan_dancers_dojo_ztql7eqitr3f_monster"
+map_id = 3
+x = 97
+y = 467
+z = -1
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "hordeminion"
+
+[[spawners.entries]]
+body_id = 31
+name = "無頭怪"
+
+[[spawners.entries]]
+body_id = 50
+name = "succubus"
+
+[[spawners]]
+spawn_id = "malas_northern_crags_p1zstfdfglvu_monster"
+map_id = 3
+x = 1587
+y = 386
+z = -50
+max_count = 6
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 52
+name = "冰蛇"
+
+[[spawners]]
+spawn_id = "malas_doom_q6jz74ojff95_monster"
+map_id = 3
+x = 356
+y = 234
+z = -1
+max_count = 3
+home_range = 10
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "骷髏"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_uolgrxlhzz3c_monster"
+map_id = 3
+x = 181
+y = 1883
+z = 0
+max_count = 6
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 21
+name = "serpentsfangassassin"
+
+[[spawners.entries]]
+body_id = 50
+name = "tigersclawthief"
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "malas_luna_wasx1y3cu88t_monster"
+map_id = 3
+x = 989
+y = 519
+z = -50
+max_count = 3
+home_range = 4
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Gorrow"
+
+[[spawners]]
+spawn_id = "malas_luna_e1811snjvz7k_monster"
+map_id = 3
+x = 1004
+y = 527
+z = -50
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "holymage"
+
+[[spawners]]
+spawn_id = "malas_yomotsu_mines_bk7ig4rxtbbr_monster"
+map_id = 3
+x = 102
+y = 84
+z = -1
+max_count = 6
+home_range = 30
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 14
+name = "土元素"
+
+[[spawners.entries]]
+body_id = 14
+name = "dullcopperelemental"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsuwarrior"
+
+[[spawners.entries]]
+body_id = 50
+name = "yomotsupriest"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_nlvoxih5wxdx_monster"
+map_id = 3
+x = 1257
+y = 1328
+z = -90
+max_count = 4
+home_range = 15
+min_delay_s = 300
+max_delay_s = 900
+
+[[spawners.entries]]
+body_id = 17
+name = "獸人"
+
+[[spawners.entries]]
+body_id = 138
+name = "獸人領主"
+
+[[spawners]]
+spawn_id = "malas_umbra_vv24gpq426oj_monster"
+map_id = 3
+x = 2103
+y = 1376
+z = -90
+max_count = 1
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 50
+name = "Aernya"
+
+[[spawners]]
+spawn_id = "malas_the_citadel_9xmt7smsgpxx_monster"
+map_id = 3
+x = 77
+y = 1883
+z = 0
+max_count = 4
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 12
+name = "dragonsflamemage"
+
+[[spawners.entries]]
+body_id = 50
+name = "eliteninja"
+
+[[spawners]]
+spawn_id = "malas_doom_yxtgxi35zpbf_monster"
+map_id = 3
+x = 278
+y = 233
+z = 0
+max_count = 3
+home_range = 35
+min_delay_s = 60
+max_delay_s = 120
+
+[[spawners.entries]]
+body_id = 50
+name = "devourer"

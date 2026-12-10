@@ -1,0 +1,66 @@
+# Tokuno (Map 4) — 傳送觸發器（轉換自 ServUO Data/teleporters.csv）
+
+[[teleporters]]
+id = 140000
+name = "servuo_tokuno_tp_257_783_to_5_128_0"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 4, min_x = 257, max_x = 257, min_y = 783, max_y = 783 }
+dest = { map = 3, x = 5, y = 128, z = -1 }
+
+[[teleporters]]
+id = 140001
+name = "servuo_tokuno_tp_258_783_to_5_128_1"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 4, min_x = 258, max_x = 258, min_y = 783, max_y = 783 }
+dest = { map = 3, x = 5, y = 128, z = -1 }
+
+[[teleporters]]
+id = 140002
+name = "servuo_tokuno_tp_259_783_to_5_128_2"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 4, min_x = 259, max_x = 259, min_y = 783, max_y = 783 }
+dest = { map = 3, x = 5, y = 128, z = -1 }
+
+[[teleporters]]
+id = 140003
+name = "servuo_tokuno_tp_260_783_to_5_128_3"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 4, min_x = 260, max_x = 260, min_y = 783, max_y = 783 }
+dest = { map = 3, x = 5, y = 128, z = -1 }
+
+[[teleporters]]
+id = 140004
+name = "servuo_tokuno_tp_988_194_to_67_337_4"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 4, min_x = 988, max_x = 988, min_y = 194, max_y = 194 }
+dest = { map = 3, x = 67, y = 337, z = -1 }
+
+[[teleporters]]
+id = 140005
+name = "servuo_tokuno_tp_988_195_to_67_337_5"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 4, min_x = 988, max_x = 988, min_y = 195, max_y = 195 }
+dest = { map = 3, x = 67, y = 337, z = -1 }
+
+[[teleporters]]
+id = 140006
+name = "servuo_tokuno_tp_987_196_to_67_337_6"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 4, min_x = 987, max_x = 987, min_y = 196, max_y = 196 }
+dest = { map = 3, x = 67, y = 337, z = -1 }
+
+[[teleporters]]
+id = 140007
+name = "servuo_tokuno_tp_988_197_to_67_337_7"
+kind = "teleporter_pad"
+cooldown_ms = 1000
+source = { map = 4, min_x = 988, max_x = 988, min_y = 197, max_y = 197 }
+dest = { map = 3, x = 67, y = 337, z = -1 }
+

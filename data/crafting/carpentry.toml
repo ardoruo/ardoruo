@@ -1,0 +1,429 @@
+# [待確認規格] 木工（Carpentry）配方清單、技能門檻、木材種類加成與輔料要求
+# - 原木轉木板比率（預設 1:1）與木材 Hue 對應伐木系統 T-03-25（0, 2010, 1191, 1192, 1193, 1194, 1151）
+# - 失敗損耗比例 failure_retain_ratio = 0.5 與高品質加成 [exceptional_bonus] 均可依營運平衡調整
+schema_version = 1
+system_key = "carpentry"
+title = "木工選單 (Carpentry)"
+skill_name = "Carpentry"
+tool_tag = "saw"
+requires_anvil_and_forge = false
+failure_retain_ratio = 0.5
+
+[exceptional_bonus]
+durability_multiplier = 1.25
+damage_bonus = 4
+armor_bonus = 3
+maker_mark_prefix = "+Exceptional+"
+
+[[materials]]
+key = "regular"
+name = "普通木 (Regular Wood)"
+resource_item = "regular_board"
+hue = 0
+min_skill = 0
+success_mod = 0
+exceptional_mod = 0
+durability_bonus = 0
+damage_bonus = 0
+armor_bonus = 0
+physical_resist = 0
+fire_resist = 0
+cold_resist = 0
+poison_resist = 0
+energy_resist = 0
+
+[[materials]]
+key = "oak"
+name = "橡木 (Oak)"
+resource_item = "oak_board"
+hue = 2010
+min_skill = 65
+success_mod = -5
+exceptional_mod = 2
+durability_bonus = 25
+damage_bonus = 1
+armor_bonus = 2
+physical_resist = 3
+fire_resist = 0
+cold_resist = 0
+poison_resist = 0
+energy_resist = 0
+
+[[materials]]
+key = "ash"
+name = "梣木 (Ash)"
+resource_item = "ash_board"
+hue = 1191
+min_skill = 80
+success_mod = -8
+exceptional_mod = 3
+durability_bonus = 35
+damage_bonus = 2
+armor_bonus = 2
+physical_resist = 2
+fire_resist = 0
+cold_resist = 0
+poison_resist = 0
+energy_resist = 3
+
+[[materials]]
+key = "yew"
+name = "紫杉木 (Yew)"
+resource_item = "yew_board"
+hue = 1192
+min_skill = 95
+success_mod = -12
+exceptional_mod = 4
+durability_bonus = 45
+damage_bonus = 3
+armor_bonus = 3
+physical_resist = 2
+fire_resist = 2
+cold_resist = 0
+poison_resist = 2
+energy_resist = 0
+
+[[materials]]
+key = "heartwood"
+name = "心木 (Heartwood)"
+resource_item = "heartwood_board"
+hue = 1193
+min_skill = 100
+success_mod = -15
+exceptional_mod = 5
+durability_bonus = 60
+damage_bonus = 4
+armor_bonus = 4
+physical_resist = 3
+fire_resist = 2
+cold_resist = 2
+poison_resist = 2
+energy_resist = 2
+
+[[materials]]
+key = "bloodwood"
+name = "血木 (Bloodwood)"
+resource_item = "bloodwood_board"
+hue = 1194
+min_skill = 100
+success_mod = -15
+exceptional_mod = 5
+durability_bonus = 55
+damage_bonus = 3
+armor_bonus = 3
+physical_resist = 2
+fire_resist = 5
+cold_resist = 0
+poison_resist = 2
+energy_resist = 0
+
+[[materials]]
+key = "frostwood"
+name = "霜木 (Frostwood)"
+resource_item = "frostwood_board"
+hue = 1151
+min_skill = 100
+success_mod = -15
+exceptional_mod = 5
+durability_bonus = 60
+damage_bonus = 4
+armor_bonus = 4
+physical_resist = 2
+fire_resist = 0
+cold_resist = 6
+poison_resist = 0
+energy_resist = 2
+
+[[categories]]
+key = "furniture"
+name = "家具 (Furniture)"
+
+[[categories.recipes]]
+id = "wooden_chair"
+name = "木椅 (Wooden Chair)"
+item_type = "wooden_chair"
+min_skill = 0
+max_skill = 45
+base_durability = 40
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 8, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "writing_table"
+name = "書桌 (Writing Table)"
+item_type = "writing_table"
+min_skill = 30
+max_skill = 80
+base_durability = 60
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 17, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "bookcase"
+name = "書櫃 (Bookcase)"
+item_type = "bookcase"
+min_skill = 55
+max_skill = 100
+base_durability = 80
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 25, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "wooden_bed"
+name = "木床 (Wooden Bed)"
+item_type = "wooden_bed"
+min_skill = 75
+max_skill = 110
+base_durability = 100
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 30, use_selected_material = true },
+  { key = "cloth", name = "布匹", amount = 10, use_selected_material = false }
+]
+
+[[categories]]
+key = "containers"
+name = "容器 (Containers)"
+
+[[categories.recipes]]
+id = "wooden_box"
+name = "木盒 (Wooden Box)"
+item_type = "wooden_box"
+min_skill = 21
+max_skill = 71
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 10, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "small_crate"
+name = "小型木箱 (Small Crate)"
+item_type = "small_crate"
+min_skill = 10
+max_skill = 60
+base_durability = 45
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 8, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "large_crate"
+name = "大型木箱 (Large Crate)"
+item_type = "large_crate"
+min_skill = 45
+max_skill = 95
+base_durability = 75
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 18, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "wooden_chest"
+name = "木製寶箱 (Wooden Chest)"
+item_type = "wooden_chest"
+min_skill = 68
+max_skill = 105
+base_durability = 90
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 20, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 2, use_selected_material = false }
+]
+
+[[categories]]
+key = "weapons_and_shields"
+name = "木盾與法杖 (Weapons & Shields)"
+
+[[categories.recipes]]
+id = "wooden_shield"
+name = "木盾 (Wooden Shield)"
+item_type = "wooden_shield"
+min_skill = 25
+max_skill = 75
+base_durability = 50
+base_damage = 0
+base_armor = 8
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 9, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "shepherds_crook"
+name = "牧羊杖 (Shepherd's Crook)"
+item_type = "shepherds_crook"
+min_skill = 20
+max_skill = 70
+base_durability = 45
+base_damage = 11
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 7, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "quarter_staff"
+name = "四分棍 (Quarter Staff)"
+item_type = "quarter_staff"
+min_skill = 42
+max_skill = 92
+base_durability = 55
+base_damage = 14
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 6, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "gnarled_staff"
+name = "粗糙法杖 (Gnarled Staff)"
+item_type = "gnarled_staff"
+min_skill = 52
+max_skill = 102
+base_durability = 60
+base_damage = 15
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 7, use_selected_material = true }
+]
+
+[[categories]]
+key = "instruments"
+name = "樂器 (Instruments)"
+
+[[categories.recipes]]
+id = "drum"
+name = "鼓 (Drum)"
+item_type = "drum"
+min_skill = 45
+max_skill = 95
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 6, use_selected_material = true },
+  { key = "leather", name = "皮革", amount = 4, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "tambourine"
+name = "鈴鼓 (Tambourine)"
+item_type = "tambourine"
+min_skill = 55
+max_skill = 100
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 4, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 1, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "lute"
+name = "魯特琴 (Lute)"
+item_type = "lute"
+min_skill = 62
+max_skill = 105
+base_durability = 55
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 8, use_selected_material = true },
+  { key = "spool_of_thread", name = "線軸", amount = 2, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "lap_harp"
+name = "膝上豎琴 (Lap Harp)"
+item_type = "lap_harp"
+min_skill = 70
+max_skill = 110
+base_durability = 60
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 10, use_selected_material = true },
+  { key = "spool_of_thread", name = "線軸", amount = 4, use_selected_material = false }
+]
+
+[[categories]]
+key = "cooperage"
+name = "製桶組件 (Cooperage)"
+
+[[categories.recipes]]
+id = "barrel_staves"
+name = "木桶板 (Barrel Staves)"
+item_type = "barrel_staves"
+min_skill = 0
+max_skill = 40
+base_durability = 30
+base_damage = 0
+base_armor = 0
+use_selected_material = false
+ingredients = [
+  { key = "regular_board", name = "普通木板", amount = 5, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "barrel_lid"
+name = "木桶蓋 (Barrel Lid)"
+item_type = "barrel_lid"
+min_skill = 10
+max_skill = 50
+base_durability = 30
+base_damage = 0
+base_armor = 0
+use_selected_material = false
+ingredients = [
+  { key = "regular_board", name = "普通木板", amount = 4, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "potion_keg_frame"
+name = "藥水桶木身 (Potion Keg Frame)"
+item_type = "potion_keg_frame"
+min_skill = 65
+max_skill = 105
+base_durability = 70
+base_damage = 0
+base_armor = 0
+use_selected_material = false
+ingredients = [
+  { key = "barrel_staves", name = "木桶板", amount = 3, use_selected_material = false },
+  { key = "barrel_lid", name = "木桶蓋", amount = 1, use_selected_material = false },
+  { key = "barrel_hoops", name = "鐵箍", amount = 1, use_selected_material = false }
+]

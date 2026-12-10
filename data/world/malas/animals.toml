@@ -1,0 +1,1120 @@
+# Malas (Map 3) — 動物配置
+# 檔案：data/world/malas/animals.toml
+# 設 `enabled = false` 可一鍵停用整個分類載入。
+
+enabled = true
+
+[[spawners]]
+spawn_id = "malas_labyrinth_rtvu4990buj4_animal"
+map_id = 3
+x = 346
+y = 1910
+z = 0
+max_count = 3
+home_range = 12
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "tropicalbird"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_7150h8itlwe6_animal"
+map_id = 3
+x = 382
+y = 1932
+z = 10
+max_count = 2
+home_range = 5
+min_delay_s = 300
+max_delay_s = 300
+
+[[spawners.entries]]
+body_id = 278
+name = "squirrel"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_2xtcx5jnqtep_animal"
+map_id = 3
+x = 1023
+y = 192
+z = -50
+max_count = 7
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_umbra_879t3inx4h3c_animal"
+map_id = 3
+x = 1943
+y = 1270
+z = -90
+max_count = 10
+home_range = 180
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "malas_hanses_hostel_animal"
+map_id = 3
+x = 1041
+y = 1443
+z = -90
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 208
+name = "母雞"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_qptxllxb04m4_animal"
+map_id = 3
+x = 366
+y = 1928
+z = 0
+max_count = 4
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_ahrhzyrkkeba_animal"
+map_id = 3
+x = 1274
+y = 300
+z = -50
+max_count = 7
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_vzd3wgjfetsb_animal"
+map_id = 3
+x = 1980
+y = 660
+z = -50
+max_count = 7
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_wilderness_x24bwr7zn8nq_animal"
+map_id = 3
+x = 1347
+y = 1739
+z = -110
+max_count = 6
+home_range = 130
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_reiy9clac12h_animal"
+map_id = 3
+x = 2030
+y = 500
+z = -50
+max_count = 7
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_northern_crags_kurt46sfpdxd_animal"
+map_id = 3
+x = 1482
+y = 347
+z = -50
+max_count = 7
+home_range = 60
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_9edn6oupls9o_animal"
+map_id = 3
+x = 920
+y = 356
+z = -85
+max_count = 8
+home_range = 70
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_rs4ackomreg6_animal"
+map_id = 3
+x = 1194
+y = 638
+z = -84
+max_count = 8
+home_range = 120
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_1j9rykxrkojn_animal"
+map_id = 3
+x = 2233
+y = 555
+z = -90
+max_count = 7
+home_range = 60
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_cuz3awae099v_animal"
+map_id = 3
+x = 427
+y = 1923
+z = 5
+max_count = 3
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "tropicalbird"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_ag86v177pqvn_animal"
+map_id = 3
+x = 397
+y = 1906
+z = 0
+max_count = 4
+home_range = 50
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_cx105kr0ze4l_animal"
+map_id = 3
+x = 1869
+y = 480
+z = -50
+max_count = 7
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_o4myqw0w4axl_animal"
+map_id = 3
+x = 1558
+y = 168
+z = -90
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 278
+name = "squirrel"
+
+[[spawners]]
+spawn_id = "malas_wilderness_mp1juamawjwn_animal"
+map_id = 3
+x = 652
+y = 1434
+z = -80
+max_count = 1
+home_range = 3
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "malas_crystal_fens_animal"
+map_id = 3
+x = 1434
+y = 607
+z = -89
+max_count = 8
+home_range = 120
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_abrzmk8mn5tc_animal"
+map_id = 3
+x = 1206
+y = 191
+z = -50
+max_count = 7
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_crumbling_continent_2c1p7c1zvnda_animal"
+map_id = 3
+x = 771
+y = 1277
+z = -90
+max_count = 4
+home_range = 220
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_3n0z3b9w62wb_animal"
+map_id = 3
+x = 1659
+y = 112
+z = -80
+max_count = 7
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_eujgtz1d0df1_animal"
+map_id = 3
+x = 1710
+y = 403
+z = -50
+max_count = 7
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_of1nviueot04_animal"
+map_id = 3
+x = 348
+y = 1948
+z = 0
+max_count = 6
+home_range = 15
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "tropicalbird"
+
+[[spawners.entries]]
+body_id = 5
+name = "老鷹"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_vcqzlm9o7n90_animal"
+map_id = 3
+x = 1137
+y = 223
+z = -50
+max_count = 7
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_umbra_5975wjmibeth_animal"
+map_id = 3
+x = 1943
+y = 1270
+z = -90
+max_count = 4
+home_range = 180
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 212
+name = "灰熊"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 63
+name = "美洲獅"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 5
+name = "老鷹"
+
+[[spawners]]
+spawn_id = "malas_northern_crags_xzyrktw0naxb_animal"
+map_id = 3
+x = 1381
+y = 340
+z = -50
+max_count = 7
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_doom_m8vweqvanyoc_animal"
+map_id = 3
+x = 2267
+y = 1218
+z = -85
+max_count = 10
+home_range = 180
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 217
+name = "野狗"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "malas_orc_forts_hdqnm20jm97e_animal"
+map_id = 3
+x = 766
+y = 114
+z = -90
+max_count = 7
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_iqwha1b5bvcp_animal"
+map_id = 3
+x = 2121
+y = 597
+z = -50
+max_count = 7
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_crumbling_continent_1w4pydle8jxi_animal"
+map_id = 3
+x = 769
+y = 1277
+z = -90
+max_count = 4
+home_range = 220
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners]]
+spawn_id = "malas_orc_fortress_animal"
+map_id = 3
+x = 1471
+y = 1357
+z = -85
+max_count = 8
+home_range = 180
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 200
+name = "馬匹"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_jcqv582el03c_animal"
+map_id = 3
+x = 392
+y = 1917
+z = 0
+max_count = 8
+home_range = 20
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 278
+name = "squirrel"
+
+[[spawners.entries]]
+body_id = 6
+name = "tropicalbird"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_vobvavprmdmm_animal"
+map_id = 3
+x = 390
+y = 1883
+z = 0
+max_count = 6
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 5
+name = "老鷹"
+
+[[spawners.entries]]
+body_id = 201
+name = "野貓"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 6
+name = "tropicalbird"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_hnrlldj1mc6v_animal"
+map_id = 3
+x = 1674
+y = 659
+z = -84
+max_count = 8
+home_range = 120
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 234
+name = "雄鹿"
+
+[[spawners.entries]]
+body_id = 205
+name = "兔子"
+
+[[spawners]]
+spawn_id = "malas_labyrinth_28aa6147633k_animal"
+map_id = 3
+x = 346
+y = 1959
+z = 0
+max_count = 3
+home_range = 10
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 278
+name = "squirrel"
+
+[[spawners.entries]]
+body_id = 238
+name = "老鼠"
+
+[[spawners]]
+spawn_id = "malas_caves_and_mines_hqezw91gketi_animal"
+map_id = 3
+x = 1540
+y = 153
+z = -90
+max_count = 3
+home_range = 5
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 207
+name = "綿羊"
+
+[[spawners.entries]]
+body_id = 237
+name = "雌鹿"
+
+[[spawners.entries]]
+body_id = 278
+name = "squirrel"
+
+[[spawners]]
+spawn_id = "malas_northern_crags_s63qlpnkrq4t_animal"
+map_id = 3
+x = 1587
+y = 386
+z = -50
+max_count = 7
+home_range = 40
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 221
+name = "海象"
+
+[[spawners.entries]]
+body_id = 64
+name = "雪豹"
+
+[[spawners.entries]]
+body_id = 34
+name = "雪狼"
+
+[[spawners.entries]]
+body_id = 213
+name = "北極熊"
+
+[[spawners]]
+spawn_id = "malas_crumbling_continent_v33v8g0empdu_animal"
+map_id = 3
+x = 761
+y = 1283
+z = -90
+max_count = 1
+home_range = 200
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 5
+name = "老鷹"
+
+[[spawners]]
+spawn_id = "malas_doom_qmtcco8ovtwy_animal"
+map_id = 3
+x = 2267
+y = 1218
+z = -85
+max_count = 4
+home_range = 180
+min_delay_s = 300
+max_delay_s = 600
+
+[[spawners.entries]]
+body_id = 167
+name = "棕熊"
+
+[[spawners.entries]]
+body_id = 212
+name = "灰熊"
+
+[[spawners.entries]]
+body_id = 211
+name = "黑熊"
+
+[[spawners.entries]]
+body_id = 63
+name = "美洲獅"
+
+[[spawners.entries]]
+body_id = 214
+name = "黑豹"
+
+[[spawners.entries]]
+body_id = 23
+name = "恐狼"
+
+[[spawners.entries]]
+body_id = 225
+name = "森林狼"
+
+[[spawners.entries]]
+body_id = 25
+name = "灰狼"
+
+[[spawners.entries]]
+body_id = 6
+name = "小鳥"
+
+[[spawners.entries]]
+body_id = 5
+name = "老鷹"

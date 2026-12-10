@@ -1,0 +1,237 @@
+# ArdorUO 創角初始物資配置（資料驅動）
+# profession 對應 src/core/ecs/components.rs::profession
+#   0 = Custom, 1 = Warrior, 2 = Mage, 3 = Blacksmith,
+#   4 = Necromancer, 5 = Paladin, 6 = Samurai, 7 = Ninja
+#
+# book_item_id 對應職業書：
+#   Magery      = 0x0EFA
+#   Necromancy  = 0x2253
+#   Chivalry    = 0x2252
+#   Bushido     = 0x238C
+#   Ninjitsu    = 0x23A0
+
+# ── 戰士 ─────────────────────────────────────────────
+[[kits]]
+profession = 1
+name = "Warrior"
+gold = 100
+spells = []
+
+[[kits.equipment]]
+layer = 2          # TWO_HANDED
+item_id = 0x0F61   # Broadsword
+name = "Broadsword"
+weight = 6
+
+[[kits.items]]
+item_id = 0x0E21   # Bandage
+amount = 10
+name = "Bandage"
+weight = 1
+stackable = true
+
+# ── 法師 ─────────────────────────────────────────────
+# 對齊 ServUO CharacterCreation：初始魔法書預寫 Heal／Magic Arrow／Night Sight／
+# Cure／Harm／Strength／Fireball／Poison／Teleport／Fire Field／Greater Heal／Lightning，
+# 並附三張一至三圈法術卷軸（可供抄錄）。
+[[kits]]
+profession = 2
+name = "Mage"
+book_item_id = 0x0EFA
+gold = 100
+spells = [4, 5, 6, 11, 12, 16, 18, 20, 22, 28, 29, 30]
+
+[[kits.equipment]]
+layer = 1          # ONE_HANDED
+item_id = 0x0F52   # Dagger
+name = "Dagger"
+weight = 1
+
+[[kits.items]]
+item_id = 0x0E21
+amount = 10
+name = "Bandage"
+weight = 1
+stackable = true
+
+# 起始法術卷軸（Clumsy = 0x1F2D 起算，分別對應第 1、2、3 圈入門法術）
+[[kits.items]]
+item_id = 0x1F2D   # Spell Scroll: Clumsy (circle 1)
+amount = 1
+name = "Clumsy Scroll"
+weight = 1
+stackable = true
+
+[[kits.items]]
+item_id = 0x1F35   # Spell Scroll: circle 2 entry spell
+amount = 1
+name = "Spell Scroll"
+weight = 1
+stackable = true
+
+[[kits.items]]
+item_id = 0x1F3D   # Spell Scroll: circle 3 entry spell
+amount = 1
+name = "Spell Scroll"
+weight = 1
+stackable = true
+
+[[kits.reagents]]
+item_id = 0x0F7A   # Black Pearl
+amount = 5
+name = "Black Pearl"
+stackable = true
+
+[[kits.reagents]]
+item_id = 0x0F7B   # Bloodmoss
+amount = 5
+name = "Bloodmoss"
+stackable = true
+
+[[kits.reagents]]
+item_id = 0x0F86   # Mandrake Root
+amount = 5
+name = "Mandrake Root"
+stackable = true
+
+# ── 工匠（鐵匠）─────────────────────────────────────
+[[kits]]
+profession = 3
+name = "Blacksmith"
+gold = 100
+spells = []
+
+[[kits.equipment]]
+layer = 1
+item_id = 0x13E3   # Smith's Hammer
+name = "Smith's Hammer"
+weight = 8
+
+[[kits.items]]
+item_id = 0x0FBB   # Tongs
+amount = 1
+name = "Tongs"
+weight = 2
+
+[[kits.items]]
+item_id = 0x1BF2   # Iron Ingot
+amount = 50
+name = "Iron Ingot"
+weight = 1
+stackable = true
+
+[[kits.items]]
+item_id = 0x0E21
+amount = 10
+name = "Bandage"
+weight = 1
+stackable = true
+
+# ── 死靈法師 ─────────────────────────────────────────
+[[kits]]
+profession = 4
+name = "Necromancer"
+book_item_id = 0x2253
+gold = 100
+spells = [101, 108, 112, 116]
+
+[[kits.equipment]]
+layer = 1
+item_id = 0x0F52   # Dagger
+name = "Dagger"
+weight = 1
+
+[[kits.items]]
+item_id = 0x0E21
+amount = 10
+name = "Bandage"
+weight = 1
+stackable = true
+
+[[kits.reagents]]
+item_id = 0x0F78   # Bat Wing
+amount = 5
+name = "Bat Wing"
+stackable = true
+
+[[kits.reagents]]
+item_id = 0x0F79   # Grave Dust
+amount = 5
+name = "Grave Dust"
+stackable = true
+
+[[kits.reagents]]
+item_id = 0x0F8E   # Nox Crystal
+amount = 5
+name = "Nox Crystal"
+stackable = true
+
+# ── 聖騎士 ───────────────────────────────────────────
+[[kits]]
+profession = 5
+name = "Paladin"
+book_item_id = 0x2252
+gold = 100
+spells = [201, 202, 203, 204, 205, 206, 207, 208, 209, 210]
+
+[[kits.equipment]]
+layer = 2
+item_id = 0x0F61   # Broadsword
+name = "Broadsword"
+weight = 6
+
+[[kits.items]]
+item_id = 0x0E21
+amount = 20
+name = "Bandage"
+weight = 1
+stackable = true
+
+# ── 武士 ─────────────────────────────────────────────
+[[kits]]
+profession = 6
+name = "Samurai"
+book_item_id = 0x238C
+gold = 100
+spells = []
+
+[[kits.equipment]]
+layer = 1
+item_id = 0x13FF   # Katana
+name = "Katana"
+weight = 6
+
+[[kits.items]]
+item_id = 0x0E21
+amount = 10
+name = "Bandage"
+weight = 1
+stackable = true
+
+# ── 忍者 ─────────────────────────────────────────────
+[[kits]]
+profession = 7
+name = "Ninja"
+book_item_id = 0x23A0
+gold = 100
+spells = []
+
+[[kits.equipment]]
+layer = 1
+item_id = 0x0F52   # Dagger
+name = "Dagger"
+weight = 1
+
+[[kits.items]]
+item_id = 0x27AE   # Shuriken
+amount = 25
+name = "Shuriken"
+weight = 1
+stackable = true
+
+[[kits.items]]
+item_id = 0x0E21
+amount = 10
+name = "Bandage"
+weight = 1
+stackable = true

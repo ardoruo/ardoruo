@@ -1,0 +1,137 @@
+# Tokuno (Map 4) — 地標傳送點目錄（轉換自 ServUO Data/Locations/）
+
+enabled = true
+map_id = 4
+
+[[locations]]
+category = "Tokuno Islands / Towns / Zento"
+name = "Zento Moongate"
+x = 802
+y = 1204
+z = 25
+
+[[locations]]
+category = "Tokuno Islands / Towns / Zento"
+name = "Zento Bank"
+x = 735
+y = 1255
+z = 30
+
+[[locations]]
+category = "Tokuno Islands / Dungeons / Fan Dancer's Dojo"
+name = "Entrance"
+x = 977
+y = 218
+z = 23
+
+[[locations]]
+category = "Tokuno Islands / Dungeons / Yomotsu Mines"
+name = "Entrance"
+x = 259
+y = 785
+z = 64
+
+[[locations]]
+category = "Tokuno Islands / Sites / Makoto-Jima"
+name = "Moongate"
+x = 802
+y = 1204
+z = 25
+
+[[locations]]
+category = "Tokuno Islands / Sites / Makoto-Jima"
+name = "Shrine"
+x = 718
+y = 1161
+z = 25
+
+[[locations]]
+category = "Tokuno Islands / Sites / Makoto-Jima"
+name = "The Waste"
+x = 724
+y = 943
+z = 42
+
+[[locations]]
+category = "Tokuno Islands / Sites / Isamu-Jima"
+name = "Moongate"
+x = 1169
+y = 998
+z = 41
+
+[[locations]]
+category = "Tokuno Islands / Sites / Isamu-Jima"
+name = "Shrine"
+x = 1047
+y = 512
+z = 15
+
+[[locations]]
+category = "Tokuno Islands / Sites / Isamu-Jima"
+name = "Lotus Lakes"
+x = 1066
+y = 817
+z = 20
+
+[[locations]]
+category = "Tokuno Islands / Sites / Isamu-Jima"
+name = "Mount Sho"
+x = 1159
+y = 696
+z = 70
+
+[[locations]]
+category = "Tokuno Islands / Sites / Isamu-Jima"
+name = "Dragon Valley"
+x = 948
+y = 432
+z = 8
+
+[[locations]]
+category = "Tokuno Islands / Sites / Isamu-Jima"
+name = "Winter Spur"
+x = 926
+y = 162
+z = 34
+
+[[locations]]
+category = "Tokuno Islands / Sites / Homare-Jima"
+name = "Moongate"
+x = 270
+y = 628
+z = 15
+
+[[locations]]
+category = "Tokuno Islands / Sites / Homare-Jima"
+name = "Shrine"
+x = 295
+y = 712
+z = 55
+
+[[locations]]
+category = "Tokuno Islands / Sites / Homare-Jima"
+name = "Field of Echoes"
+x = 160
+y = 654
+z = 36
+
+[[locations]]
+category = "Tokuno Islands / Sites / Homare-Jima"
+name = "Crane Marsh"
+x = 232
+y = 1107
+z = 10
+
+[[locations]]
+category = "Tokuno Islands / Sites / Homare-Jima"
+name = "Bushido Dojo"
+x = 334
+y = 407
+z = 32
+
+[[locations]]
+category = "Tokuno Islands / Sites / Homare-Jima"
+name = "Kitsune Woods"
+x = 523
+y = 520
+z = 32

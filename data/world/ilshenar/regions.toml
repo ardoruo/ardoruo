@@ -1,0 +1,802 @@
+# Ilshenar (Map 2) — 區域定義（轉換自 ServUO Data/Regions.xml）
+
+enabled = true
+map_id = 2
+
+[[regions]]
+name = "Djinn"
+region_type = "ExploringDeepCreaturesRegion"
+priority = 50
+rects = [
+  { x = 1724, y = 508, width = 18, height = 22 },
+]
+
+[[regions]]
+name = "Twisted Weald Desert"
+region_type = "TwistedWealdDesert"
+priority = 50
+rects = [
+  { x = 2139, y = 1187, width = 13, height = 7 },
+  { x = 2152, y = 1164, width = 38, height = 30 },
+  { x = 2190, y = 1164, width = 35, height = 48 },
+]
+
+[[regions]]
+name = "Twisted Weald"
+region_type = "MondainRegion"
+priority = 50
+go_x = 2189
+go_y = 1253
+go_z = 0
+music = "DreadHornArea"
+rects = [
+  { x = 2107, y = 1145, width = 147, height = 135 },
+]
+
+[[regions]]
+name = "Sheep Farm"
+region_type = "Region"
+priority = 50
+rects = [
+  { x = 1303, y = 1312, width = 30, height = 30 },
+]
+
+[[regions]]
+name = "Shrine of Valor"
+region_type = "Region"
+priority = 37
+go_x = 539
+go_y = 221
+go_z = -36
+rects = [
+  { x = 512, y = 200, width = 32, height = 32 },
+]
+
+[[regions]]
+name = "Chaos Shrine"
+region_type = "Region"
+priority = 50
+go_x = 1748
+go_y = 236
+go_z = 0
+rects = [
+  { x = 1736, y = 224, width = 24, height = 24 },
+]
+
+[[regions]]
+name = "Shrine of Sacrifice"
+region_type = "Region"
+priority = 50
+go_x = 1196
+go_y = 1290
+go_z = -25
+rects = [
+  { x = 1160, y = 1280, width = 32, height = 16 },
+]
+
+[[regions]]
+name = "Shrine of Honesty"
+region_type = "Region"
+priority = 37
+go_x = 725
+go_y = 1355
+go_z = -61
+rects = [
+  { x = 712, y = 1344, width = 24, height = 32 },
+]
+
+[[regions]]
+name = "Shrine of Compassion"
+region_type = "Region"
+priority = 50
+go_x = 1223
+go_y = 475
+go_z = -16
+rects = [
+  { x = 1200, y = 448, width = 32, height = 40 },
+]
+
+[[regions]]
+name = "Shrine of Spirituality"
+region_type = "Region"
+priority = 50
+go_x = 1528
+go_y = 1344
+go_z = 0
+rects = [
+  { x = 1520, y = 1336, width = 16, height = 16 },
+]
+
+[[regions]]
+name = "Shrine of Humility"
+region_type = "Region"
+priority = 50
+go_x = 284
+go_y = 1016
+go_z = 0
+rects = [
+  { x = 272, y = 1008, width = 24, height = 16 },
+]
+
+[[regions]]
+name = "Shrine of Honor"
+region_type = "Region"
+priority = 50
+go_x = 748
+go_y = 728
+go_z = 0
+rects = [
+  { x = 736, y = 712, width = 24, height = 32 },
+]
+
+[[regions]]
+name = "Terort Skitas"
+region_type = "Region"
+priority = 11
+go_x = 568
+go_y = 430
+go_z = 41
+rects = [
+  { x = 528, y = 376, width = 96, height = 88 },
+]
+
+[[regions]]
+name = "Ver Lor Reg"
+region_type = "VerLorRegCity"
+priority = 50
+go_x = 840
+go_y = 571
+go_z = 0
+rects = [
+  { x = 824, y = 552, width = 32, height = 176 },
+  { x = 752, y = 576, width = 72, height = 128 },
+  { x = 856, y = 576, width = 48, height = 128 },
+  { x = 904, y = 624, width = 24, height = 32 },
+]
+
+[[regions]]
+name = "Pormir Harm"
+region_type = "Region"
+priority = 50
+go_x = 745
+go_y = 492
+go_z = -66
+music = "Stones2"
+rects = [
+  { x = 736, y = 480, width = 32, height = 24 },
+]
+
+[[regions]]
+name = "Pormir Felwis"
+region_type = "Region"
+priority = 50
+go_x = 472
+go_y = 352
+go_z = -78
+rects = [
+  { x = 472, y = 336, width = 40, height = 32 },
+]
+
+[[regions]]
+name = "Cyclops Temple"
+region_type = "Region"
+priority = 50
+go_x = 901
+go_y = 1297
+go_z = -71
+rects = [
+  { x = 880, y = 1256, width = 56, height = 112 },
+]
+
+[[regions]]
+name = "Rat Fort"
+region_type = "Region"
+priority = 50
+go_x = 642
+go_y = 845
+go_z = -58
+rects = [
+  { x = 616, y = 792, width = 56, height = 56 },
+]
+
+[[regions]]
+name = "Rat Fort Cellar"
+region_type = "Region"
+priority = 50
+go_x = 171
+go_y = 750
+go_z = -28
+rects = [
+  { x = 160, y = 736, width = 32, height = 32 },
+]
+
+[[regions]]
+name = "Entrance to Central Ilshenar 1"
+region_type = "Region"
+priority = 50
+go_x = 1141
+go_y = 594
+go_z = -80
+rects = [
+  { x = 1136, y = 584, width = 16, height = 16 },
+]
+
+[[regions]]
+name = "Entrance to Central Ilshenar 2"
+region_type = "Region"
+priority = 50
+go_x = 1238
+go_y = 583
+go_z = -19
+rects = [
+  { x = 1232, y = 576, width = 8, height = 16 },
+]
+
+[[regions]]
+name = "Montor"
+region_type = "TownRegion"
+priority = 41
+guards_disabled = true
+go_x = 1646
+go_y = 319
+go_z = 48
+rects = [
+  { x = 1576, y = 272, width = 144, height = 96 },
+  { x = 1616, y = 200, width = 80, height = 72 },
+  { x = 1696, y = 144, width = 40, height = 128 },
+  { x = 1736, y = 144, width = 32, height = 64 },
+]
+
+[[regions]]
+name = "Termir Flam"
+region_type = "Region"
+priority = 40
+go_x = 1636
+go_y = 432
+go_z = 0
+rects = [
+  { x = 1520, y = 368, width = 232, height = 128 },
+  { x = 1520, y = 296, width = 56, height = 72 },
+  { x = 1752, y = 440, width = 24, height = 40 },
+]
+
+[[regions]]
+name = "Ancient Citadel"
+region_type = "TownRegion"
+priority = 11
+guards_disabled = true
+go_x = 1516
+go_y = 542
+go_z = 85
+rects = [
+  { x = 1448, y = 496, width = 104, height = 104 },
+]
+
+[[regions]]
+name = "Alexandretta's Bowl"
+region_type = "TownRegion"
+priority = 41
+guards_disabled = true
+go_x = 1396
+go_y = 432
+go_z = -17
+rects = [
+  { x = 1272, y = 352, width = 168, height = 240 },
+]
+
+[[regions]]
+name = "Entrance to Rock Dungeon"
+region_type = "Region"
+priority = 2
+go_x = 1784
+go_y = 568
+go_z = 100
+rects = [
+  { x = 1784, y = 560, width = 8, height = 16 },
+]
+
+[[regions]]
+name = "Rock Dungeon"
+region_type = "DungeonRegion"
+priority = 2
+go_x = 2187
+go_y = 316
+go_z = -7
+rects = [
+  { x = 2176, y = 288, width = 24, height = 40 },
+  { x = 2088, y = 8, width = 160, height = 176 },
+]
+
+[[regions]]
+name = "Lenmir Anfinmotas"
+region_type = "TownRegion"
+priority = 5
+guards_disabled = true
+go_x = 1673
+go_y = 876
+go_z = -25
+rects = [
+  { x = 1560, y = 792, width = 232, height = 120 },
+]
+
+[[regions]]
+name = "Entrance to Spider Cave"
+region_type = "Region"
+priority = 2
+go_x = 1418
+go_y = 915
+go_z = -19
+rects = [
+  { x = 1400, y = 896, width = 40, height = 24 },
+]
+
+[[regions]]
+name = "Spider Cave"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 1785
+go_y = 991
+go_z = -28
+rects = [
+  { x = 1752, y = 952, width = 112, height = 48 },
+  { x = 1480, y = 864, width = 48, height = 32 },
+]
+
+[[regions]]
+name = "Twin Oaks"
+region_type = "Region"
+priority = 48
+go_x = 1560
+go_y = 1052
+go_z = 0
+rects = [
+  { x = 1536, y = 1032, width = 48, height = 40 },
+  { x = 1546, y = 1037, width = 21, height = 20 },
+]
+
+[[regions]]
+name = "Reg Volon"
+region_type = "TownRegion"
+priority = 50
+guards_disabled = true
+go_x = 1363
+go_y = 1055
+go_z = -13
+rects = [
+  { x = 1328, y = 1008, width = 80, height = 112 },
+]
+
+[[regions]]
+name = "Entrance Spectre Dungeon"
+region_type = "Region"
+priority = 2
+go_x = 1363
+go_y = 1033
+go_z = -8
+rects = [
+  { x = 1360, y = 1030, width = 6, height = 4 },
+]
+
+[[regions]]
+name = "Spectre Dungeon"
+region_type = "DungeonRegion"
+priority = 2
+go_x = 1983
+go_y = 1107
+go_z = -18
+rects = [
+  { x = 1936, y = 1000, width = 96, height = 120 },
+]
+
+[[regions]]
+name = "Entrance Blood Dungeon"
+region_type = "Region"
+priority = 2
+go_x = 1747
+go_y = 1227
+go_z = -1
+rects = [
+  { x = 1736, y = 1224, width = 24, height = 16 },
+]
+
+[[regions]]
+name = "Blood Dungeon"
+region_type = "DungeonRegion"
+priority = 2
+go_x = 2114
+go_y = 839
+go_z = -28
+rects = [
+  { x = 2032, y = 808, width = 168, height = 256 },
+]
+
+[[regions]]
+name = "Entrance Mushroom Cave"
+region_type = "Region"
+priority = 2
+go_x = 1460
+go_y = 1329
+go_z = -25
+rects = [
+  { x = 1448, y = 1320, width = 16, height = 16 },
+]
+
+[[regions]]
+name = "Mushroom Cave"
+region_type = "Region"
+priority = 11
+go_x = 1476
+go_y = 1494
+go_z = -28
+rects = [
+  { x = 1392, y = 1448, width = 104, height = 120 },
+]
+
+[[regions]]
+name = "Lake Shire"
+region_type = "TownRegion"
+priority = 48
+guards_disabled = true
+go_x = 1212
+go_y = 1144
+go_z = -25
+rects = [
+  { x = 1144, y = 1072, width = 120, height = 128 },
+]
+
+[[regions]]
+name = "Entrance Rat Cave"
+region_type = "Region"
+priority = 2
+go_x = 1031
+go_y = 1154
+go_z = -24
+rects = [
+  { x = 1024, y = 1152, width = 8, height = 8 },
+]
+
+[[regions]]
+name = "Rat Cave Territory"
+region_type = "Region"
+priority = 2
+go_x = 1345
+go_y = 1511
+go_z = -3
+rects = [
+  { x = 1144, y = 1440, width = 224, height = 144 },
+]
+
+[[regions]]
+name = "Ratman Cave"
+region_type = "Region"
+priority = 2
+go_x = 1348
+go_y = 1511
+go_z = -3
+rects = [
+  { x = 1264, y = 1448, width = 96, height = 128 },
+  { x = 1152, y = 1456, width = 104, height = 104 },
+]
+
+[[regions]]
+name = "Bet-Lem Reg"
+region_type = "TownRegion"
+priority = 48
+guards_disabled = true
+go_x = 1238
+go_y = 974
+go_z = -34
+rects = [
+  { x = 1232, y = 936, width = 40, height = 48 },
+]
+
+[[regions]]
+name = "Mistas"
+region_type = "TownRegion"
+priority = 48
+guards_disabled = true
+go_x = 818
+go_y = 1073
+go_z = -30
+rects = [
+  { x = 744, y = 984, width = 168, height = 168 },
+  { x = 744, y = 1152, width = 48, height = 24 },
+  { x = 752, y = 1131, width = 16, height = 21 },
+]
+
+[[regions]]
+name = "Entrance Serpentine Passage"
+region_type = "Region"
+priority = 2
+go_x = 808
+go_y = 872
+go_z = 5
+rects = [
+  { x = 800, y = 864, width = 16, height = 16 },
+]
+
+[[regions]]
+name = "Serpentine Passage"
+region_type = "Region"
+priority = 11
+go_x = 533
+go_y = 1526
+go_z = -25
+rects = [
+  { x = 368, y = 1488, width = 192, height = 104 },
+]
+
+[[regions]]
+name = "Ankh Dungeon"
+region_type = "DungeonRegion"
+priority = 2
+go_x = 156
+go_y = 1484
+go_z = -28
+rects = [
+  { x = 0, y = 1248, width = 176, height = 344 },
+  { x = 568, y = 1152, width = 16, height = 8 },
+]
+
+[[regions]]
+name = "Kirin passage"
+region_type = "Region"
+priority = 11
+go_x = 11
+go_y = 881
+go_z = -29
+rects = [
+  { x = 0, y = 800, width = 192, height = 400 },
+]
+
+[[regions]]
+name = "Entrance Lizards Passage"
+region_type = "Region"
+priority = 2
+go_x = 314
+go_y = 1331
+go_z = -37
+rects = [
+  { x = 312, y = 1328, width = 8, height = 8 },
+]
+
+[[regions]]
+name = "Wisp Dungeon"
+region_type = "DungeonRegion"
+priority = 2
+go_x = 628
+go_y = 1524
+go_z = -28
+rects = [
+  { x = 616, y = 1480, width = 88, height = 96 },
+  { x = 704, y = 1544, width = 24, height = 32 },
+  { x = 704, y = 1480, width = 40, height = 40 },
+  { x = 816, y = 1448, width = 96, height = 136 },
+  { x = 944, y = 1416, width = 56, height = 40 },
+  { x = 912, y = 1456, width = 112, height = 128 },
+  { x = 832, y = 1424, width = 48, height = 24 },
+  { x = 744, y = 1504, width = 72, height = 80 },
+  { x = 744, y = 1456, width = 56, height = 48 },
+]
+
+[[regions]]
+name = "Lizard Passage"
+region_type = "Region"
+priority = 11
+go_x = 285
+go_y = 1585
+go_z = -27
+rects = [
+  { x = 256, y = 1560, width = 80, height = 32 },
+]
+
+[[regions]]
+name = "Exodus Dungeon"
+region_type = "DungeonRegion"
+priority = 50
+go_x = 1966
+go_y = 117
+go_z = -28
+rects = [
+  { x = 1832, y = 16, width = 248, height = 200 },
+]
+
+[[regions]]
+name = "Lizard Man's Huts"
+region_type = "Region"
+priority = 48
+go_x = 298
+go_y = 1336
+go_z = -24
+rects = [
+  { x = 264, y = 1280, width = 56, height = 96 },
+]
+
+[[regions]]
+name = "Nox Tereg"
+region_type = "Region"
+priority = 50
+go_x = 416
+go_y = 1176
+go_z = 0
+rects = [
+  { x = 344, y = 1112, width = 144, height = 128 },
+]
+
+[[regions]]
+name = "Sorcerer's Dungeon"
+region_type = "DungeonRegion"
+priority = 2
+go_x = 429
+go_y = 108
+go_z = -28
+rects = [
+  { x = 368, y = 0, width = 120, height = 120 },
+  { x = 200, y = 0, width = 168, height = 112 },
+  { x = 256, y = 120, width = 32, height = 32 },
+  { x = 48, y = 0, width = 136, height = 136 },
+  { x = 224, y = 112, width = 24, height = 32 },
+]
+
+[[regions]]
+name = "Entrance Ancient Lair"
+region_type = "Region"
+priority = 50
+go_x = 940
+go_y = 503
+go_z = -30
+rects = [
+  { x = 936, y = 488, width = 8, height = 8 },
+]
+
+[[regions]]
+name = "Ancient Lair"
+region_type = "DungeonRegion"
+priority = 2
+go_x = 86
+go_y = 744
+go_z = -28
+rects = [
+  { x = 24, y = 664, width = 112, height = 96 },
+]
+
+[[regions]]
+name = "Gypsy Camp"
+region_type = "Region"
+priority = 50
+go_x = 504
+go_y = 536
+go_z = -60
+rects = [
+  { x = 480, y = 520, width = 56, height = 48 },
+]
+
+[[regions]]
+name = "Gypsy Camp 1"
+region_type = "Region"
+priority = 50
+go_x = 1508
+go_y = 620
+go_z = 0
+rects = [
+  { x = 1480, y = 600, width = 56, height = 40 },
+]
+
+[[regions]]
+name = "Gypsy Camp 2"
+region_type = "Region"
+priority = 48
+go_x = 1612
+go_y = 548
+go_z = 0
+rects = [
+  { x = 1592, y = 528, width = 40, height = 40 },
+  { x = 1617, y = 546, width = 12, height = 8 },
+]
+
+[[regions]]
+name = "Juka Camp"
+region_type = "Region"
+priority = 50
+go_x = 1248
+go_y = 724
+go_z = 0
+rects = [
+  { x = 1192, y = 656, width = 112, height = 136 },
+]
+
+[[regions]]
+name = "Gypsy Camp 3"
+region_type = "Region"
+priority = 50
+go_x = 948
+go_y = 428
+go_z = 0
+rects = [
+  { x = 928, y = 408, width = 40, height = 40 },
+]
+
+[[regions]]
+name = "Gypsy Camp 4"
+region_type = "Region"
+priority = 50
+go_x = 860
+go_y = 464
+go_z = 0
+rects = [
+  { x = 840, y = 440, width = 40, height = 48 },
+]
+
+[[regions]]
+name = "Gypsy Camp 5"
+region_type = "Region"
+priority = 50
+go_x = 1228
+go_y = 544
+go_z = 0
+rects = [
+  { x = 1216, y = 520, width = 24, height = 48 },
+  { x = 1248, y = 568, width = 16, height = 24 },
+]
+
+[[regions]]
+name = "Gypsy Camp 6"
+region_type = "Region"
+priority = 50
+go_x = 1392
+go_y = 432
+go_z = 0
+rects = [
+  { x = 1376, y = 416, width = 32, height = 32 },
+]
+
+[[regions]]
+name = "Lord Blackthorn's Ilshenar Castle"
+region_type = "Region"
+priority = 50
+go_x = 1084
+go_y = 652
+go_z = 0
+rects = [
+  { x = 1048, y = 616, width = 72, height = 72 },
+  { x = 1080, y = 688, width = 24, height = 24 },
+]
+
+[[regions]]
+name = "Shrine of the Virtues"
+region_type = "Region"
+priority = 50
+go_x = 1104
+go_y = 404
+go_z = 0
+rects = [
+  { x = 1072, y = 376, width = 64, height = 56 },
+]
+
+[[regions]]
+name = "Pass of Karnaugh"
+region_type = "Region"
+priority = 50
+go_x = 908
+go_y = 312
+go_z = 0
+rects = [
+  { x = 848, y = 288, width = 120, height = 48 },
+  { x = 936, y = 232, width = 32, height = 56 },
+  { x = 968, y = 248, width = 120, height = 56 },
+  { x = 1000, y = 304, width = 24, height = 16 },
+  { x = 1048, y = 304, width = 136, height = 56 },
+  { x = 1184, y = 336, width = 64, height = 56 },
+]
+
+[[regions]]
+name = "Vinculum Inn"
+region_type = "Region"
+priority = 50
+go_x = 656
+go_y = 666
+go_z = -36
+rects = [
+  { x = 658, y = 654, width = 13, height = 24 },
+  { x = 658, y = 654, width = 13, height = 24 },
+]
