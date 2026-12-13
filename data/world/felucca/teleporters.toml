@@ -218,9 +218,9 @@ reverse_id = 100035
 name = "servuo_felucca_tp_2498_916_to_5455_1864_22"
 kind = "teleporter_pad"
 cooldown_ms = 1000
-a = { map = 0, min_x = 2498, max_x = 2498, min_y = 916, max_y = 916 }
+a = { map = 0, min_x = 2498, max_x = 2498, min_y = 916, max_y = 916, min_z = -5, max_z = 12 }
 dest_a_to_b = { map = 0, x = 5455, y = 1864, z = 0 }
-b = { map = 0, min_x = 5455, max_x = 5455, min_y = 1864, max_y = 1864 }
+b = { map = 0, min_x = 5455, max_x = 5455, min_y = 1864, max_y = 1864, min_z = -5, max_z = 10 }
 dest_b_to_a = { map = 0, x = 2498, y = 916, z = 0 }
 
 [[bidirectional]]
@@ -229,9 +229,9 @@ reverse_id = 100037
 name = "servuo_felucca_tp_2499_916_to_5456_1864_23"
 kind = "teleporter_pad"
 cooldown_ms = 1000
-a = { map = 0, min_x = 2499, max_x = 2499, min_y = 916, max_y = 916 }
+a = { map = 0, min_x = 2499, max_x = 2499, min_y = 916, max_y = 916, min_z = -5, max_z = 12 }
 dest_a_to_b = { map = 0, x = 5456, y = 1864, z = 0 }
-b = { map = 0, min_x = 5456, max_x = 5456, min_y = 1864, max_y = 1864 }
+b = { map = 0, min_x = 5456, max_x = 5456, min_y = 1864, max_y = 1864, min_z = -5, max_z = 10 }
 dest_b_to_a = { map = 0, x = 2499, y = 916, z = 0 }
 
 [[bidirectional]]
@@ -240,9 +240,9 @@ reverse_id = 100039
 name = "servuo_felucca_tp_2500_916_to_5457_1864_24"
 kind = "teleporter_pad"
 cooldown_ms = 1000
-a = { map = 0, min_x = 2500, max_x = 2500, min_y = 916, max_y = 916 }
-dest_a_to_b = { map = 0, x = 5457, y = 1864, z = 0 }
-b = { map = 0, min_x = 5457, max_x = 5457, min_y = 1864, max_y = 1864 }
+a = { map = 0, min_x = 2500, max_x = 2500, min_y = 916, max_y = 916, min_z = -5, max_z = 12 }
+dest_a_to_b = { map = 0, x = 5457, y = 1864, z = 3 }
+b = { map = 0, min_x = 5457, max_x = 5457, min_y = 1864, max_y = 1864, min_z = -5, max_z = 10 }
 dest_b_to_a = { map = 0, x = 2500, y = 916, z = 0 }
 
 [[bidirectional]]

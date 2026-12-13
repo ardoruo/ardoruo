@@ -1092,4 +1092,171 @@ mod tests {
             Err(TeleporterRegistryError::SamePairIds(TeleporterId::new(2)))
         );
     }
+
+    #[test]
+    fn covetous_entrance_teleports_to_covetous_interior_not_despise() {
+        let (mut world, player, _rx) = setup_world_with_player(MapFacet::Felucca, 2499, 918, 0);
+
+        for content in [
+            include_str!("../../../../data/world/felucca/teleporters.toml"),
+            include_str!("../../../../data/world/trammel/teleporters.toml"),
+            include_str!("../../../../data/world/ilshenar/teleporters.toml"),
+        ] {
+            let outcome = apply_teleporter_triggers_from_str(&mut world, content)
+                .expect("teleporters.toml 應可正常解析");
+            assert_eq!(outcome.duplicates, 0, "不應存在重複傳送器 ID");
+            assert!(
+                outcome.issues.is_empty(),
+                "載入傳送器不應有設定問題: {:?}",
+                outcome.issues
+            );
+        }
+
+        let t0 = Instant::now();
+
+        // 1. Covetous 入口上方山體高層 Z=30 不得誤觸發
+        move_player(&mut world, player, MapFacet::Felucca, 2499, 916, 30);
+        process_teleporter_triggers_at(&mut world, t0);
+        assert_eq!(
+            player_pos(&world, player),
+            (MapFacet::Felucca, 2499, 916, 30),
+            "Covetous 入口上方山體高層 Z=30 不得觸發洞口傳送"
+        );
+
+        // 2. Covetous 入口三格分別跳轉至 Covetous 內部，絕不誤送至 Despise (5578, 635)
+        for (idx, (sx, dx, dz)) in [(2498, 5455, 0), (2499, 5456, 0), (2500, 5457, 3)]
+            .into_iter()
+            .enumerate()
+        {
+            let tick = t0 + Duration::from_secs((idx as u64 + 1) * 2);
+            move_player(&mut world, player, MapFacet::Felucca, sx, 916, 0);
+            process_teleporter_triggers_at(&mut world, tick);
+            let pos = player_pos(&world, player);
+            assert_ne!(
+                (pos.1, pos.2),
+                (5578, 635),
+                "Covetous 入口 ({sx}, 916) 不得誤傳送至 Despise 落點 (5578, 635)"
+            );
+            assert_eq!(
+                pos,
+                (MapFacet::Felucca, dx, 1864, dz),
+                "Covetous 入口 ({sx}, 916) 應跳轉至 Covetous 內部 ({dx}, 1864, {dz})"
+            );
+        }
+
+        // 3. Despise 洞口格 (1296, 1080, 0) 由 ServUO 階梯 100111/100112 跳轉至 Despise 洞內 (5588, 630, 30)
+        move_player(&mut world, player, MapFacet::Felucca, 1296, 1080, 0);
+        process_teleporter_triggers_at(&mut world, t0 + Duration::from_secs(10));
+        assert_eq!(
+            player_pos(&world, player),
+            (MapFacet::Felucca, 5588, 630, 30),
+            "Despise 洞口格應跳轉至 Despise 洞內 (5588, 630, 30)"
+        );
+
+        // 4. Shame 洞外道路 (512, 1562, 0) 不提前觸發，真正階梯 (513, 1559, 0) 跳轉至 (5395, 127, 0)
+        move_player(&mut world, player, MapFacet::Felucca, 512, 1562, 0);
+        process_teleporter_triggers_at(&mut world, t0 + Duration::from_secs(12));
+        assert_eq!(
+            player_pos(&world, player),
+            (MapFacet::Felucca, 512, 1562, 0),
+            "Shame 洞外接近格 (512, 1562) 不得提前觸發傳送"
+        );
+        move_player(&mut world, player, MapFacet::Felucca, 513, 1559, 0);
+        process_teleporter_triggers_at(&mut world, t0 + Duration::from_secs(13));
+        assert_eq!(
+            player_pos(&world, player),
+            (MapFacet::Felucca, 5395, 127, 0),
+            "Shame 階梯 (513, 1559) 應跳轉至 (5395, 127, 0)"
+        );
+
+        // 5. T 大陸既有 Covetous 跳轉不受影響
+        move_player(&mut world, player, MapFacet::Trammel, 2499, 916, 0);
+        process_teleporter_triggers_at(&mut world, t0 + Duration::from_secs(15));
+        assert_eq!(
+            player_pos(&world, player),
+            (MapFacet::Trammel, 5456, 1864, 0),
+            "Trammel Covetous 入口應維持既有跳轉"
+        );
+    }
+
+    #[test]
+    fn despise_entrance_does_not_trigger_outside_cave_mouth() {
+        let (mut world, player, _rx) = setup_world_with_player(MapFacet::Felucca, 1301, 1080, 0);
+        let content = include_str!("../../../../data/world/felucca/teleporters.toml");
+        let outcome = apply_teleporter_triggers_from_str(&mut world, content)
+            .expect("felucca/teleporters.toml 應可正常解析");
+        assert_eq!(outcome.duplicates, 0);
+        assert!(outcome.issues.is_empty());
+
+        let t0 = Instant::now();
+
+        // 1. 洞外接近格與洞口南北側山壁皆不得觸發傳送
+        for (idx, (ox, oy)) in [
+            (1301, 1078),
+            (1300, 1080),
+            (1299, 1080),
+            (1298, 1080),
+            (1298, 1081),
+            (1297, 1080),
+            (1297, 1081),
+            (1297, 1082),
+            (1296, 1079),
+            (1296, 1083),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let tick = t0 + Duration::from_secs(idx as u64 + 1);
+            move_player(&mut world, player, MapFacet::Felucca, ox, oy, 0);
+            process_teleporter_triggers_at(&mut world, tick);
+            assert_eq!(
+                player_pos(&world, player),
+                (MapFacet::Felucca, ox, oy, 0),
+                "Despise 洞外接近格 ({ox}, {oy}) 不得觸發傳送"
+            );
+        }
+
+        // 2. 走入真正洞口三格 (1296, 1080..=1082) 應由 ServUO 階梯 100109-100114 傳送至 (5588, 630..=632, 30)，且不再出現 (5578, 635)
+        for (idx, (ey, dy)) in [(1080, 630), (1081, 631), (1082, 632)]
+            .into_iter()
+            .enumerate()
+        {
+            let tick = t0 + Duration::from_secs(20 + (idx as u64) * 2);
+            move_player(&mut world, player, MapFacet::Felucca, 1296, ey, 0);
+            process_teleporter_triggers_at(&mut world, tick);
+            let pos = player_pos(&world, player);
+            assert_ne!(
+                (pos.1, pos.2),
+                (5578, 635),
+                "Despise 洞口格 (1296, {ey}) 不得再傳送至已移除的樣板落點 (5578, 635)"
+            );
+            assert_eq!(
+                pos,
+                (MapFacet::Felucca, 5588, dy, 30),
+                "Despise 洞口格 (1296, {ey}) 應傳送至 (5588, {dy}, 30)"
+            );
+        }
+
+        // 3. 洞內階梯 (5588, 630..=632, 30) 應可返回洞口 (1296, 1080..=1082, 0)，且已刪除的 1004 區間 (5578, 637, 30) 不再觸發
+        move_player(&mut world, player, MapFacet::Felucca, 5578, 637, 30);
+        process_teleporter_triggers_at(&mut world, t0 + Duration::from_secs(30));
+        assert_eq!(
+            player_pos(&world, player),
+            (MapFacet::Felucca, 5578, 637, 30),
+            "已刪除的 Despise 1004 區間 (5578, 637, 30) 不得觸發傳送"
+        );
+        for (idx, (by, ay)) in [(630, 1080), (631, 1081), (632, 1082)]
+            .into_iter()
+            .enumerate()
+        {
+            let tick = t0 + Duration::from_secs(32 + (idx as u64) * 2);
+            move_player(&mut world, player, MapFacet::Felucca, 5588, by, 30);
+            process_teleporter_triggers_at(&mut world, tick);
+            assert_eq!(
+                player_pos(&world, player),
+                (MapFacet::Felucca, 1296, ay, 0),
+                "Despise 洞內階梯 (5588, {by}) 應傳送回 (1296, {ay}, 0)"
+            );
+        }
+    }
 }

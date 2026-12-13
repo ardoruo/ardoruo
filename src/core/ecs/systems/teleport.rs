@@ -20,6 +20,7 @@ use glam::Vec3;
 use thiserror::Error;
 use tracing::{debug, warn};
 
+use crate::core::asset_manager::SharedAssetManager;
 use crate::core::ecs::components::{Item, Mobile, Player, Transform, world_item_light};
 use crate::core::ecs::events::TransformChangedEvent;
 use crate::core::ecs::systems::movement::manager::MovementManagerState;
@@ -145,7 +146,7 @@ pub struct TeleportOutcome {
 pub fn teleport_entity(
     world: &mut World,
     entity: Entity,
-    target: TeleportTarget,
+    mut target: TeleportTarget,
 ) -> Result<TeleportOutcome, TeleportError> {
     if world.get_entity(entity).is_err() {
         return Err(TeleportError::EntityNotFound(entity));
@@ -157,7 +158,6 @@ pub fn teleport_entity(
 
     let from_map = MapFacet::from_index(old_transform.map_id)?;
     let from_pos = transform_to_u16_pos(&old_transform);
-    let to_pos = (target.x, target.y, target.z);
     let cross_map = from_map != target.map;
 
     // 驗證目標地圖與座標邊界（優先取用 World 內註冊表，否則使用標準六大圖規格）
@@ -172,6 +172,27 @@ pub fn teleport_entity(
         };
         registry.validate_coord(target.map, i32::from(target.x), i32::from(target.y))?;
     }
+
+    // 若 World 具備 SharedAssetManager，依地形與靜態表面解析/校正目標 Z，
+    // 防止傳送設定 z=0 與真實地表高度不符而掉入地下黑塊。
+    if let Some(assets) = world.get_resource::<SharedAssetManager>() {
+        let resolved_z =
+            assets
+                .0
+                .resolve_spawn_z(target.map.as_u8(), target.x, target.y, target.z);
+        if resolved_z != target.z {
+            debug!(
+                "🧭 傳送目標 ({}, {}, map={}) Z 由 {} 校正為地表高度 {}",
+                target.x,
+                target.y,
+                target.map.as_u8(),
+                target.z,
+                resolved_z
+            );
+            target.z = resolved_z;
+        }
+    }
+    let to_pos = (target.x, target.y, target.z);
 
     // 查詢傳送前後所屬區域（僅在 World 具備 RegionRegistryResource 時判定）
     let (from_region, to_region) = resolve_region_pair(
@@ -1830,5 +1851,90 @@ mod tests {
             .expect("傳送至 Felucca 應下發本人 DrawPlayer");
         assert!(idx_map_f < idx_season_f);
         assert!(idx_season_f < idx_draw_player_f);
+    }
+
+    #[test]
+    fn teleport_resolves_target_z_to_surface_when_asset_manager_present() {
+        use crate::core::asset_manager::{
+            AssetManager, LandTileSample, MemoryTerrain, StaticTileSample, TileColumn,
+        };
+
+        let mut h = setup_harness();
+
+        // 模擬 Despise 洞內落點 (5578, 635, map=0) 真實地表高度為 z=30，
+        // 以及一處多層樓板 (1500, 1600, map=0) 具備 land z=0 與二樓 SURFACE static z=20。
+        let terrain = MemoryTerrain::new()
+            .with_flat_map(0, 5600, 1700, 0)
+            .with_tile(
+                0,
+                5578,
+                635,
+                TileColumn {
+                    land: LandTileSample {
+                        terrain_id: 0x0247,
+                        z: 30,
+                        flags: 0,
+                    },
+                    statics: Vec::new(),
+                },
+            )
+            .with_tile(
+                0,
+                1500,
+                1600,
+                TileColumn {
+                    land: LandTileSample {
+                        terrain_id: 0x0003,
+                        z: 0,
+                        flags: 0,
+                    },
+                    statics: vec![StaticTileSample {
+                        item_id: 0x0495,
+                        z: 20,
+                        height: 0,
+                        hue: 0,
+                        flags: 0x0200, // SURFACE
+                    }],
+                },
+            );
+        h.world
+            .insert_resource(SharedAssetManager(AssetManager::from_memory_terrain(terrain)));
+
+        // 傳送目標刻意寫 z=0（重現 teleporters.toml z=0 與地表 z=30 不符導致掉黑塊），
+        // 必須由 AssetManager 自動校正至真實地表 z=30。
+        let outcome = teleport_entity(
+            &mut h.world,
+            h.player_a,
+            TeleportTarget::new(MapFacet::Felucca, 5578, 635, 0),
+        )
+        .expect("傳送至 Despise 地表應成功");
+
+        assert_eq!(outcome.to_pos, (5578, 635, 30));
+        let transform = h.world.get::<Transform>(h.player_a).expect("應有 Transform");
+        assert_eq!(transform.position, Vec3::new(5578.0, 635.0, 30.0));
+
+        let pkts = drain_packets(&mut h.rx_a);
+        assert!(
+            pkts.iter().any(|p| matches!(
+                p,
+                UoPacket::DrawPlayer {
+                    serial: 0x0000_000A,
+                    x: 5578,
+                    y: 635,
+                    z: 30,
+                    ..
+                }
+            )),
+            "DrawPlayer 封包應使用校正後的地表高度 z=30"
+        );
+
+        // 驗證多層建築指定 z=20 時仍維持最接近的二樓表面 z=20，不誤降回 z=0。
+        let upper_outcome = teleport_entity(
+            &mut h.world,
+            h.player_a,
+            TeleportTarget::new(MapFacet::Felucca, 1500, 1600, 20),
+        )
+        .expect("傳送至二樓樓板應成功");
+        assert_eq!(upper_outcome.to_pos, (1500, 1600, 20));
     }
 }

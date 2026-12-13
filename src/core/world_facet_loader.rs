@@ -1536,4 +1536,125 @@ name = "骷髏"
             "You have left Luna."
         );
     }
+
+    #[test]
+    fn facet_teleporters_load_without_root_teleporters_toml() {
+        struct TempDirGuard(std::path::PathBuf);
+        impl Drop for TempDirGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+
+        let unique_suffix = format!(
+            "ardor_facet_tp_no_root_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        );
+        let base_dir = std::env::temp_dir().join(unique_suffix);
+        let _guard = TempDirGuard(base_dir.clone());
+
+        let world_dir = base_dir.join("world");
+        let felucca_dir = world_dir.join("felucca");
+        std::fs::create_dir_all(&felucca_dir).expect("應可建立暫存 facet 目錄");
+
+        // 確認根目錄 teleporters.toml 不存在
+        let root_teleporters = base_dir.join("teleporters.toml");
+        assert!(!root_teleporters.exists());
+
+        let felucca_toml = r#"
+[[bidirectional]]
+forward_id = 1003
+reverse_id = 1004
+name = "Despise Dungeon Entrance"
+kind = "dungeon_entrance"
+cooldown_ms = 1000
+a = { map = 0, min_x = 1298, max_x = 1301, min_y = 1078, max_y = 1081, min_z = -5, max_z = 10 }
+dest_a_to_b = { map = 0, x = 5578, y = 635, z = 30 }
+b = { map = 0, min_x = 5576, max_x = 5580, min_y = 636, max_y = 639, min_z = 25, max_z = 35 }
+dest_b_to_a = { map = 0, x = 1299, y = 1084, z = 0 }
+
+[[bidirectional]]
+forward_id = 1005
+reverse_id = 1006
+name = "Shame Dungeon Entrance"
+kind = "dungeon_entrance"
+cooldown_ms = 1000
+a = { map = 0, min_x = 511, max_x = 514, min_y = 1561, max_y = 1564 }
+dest_a_to_b = { map = 0, x = 5395, y = 126, z = 0 }
+b = { map = 0, min_x = 5394, max_x = 5397, min_y = 124, max_y = 127 }
+dest_b_to_a = { map = 0, x = 512, y = 1566, z = 0 }
+"#;
+        std::fs::write(felucca_dir.join("teleporters.toml"), felucca_toml)
+            .expect("應可寫入暫存 felucca/teleporters.toml");
+
+        let mut ecs_world = World::new();
+        ecs_world.insert_resource(crate::core::ecs::systems::teleport::MapRegistryResource(
+            crate::core::map::MapRegistry::new(),
+        ));
+        ecs_world.insert_resource(
+            crate::core::ecs::systems::teleporter_triggers::TeleporterReentryGuard::default(),
+        );
+        let summary = load_world_facets_from_dir(&mut ecs_world, None, &world_dir);
+        assert_eq!(summary.total_issues(), 0);
+        assert_eq!(summary.total_teleporters(), 4);
+
+        let reg = ecs_world
+            .get_resource::<crate::core::ecs::systems::teleporter_triggers::TeleporterTriggerRegistry>()
+            .expect("應已建立 TeleporterTriggerRegistry");
+        assert_eq!(reg.len(), 4);
+
+        let player = ecs_world
+            .spawn((
+                crate::core::ecs::components::Player::default(),
+                crate::core::ecs::components::Transform::new(
+                    glam::Vec3::new(1299.0, 1080.0, 0.0),
+                    0,
+                    0,
+                ),
+            ))
+            .id();
+
+        let t0 = std::time::Instant::now();
+        crate::core::ecs::systems::teleporter_triggers::process_teleporter_triggers_at(
+            &mut ecs_world,
+            t0,
+        );
+        let tr = ecs_world
+            .get::<crate::core::ecs::components::Transform>(player)
+            .expect("玩家應保有 Transform");
+        assert_eq!(
+            (
+                tr.map_id,
+                tr.position.x.round() as i32,
+                tr.position.y.round() as i32,
+                tr.position.z.round() as i32
+            ),
+            (0, 5578, 635, 30)
+        );
+
+        ecs_world
+            .get_mut::<crate::core::ecs::components::Transform>(player)
+            .expect("玩家應保有 Transform")
+            .position = glam::Vec3::new(512.0, 1562.0, 0.0);
+        crate::core::ecs::systems::teleporter_triggers::process_teleporter_triggers_at(
+            &mut ecs_world,
+            t0 + std::time::Duration::from_secs(2),
+        );
+        let tr = ecs_world
+            .get::<crate::core::ecs::components::Transform>(player)
+            .expect("玩家應保有 Transform");
+        assert_eq!(
+            (
+                tr.map_id,
+                tr.position.x.round() as i32,
+                tr.position.y.round() as i32,
+                tr.position.z.round() as i32
+            ),
+            (0, 5395, 126, 0)
+        );
+    }
 }

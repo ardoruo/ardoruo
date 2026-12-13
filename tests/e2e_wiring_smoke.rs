@@ -224,12 +224,13 @@ Banker (1340, 1997, 0)
 #[test]
 fn teleporter_toml_loads_britain_sewers_and_teleports_player() {
     let (mut world, _sender, _out_rx, _session_id, player_entity, _player_serial) =
-        setup_player_in_world(1299.0, 1080.0, 0);
+        setup_player_in_world(1296.0, 1080.0, 0);
 
     world.insert_resource(MapRegistryResource(MapRegistry::default()));
-    let toml_content = include_str!("../data/teleporters.toml");
+    let toml_content = include_str!("../data/world/felucca/teleporters.toml");
     let outcome = apply_teleporter_triggers_from_str(&mut world, toml_content)
-        .expect("data/teleporters.toml 應可正常解析");
+        .expect("data/world/felucca/teleporters.toml 應可正常解析");
+    assert_eq!(outcome.duplicates, 0);
     assert!(outcome.registered >= 2);
     assert!(world.resource::<TeleporterTriggerRegistry>().len() >= 2);
 
@@ -240,8 +241,8 @@ fn teleporter_toml_loads_britain_sewers_and_teleports_player() {
         .get::<Transform>(player_entity)
         .expect("玩家應保有 Transform");
     assert_eq!(tr.map_id, 0);
-    assert_eq!(tr.position.x.round() as i32, 5578);
-    assert_eq!(tr.position.y.round() as i32, 635);
+    assert_eq!(tr.position.x.round() as i32, 5588);
+    assert_eq!(tr.position.y.round() as i32, 630);
     let _ = MapFacet::Felucca;
 }
 
