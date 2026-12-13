@@ -1438,8 +1438,18 @@ fn spawn_bank_box_container(
             },
         ))
         .id();
-    // 推導序列號可能已被動態物品分配器占用（其區間涵蓋 `0x6000_0000` 系列），
-    // 因此登記失敗時改配新序列號，避免銀行箱因序列號碰撞而完全無法開啟。
+    // 推導序列號可能已被動態物品分配器或已銷毀的陳舊實體占用；
+    // 先回收已不在 World 中的陳舊映射，若仍被活體占用則改配新序列號，
+    // 避免銀行箱因序列號碰撞而完全無法開啟。
+    let stale_bank_serial = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|mapping| mapping.get_entity(expected_serial))
+        .is_some_and(|mapped| !world.entities().contains(mapped));
+    if stale_bank_serial
+        && let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>()
+    {
+        mapping.unregister_serial(expected_serial);
+    }
     let serial = {
         let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() else {
             world.despawn(entity);
@@ -1508,12 +1518,83 @@ fn find_existing_bank_box_container(
 
     let registered = world
         .get_resource_mut::<EntityMappingManager>()
-        .is_some_and(|mut mapping| mapping.register_entity_with_serial(found, expected_serial));
-    if registered {
-        Some((found, expected_serial))
-    } else {
-        None
+        .and_then(|mut mapping| {
+            if mapping.register_entity_with_serial(found, expected_serial) {
+                Some(expected_serial)
+            } else {
+                warn!(
+                    "⚠️ 玩家 {:?} 既有銀行箱推導序列號 0x{:08X} 已被占用，改分配新序列號",
+                    player, expected_serial
+                );
+                mapping
+                    .allocate_item_serial()
+                    .filter(|serial| mapping.register_entity_with_serial(found, *serial))
+            }
+        });
+    registered.map(|serial| (found, serial))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BankBoxOpenFailure {
+    MissingSessionLink,
+    MissingPlayerSerial,
+    ContainerUnavailable,
+}
+
+/// 標記玩家當前連線已向客戶端下發過銀行箱 `0x2E EquipUpdate`（Layer `0x1D`），
+/// 避免重登預建 `BankBox` 時漏發 `0x2E`，也避免同連線重開時重複下發。
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct BankBoxEquipSynced;
+
+/// 登入／創角時確保玩家持有有效的個人銀行箱容器與 [`BankBox`] 元件（純 ECS 初始化，不下發封包）。
+///
+/// 登入初始化封包的 `0x2E` 須排在 `0x55 LoginComplete` 之後下發，因此由登入流程統一補發並標記 [`BankBoxEquipSynced`]；
+/// 若未經登入流程直接開箱，[`ensure_bank_box_container_with_hints`] 也會偵測缺少 [`BankBoxEquipSynced`] 並補發一次 `0x2E`。
+fn ensure_bank_box_initialized_for_login(
+    world: &mut World,
+    player: Entity,
+    player_serial: u32,
+) -> Option<(Entity, u32)> {
+    if let Some(bank) = world.get::<BankBox>(player).copied() {
+        let valid_container = world.get::<Container>(bank.container).is_some()
+            && matches!(
+                world.get::<ItemLocation>(bank.container),
+                Some(ItemLocation::Equipped {
+                    owner,
+                    layer: layer::BANK_BOX,
+                }) if *owner == player
+            );
+        if valid_container && let Some(actual_serial) = serial_of(world, bank.container) {
+            if actual_serial != bank.serial {
+                world.entity_mut(player).insert(BankBox {
+                    container: bank.container,
+                    serial: actual_serial,
+                });
+            }
+            return Some((bank.container, actual_serial));
+        }
     }
+
+    let expected_serial = bank_box_serial(player_serial);
+    let (bank_entity, bank_serial) =
+        find_existing_bank_box_container(world, player, expected_serial)
+            .or_else(|| spawn_bank_box_container(world, player, player_serial, expected_serial))?;
+    world.entity_mut(player).insert(BankBox {
+        container: bank_entity,
+        serial: bank_serial,
+    });
+    Some((bank_entity, bank_serial))
+}
+
+fn resolve_player_serial_for_bank(
+    world: &World,
+    player: Entity,
+    serial_hint: Option<u32>,
+) -> Option<u32> {
+    serial_of(world, player)
+        .or(serial_hint)
+        .or_else(|| world.get::<NetworkSerial>(player).map(|ns| ns.serial))
+        .or_else(|| world.get::<SessionLink>(player).map(|link| link.player_serial))
 }
 
 /// 建立或載入玩家個人銀行箱容器，並下發容器外觀與內部既有物品列表至客戶端。
@@ -1523,12 +1604,22 @@ fn find_existing_bank_box_container(
 ///   重開既有容器時不重發；對標 ServUO / ClassicUO `7.0.102.3` 是否每次開啟皆須重發 `0x2E` 或改由 `0x78` 同步待確認。
 /// - **開啟容器封包 (`0x24` `ContainerOpen`)**：目前沿用 `BANK_BOX_GUMP_ID` (`0x0049`) 與固定 2-byte `0x007D`；
 ///   ClassicUO `7.0.102.3` 實際 `container_type` / HS 擴展欄位待確認。
-/// - **序列號與容量**：序列號採 `(player_serial & 0x3FFF_FFFF) | 0x6000_0000`，容量預設 `125` 件 / `1600` 負重，均待確認。
+/// - **序列號與容量**：序列號採 `0x4000_0000 | ((player_serial & 0x3FFF_FFFF) ^ 0x2000_0000)`，容量預設 `125` 件 / `1600` 負重，均待確認。
 pub fn open_or_load_bank_box(world: &mut World, player: Entity) -> Option<BankBoxOpenResult> {
-    let session_id = world
-        .get::<SessionLink>(player)
-        .map(|link| link.session_id)?;
-    let (container, serial, status) = ensure_bank_box_container(world, player)?;
+    open_or_load_bank_box_with_hints(world, player, None, None).ok()
+}
+
+fn open_or_load_bank_box_with_hints(
+    world: &mut World,
+    player: Entity,
+    session_hint: Option<SessionId>,
+    serial_hint: Option<u32>,
+) -> Result<BankBoxOpenResult, BankBoxOpenFailure> {
+    let session_id = session_hint
+        .or_else(|| world.get::<SessionLink>(player).map(|link| link.session_id))
+        .ok_or(BankBoxOpenFailure::MissingSessionLink)?;
+    let (container, serial, status) =
+        ensure_bank_box_container_with_hints(world, player, session_id, serial_hint)?;
     let items = world
         .get::<Container>(container)
         .map(|c| c.items.clone())
@@ -1536,7 +1627,7 @@ pub fn open_or_load_bank_box(world: &mut World, player: Entity) -> Option<BankBo
     let item_count = items.len();
     send_container_view_with_gump(world, session_id, serial, BANK_BOX_GUMP_ID, items);
 
-    Some(BankBoxOpenResult {
+    Ok(BankBoxOpenResult {
         container,
         serial,
         status,
@@ -1550,7 +1641,8 @@ pub fn send_player_bank_box_to(
     session_id: SessionId,
     player: Entity,
 ) -> Option<BankBoxOpenResult> {
-    let (container, serial, status) = ensure_bank_box_container(world, player)?;
+    let (container, serial, status) =
+        ensure_bank_box_container_with_hints(world, player, session_id, None).ok()?;
     let items = world
         .get::<Container>(container)
         .map(|c| c.items.clone())
@@ -1565,7 +1657,7 @@ pub fn send_player_bank_box_to(
     })
 }
 
-/// 建立或載入玩家銀行箱容器；僅回傳容器資訊，不下發任何容器封包。
+/// 建立或載入玩家銀行箱容器；僅在 `Created` / `Loaded` 時同步 `0x2E` 外觀封包。
 fn ensure_bank_box_container(
     world: &mut World,
     player: Entity,
@@ -1573,15 +1665,81 @@ fn ensure_bank_box_container(
     let session_id = world
         .get::<SessionLink>(player)
         .map(|link| link.session_id)?;
-    let player_serial = serial_of(world, player)?;
+    ensure_bank_box_container_with_hints(world, player, session_id, None).ok()
+}
 
-    let existing = world
-        .get::<BankBox>(player)
-        .copied()
-        .filter(|bank| world.get::<Container>(bank.container).is_some());
+/// 建立或載入玩家銀行箱容器（支援傳入 `serial_hint`）；僅在 `Created` / `Loaded` 時同步 `0x2E` 外觀封包。
+fn ensure_bank_box_container_with_hints(
+    world: &mut World,
+    player: Entity,
+    session_id: SessionId,
+    serial_hint: Option<u32>,
+) -> Result<(Entity, u32, BankBoxOpenStatus), BankBoxOpenFailure> {
+    let player_serial = resolve_player_serial_for_bank(world, player, serial_hint)
+        .ok_or(BankBoxOpenFailure::MissingPlayerSerial)?;
+
+    let existing = world.get::<BankBox>(player).copied().and_then(|bank| {
+        let valid_container = world.get::<Container>(bank.container).is_some()
+            && matches!(
+                world.get::<ItemLocation>(bank.container),
+                Some(ItemLocation::Equipped {
+                    owner,
+                    layer: layer::BANK_BOX,
+                }) if *owner == player
+            );
+        if !valid_container {
+            return None;
+        }
+        match serial_of(world, bank.container) {
+            Some(actual_serial) if actual_serial == bank.serial => {
+                Some((bank.container, bank.serial, BankBoxOpenStatus::Existing))
+            }
+            Some(actual_serial) => {
+                warn!(
+                    "⚠️ 玩家 0x{:08X} 的 BankBox 序列號不符（元件=0x{:08X}, 映射=0x{:08X}），同步修正",
+                    player_serial, bank.serial, actual_serial
+                );
+                Some((bank.container, actual_serial, BankBoxOpenStatus::Loaded))
+            }
+            None => None,
+        }
+    });
 
     let (container, serial, status) = match existing {
-        Some(bank) => (bank.container, bank.serial, BankBoxOpenStatus::Existing),
+        Some((container, serial, BankBoxOpenStatus::Existing)) => {
+            if world.get::<BankBoxEquipSynced>(player).is_none() {
+                send_packet(
+                    world,
+                    session_id,
+                    UoPacket::EquipUpdate {
+                        item_serial: serial,
+                        item_id: ITEM_ID_BANK_BOX,
+                        layer: layer::BANK_BOX,
+                        parent_serial: player_serial,
+                        hue: 0,
+                    },
+                );
+                world.entity_mut(player).insert(BankBoxEquipSynced);
+            }
+            (container, serial, BankBoxOpenStatus::Existing)
+        }
+        Some((container, serial, status)) => {
+            world
+                .entity_mut(player)
+                .insert((BankBox { container, serial }, BankBoxEquipSynced));
+            send_packet(
+                world,
+                session_id,
+                UoPacket::EquipUpdate {
+                    item_serial: serial,
+                    item_id: ITEM_ID_BANK_BOX,
+                    layer: layer::BANK_BOX,
+                    parent_serial: player_serial,
+                    hue: 0,
+                },
+            );
+            (container, serial, status)
+        }
         None => {
             let expected_serial = bank_box_serial(player_serial);
             let (entity, serial, status) = if let Some((loaded_entity, loaded_serial)) =
@@ -1590,14 +1748,18 @@ fn ensure_bank_box_container(
                 (loaded_entity, loaded_serial, BankBoxOpenStatus::Loaded)
             } else {
                 let (entity, serial) =
-                    spawn_bank_box_container(world, player, player_serial, expected_serial)?;
+                    spawn_bank_box_container(world, player, player_serial, expected_serial)
+                        .ok_or(BankBoxOpenFailure::ContainerUnavailable)?;
                 (entity, serial, BankBoxOpenStatus::Created)
             };
 
-            world.entity_mut(player).insert(BankBox {
-                container: entity,
-                serial,
-            });
+            world.entity_mut(player).insert((
+                BankBox {
+                    container: entity,
+                    serial,
+                },
+                BankBoxEquipSynced,
+            ));
             // `[待確認規格]` 建立或載入時下發 0x2E 裝備封包同步銀行箱外觀至 Layer 0x1D
             send_packet(
                 world,
@@ -1614,7 +1776,29 @@ fn ensure_bank_box_container(
         }
     };
 
-    Some((container, serial, status))
+    Ok((container, serial, status))
+}
+
+/// 開啟玩家銀行箱（附帶已驗證的會話與玩家序列號，供語音指令等入口使用）：
+/// 即使 `player` 缺少 `SessionLink` 或映射表未註冊玩家序列號，也能記錄含
+/// `player_serial` 與 `session_id` 的診斷日誌並向客戶端下發系統訊息。
+pub fn open_bank_box_for_session(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    player_serial: u32,
+) {
+    let Err(failure) =
+        open_or_load_bank_box_with_hints(world, player, Some(session_id), Some(player_serial))
+    else {
+        return;
+    };
+
+    warn!(
+        "⚠️ 銀行箱開啟失敗: entity={:?} serial=0x{:08X} session={:?} reason={:?}",
+        player, player_serial, session_id, failure
+    );
+    send_sys_message(world, session_id, "銀行箱目前無法開啟，請稍後再試。");
 }
 
 /// 開啟玩家銀行箱：首次開啟時生成掛在 Layer `0x1D` 的容器並以 `0x2E` 下發裝備，
@@ -1624,15 +1808,15 @@ fn ensure_bank_box_container(
 /// 完全吞掉，玩家端毫無反應也無日誌。此處改為留下 `warn!` 診斷，並在仍能取得會話時
 /// 下發系統訊息，讓「部分角色無法開啟銀行箱」可被回報與追查。
 pub fn open_bank_box(world: &mut World, player: Entity) {
-    if open_or_load_bank_box(world, player).is_some() {
+    let Err(failure) = open_or_load_bank_box_with_hints(world, player, None, None) else {
         return;
-    }
+    };
 
     let session_id = world.get::<SessionLink>(player).map(|link| link.session_id);
-    let player_serial = serial_of(world, player);
+    let player_serial = resolve_player_serial_for_bank(world, player, None);
     warn!(
-        "⚠️ 銀行箱開啟失敗: entity={:?} serial={:?} session={:?}（缺 SessionLink／序列號或容器建立失敗）",
-        player, player_serial, session_id
+        "⚠️ 銀行箱開啟失敗: entity={:?} serial={:?} session={:?} reason={:?}",
+        player, player_serial, session_id, failure
     );
 
     if let Some(session_id) = session_id {
@@ -4559,31 +4743,24 @@ pub fn restore_player_equipment(
         p.current_weight = inv_weight;
     }
 
-    if !saved.bank_box.is_empty() {
-        let expected_serial = bank_box_serial(player_serial);
-        let bank_pair = find_existing_bank_box_container(world, player, expected_serial)
-            .or_else(|| spawn_bank_box_container(world, player, player_serial, expected_serial));
-        if let Some((bank_entity, bank_serial)) = bank_pair {
-            for entry in &saved.bank_box {
-                let pos = match (entry.container_x, entry.container_y) {
-                    (Some(x), Some(y)) => Some(ContainerPosition { x, y }),
-                    _ => None,
-                };
-                spawn_bank_box_item_with_serial(
-                    world,
-                    player,
-                    bank_entity,
-                    player_serial,
-                    entry.item.clone(),
-                    pos,
-                    entry.serial,
-                    entry.spellbook.clone(),
-                );
-            }
-            world.entity_mut(player).insert(BankBox {
-                container: bank_entity,
-                serial: bank_serial,
-            });
+    if let Some((bank_entity, _bank_serial)) =
+        ensure_bank_box_initialized_for_login(world, player, player_serial)
+    {
+        for entry in &saved.bank_box {
+            let pos = match (entry.container_x, entry.container_y) {
+                (Some(x), Some(y)) => Some(ContainerPosition { x, y }),
+                _ => None,
+            };
+            spawn_bank_box_item_with_serial(
+                world,
+                player,
+                bank_entity,
+                player_serial,
+                entry.item.clone(),
+                pos,
+                entry.serial,
+                entry.spellbook.clone(),
+            );
         }
     }
 
@@ -4646,10 +4823,12 @@ pub fn despawn_player_equipment(world: &mut World, player: Entity) {
         }
         inv.current_weight = 0;
     }
-    let bank = world
-        .get_entity_mut(player)
-        .ok()
-        .and_then(|mut entity_mut| entity_mut.take::<BankBox>());
+    let player_serial = resolve_player_serial_for_bank(world, player, None);
+    let bank = world.get_entity_mut(player).ok().and_then(|mut entity_mut| {
+        entity_mut.remove::<BankBoxEquipSynced>();
+        entity_mut.take::<BankBox>()
+    });
+    let bank_serial_hint = bank.map(|b| b.serial);
     if let Some(bank) = bank {
         if let Some(container) = world.get::<Container>(bank.container) {
             for &item_entity in &container.items {
@@ -4662,8 +4841,37 @@ pub fn despawn_player_equipment(world: &mut World, player: Entity) {
             to_despawn.push(bank.container);
         }
     }
+    // 清理可能因容器身分漂移或元件遺失而殘留的銀行箱容器與銀行箱內物品
+    let orphan_bank_entities: Vec<Entity> = world
+        .query::<(Entity, &ItemLocation)>()
+        .iter(world)
+        .filter_map(|(entity, location)| match location {
+            ItemLocation::Equipped {
+                owner,
+                layer: layer::BANK_BOX,
+            }
+            | ItemLocation::BankBox { owner }
+                if *owner == player =>
+            {
+                Some(entity)
+            }
+            _ => None,
+        })
+        .collect();
+    for entity in orphan_bank_entities {
+        if !to_despawn.contains(&entity) {
+            if let Some(container) = world.get::<Container>(entity) {
+                for &item_entity in &container.items {
+                    if !to_despawn.contains(&item_entity) {
+                        to_despawn.push(item_entity);
+                    }
+                }
+            }
+            to_despawn.push(entity);
+        }
+    }
 
-    for entity in to_despawn {
+    for &entity in &to_despawn {
         if matches!(
             world.get::<ItemLocation>(entity),
             Some(ItemLocation::Ground)
@@ -4675,6 +4883,37 @@ pub fn despawn_player_equipment(world: &mut World, player: Entity) {
         }
         if world.entities().contains(entity) {
             world.despawn(entity);
+        }
+    }
+
+    // 確保 EntityMappingManager 中該玩家銀行箱的序列號映射（含推導序列號）徹底解除，
+    // 防止後續重登或重建銀行箱時發生 register_entity_with_serial 衝突。
+    let mut bank_serials_to_clear = Vec::new();
+    if let Some(s) = bank_serial_hint {
+        bank_serials_to_clear.push(s);
+    }
+    if let Some(expected) = player_serial.map(bank_box_serial)
+        && !bank_serials_to_clear.contains(&expected)
+    {
+        bank_serials_to_clear.push(expected);
+    }
+    if !bank_serials_to_clear.is_empty() {
+        let mut stale_serials = Vec::new();
+        if let Some(mapping) = world.get_resource::<EntityMappingManager>() {
+            for serial in bank_serials_to_clear {
+                if let Some(mapped) = mapping.get_entity(serial)
+                    && (to_despawn.contains(&mapped) || !world.entities().contains(mapped))
+                {
+                    stale_serials.push(serial);
+                }
+            }
+        }
+        if !stale_serials.is_empty()
+            && let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>()
+        {
+            for serial in stale_serials {
+                mapping.unregister_serial(serial);
+            }
         }
     }
 }
@@ -12936,6 +13175,104 @@ mod tests {
     }
 
     #[test]
+    fn test_open_bank_box_recovers_when_existing_container_serial_collides() {
+        let (mut world, sender) = setup();
+        let player_serial = 0x6C;
+        let (_sid, mut rx) = join(&mut world, &sender, player_serial, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, player_serial);
+
+        // 先讓其他實體佔用推導序列號，模擬序列號碰撞
+        let expected_serial = bank_box_serial(player_serial);
+        let blocker = world.spawn_empty().id();
+        assert!(
+            world
+                .resource_mut::<EntityMappingManager>()
+                .register_entity_with_serial(blocker, expected_serial)
+        );
+
+        // 建立一個無序號的既有銀行容器（內含金幣）
+        let gold = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: 250,
+                    ..Item::default()
+                },
+                ItemLocation::BankBox { owner: player },
+            ))
+            .id();
+        let gold_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_item(gold);
+        world
+            .entity_mut(gold)
+            .insert(NetworkSerial::new(gold_serial));
+
+        let existing_container = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_BANK_BOX,
+                    amount: 1,
+                    movable: false,
+                    name: "Bank Box".to_string(),
+                    ..Item::default()
+                },
+                Container {
+                    max_items: BANK_BOX_MAX_ITEMS,
+                    max_weight: BANK_BOX_MAX_WEIGHT,
+                    items: vec![gold],
+                    ..Container::default()
+                },
+                ItemLocation::Equipped {
+                    owner: player,
+                    layer: layer::BANK_BOX,
+                },
+            ))
+            .id();
+
+        let opened = open_or_load_bank_box(&mut world, player).expect("既有容器應透過改配序列號成功載入");
+        assert_eq!(opened.container, existing_container);
+        assert_eq!(opened.status, BankBoxOpenStatus::Loaded);
+        assert_ne!(opened.serial, expected_serial);
+        assert_eq!(opened.item_count, 1);
+    }
+
+    #[test]
+    fn test_open_bank_box_repairs_mismatched_bank_box_component_serial() {
+        let (mut world, sender) = setup();
+        let player_serial = 0x6D;
+        let (_sid, mut rx) = join(&mut world, &sender, player_serial, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, player_serial);
+
+        let first = open_or_load_bank_box(&mut world, player).expect("首次應建立銀行箱");
+        drain_packets(&mut rx);
+
+        // 模擬 BankBox 元件序列號與映射表實際序列號不符
+        world.entity_mut(player).insert(BankBox {
+            container: first.container,
+            serial: 0x5FFF_FFFF,
+        });
+
+        let reopened = open_or_load_bank_box(&mut world, player).expect("應自動同步修正序列號");
+        assert_eq!(reopened.status, BankBoxOpenStatus::Loaded);
+        assert_eq!(reopened.serial, first.serial);
+        assert_eq!(
+            world.get::<BankBox>(player).map(|b| b.serial),
+            Some(first.serial)
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::EquipUpdate { item_serial, .. } if *item_serial == first.serial
+            )),
+            "修正序列號時應補發 0x2E 同步正確序號"
+        );
+    }
+
+    #[test]
     fn test_open_or_load_bank_box_loads_existing_container_when_index_missing() {
         let (mut world, sender) = setup();
         let (_sid, mut rx) = join(&mut world, &sender, 0x61, 100, 100);
@@ -14102,6 +14439,196 @@ mod tests {
         despawn_player_equipment(&mut world, player);
         sync_player_items_snapshot(&mut world, player);
     }
+
+    #[test]
+    fn test_despawn_player_equipment_clears_bank_serial_mapping_and_orphans() {
+        let (mut world, sender) = setup();
+        let player_serial = 0x7A;
+        let (_sid, mut rx) = join(&mut world, &sender, player_serial, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, player_serial);
+
+        let opened = open_or_load_bank_box(&mut world, player).expect("應建立銀行箱");
+        let expected_serial = bank_box_serial(player_serial);
+        assert_eq!(opened.serial, expected_serial);
+
+        // 額外模擬一個失去 BankBox 元件指向的孤兒銀行箱容器與銀行物品
+        let orphan_gold = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: 500,
+                    weight: 500,
+                    name: "Gold".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::BankBox { owner: player },
+            ))
+            .id();
+        let orphan_gold_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_item(orphan_gold);
+        let orphan_container = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_BANK_BOX,
+                    amount: 1,
+                    movable: false,
+                    name: "Bank Box".to_string(),
+                    ..Item::default()
+                },
+                Container {
+                    max_items: BANK_BOX_MAX_ITEMS,
+                    max_weight: BANK_BOX_MAX_WEIGHT,
+                    items: vec![orphan_gold],
+                    ..Container::default()
+                },
+                ItemLocation::Equipped {
+                    owner: player,
+                    layer: layer::BANK_BOX,
+                },
+            ))
+            .id();
+        let orphan_container_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_item(orphan_container);
+
+        despawn_player_equipment(&mut world, player);
+
+        let mapping = world.resource::<EntityMappingManager>();
+        assert!(
+            mapping.get_entity(expected_serial).is_none(),
+            "登出銷毀後應從 EntityMappingManager 反註冊銀行箱推導序列號"
+        );
+        assert!(
+            mapping.get_entity(orphan_container_serial).is_none(),
+            "孤兒銀行箱容器序列號亦應一併反註冊"
+        );
+        assert!(
+            mapping.get_entity(orphan_gold_serial).is_none(),
+            "孤兒銀行物品序列號亦應一併反註冊"
+        );
+        assert!(!world.entities().contains(opened.container));
+        assert!(!world.entities().contains(orphan_container));
+        assert!(!world.entities().contains(orphan_gold));
+    }
+
+    #[test]
+    fn test_restore_player_equipment_with_bank_items_syncs_equip_on_first_open() {
+        let (mut world, sender) = setup();
+        let player_serial = 0x7B;
+        let (sid, mut rx) = join(&mut world, &sender, player_serial, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, player_serial);
+
+        let saved = PersistedPlayerItems {
+            equipped: Vec::new(),
+            backpack: Vec::new(),
+            bank_box: vec![PersistedBackpackItem {
+                item: Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: 250,
+                    weight: 250,
+                    stackable: true,
+                    movable: true,
+                    name: "Gold".to_string(),
+                    ..Item::default()
+                },
+                container_x: Some(30),
+                container_y: Some(40),
+                serial: None,
+                spellbook: None,
+            }],
+        };
+
+        let _ = restore_player_equipment(&mut world, player, player_serial, &saved);
+        assert!(world.get::<BankBox>(player).is_some(), "還原時應重建 BankBox");
+
+        open_bank_box_for_session(&mut world, sid, player, player_serial);
+        let first_out = drain_packets(&mut rx);
+        let expected_serial = bank_box_serial(player_serial);
+        assert!(
+            first_out.iter().any(|p| matches!(
+                p,
+                UoPacket::EquipUpdate {
+                    item_serial,
+                    layer: layer::BANK_BOX,
+                    parent_serial,
+                    ..
+                } if *item_serial == expected_serial && *parent_serial == player_serial
+            )),
+            "未經登入流程補發 0x2E 時，首次開箱應補發 0x2E EquipUpdate，實際={first_out:?}"
+        );
+        assert!(
+            first_out.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerOpen { serial, gump_id: BANK_BOX_GUMP_ID }
+                    if *serial == expected_serial
+            )),
+            "應下發 0x24 ContainerOpen，實際={first_out:?}"
+        );
+        assert!(
+            first_out.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerContent { items }
+                    if items.iter().any(|entry| entry.amount == 250)
+            )),
+            "應下發包含還原金幣的 0x3C ContainerContent，實際={first_out:?}"
+        );
+
+        // 第二次重開不重複發 0x2E
+        open_bank_box_for_session(&mut world, sid, player, player_serial);
+        let second_out = drain_packets(&mut rx);
+        assert!(
+            !second_out
+                .iter()
+                .any(|p| matches!(p, UoPacket::EquipUpdate { .. })),
+            "同連線重開銀行箱不應重複下發 0x2E"
+        );
+    }
+
+    #[test]
+    fn test_restore_player_equipment_with_empty_bank_initializes_bank_box() {
+        let (mut world, sender) = setup();
+        let player_serial = 0x7C;
+        let (_sid, mut rx) = join(&mut world, &sender, player_serial, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, player_serial);
+
+        let saved = PersistedPlayerItems::default();
+        let _ = restore_player_equipment(&mut world, player, player_serial, &saved);
+
+        let bank = world
+            .get::<BankBox>(player)
+            .expect("空銀行箱重登還原時亦應初始化 BankBox 元件");
+        assert_eq!(bank.serial, bank_box_serial(player_serial));
+        assert!(world.get::<Container>(bank.container).is_some());
+    }
+
+    #[test]
+    fn test_spawn_bank_box_reclaims_stale_serial_from_despawned_entity() {
+        let (mut world, sender) = setup();
+        let player_serial = 0x7D;
+        let (sid, mut rx) = join(&mut world, &sender, player_serial, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, player_serial);
+
+        let expected_serial = bank_box_serial(player_serial);
+        let stale_entity = world.spawn_empty().id();
+        assert!(
+            world
+                .resource_mut::<EntityMappingManager>()
+                .register_entity_with_serial(stale_entity, expected_serial)
+        );
+        world.despawn(stale_entity);
+
+        open_bank_box_for_session(&mut world, sid, player, player_serial);
+        let bank = world
+            .get::<BankBox>(player)
+            .expect("回收陳舊序列號後應成功建立 BankBox");
+        assert_eq!(bank.serial, expected_serial);
+    }
+
     #[test]
     fn test_bank_check_issue_double_click_redeem_and_opl_value() {
         let (mut world, sender) = setup();

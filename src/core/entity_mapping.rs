@@ -176,6 +176,19 @@ impl EntityMappingManager {
         }
     }
 
+    /// 依序列號取消註冊映射（用於清理已銷毀或孤兒實體殘留的序列號佔用）
+    pub fn unregister_serial(&mut self, serial: u32) -> Option<Entity> {
+        if let Some(entity) = self.serial_to_entity.remove(&serial) {
+            if self.entity_to_serial.get(&entity).copied() == Some(serial) {
+                self.entity_to_serial.remove(&entity);
+            }
+            debug!("取消註冊序列號 0x{:08X} (實體: {:?})", serial, entity);
+            Some(entity)
+        } else {
+            None
+        }
+    }
+
     /// 根據序列號獲取實體
     pub fn get_entity(&self, serial: u32) -> Option<Entity> {
         self.serial_to_entity.get(&serial).copied()
