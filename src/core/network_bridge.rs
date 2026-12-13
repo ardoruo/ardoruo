@@ -25,8 +25,8 @@ use tracing::{debug, error, info, warn};
 use crate::core::asset_manager::SharedAssetManager;
 use crate::core::ecs::components::{
     AccessControl, AccessLevel, CharacterAppearance, Item, Mobile, NetworkSync, ParalyzeState,
-    PersistedPlayerItems, Player, Tag, Transform, calculate_max_hp, calculate_max_mana,
-    calculate_max_stamina, calculate_max_weight, profession, world_item_light,
+    PersistedPlayerItems, Player, StatLockState, Tag, Transform, calculate_max_hp,
+    calculate_max_mana, calculate_max_stamina, calculate_max_weight, profession, world_item_light,
 };
 use crate::core::ecs::systems::bank::{
     BankAccessDenial, BankCommandDispatch, BankSpeechCommand, BankSpeechConfig,
@@ -1200,10 +1200,18 @@ impl EcsNetworkBridge {
             }
             Err(TrySendError::Full(_)) => {
                 self.stats.events_dropped_backpressure += 1;
+                warn!(
+                    "⚠️ 出站通道背壓：會話 {} 封包事件遭丟棄（累計 {} 次）",
+                    session_id, self.stats.events_dropped_backpressure
+                );
                 Err(BridgeError::OutboundFull(session_id))
             }
             Err(TrySendError::Closed(_)) => {
                 self.stats.events_dropped_closed += 1;
+                warn!(
+                    "⚠️ 出站通道關閉：會話 {} 封包事件遭丟棄（累計 {} 次）",
+                    session_id, self.stats.events_dropped_closed
+                );
                 if let Some(removed) = self.unregister_session_entry(session_id)
                     && let Some(entity) = removed.ecs_entity
                 {
@@ -1462,57 +1470,132 @@ pub fn persist_player_and_entities_atomic(
         return 0;
     }
 
-    if let Some(worker) = world
-        .get_resource::<PersistenceSystem>()
-        .and_then(|ps| ps.snapshot_worker.clone())
-    {
-        if let Err(e) = worker.try_send_entities(snapshots) {
-            warn!(
-                "⚠️ 跨實體原子快照派發至背景持久化失敗 (count={}): {}",
-                count, e
-            );
-            return 0;
+    let (worker, store) = {
+        let persistence = world.get_resource::<PersistenceSystem>();
+        (
+            persistence.and_then(|ps| ps.snapshot_worker.clone()),
+            persistence.and_then(|ps| ps.entity_repository.clone()),
+        )
+    };
+    let persisted = match worker {
+        Some(worker) => worker.try_send_entities(snapshots),
+        None => match store {
+            Some(store) => store.save_entities_data(&snapshots),
+            None => {
+                warn!(
+                    "⚠️ 跨實體原子快照無法落盤 (count={}): 背景佇列與實體倉庫皆不可用",
+                    count
+                );
+                return 0;
+            }
+        },
+    };
+    if let Err(e) = persisted {
+        warn!(
+            "⚠️ 跨實體原子快照派發至背景持久化失敗 (count={}): {}",
+            count, e
+        );
+        if let Some(mut throttle) = world.get_resource_mut::<PlayerPersistenceThrottle>() {
+            throttle.dirty_players.insert(player);
         }
-        if !world.contains_resource::<PlayerPersistenceThrottle>() {
-            world.init_resource::<PlayerPersistenceThrottle>();
-        }
-        let now = Instant::now();
-        let mut throttle = world.resource_mut::<PlayerPersistenceThrottle>();
-        throttle.dirty_players.remove(&player);
-        throttle.last_dispatched.insert(player, now);
-        if let Some(components) = player_components {
-            throttle.last_saved_components.insert(player, components);
-        }
+        return 0;
+    }
+
+    if !world.contains_resource::<PlayerPersistenceThrottle>() {
+        world.init_resource::<PlayerPersistenceThrottle>();
+    }
+    let now = Instant::now();
+    let mut throttle = world.resource_mut::<PlayerPersistenceThrottle>();
+    throttle.dirty_players.remove(&player);
+    throttle.last_dispatched.insert(player, now);
+    if let Some(components) = player_components {
+        throttle.last_saved_components.insert(player, components);
     }
     count
 }
 
-/// 立即擷取玩家快照並以非阻塞方式送往背景持久化執行緒（繞過節流，供關機／強制存檔使用）
+/// 立即擷取玩家快照並以非阻塞方式送往背景持久化執行緒（繞過節流，供關機／強制存檔使用）；
+/// 佇列背壓時先排空既有快照再重試，無背景管線時則以同步 SQLite 事務直寫，
+/// 確保關機／登出不會遺失最新技能與三圍狀態。
 pub fn persist_player_entity_immediate(world: &mut World, entity: Entity) -> Option<EntityData> {
     let snapshot = snapshot_player_entity_data(world, entity)?;
-    if let Some(worker) = world
-        .get_resource::<PersistenceSystem>()
-        .and_then(|ps| ps.snapshot_worker.clone())
-    {
-        if let Err(e) = worker.try_send_entity(snapshot.clone()) {
-            warn!(
-                "⚠️ 非阻塞派發玩家實體 {} 快照至背景持久化失敗: {}",
-                snapshot.entity_id, e
-            );
-        } else {
-            if !world.contains_resource::<PlayerPersistenceThrottle>() {
-                world.init_resource::<PlayerPersistenceThrottle>();
+    let (worker, store) = {
+        let persistence = world.get_resource::<PersistenceSystem>();
+        (
+            persistence.and_then(|ps| ps.snapshot_worker.clone()),
+            persistence.and_then(|ps| ps.entity_repository.clone()),
+        )
+    };
+
+    let persisted = match &worker {
+        Some(worker) => match worker.try_send_entity(snapshot.clone()) {
+            Ok(()) => true,
+            Err(e) => {
+                warn!(
+                    "⚠️ 派發玩家實體 {} 快照失敗（{}），排空既有佇列後重試以維持 Last-Write-Wins",
+                    snapshot.entity_id, e
+                );
+                // 先確保較舊的排隊快照完成落盤，再重試本次最新快照，避免舊資料覆蓋新資料
+                if worker.flush_blocking(Duration::from_secs(2)).is_ok() {
+                    match worker.try_send_entity(snapshot.clone()) {
+                        Ok(()) => true,
+                        Err(retry_err) => {
+                            error!(
+                                "❌ 玩家實體 {} 快照重試派發失敗: {}",
+                                snapshot.entity_id, retry_err
+                            );
+                            false
+                        }
+                    }
+                } else {
+                    error!(
+                        "❌ 玩家實體 {} 快照無法派發：背景持久化佇列排空失敗",
+                        snapshot.entity_id
+                    );
+                    false
+                }
             }
-            let now = Instant::now();
-            let mut throttle = world.resource_mut::<PlayerPersistenceThrottle>();
-            throttle.dirty_players.remove(&entity);
-            throttle.last_dispatched.insert(entity, now);
-            throttle.last_global_flush = Some(now);
-            throttle
-                .last_saved_components
-                .insert(entity, snapshot.components.clone());
-        }
+        },
+        None => match store.as_ref() {
+            Some(store) => match store.save_entity_data(&snapshot) {
+                Ok(()) => {
+                    debug!("✅ 玩家實體 {} 已同步寫入 SQLite", snapshot.entity_id);
+                    true
+                }
+                Err(e) => {
+                    error!(
+                        "❌ 玩家實體 {} 同步寫入 SQLite 失敗: {}",
+                        snapshot.entity_id, e
+                    );
+                    false
+                }
+            },
+            None => {
+                error!(
+                    "❌ 玩家實體 {} 無法落盤：背景佇列與實體倉庫皆不可用",
+                    snapshot.entity_id
+                );
+                false
+            }
+        },
+    };
+
+    if !world.contains_resource::<PlayerPersistenceThrottle>() {
+        world.init_resource::<PlayerPersistenceThrottle>();
     }
+    let now = Instant::now();
+    let mut throttle = world.resource_mut::<PlayerPersistenceThrottle>();
+    if persisted {
+        throttle.dirty_players.remove(&entity);
+        throttle.last_dispatched.insert(entity, now);
+        throttle.last_global_flush = Some(now);
+        throttle
+            .last_saved_components
+            .insert(entity, snapshot.components.clone());
+    } else {
+        throttle.dirty_players.insert(entity);
+    }
+
     Some(snapshot)
 }
 
@@ -1525,7 +1608,8 @@ pub fn persist_player_entity_non_blocking(world: &mut World, entity: Entity) -> 
         .get_resource::<PersistenceSystem>()
         .is_some_and(|ps| ps.snapshot_worker.is_some());
     if !has_worker {
-        return snapshot_player_entity_data(world, entity);
+        // 無背景管線時退回同步直寫，避免物品／技能操作只產生快照卻未落盤
+        return persist_player_entity_immediate(world, entity);
     }
 
     if !world.contains_resource::<PlayerPersistenceThrottle>() {
@@ -1549,7 +1633,7 @@ pub fn persist_player_entity_non_blocking(world: &mut World, entity: Entity) -> 
     persist_player_entity_immediate(world, entity)
 }
 
-/// 監聽在線玩家位置、戰鬥屬性、技能、個人簡介與物品快照變更，
+/// 監聽在線玩家位置、戰鬥屬性、三圍屬性／鎖定、技能、個人簡介與物品快照變更，
 /// 經節流與去重合併後以非阻塞批次方式派發背景持久化
 pub fn player_state_persistence_system(world: &mut World) {
     let Some(worker) = world
@@ -1572,6 +1656,7 @@ pub fn player_state_persistence_system(world: &mut World) {
                 Entity,
                 Option<Ref<Transform>>,
                 Option<Ref<CombatStats>>,
+                Option<Ref<Player>>,
                 Option<Ref<SkillSet>>,
                 Option<Ref<PlayerProfile>>,
                 Option<Ref<PersistedPlayerItems>>,
@@ -1580,11 +1665,13 @@ pub fn player_state_persistence_system(world: &mut World) {
 
             query
                 .iter(world)
-                .filter_map(|(entity, t, cs, ss, pp, pi, rq)| {
+                .filter_map(|(entity, t, cs, p, ss, pp, pi, rq)| {
                     let changed =
                         t.as_ref().is_some_and(|c| {
                             c.last_changed().is_newer_than(last_run_tick, this_tick)
                         }) || cs.as_ref().is_some_and(|c| {
+                            c.last_changed().is_newer_than(last_run_tick, this_tick)
+                        }) || p.as_ref().is_some_and(|c| {
                             c.last_changed().is_newer_than(last_run_tick, this_tick)
                         }) || ss.as_ref().is_some_and(|c| {
                             c.last_changed().is_newer_than(last_run_tick, this_tick)
@@ -1653,7 +1740,15 @@ pub fn player_state_persistence_system(world: &mut World) {
                     }
                 }
                 Err(e) => {
-                    warn!("⚠️ 非阻塞批次派發在線玩家快照至背景持久化失敗: {}", e);
+                    // 派發失敗（佇列已滿／管線關閉）：保留 dirty 旗標，下一輪節流視窗重新嘗試
+                    let mut throttle = world.resource_mut::<PlayerPersistenceThrottle>();
+                    for (entity, _) in changed_entries {
+                        throttle.dirty_players.insert(entity);
+                    }
+                    warn!(
+                        "⚠️ 在線玩家快照派發至背景持久化失敗，已保留待存檔標記: {}",
+                        e
+                    );
                 }
             }
         }
@@ -1910,6 +2005,12 @@ pub fn process_network_commands_in_world(world: &mut World) -> usize {
                     });
 
                 if let Some(serial) = serial_hint {
+                    // 斷線／舊連線被替換時同步釋放該角色的抓取狀態，避免新舊連線交錯污染。
+                    crate::core::item_network::cleanup_holding_state_on_disconnect(
+                        world,
+                        serial,
+                        target_entity,
+                    );
                     crate::core::ecs::systems::resurrection::clear_resurrection_state_for_player(
                         world,
                         serial,
@@ -5432,7 +5533,7 @@ pub(crate) fn build_status_bar_packet(
             weight: inv.map_or(player.current_weight, |i| i.current_weight),
             max_weight: inv.map_or(fallback_max_weight, |i| i.max_weight),
             race: app.map_or(0, |a| a.race),
-            stat_cap: 225,
+            stat_cap: player.stat_cap.max(1),
             followers: 0,
             max_followers: 5,
             fire_resist: metrics.fire_resist,
@@ -6957,6 +7058,9 @@ fn handle_open_virtue_gump_in_world(world: &mut World, session_id: SessionId, pl
 
 /// 處理 `0xBF` ExtendedCommand：美德按鈕 (`0x001F`)、點擊法術書圖示施法
 /// (`0x001C`)、武器戰技切換 (`0x0019`) 與清除戰技圖示 (`0x0021`)。
+/// `0xBF` 子命令：客戶端調整三圍鎖定（ClassicUO `StatLockChange`）。
+const EXTENDED_CMD_STAT_LOCK_CHANGE: u16 = 0x001A;
+
 fn handle_player_extended_command_in_world(
     world: &mut World,
     session_id: SessionId,
@@ -7021,6 +7125,48 @@ fn handle_player_extended_command_in_world(
         EXTENDED_CMD_PARTY => {
             // 0xBF 0x0006：組隊邀請、接受／拒絕、退出／踢除與成員表同步。
             party::handle_party_command(world, session_id, player_serial, payload);
+        }
+        EXTENDED_CMD_STAT_LOCK_CHANGE => {
+            // 0xBF 0x001A：客戶端調整三圍鎖定（stat: 0=Str, 1=Dex, 2=Int；lock: 0=Up, 1=Down, 2=Locked）。
+            if payload.len() < 2 {
+                warn!(
+                    "⚠️ 丟棄過短的 0xBF 0x001A StatLockChange（會話 {} serial=0x{:08X}）",
+                    session_id, player_serial
+                );
+                return;
+            }
+            let lock = match payload[1] {
+                0 => Some(StatLockState::Up),
+                1 => Some(StatLockState::Down),
+                2 => Some(StatLockState::Locked),
+                _ => None,
+            };
+            let Some(lock) = lock else {
+                warn!(
+                    "⚠️ 丟棄非法三圍鎖定值 {}（會話 {} serial=0x{:08X}）",
+                    payload[1], session_id, player_serial
+                );
+                return;
+            };
+            let Some(mut player) = world.get_mut::<Player>(player_entity) else {
+                return;
+            };
+            match payload[0] {
+                0 => player.strength_lock = lock,
+                1 => player.dexterity_lock = lock,
+                2 => player.intelligence_lock = lock,
+                other => {
+                    warn!(
+                        "⚠️ 丟棄非法三圍索引 {}（會話 {} serial=0x{:08X}）",
+                        other, session_id, player_serial
+                    );
+                    return;
+                }
+            }
+            debug!(
+                "🔒 0xBF 0x001A StatLockChange serial=0x{:08X} stat={} lock={:?}",
+                player_serial, payload[0], lock
+            );
         }
         other => {
             debug!(
@@ -8065,6 +8211,9 @@ fn handle_player_enter_world_in_world(
             equipped
         }
     };
+    // 登入／重連時清除殘留 Holding：舊連線中斷留下的游標抓取物品先歸位，
+    // 避免殘留 `ItemLocation::Carried` 讓後續 `0x07` 全被 ALREADY_HOLDING 拒絕。
+    crate::core::item_network::reset_holding_state_on_login(world, ecs_entity, player_serial);
     let (init_weight, init_max_weight) = world
         .get::<Inventory>(ecs_entity)
         .map_or((0, profile.max_weight), |inv| {
@@ -9238,9 +9387,22 @@ mod tests {
             .id()
     }
 
+    /// 於測試世界補上世界級平坦資產，隔離全域 `script_assets()` 對刷怪落點取樣的汙染。
+    ///
+    /// `pick_spawn_position` 在缺少 `SharedAssetManager` 資源時會退回全域
+    /// 資產（其他法術／腳本測試常設為 64x64 小地圖），導致 (100,100) 等測試
+    /// 座標取樣失敗而完全不生成 NPC。補上本地資產後，落點解析與生產環境
+    /// 「進世界必有資產」一致。
+    fn install_flat_test_assets(world: &mut World) {
+        use crate::core::asset_manager::{AssetManager, MemoryTerrain, SharedAssetManager};
+        let terrain = MemoryTerrain::new().with_flat_map(0, 256, 256, 0);
+        world.insert_resource(SharedAssetManager(AssetManager::from_memory_terrain(terrain)));
+    }
+
     #[test]
     fn test_spawner_npc_broadcasts_draw_object_to_nearby_players() {
         let (mut world, sender) = setup_world();
+        install_flat_test_assets(&mut world);
         let (_near, mut rx_near) = join(&mut world, &sender, 1, 100, 100);
         let (_far, mut rx_far) = join(&mut world, &sender, 2, 500, 500);
         drain(&mut rx_near);
@@ -9278,6 +9440,7 @@ mod tests {
     #[test]
     fn test_enter_world_syncs_preexisting_spawned_npcs() {
         let (mut world, sender) = setup_world();
+        install_flat_test_assets(&mut world);
         spawn_test_spawner(&mut world, 100.0, 100.0);
         crate::core::ecs::systems::spawner::spawner_tick_system(&mut world);
         // 無會話在線時只生成、不廣播
@@ -9300,9 +9463,14 @@ mod tests {
 
     #[test]
     fn test_npc_movement_sync_broadcasts_update_mobile_on_ai_step() {
+        use crate::core::ecs::systems::movement::terrain::TerrainManager;
         use bevy_ecs::schedule::{IntoScheduleConfigs, Schedule};
 
         let (mut world, sender) = setup_world();
+        install_flat_test_assets(&mut world);
+        // 純邏輯世界仍需至少一種 2D 驗證資料來源（地形旗標）才允許 AI 步進；
+        // 與 `monster_ai` / `followers` / `guard_patrol` 測試一致補上 TerrainManager。
+        world.insert_resource(TerrainManager::new());
         let (_near, mut rx_near) = join(&mut world, &sender, 1, 100, 100);
         let (_far, mut rx_far) = join(&mut world, &sender, 2, 500, 500);
         drain(&mut rx_near);
@@ -9887,7 +10055,8 @@ mod tests {
                 gump_id: GUMP_ID_HELP,
                 text_lines,
                 ..
-            }) if text_lines.iter().any(|l| l.contains("Welcome to ArdorUO"))
+            }) if text_lines.iter().any(|l| l.contains("求助單"))
+                && text_lines.iter().any(|l| l.contains("請描述遇到的問題"))
         )));
     }
 
@@ -13168,6 +13337,122 @@ mod tests {
         assert!(first.is_some(), "冷卻期滿後的首次非阻塞保存應立即派發");
         assert!(second.is_none(), "冷卻期內重複非阻塞保存應改為延後合併");
         assert!(immediate.is_some(), "關機／強制保存應繞過節流立即派發");
+
+        worker.shutdown().await.expect("關閉背景 worker 失敗");
+    }
+
+    #[tokio::test]
+    async fn test_player_only_stat_lock_and_skill_gain_changes_are_persisted() {
+        let dir = tempfile::tempdir().expect("建立臨時目錄失敗");
+        let db_path = dir.path().join("player_stat_skill_persist.db");
+        let inner_store = Arc::new(
+            crate::persistence::SqliteEntityStore::open(&db_path).expect("開啟 SQLite 失敗"),
+        );
+        let store: Arc<dyn crate::persistence::EntityStore> = inner_store.clone();
+        let worker = crate::persistence::SnapshotPersistenceHandle::spawn(store.clone(), 32)
+            .expect("建立背景快照 worker 失敗");
+
+        let mut world = World::new();
+        let mut persistence = PersistenceSystem::new(Some(store), None, Default::default());
+        persistence.set_snapshot_worker(worker.clone());
+        world.insert_resource(persistence);
+        world.insert_resource(PlayerPersistenceThrottle::with_interval(
+            Duration::from_millis(30),
+        ));
+
+        let mut player = Player::new("acct_skill", "SkillHero", 0x0002_0001);
+        player.strength = 100;
+        player.dexterity = 80;
+        player.intelligence = 70;
+        player.stat_cap = 225;
+        player.stat_max = 100;
+
+        let mut skills = SkillSet::new();
+        let mut swordsmanship = Skill::new(SkillId::Swordsmanship, "Swordsmanship");
+        swordsmanship.value = 50.0;
+        skills.add_skill(swordsmanship);
+
+        let entity = world
+            .spawn((
+                SessionLink {
+                    session_id: SessionId(7),
+                    player_serial: 0x0002_0001,
+                    persistent_entity_id: 9001,
+                },
+                player,
+                skills,
+                Transform::new(Vec3::new(100.0, 200.0, 0.0), 0, 0),
+                CombatStats {
+                    strength: 100,
+                    dexterity: 80,
+                    intelligence: 70,
+                    ..CombatStats::default()
+                },
+            ))
+            .id();
+
+        // 僅修改 Player（三圍上限與鎖定），不觸碰 CombatStats / SkillSet，
+        // 驗證變更偵測確實涵蓋 Player 組件本身。
+        {
+            let mut player = world.get_mut::<Player>(entity).expect("玩家應存在");
+            player.stat_cap = 240;
+            player.stat_max = 105;
+            player.strength_lock = StatLockState::Down;
+            player.dexterity_lock = StatLockState::Locked;
+            player.intelligence_lock = StatLockState::Up;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        player_state_persistence_system(&mut world);
+        worker
+            .flush(Duration::from_secs(2))
+            .await
+            .expect("三圍鎖定落盤失敗");
+
+        let mut reload_world = World::new();
+        let reloaded = inner_store
+            .load_entity(9001, &mut reload_world)
+            .expect("應能載入玩家實體");
+        let loaded_player = reload_world.get::<Player>(reloaded).expect("應還原 Player");
+        assert_eq!(loaded_player.stat_cap, 240);
+        assert_eq!(loaded_player.stat_max, 105);
+        assert_eq!(loaded_player.strength_lock, StatLockState::Down);
+        assert_eq!(loaded_player.dexterity_lock, StatLockState::Locked);
+        assert_eq!(loaded_player.intelligence_lock, StatLockState::Up);
+
+        // 技能 +0.1 成長與鎖定變更同樣應落盤（值／上限／鎖定狀態）
+        {
+            let mut skills = world.get_mut::<SkillSet>(entity).expect("技能組應存在");
+            assert!(skills.gain_skill(SkillId::Swordsmanship, 0.1));
+            let skill = skills
+                .get_skill_mut(SkillId::Swordsmanship)
+                .expect("應有劍術技能");
+            skill.cap = 100.0;
+            skill.lock_state = SkillLockState::Locked;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        player_state_persistence_system(&mut world);
+        worker
+            .flush(Duration::from_secs(2))
+            .await
+            .expect("技能成長落盤失敗");
+
+        let mut reload_world = World::new();
+        let reloaded = inner_store
+            .load_entity(9001, &mut reload_world)
+            .expect("應能載入玩家實體");
+        let loaded_skills = reload_world
+            .get::<SkillSet>(reloaded)
+            .expect("應還原 SkillSet");
+        let swordsmanship = loaded_skills
+            .get_skill(SkillId::Swordsmanship)
+            .expect("應還原劍術技能");
+        assert!(
+            (swordsmanship.value - 50.1).abs() < 1e-4,
+            "技能 +0.1 應落盤，實際 {}",
+            swordsmanship.value
+        );
+        assert_eq!(swordsmanship.cap, 100.0);
+        assert_eq!(swordsmanship.lock_state, SkillLockState::Locked);
 
         worker.shutdown().await.expect("關閉背景 worker 失敗");
     }

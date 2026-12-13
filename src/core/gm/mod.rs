@@ -6,4 +6,5 @@
 
 pub mod help_page;
 pub mod inspect;
+pub mod test_commands;
 pub mod world_service;

@@ -9,6 +9,7 @@ use rhai::{Engine, Map, Scope};
 use ardor_uo::core::ecs::components::{Player, Transform};
 use ardor_uo::core::ecs::events::QuestCompletedEvent;
 use ardor_uo::core::ecs::systems::inventory::Inventory;
+use ardor_uo::core::ecs::systems::movement::terrain::TerrainManager;
 use ardor_uo::core::ecs::systems::quest_rewards::{QuestRewardSystem, quest_reward_system};
 use ardor_uo::core::ecs::systems::quest_script_api::register_quest_api;
 use ardor_uo::core::ecs::systems::quest_system::{QuestEvent, QuestManager};
@@ -61,6 +62,9 @@ fn setup_escort_world(start_x: i32, start_y: i32) -> EscortTestContext {
         *qm = QuestManager::default();
     }
     world.insert_resource(QuestManager::default());
+    // 護送 NPC 透過 Entity::move_entity 逐步跟隨：P5 收斂後 MoveEntity 需至少
+    // 一種 2D 驗證資料來源（地形旗標）才放行邏輯世界步進
+    world.insert_resource(TerrainManager::new());
 
     let player_serial = 0x0000_3001u32;
     net_sender

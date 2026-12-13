@@ -449,6 +449,7 @@ pub fn import_statics_str_to_index(
         // 不可套用生物用的 resolve_spawn_z，否則牆面裝飾會大量觸發無可站立表面警告且高度錯位。
         let resolved_z = entry.z.clamp(i32::from(i8::MIN), i32::from(i8::MAX)) as i8;
         let key = idempotency_key(entry);
+        assets.register_deco_obstacle(entry.map_id, ux, uy, resolved_z, entry.item_id);
         if index.insert_if_absent(key, entry.map_id, entry.item_id, ux, uy, resolved_z, 0) {
             report.spawned += 1;
         } else {
@@ -809,10 +810,7 @@ fn spawn_deco_entity(world: &mut World, assets: &AssetManager, entry: &DecoEntry
         return;
     }
 
-    let name = entry
-        .label
-        .clone()
-        .unwrap_or_else(|| entry.kind.tag().to_string());
+    let name = resolve_deco_display_name(entry.kind, entry.label.as_deref());
     let mut item = Item::new(entry.item_id, &name);
     item.movable = false;
 
@@ -959,6 +957,42 @@ pub fn parse_deco_line(raw: &str, current_map: u8) -> Result<Option<LineAction>,
     })))
 }
 
+/// 移除尾端 `#` + 純數字（Cliloc 編號殘留，例如 `店名#1016093`）
+fn strip_cliloc_suffix(raw: &str) -> &str {
+    let mut current = raw.trim();
+    // 支援半形 `#` 與全形 `＃`，並可連續剝除多個尾端編號
+    while let Some(pos) = current.rfind(['#', '＃']) {
+        let marker_len = current[pos..].chars().next().map_or(1, char::len_utf8);
+        let digits = current[pos + marker_len..].trim();
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            break;
+        }
+        current = current[..pos].trim_end();
+    }
+    current.trim()
+}
+
+/// 解析裝飾物件的玩家可見名稱：去除 Cliloc 編號殘留，空值時依類型回退為可讀名稱
+pub(crate) fn resolve_deco_display_name(kind: DecoKind, label: Option<&str>) -> String {
+    let raw = label.map(str::trim).unwrap_or_default();
+    let cleaned = strip_cliloc_suffix(raw);
+    if !cleaned.is_empty() {
+        return cleaned.to_string();
+    }
+    // 純 Cliloc 編號（如 `#1016093`）無自訂店名：維持原始值，交由客戶端既有路徑處理，不以 `Sign` 覆蓋
+    if !raw.is_empty() {
+        return raw.to_string();
+    }
+    match kind {
+        DecoKind::Door => "Door",
+        DecoKind::Sign => "Sign",
+        DecoKind::PublicMoongate => "Moongate",
+        DecoKind::Banker => "Banker",
+        DecoKind::Static => "",
+    }
+    .to_string()
+}
+
 /// 去除 `#` 或 `//` 註解（引號內不視為註解）
 fn strip_comment(raw: &str) -> &str {
     let bytes = raw.as_bytes();
@@ -1054,6 +1088,31 @@ fn parse_u32(raw: &str) -> Option<u32> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn deco_display_name_never_leaks_tag_or_cliloc_number() {
+        use super::{DecoKind, resolve_deco_display_name};
+        assert_eq!(resolve_deco_display_name(DecoKind::Door, None), "Door");
+        assert_eq!(resolve_deco_display_name(DecoKind::Sign, Some("#1016093")), "#1016093");
+        assert_eq!(resolve_deco_display_name(DecoKind::Sign, None), "Sign");
+        assert_eq!(resolve_deco_display_name(DecoKind::Sign, Some("  ")), "Sign");
+        assert_eq!(
+            resolve_deco_display_name(DecoKind::Sign, Some("B城銀行#1016093")),
+            "B城銀行"
+        );
+        assert_eq!(
+            resolve_deco_display_name(DecoKind::Sign, Some("B城銀行 ＃1016093 ")),
+            "B城銀行"
+        );
+        assert_eq!(resolve_deco_display_name(DecoKind::Sign, Some("B城銀行")), "B城銀行");
+        assert_eq!(resolve_deco_display_name(DecoKind::Sign, Some("Shop #1 Sign")), "Shop #1 Sign");
+        assert_eq!(
+            resolve_deco_display_name(DecoKind::Sign, Some("The Bakery #1016093")),
+            "The Bakery"
+        );
+        assert_eq!(resolve_deco_display_name(DecoKind::Sign, Some("Bank #1")), "Bank");
+        assert_eq!(resolve_deco_display_name(DecoKind::Sign, Some("Smith")), "Smith");
+    }
+
     use super::*;
     use crate::core::asset_manager::{AssetManager, MemoryTerrain};
     use std::io::Write;

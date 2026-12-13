@@ -79,8 +79,26 @@ pub struct PersistenceStorage {
 
 impl PersistenceStorage {
     /// 依 `StorageConfig` 開啟儲存實例
+    ///
+    /// 開啟前先套用版本化 SQL 遷移（`database/migrations/*.sql`）：
+    /// 資料庫檔不存在時即由腳本建立，已存在時只套用未記錄的補丁。
+    /// 這取代了把 `ardor.sqlite` 二進位檔納入版控的做法。
     pub fn open(config: &StorageConfig) -> PersistenceResult<Self> {
-        let sqlite = SqliteDb::open(config.sqlite_path())?;
+        let sqlite_path = config.sqlite_path();
+        let migrations_dir = crate::persistence::migrations::migrations_dir_for(&sqlite_path);
+        match crate::persistence::migrations::apply_migrations(&sqlite_path, &migrations_dir) {
+            Ok(0) => {}
+            Ok(applied) => tracing::info!(
+                applied,
+                dir = %migrations_dir.display(),
+                "🗃️ SQLite 遷移完成"
+            ),
+            Err(error) => {
+                tracing::error!(%error, dir = %migrations_dir.display(), "SQLite 遷移失敗");
+                return Err(error);
+            }
+        }
+        let sqlite = SqliteDb::open(sqlite_path)?;
         let account_store = Arc::new(SqliteAccountStore::from_db(sqlite.clone())?);
         let entity_store = Arc::new(SqliteEntityStore::from_db(sqlite.clone())?);
         let quest_store = Arc::new(SqliteQuestStore::from_db(sqlite.clone())?);

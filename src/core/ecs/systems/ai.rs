@@ -12,6 +12,9 @@ use crate::core::asset_manager::SharedAssetManager;
 use crate::core::ecs::components::{Mobile, Transform};
 use crate::core::ecs::systems::combat::CombatStats;
 use crate::core::ecs::systems::guards::GuardedRegions;
+use crate::core::ecs::systems::housing::HouseBlockers;
+use crate::core::ecs::systems::movement::terrain::TerrainManager;
+use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::ecs::systems::monster_ai::{MAX_AI_STEP_Z_DELTA, coord_to_u16};
 use crate::core::ecs::systems::spawner::is_spawn_tile_clear;
 use crate::core::ecs::systems::region_notice::{
@@ -516,6 +519,9 @@ fn resolve_ai_single_step(
     map_id: u8,
     from: (i32, i32, i8),
     goal: (f32, f32),
+    doors: Option<&DoorBlockers>,
+    houses: Option<&HouseBlockers>,
+    terrain: Option<&TerrainManager>,
 ) -> Option<(i32, i32, i8)> {
     let gx = goal.0.round() as i32;
     let gy = goal.1.round() as i32;
@@ -526,6 +532,13 @@ fn resolve_ai_single_step(
     }
     let nx = from.0.checked_add(dx)?;
     let ny = from.1.checked_add(dy)?;
+    // 與玩家／寵物／守衛共用同一套碰撞入口：門扇（開啟豁免）→ 房屋 → 地形旗標 → 靜態與動態物件淨空。
+    if doors.is_some_and(|db| db.is_blocked_at(nx, ny, map_id, from.2))
+        || houses.is_some_and(|hb| hb.is_blocked(nx, ny, map_id))
+        || terrain.is_some_and(|tm| !tm.is_passable(nx, ny, u16::from(map_id)))
+    {
+        return None;
+    }
     let res = assets.can_move_step(map_id, from.0, from.1, from.2, nx, ny)?;
     if (i32::from(res.new_z) - i32::from(from.2)).abs() > MAX_AI_STEP_Z_DELTA {
         return None;
@@ -546,11 +559,17 @@ pub fn ai_behavior_system(
     )>,
     assets: Option<Res<SharedAssetManager>>,
     config: Res<AIConfig>,
+    door_blockers: Option<Res<DoorBlockers>>,
+    house_blockers: Option<Res<HouseBlockers>>,
+    terrain: Option<Res<TerrainManager>>,
 ) {
     // 未注入資產管理器（例如純邏輯測試世界）時略過地形相關行為，避免主排程驗證失敗而 panic
     let Some(assets) = assets else {
         return;
     };
+    let doors = door_blockers.as_deref();
+    let houses = house_blockers.as_deref();
+    let terrain = terrain.as_deref();
     for (mut controller, mut transform, _stats, mut mobile, home, target) in
         ai_entities.iter_mut()
     {
@@ -571,7 +590,9 @@ pub fn ai_behavior_system(
                             home.position.0 + angle.cos() * distance,
                             home.position.1 + angle.sin() * distance,
                         );
-                        let step = resolve_ai_single_step(&assets, map_id, from_tile, target)
+                        let step = resolve_ai_single_step(
+                            &assets, map_id, from_tile, target, doors, houses, terrain,
+                        )
                             .filter(|_| {
                                 assets.has_line_of_sight(
                                     map_id,
@@ -600,9 +621,9 @@ pub fn ai_behavior_system(
                     let dist = ((last_pos.0 - pos.x).powi(2) + (last_pos.1 - pos.y).powi(2)).sqrt();
                     if dist <= 1.5 {
                         mobile.stop_moving();
-                    } else if let Some((nx, ny, nz)) =
-                        resolve_ai_single_step(&assets, map_id, from_tile, last_pos)
-                    {
+                    } else if let Some((nx, ny, nz)) = resolve_ai_single_step(
+                        &assets, map_id, from_tile, last_pos, doors, houses, terrain,
+                    ) {
                         mobile.start_moving_to(Vec3::new(nx as f32, ny as f32, f32::from(nz)));
                     } else {
                         // 受阻（牆體／懸崖／淨空不足）：原地停留，不繞過碰撞檢查。
@@ -620,7 +641,7 @@ pub fn ai_behavior_system(
                     let dy = pos.y - last_pos.1;
                     let flee = (pos.x + dx, pos.y + dy);
                     if let Some((nx, ny, nz)) =
-                        resolve_ai_single_step(&assets, map_id, from_tile, flee)
+                        resolve_ai_single_step(&assets, map_id, from_tile, flee, doors, houses, terrain)
                     {
                         mobile.start_moving_to(Vec3::new(nx as f32, ny as f32, f32::from(nz)));
                     } else {
@@ -646,9 +667,9 @@ pub fn ai_behavior_system(
                             transform.position.z = f32::from(z);
                         }
                         controller.current_behavior = Behavior::Idle;
-                    } else if let Some((nx, ny, nz)) =
-                        resolve_ai_single_step(&assets, map_id, from_tile, home.position)
-                    {
+                    } else if let Some((nx, ny, nz)) = resolve_ai_single_step(
+                        &assets, map_id, from_tile, home.position, doors, houses, terrain,
+                    ) {
                         mobile.start_moving_to(Vec3::new(nx as f32, ny as f32, f32::from(nz)));
                     } else {
                         mobile.stop_moving();

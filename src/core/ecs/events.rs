@@ -35,6 +35,15 @@ pub struct SkillUsedEvent {
     pub timestamp: Instant,
 }
 
+/// 三圍屬性（Str/Dex/Int）成長事件；由技能檢定管線發出，供狀態列與提示系統下發 `0x11` / `0xAE`。
+#[derive(Event, Message, Debug, Clone)]
+pub struct StatGainedEvent {
+    pub entity: Entity,
+    pub kind: crate::core::ecs::components::StatKind,
+    pub new_value: u16,
+    pub timestamp: Instant,
+}
+
 /// 施法詠唱完成事件（供後續 T-03-14 目標游標與效果結算串接）
 #[derive(Event, Message, Debug, Clone)]
 pub struct SpellCastCompletedEvent {

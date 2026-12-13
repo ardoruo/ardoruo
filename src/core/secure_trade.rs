@@ -1764,9 +1764,25 @@ mod tests {
 
         handle_lift_item(&mut world, alice_sid, 0x0000_0011, 0x4000_2003, 20);
 
-        assert_eq!(world.get::<Item>(gold).map(|i| i.amount), Some(30));
+        // 對齊 ServUO `Lift`/`LiftItemDupe`：交易容器內來源實體留在游標（20），
+        // 另建剩餘 30 的新堆疊並同步雙方 0x25。
         let carried = world.get::<CarriedItem>(alice).expect("應持有拆出的堆疊");
-        assert_eq!(world.get::<Item>(carried.item).map(|i| i.amount), Some(20));
+        assert_eq!(
+            world.get::<Item>(carried.item).map(|i| i.amount),
+            Some(20),
+            "游標應持拆分數量"
+        );
+        assert_eq!(
+            world.get::<Item>(gold).map(|i| i.amount),
+            Some(20),
+            "游標沿用來源實體，剩餘 30 另建新堆疊"
+        );
+        let remainder = world
+            .query::<(Entity, &Item)>()
+            .iter(&world)
+            .find(|(entity, item)| *entity != gold && item.item_id == 0x0EED && item.amount == 30)
+            .map(|(entity, _)| entity)
+            .expect("應建立剩餘 30 的新實體");
 
         let reg_session = world
             .resource::<SecureTradeRegistry>()
@@ -1777,16 +1793,24 @@ mod tests {
 
         let alice_packets = drain_packets(&mut alice_rx);
         let bob_packets = drain_packets(&mut bob_rx);
-        assert!(alice_packets.iter().any(|p| matches!(
-            p,
-            UoPacket::AddToContainer(info)
-                if info.serial == 0x4000_2003 && info.amount == 30
-        )));
-        assert!(bob_packets.iter().any(|p| matches!(
-            p,
-            UoPacket::AddToContainer(info)
-                if info.serial == 0x4000_2003 && info.amount == 30
-        )));
+        let remainder_serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(remainder)
+            .expect("剩餘堆疊應有 serial");
+        let has_remainder_refresh = |packets: &[UoPacket]| {
+            packets.iter().any(|p| {
+                matches!(p, UoPacket::AddToContainer(info)
+                    if info.serial == remainder_serial && info.amount == 30)
+            })
+        };
+        assert!(
+            has_remainder_refresh(&alice_packets),
+            "拆分方應收到剩餘 30 新堆疊的 0x25: {alice_packets:?}"
+        );
+        assert!(
+            has_remainder_refresh(&bob_packets),
+            "交易對端應收到剩餘 30 新堆疊的 0x25: {bob_packets:?}"
+        );
         assert!(alice_packets.iter().any(|p| matches!(
             p,
             UoPacket::SecureTrade {

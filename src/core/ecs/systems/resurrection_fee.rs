@@ -302,6 +302,7 @@ mod tests {
                     item_id: ITEM_ID_GOLD,
                     amount: gold,
                     weight: 1,
+                    stackable: true,
                     name: "Gold".to_string(),
                     ..Item::default()
                 },
@@ -316,6 +317,21 @@ mod tests {
             serial: 0x6000_0001,
         });
         bank_container
+    }
+
+    #[test]
+    fn test_resurrection_fee_bank_gold_stackable() {
+        let mut world = World::new();
+        let player = world.spawn(Player::default()).id();
+        let bank_container = spawn_bank_on_player(&mut world, player, 250);
+
+        let gold_entity = world
+            .get::<Container>(bank_container)
+            .and_then(|container| container.items.first().copied());
+        let is_stackable = gold_entity
+            .and_then(|entity| world.get::<Item>(entity))
+            .is_some_and(|item| item.stackable);
+        assert!(is_stackable, "復活費用流程建立的銀行箱金幣應可堆疊");
     }
 
     fn at_utc_plus_8(year: i32, month: u32, day: u32, hour: u32) -> DateTime<Utc> {

@@ -281,7 +281,7 @@ impl Default for Config {
                 auto_register: false,
             },
             database: DatabaseConfig {
-                path: "data/ardor_data.db".to_string(),
+                path: "database/ardor_data.db".to_string(),
             },
             assets: AssetsConfig::default(),
             operations: OperationsConfig::default(),

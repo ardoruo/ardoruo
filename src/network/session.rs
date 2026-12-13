@@ -437,6 +437,8 @@ where
     const ECS_CONTROL_TIMEOUT: Duration = Duration::from_millis(500);
     /// ECS 關鍵生命週期命令（如 PlayerEnterWorld）投遞逾時
     const ECS_ENTER_WORLD_TIMEOUT: Duration = Duration::from_secs(1);
+    /// ECS 物品抬放命令（`0x07`/`0x08`）背壓等待逾時；丟棄會造成游標狀態錯位
+    const ECS_ITEM_COMMAND_TIMEOUT: Duration = Duration::from_millis(250);
     /// ECS 斷線快照擷取與背景落盤確認等待逾時
     const ECS_DISCONNECT_PERSIST_TIMEOUT: Duration = Duration::from_secs(1);
 
@@ -554,6 +556,23 @@ where
         if let Err(e) = ecs_tx.try_send(cmd) {
             warn!(
                 "⚠️ [{}] 送往 ECS 命令失敗（背壓或通道關閉）: {}",
+                self.addr, e
+            );
+        }
+    }
+
+    /// 物品抬放命令（可能改變游標持有狀態）投遞：通道滿載時短暫等待背壓，
+    /// 而非直接靜默丟棄造成伺服器與客戶端游標狀態永久錯位。
+    async fn send_ecs_item_command(&self, cmd: NetToEcsCommand) {
+        let Some(ecs_tx) = &self.ecs_tx else {
+            return;
+        };
+        if let Err(e) = ecs_tx
+            .send_timeout(cmd, Self::ECS_ITEM_COMMAND_TIMEOUT)
+            .await
+        {
+            warn!(
+                "⚠️ [{}] 物品抬放命令未送達 ECS（游標狀態可能不同步）: {}",
                 self.addr, e
             );
         }
@@ -1031,12 +1050,13 @@ where
                 if let (Some(session_id), Some(player_serial)) =
                     (self.session_id, self.player_serial)
                 {
-                    self.try_send_ecs_command(NetToEcsCommand::PlayerLiftItem {
+                    self.send_ecs_item_command(NetToEcsCommand::PlayerLiftItem {
                         session_id,
                         player_serial,
                         item_serial: serial,
                         amount,
-                    });
+                    })
+                    .await;
                 }
             }
             UoPacket::DropItem {
@@ -1049,7 +1069,7 @@ where
                 if let (Some(session_id), Some(player_serial)) =
                     (self.session_id, self.player_serial)
                 {
-                    self.try_send_ecs_command(NetToEcsCommand::PlayerDropItem {
+                    self.send_ecs_item_command(NetToEcsCommand::PlayerDropItem {
                         session_id,
                         player_serial,
                         item_serial: serial,
@@ -1057,7 +1077,8 @@ where
                         y,
                         z,
                         container,
-                    });
+                    })
+                    .await;
                 }
             }
             UoPacket::EquipRequest {

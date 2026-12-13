@@ -24,7 +24,7 @@ use std::time::Instant;
 use bevy_ecs::prelude::*;
 use thiserror::Error;
 
-use crate::core::asset_manager::SharedAssetManager;
+use crate::core::asset_manager::{MoveBody, SharedAssetManager};
 use crate::core::ecs::components::{AccessControl, Mobile, Player, SummonComponent, Transform};
 use crate::core::ecs::events::{DamageEvent, MonsterAggroEvent};
 use crate::core::ecs::systems::ai::Behavior;
@@ -118,6 +118,8 @@ pub struct MonsterAiConfig {
     aggro_enabled: bool,
     /// 生物棲地與可通行表面類型（陸生／純水生／水陸兩棲）。
     habitat: CreatureHabitat,
+    /// 生物體型（身高與步高上限）：預設標準人形，小型動物由出生端依 body ID 覆寫。
+    body: MoveBody,
 }
 
 impl MonsterAiConfig {
@@ -151,6 +153,7 @@ impl MonsterAiConfig {
             idle_duration_ticks: DEFAULT_IDLE_DURATION_TICKS,
             aggro_enabled,
             habitat: CreatureHabitat::LandOnly,
+            body: MoveBody::PLAYER,
         })
     }
 
@@ -203,12 +206,29 @@ impl MonsterAiConfig {
         self.habitat
     }
 
+    /// 覆寫生物體型（身高與步高上限）；`MoveBody::PLAYER` 為向後相容的預設值。
+    pub fn with_body_profile(mut self, body: MoveBody) -> Self {
+        self.body = body;
+        self
+    }
+
+    /// 取得生物體型參數（供移動與碰撞淨空判定使用）。
+    pub fn body_profile(&self) -> MoveBody {
+        self.body
+    }
+
     pub fn home_x(&self) -> u16 {
         self.home_x
     }
 
     pub fn home_y(&self) -> u16 {
         self.home_y
+    }
+
+    /// 更新歸巢座標（供水域脫困時將非法出生點遷移至最近合法陸地格）。
+    pub fn relocate_home(&mut self, home_x: u16, home_y: u16) {
+        self.home_x = home_x;
+        self.home_y = home_y;
     }
 
     pub fn map_id(&self) -> u8 {
@@ -307,6 +327,15 @@ impl MonsterAiState {
 
     pub fn current_direction(&self) -> Direction {
         self.current_direction
+    }
+
+    /// 水域脫困傳送後重置狀態機，避免殘留海上追擊目標或巡邏步數。
+    pub fn reset_after_recovery(&mut self) {
+        self.kind = MonsterAiStateKind::Idle;
+        self.target = None;
+        self.idle_ticks_remaining = 0;
+        self.wander_steps_remaining = 0;
+        self.pacified_until = None;
     }
 
     fn next_u32(&mut self) -> u32 {
@@ -684,6 +713,7 @@ pub fn monster_ai_system(
     let doors_ref = door_blockers.as_deref();
     let houses_ref = house_blockers.as_deref();
     let resolve_monster_step = |habitat: CreatureHabitat,
+                                body: MoveBody,
                                 map: MapFacet,
                                 cur_x: u16,
                                 cur_y: u16,
@@ -704,13 +734,27 @@ pub fn monster_ai_system(
                 return None;
             }
             asset_mgr
-                .can_move_step(map_id, i32::from(cur_x), i32::from(cur_y), cur_z, ix, iy)
+                .can_move_step_for_body(
+                    map_id,
+                    i32::from(cur_x),
+                    i32::from(cur_y),
+                    cur_z,
+                    ix,
+                    iy,
+                    body,
+                )
                 .and_then(|res| {
                     if (i32::from(res.new_z) - i32::from(cur_z)).abs() > MAX_AI_STEP_Z_DELTA {
                         return None;
                     }
                     let ux = u16::try_from(ix).ok()?;
                     let uy = u16::try_from(iy).ok()?;
+                    // 陸生 NPC 的漫步落點必須與水域復原系統的 `is_land_standable_at`
+                    // 判定一致：復原視為非法（水域／懸空回聲／開放海面缺口）的格位
+                    // 一律不得踏入，否則 NPC 會在每輪巡檢被反覆歸巢傳送形成乒乓循環。
+                    if !asset_mgr.is_land_standable_at(map_id, ux, uy, res.new_z) {
+                        return None;
+                    }
                     crate::core::ecs::systems::spawner::is_spawn_tile_clear(
                         asset_mgr, map_id, ux, uy, res.new_z,
                     )
@@ -751,6 +795,12 @@ pub fn monster_ai_system(
         // 有資產管理器但該地圖缺地形圖：無地表支撐、懸崖高度與靜態物資料可驗證，
         // 一律拒絕，禁止沿用 2D 判定放行。
         if assets_ref.is_some() {
+            return None;
+        }
+        // 無 assets 時不得以 `Some(cur_z)` 無條件放行跨步／穿牆：至少需存在一種
+        // 2D 驗證資料來源（TerrainManager 地形旗標或門扇／房屋阻擋表）並通過上方
+        // 檢核；完全沒有任何可驗證資料時拒絕該步。
+        if terrain_ref.is_none() && doors_ref.is_none() && houses_ref.is_none() {
             return None;
         }
         Some(cur_z)
@@ -913,8 +963,9 @@ pub fn monster_ai_system(
         };
 
         let habitat = config.habitat();
+        let body = config.body_profile();
         let step_fn = |map: MapFacet, cx: u16, cy: u16, cz: i8, nx: u16, ny: u16| {
-            resolve_monster_step(habitat, map, cx, cy, cz, nx, ny)
+            resolve_monster_step(habitat, body, map, cx, cy, cz, nx, ny)
         };
         let empty_candidates: [MonsterTargetCandidate; 0] = [];
         let outcome = if monster_in_protected {
@@ -1470,10 +1521,42 @@ pub(crate) fn resolve_land_step_z(
     nx: u16,
     ny: u16,
 ) -> Option<i8> {
+    resolve_land_step_z_for_body(
+        assets,
+        doors,
+        houses,
+        terrain,
+        map,
+        cur_x,
+        cur_y,
+        cur_z,
+        nx,
+        ny,
+        MoveBody::PLAYER,
+    )
+}
+
+/// 與 [`resolve_land_step_z`] 相同，但可指定生物體型（小型動物採較低步高與淨空）。
+///
+/// 寵物／守衛／腳本 `MoveEntity` 等既有呼叫端維持標準人形預設，行為不變。
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn resolve_land_step_z_for_body(
+    assets: Option<&SharedAssetManager>,
+    doors: Option<&DoorBlockers>,
+    houses: Option<&HouseBlockers>,
+    terrain: Option<&TerrainManager>,
+    map: MapFacet,
+    cur_x: u16,
+    cur_y: u16,
+    cur_z: i8,
+    nx: u16,
+    ny: u16,
+    body: MoveBody,
+) -> Option<i8> {
     let map_id = map.as_u8();
     let ix = i32::from(nx);
     let iy = i32::from(ny);
-    if doors.is_some_and(|db| db.is_blocked(ix, iy, map_id))
+    if doors.is_some_and(|db| db.is_blocked_at(ix, iy, map_id, cur_z))
         || houses.is_some_and(|hb| hb.is_blocked(ix, iy, map_id))
     {
         return None;
@@ -1484,9 +1567,21 @@ pub(crate) fn resolve_land_step_z(
     if let Some(asset_mgr) = assets
         && asset_mgr.has_terrain_map(map_id)
     {
-        let res =
-            asset_mgr.can_move_step(map_id, i32::from(cur_x), i32::from(cur_y), cur_z, ix, iy)?;
+        let res = asset_mgr.can_move_step_for_body(
+            map_id,
+            i32::from(cur_x),
+            i32::from(cur_y),
+            cur_z,
+            ix,
+            iy,
+            body,
+        )?;
         if (i32::from(res.new_z) - i32::from(cur_z)).abs() > MAX_AI_STEP_Z_DELTA {
+            return None;
+        }
+        // 與水域復原系統的站立判定保持一致：復原視為非法的落點（水域／懸空回聲／
+        // 開放海面缺口）不得踏入，避免 NPC 走進後每輪巡檢被反覆歸巢傳送。
+        if !asset_mgr.is_land_standable_at(map_id, nx, ny, res.new_z) {
             return None;
         }
         if !crate::core::ecs::systems::spawner::is_spawn_tile_clear(
@@ -1498,6 +1593,12 @@ pub(crate) fn resolve_land_step_z(
     }
     // 有資產管理器但缺地形圖：無法驗證地表支撐與懸崖高度差，拒絕該步（禁止 2D 放行）
     if assets.is_some() {
+        return None;
+    }
+    // 無 assets 時不得以 `Some(cur_z)` 無條件放行跨步／穿牆：至少需存在一種 2D
+    // 驗證資料來源（地形旗標或門扇／房屋阻擋表）並通過上方檢核，完全沒有任何
+    // 可驗證資料時拒絕該步（寵物／守衛與腳本 MoveEntity 共用此規則）。
+    if terrain.is_none() && doors.is_none() && houses.is_none() {
         return None;
     }
     Some(cur_z)
@@ -1775,6 +1876,8 @@ mod tests {
     #[test]
     fn test_ecs_monster_ai_system_integrates_with_player_query() {
         let mut world = World::new();
+        // 無 assets 邏輯世界仍需至少一種 2D 驗證資料來源（地形旗標）才允許步進
+        world.insert_resource(TerrainManager::new());
         let config = MonsterAiConfig::new(200, 200, 0, 4, 8, 14, 1, true).expect("valid config");
         let monster = world
             .spawn((
@@ -2100,6 +2203,19 @@ mod tests {
                 res.new_z
             );
         }
+        // 5. 碼頭木板 (1437, 1754, z=-2) 向北跨出至無 Surface 支撐的岸壁／水面上空必須拒絕
+        assert!(
+            assets
+                .can_move_step(1, 1437, 1754, -2, 1437, 1753)
+                .is_none(),
+            "碼頭 NPC 不得跨出木板走上無支撐的岸壁／海面"
+        );
+        // 6. 沿同一排木板向東移動仍須保持可通行
+        assert_eq!(
+            assets.can_move_step(1, 1437, 1754, -2, 1438, 1754),
+            Some(crate::core::asset_manager::MoveStepResolution { new_z: -2 }),
+            "碼頭木板之間應保持可通行"
+        );
     }
 
     #[test]

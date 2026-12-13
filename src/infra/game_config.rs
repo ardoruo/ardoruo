@@ -42,6 +42,10 @@ pub const MURDER_DECAY_HOURS_MAX: f32 = 87_600.0;
 pub const WORLD_SAVE_INTERVAL_SECS_MIN: u64 = 1;
 /// 世界自動存檔間隔秒數的合法上限（7 天）
 pub const WORLD_SAVE_INTERVAL_SECS_MAX: u64 = 604_800;
+/// 地上物品自動回收秒數的合法下限（0 表示停用自動回收）
+pub const ITEM_DECAY_SECS_MIN: u64 = 0;
+/// 地上物品自動回收秒數的合法上限（7 天）
+pub const ITEM_DECAY_SECS_MAX: u64 = 604_800;
 
 fn default_skill_cap() -> f32 {
     100.0
@@ -63,6 +67,10 @@ fn default_world_save_interval_secs() -> u64 {
     300
 }
 
+fn default_item_decay_secs() -> u64 {
+    300
+}
+
 /// 參數驗證錯誤
 #[derive(Debug, Clone, PartialEq, Error)]
 pub enum GameConfigError {
@@ -81,6 +89,9 @@ pub enum GameConfigError {
     /// 世界自動存檔間隔不合法（0 秒會造成存檔風暴）
     #[error("world_save_interval_secs 必須介於 {min} 與 {max} 之間，實際值 {actual}")]
     InvalidWorldSaveInterval { min: u64, max: u64, actual: u64 },
+    /// 地上物品自動回收秒數不合法
+    #[error("item_decay_secs 必須介於 {min} 與 {max} 之間，實際值 {actual}")]
+    InvalidItemDecaySecs { min: u64, max: u64, actual: u64 },
 }
 
 /// 可由 Web 管理後台熱更新的遊戲全局參數
@@ -101,6 +112,9 @@ pub struct GameRuntimeConfig {
     /// 世界自動存檔間隔秒數
     #[serde(default = "default_world_save_interval_secs")]
     pub world_save_interval_secs: u64,
+    /// 地上物品自動回收秒數（0 表示停用自動回收）
+    #[serde(default = "default_item_decay_secs")]
+    pub item_decay_secs: u64,
 }
 
 impl Default for GameRuntimeConfig {
@@ -111,6 +125,7 @@ impl Default for GameRuntimeConfig {
             skill_gain_multiplier: default_skill_gain_multiplier(),
             murder_decay_hours: default_murder_decay_hours(),
             world_save_interval_secs: default_world_save_interval_secs(),
+            item_decay_secs: default_item_decay_secs(),
         }
     }
 }
@@ -171,6 +186,14 @@ impl GameRuntimeConfig {
                 min: WORLD_SAVE_INTERVAL_SECS_MIN,
                 max: WORLD_SAVE_INTERVAL_SECS_MAX,
                 actual: self.world_save_interval_secs,
+            });
+        }
+
+        if !(ITEM_DECAY_SECS_MIN..=ITEM_DECAY_SECS_MAX).contains(&self.item_decay_secs) {
+            return Err(GameConfigError::InvalidItemDecaySecs {
+                min: ITEM_DECAY_SECS_MIN,
+                max: ITEM_DECAY_SECS_MAX,
+                actual: self.item_decay_secs,
             });
         }
 
@@ -362,6 +385,7 @@ mod tests {
             skill_gain_multiplier: 2.5,
             murder_decay_hours: 48.0,
             world_save_interval_secs: 900,
+            item_decay_secs: 600,
         };
         assert_valid(&config);
     }
@@ -374,6 +398,7 @@ mod tests {
             skill_gain_multiplier: SKILL_GAIN_MULTIPLIER_MIN,
             murder_decay_hours: f32::MIN_POSITIVE,
             world_save_interval_secs: WORLD_SAVE_INTERVAL_SECS_MIN,
+            item_decay_secs: ITEM_DECAY_SECS_MIN,
         });
         assert_valid(&GameRuntimeConfig {
             skill_cap: SKILL_CAP_MAX,
@@ -381,6 +406,7 @@ mod tests {
             skill_gain_multiplier: SKILL_GAIN_MULTIPLIER_MAX,
             murder_decay_hours: MURDER_DECAY_HOURS_MAX,
             world_save_interval_secs: WORLD_SAVE_INTERVAL_SECS_MAX,
+            item_decay_secs: ITEM_DECAY_SECS_MAX,
         });
     }
 
@@ -461,6 +487,24 @@ mod tests {
     }
 
     #[test]
+    fn accepts_zero_and_rejects_excessive_item_decay_secs() {
+        let zero_cfg = GameRuntimeConfig {
+            item_decay_secs: 0,
+            ..GameRuntimeConfig::default()
+        };
+        assert!(zero_cfg.validate().is_ok());
+
+        let too_large = GameRuntimeConfig {
+            item_decay_secs: ITEM_DECAY_SECS_MAX + 1,
+            ..GameRuntimeConfig::default()
+        };
+        assert!(matches!(
+            too_large.validate(),
+            Err(GameConfigError::InvalidItemDecaySecs { .. })
+        ));
+    }
+
+    #[test]
     fn serde_round_trip_preserves_values() {
         let config = GameRuntimeConfig {
             skill_cap: 110.5,
@@ -468,6 +512,7 @@ mod tests {
             skill_gain_multiplier: 1.75,
             murder_decay_hours: 24.0,
             world_save_interval_secs: 600,
+            item_decay_secs: 450,
         };
         let encoded = serde_json::to_string(&config);
         assert!(encoded.is_ok());
@@ -494,6 +539,7 @@ mod tests {
             skill_gain_multiplier: 3.0,
             murder_decay_hours: 12.0,
             world_save_interval_secs: 120,
+            item_decay_secs: 0,
         };
         assert!(store.save(&config).is_ok());
 

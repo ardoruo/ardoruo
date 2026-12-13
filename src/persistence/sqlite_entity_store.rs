@@ -12,6 +12,8 @@ use bevy_ecs::prelude::*;
 use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
 use tracing::{debug, error, info, warn};
 
+use crate::core::ecs::components::decode_persisted_player_items;
+use crate::core::entity_mapping::{ITEM_SERIAL_END, ITEM_SERIAL_START};
 use crate::core::network_bridge::SessionLink;
 use crate::persistence::entity_repository::{
     ComponentSerializer, EntityData, default_component_serializers,
@@ -383,6 +385,44 @@ impl SqliteEntityStore {
         })
     }
 
+    /// 取得持久化玩家物品快照中使用過的最大物品序列號
+    ///
+    /// 伺服器每次啟動都會從 [`ITEM_SERIAL_START`] 重新分配物品序列號；若未以此值
+    /// 校正游標，載入世界靜態物件時就會佔用資料庫中仍屬玩家道具的號碼，導致
+    /// `entity_mapping` 於還原時反覆出現「序列號已經被使用」並被迫改配新號。
+    pub fn max_persisted_item_serial(&self) -> PersistenceResult<Option<u32>> {
+        self.db.execute_read(|conn| {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT data FROM entity_components
+                     WHERE component_name = 'PersistedPlayerItems'",
+                )
+                .map_err(|e| PersistenceError::database("準備查詢玩家物品序列號", e))?;
+            let rows = stmt
+                .query_map([], |row| row.get::<_, Vec<u8>>(0))
+                .map_err(|e| PersistenceError::database("查詢玩家物品序列號", e))?;
+
+            let mut max_serial: Option<u32> = None;
+            for row in rows {
+                let Ok(data) = row else { continue };
+                let Ok(items) = decode_persisted_player_items(&data) else {
+                    continue;
+                };
+                let serials = items
+                    .equipped
+                    .iter()
+                    .filter_map(|entry| entry.serial)
+                    .chain(items.backpack.iter().filter_map(|entry| entry.serial))
+                    .chain(items.bank_box.iter().filter_map(|entry| entry.serial))
+                    .filter(|serial| (ITEM_SERIAL_START..=ITEM_SERIAL_END).contains(serial));
+                for serial in serials {
+                    max_serial = Some(max_serial.map_or(serial, |current: u32| current.max(serial)));
+                }
+            }
+            Ok(max_serial)
+        })
+    }
+
     /// 檢查實體是否存在
     pub fn entity_exists(&self, entity_id: u64) -> bool {
         let id = u64_to_i64(entity_id);
@@ -487,6 +527,10 @@ impl EntityStore for SqliteEntityStore {
 
     fn entity_exists(&self, entity_id: u64) -> bool {
         SqliteEntityStore::entity_exists(self, entity_id)
+    }
+
+    fn max_persisted_item_serial(&self) -> PersistenceResult<Option<u32>> {
+        SqliteEntityStore::max_persisted_item_serial(self)
     }
 }
 

@@ -191,6 +191,13 @@ pub trait EntityStore: Send + Sync + fmt::Debug {
 
     /// 檢查實體是否存在於儲存層
     fn entity_exists(&self, entity_id: u64) -> bool;
+
+    /// 取得持久化資料中曾使用過的最大物品序列號（供啟動時校正序列號分配游標）。
+    ///
+    /// 預設實作回傳 `None`，讓不具備序列號資料的儲存後端無需額外實作。
+    fn max_persisted_item_serial(&self) -> PersistenceResult<Option<u32>> {
+        Ok(None)
+    }
 }
 
 /// 任務進度與統計領域儲存抽象介面

@@ -11,6 +11,7 @@ use super::*;
 use crate::core::ecs::components::{Mobile, NetworkSync, Player, SummonComponent, Tag, Transform};
 use crate::core::ecs::systems::combat::CombatStats;
 use crate::core::ecs::systems::followers::{apply_follower_command, parse_follower_command};
+use crate::core::ecs::systems::movement::terrain::TerrainManager;
 use crate::core::entity_mapping::EntityMappingManager;
 use crate::core::network_bridge::{
     EcsNetworkBridge, EcsToNetEvent, SessionId, SessionLink, UoAppearance, create_network_bridge,
@@ -41,6 +42,12 @@ fn setup_taming_rhai_world() -> (World, Engine, rhai::AST, ScopedScriptHostGuard
     world.insert_resource(net_bridge);
     world.init_resource::<EntityMappingManager>();
     world.init_resource::<PendingInteractions>();
+    // 腳本 `MoveEntity` 與寵物／守衛共用 `resolve_land_step_z` 的防作弊規則：
+    // 「完全沒有任何可驗證資料來源（assets／地形／門扇／房屋）時拒絕該步」。
+    // 真實世界一定有其中一種；此測試世界原本四者皆無，導致 `on_herding_move`
+    // 回傳 true 但實體原地不動。補上預設 TerrainManager（未設定區域視為可通行）
+    // 讓 2D 驗證路徑成立，維持 production 端的拒絕規則不變。
+    world.init_resource::<TerrainManager>();
 
     let mut engine = Engine::new();
     engine.set_max_expr_depths(64, 32);

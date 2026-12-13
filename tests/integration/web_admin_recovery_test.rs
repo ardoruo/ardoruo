@@ -46,6 +46,7 @@ fn persist_initial_state(
         skill_gain_multiplier: 2.75,
         murder_decay_hours: 12.5,
         world_save_interval_secs: 77,
+        item_decay_secs: 420,
     };
 
     let ai_config = NpcAiConfig {

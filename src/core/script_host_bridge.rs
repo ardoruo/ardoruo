@@ -18,28 +18,34 @@ use tokio::sync::mpsc;
 use tokio::sync::mpsc::error::{TryRecvError, TrySendError};
 use tracing::{debug, error, info, warn};
 
+use crate::core::asset_manager::SharedAssetManager;
 use crate::core::ecs::components::{
     Item, Mobile, NetworkSync, Player, Tag, Transform, component_flags, world_item_light,
 };
 use crate::core::ecs::systems::combat::{CombatState, CombatStats};
 use crate::core::ecs::systems::followers;
 use crate::core::ecs::systems::harvest::{HarvestBank, HarvestConsumeOutcome, HarvestKind};
+use crate::core::ecs::systems::housing::HouseBlockers;
 use crate::core::ecs::systems::inventory::{
     Container, EquipSlot, Equipment, ItemWeight, Stackable,
 };
 use crate::core::ecs::systems::item::{
     Durability, Equippable, Equipped, InContainer, ItemData, OnGround,
 };
+use crate::core::ecs::systems::monster_ai::resolve_land_step_z;
+use crate::core::ecs::systems::movement::terrain::TerrainManager;
 use crate::core::ecs::systems::quest_system::{
     QuestData, QuestEvent, QuestManager, QuestRewards, QuestType, QuestUpdate,
 };
 use crate::core::ecs::systems::skill::{
     ActiveBuff, ActiveBuffs, BuffStat, Skill, SkillId, SkillSet,
 };
+use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::EntityMappingManager;
 use crate::core::item_network::equipped_items_for;
 use crate::core::network_bridge::UoAppearance;
 use crate::core::network_bridge::{EcsNetworkBridge, EcsToNetEvent, SessionId};
+use crate::core::region::MapFacet;
 use crate::network::codec::UoPacket;
 
 /// 預設腳本 → ECS 有界命令通道容量
@@ -1801,16 +1807,80 @@ fn execute_single_command(
             dy,
             dz,
         } => {
+            // 腳本位移不得再作為繞過碰撞的旁門：改經與寵物／守衛共用的
+            // `resolve_land_step_z` 合法移動驗證（門扇／房屋／地形／靜態物與
+            // 高度差）後才更新位置；驗證失敗即原地不動並記錄警告。
             let entity = bridge.resolve_entity(entity_id);
-            if let Some(mut transform) = world.get_mut::<Transform>(entity) {
-                transform.position.x += dx as f32;
-                transform.position.y += dy as f32;
-                transform.position.z += dz as f32;
-                if let Some(mut sync) = world.get_mut::<NetworkSync>(entity) {
-                    sync.mark_dirty(component_flags::TRANSFORM);
-                }
-            } else {
+            let Some(transform) = world.get::<Transform>(entity) else {
                 warn!("MoveEntity 失敗: 實體 {} 無 Transform", entity_id);
+                return false;
+            };
+            let Ok(map) = MapFacet::try_from(transform.map_id) else {
+                warn!(
+                    "MoveEntity 失敗: 實體 {} 的位面 {} 不合法",
+                    entity_id, transform.map_id
+                );
+                return false;
+            };
+            let cur_x = transform.position.x.round() as i32;
+            let cur_y = transform.position.y.round() as i32;
+            let cur_z = transform
+                .position
+                .z
+                .round()
+                .clamp(f32::from(i8::MIN), f32::from(i8::MAX)) as i8;
+            let target_x = (cur_x + dx).clamp(0, i32::from(u16::MAX));
+            let target_y = (cur_y + dy).clamp(0, i32::from(u16::MAX));
+            let (Some(cur_x), Some(cur_y), Some(target_x), Some(target_y)) = (
+                u16::try_from(cur_x).ok(),
+                u16::try_from(cur_y).ok(),
+                u16::try_from(target_x).ok(),
+                u16::try_from(target_y).ok(),
+            ) else {
+                warn!("MoveEntity 失敗: 實體 {} 座標換算溢位", entity_id);
+                return false;
+            };
+            let assets = world.get_resource::<SharedAssetManager>();
+            let doors = world.get_resource::<DoorBlockers>();
+            let houses = world.get_resource::<HouseBlockers>();
+            let terrain = world.get_resource::<TerrainManager>();
+            match resolve_land_step_z(
+                assets,
+                doors,
+                houses,
+                terrain,
+                map,
+                cur_x,
+                cur_y,
+                cur_z,
+                target_x,
+                target_y,
+            ) {
+                Some(valid_z) => {
+                    // 有資產資料時採用驗證後的合法 Z（避免 dz 把實體壓進地底）；
+                    // 純邏輯世界（無任何驗證資料來源）才沿用原 delta 語意。
+                    let new_z = if assets.is_some() {
+                        valid_z
+                    } else {
+                        valid_z
+                            .saturating_add(dz.clamp(i32::from(i8::MIN), i32::from(i8::MAX)) as i8)
+                    };
+                    let Some(mut transform) = world.get_mut::<Transform>(entity) else {
+                        return false;
+                    };
+                    transform.position.x = f32::from(target_x);
+                    transform.position.y = f32::from(target_y);
+                    transform.position.z = f32::from(new_z);
+                    if let Some(mut sync) = world.get_mut::<NetworkSync>(entity) {
+                        sync.mark_dirty(component_flags::TRANSFORM);
+                    }
+                }
+                None => {
+                    warn!(
+                        "MoveEntity 拒絕: 實體 {} 位移 ({}, {}, {}) 未通過碰撞驗證，原地不動",
+                        entity_id, dx, dy, dz
+                    );
+                }
             }
             false
         }
@@ -3015,8 +3085,24 @@ pub fn clear_script_host() {
     }
 }
 
+/// 測試專用的**執行緒區域**宿主覆寫。
+///
+/// `ACTIVE_SCRIPT_HOST` 是行程全域資源，任何執行緒（例如另一個測試的 `WorldManager`
+/// 解構）呼叫 `clear_script_host()` 都會把別的測試正在使用的宿主清掉，造成
+/// `Base::sleep` 之類 API 隨機回 `false`（實測：單跑必綠、全量隨機紅）。
+/// 測試期間以執行緒區域覆寫優先，讓每個測試互不干擾；production 完全不受影響。
+#[cfg(test)]
+thread_local! {
+    static THREAD_SCRIPT_HOST: std::cell::RefCell<Option<ScriptHostHandle>> =
+        const { std::cell::RefCell::new(None) };
+}
+
 /// 取得目前作用中的受控腳本宿主句柄
 pub fn current_script_host() -> Option<ScriptHostHandle> {
+    #[cfg(test)]
+    if let Some(handle) = THREAD_SCRIPT_HOST.with(|cell| cell.borrow().clone()) {
+        return Some(handle);
+    }
     match ACTIVE_SCRIPT_HOST.read() {
         Ok(guard) => guard.clone(),
         Err(poisoned) => poisoned.into_inner().clone(),
@@ -3048,7 +3134,8 @@ impl ScopedScriptHostGuard {
             .lock()
             .unwrap_or_else(|e| e.into_inner());
         let previous = current_script_host();
-        set_script_host(handle);
+        set_script_host(handle.clone());
+        THREAD_SCRIPT_HOST.with(|cell| *cell.borrow_mut() = Some(handle));
         Self {
             _lock: lock,
             previous,
@@ -3059,6 +3146,7 @@ impl ScopedScriptHostGuard {
 #[cfg(test)]
 impl Drop for ScopedScriptHostGuard {
     fn drop(&mut self) {
+        THREAD_SCRIPT_HOST.with(|cell| *cell.borrow_mut() = None);
         if let Some(prev) = self.previous.take() {
             set_script_host(prev);
         } else {

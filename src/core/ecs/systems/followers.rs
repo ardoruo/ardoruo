@@ -1459,6 +1459,8 @@ mod tests {
                 timestamp: Instant::now(),
             });
 
+        // 無 assets 邏輯世界仍需至少一種 2D 驗證資料來源（地形旗標）才允許步進
+        world.insert_resource(TerrainManager::new());
         let mut schedule = Schedule::default();
         schedule.add_systems((
             pet_combat_aggro_system.before(pet_ai_system),
@@ -1500,7 +1502,27 @@ mod tests {
     }
 
     #[test]
-    fn resolve_land_step_z_falls_back_to_current_z_without_assets() {
+    fn resolve_land_step_z_falls_back_to_current_z_without_assets_but_with_terrain() {
+        // 無 assets 但有地形旗標時，沿用當前高度（2D 驗證通過）
+        let z = resolve_land_step_z(
+            None,
+            None,
+            None,
+            Some(&TerrainManager::new()),
+            MapFacet::Felucca,
+            100,
+            100,
+            5,
+            101,
+            100,
+        );
+        assert_eq!(z, Some(5));
+    }
+
+    #[test]
+    fn resolve_land_step_z_rejects_step_without_any_validation_source() {
+        // P5 旁門收斂：完全沒有 assets／地形／門扇／房屋等可驗證資料來源時，
+        // 不得以 Some(cur_z) 無條件放行跨步（避免純邏輯世界穿牆）。
         let z = resolve_land_step_z(
             None,
             None,
@@ -1513,7 +1535,7 @@ mod tests {
             101,
             100,
         );
-        assert_eq!(z, Some(5));
+        assert_eq!(z, None);
     }
 
     #[test]
@@ -1531,7 +1553,7 @@ mod tests {
             None,
             None,
             None,
-            None,
+            Some(&TerrainManager::new()),
         );
 
         assert_eq!(pet_tf.position.x, 101.0);

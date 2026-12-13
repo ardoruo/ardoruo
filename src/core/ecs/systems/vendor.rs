@@ -738,6 +738,7 @@ pub fn deposit_carried_gold_u32(
                     item_id: ITEM_ID_GOLD,
                     amount: chunk,
                     weight: chunk,
+                    stackable: true,
                     name: "Gold".to_string(),
                     ..Item::default()
                 },
@@ -1100,6 +1101,7 @@ mod tests {
                     item_id: ITEM_ID_GOLD,
                     amount,
                     weight: amount,
+                    stackable: true,
                     name: "Gold".to_string(),
                     ..Item::default()
                 },
@@ -1680,6 +1682,23 @@ mod tests {
         deposit_carried_gold_u32(&mut world, player, 10_000).expect("大額金幣應可拆疊發放");
         assert_eq!(player_carried_gold(&world, player), 70_000);
         assert_eq!(world.get::<Container>(bp).unwrap().items.len(), 2);
+    }
+
+    #[test]
+    fn test_vendor_change_gold_stackable() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+
+        // 找零／賣出金幣走 deposit_carried_gold_u32 建立新堆疊
+        deposit_carried_gold_u32(&mut world, player, 10).expect("金幣應可發放到背包");
+
+        let gold = world
+            .get::<Container>(bp)
+            .and_then(|container| container.items.first().copied())
+            .expect("背包應有找零金幣");
+        let item = world.get::<Item>(gold).expect("金幣實體應有 Item");
+        assert_eq!(item.item_id, ITEM_ID_GOLD);
+        assert!(item.stackable, "找零金幣必須可堆疊");
     }
 
     #[test]

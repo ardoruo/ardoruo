@@ -1,7 +1,7 @@
-//! 共用音效封包（`0x54` `UoPacket::Sound`）輔助與物品音效查表
+//! 共用音效封包（`0x54` `PlaySoundEffectPacket`）
 //!
 //! 統一封裝玩家座標轉換、操作者單發與 AOI 範圍廣播，避免各系統重複實作
-//! `UoPacket::Sound` 建構與座標邊界處理。
+//! 標準 12-byte `0x54` 音效封包建構與座標邊界處理。
 
 use bevy_ecs::prelude::*;
 use tracing::debug;
@@ -294,6 +294,27 @@ pub fn send_player_action_sound(
     } else {
         send_sound_to_session(world, session_id, serial, sound_id, x, y, z);
     }
+}
+
+/// `0x54` 原始音效封包 `(sound_id, x, y, z)` 清單（供音效斷言使用）。
+#[cfg(test)]
+pub(crate) fn raw_sound_triples(events: &[EcsToNetEvent]) -> Vec<(u16, u16, u16, i8)> {
+    events
+        .iter()
+        .filter_map(|event| {
+            let EcsToNetEvent::SendRawPacket(raw) = event else {
+                return None;
+            };
+            (raw.len() == 12 && raw[0] == 0x54 && raw[1] != 0).then(|| {
+                (
+                    u16::from_be_bytes([raw[2], raw[3]]),
+                    u16::from_be_bytes([raw[6], raw[7]]),
+                    u16::from_be_bytes([raw[8], raw[9]]),
+                    i16::from_be_bytes([raw[10], raw[11]]) as i8,
+                )
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]

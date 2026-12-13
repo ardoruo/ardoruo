@@ -485,6 +485,8 @@ mod tests {
 
         let mut world = World::new();
         world.insert_resource(RegionRegistryResource(registry));
+        // 無 assets 邏輯世界仍需至少一種 2D 驗證資料來源（地形旗標）才允許步進
+        world.insert_resource(TerrainManager::new());
 
         let guard = spawn_functional_npc(
             &mut world,

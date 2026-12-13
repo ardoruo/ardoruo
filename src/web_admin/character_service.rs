@@ -827,8 +827,72 @@ struct OfflinePlayer {
     skills: Vec<(u16, u16)>,
 }
 
+/// `Player` 組件第 3 版持久化格式（欄位順序須與
+/// `persistence::entity_repository::PlayerPersistDataV3` 完全一致）。
+#[derive(Debug, Deserialize)]
+#[allow(dead_code)]
+struct PlayerPersistDataV3 {
+    account_name: String,
+    character_name: String,
+    player_id: u32,
+    hit_points: u16,
+    max_hit_points: u16,
+    mana: u16,
+    max_mana: u16,
+    stamina: u16,
+    max_stamina: u16,
+    strength: u16,
+    dexterity: u16,
+    intelligence: u16,
+    stat_cap: u16,
+    stat_max: u16,
+    strength_lock: u8,
+    dexterity_lock: u8,
+    intelligence_lock: u8,
+    skills: Vec<(u16, u16)>,
+    backpack_capacity: u16,
+    current_weight: u16,
+    in_combat: bool,
+    tithing_points: u32,
+    karma: i32,
+    fame: i32,
+    followers: u8,
+    followers_max: u8,
+    murder_counts: u32,
+    criminal: bool,
+}
+
+impl PlayerPersistDataV3 {
+    fn into_offline(self) -> OfflinePlayer {
+        OfflinePlayer {
+            account_name: self.account_name,
+            character_name: self.character_name,
+            stats: CharacterStats {
+                strength: self.strength,
+                dexterity: self.dexterity,
+                intelligence: self.intelligence,
+                hit_points: self.hit_points,
+                max_hit_points: self.max_hit_points,
+                mana: self.mana,
+                max_mana: self.max_mana,
+                stamina: self.stamina,
+                max_stamina: self.max_stamina,
+            },
+            skills: self.skills,
+        }
+    }
+}
+
 fn decode_player(components: &HashMap<String, Vec<u8>>) -> Option<OfflinePlayer> {
     let bytes = components.get("Player")?;
+    // 寫入端（`persistence::entity_repository::PlayerSerializer`）自 V3 起改寫
+    // `PlayerPersistDataV3`（新增 `stat_cap` / `stat_max` / 三個 `u8` lock 欄位）。
+    // bincode 是位置式編碼且預設不允許尾端剩餘位元組，舊的 V2/V1 讀取器對新資料
+    // 一律解碼失敗 → 角色名、屬性全被略過（實測 94 bytes 的 V3 資料在 V2 讀取器
+    // 下讀成 "unexpected end of file"）。因此必須先試 V3。
+    if let Ok(player) = bincode::deserialize::<PlayerPersistDataV3>(bytes) {
+        return Some(player.into_offline());
+    }
     if let Ok(player) = bincode::deserialize::<PlayerPersistData>(bytes) {
         return Some(player.into_offline());
     }

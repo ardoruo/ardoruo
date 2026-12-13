@@ -461,6 +461,8 @@ fn test_dormant_zone_reduces_active_ecs_entities_and_keeps_tick_fast() {
         },
         worker.clone(),
     ));
+    let (_net_tx, bridge) = create_network_bridge(64, 64);
+    wm.ecs_world.insert_resource(bridge);
 
     // 在多個無人區塊建立 200 隻怪物
     for i in 0..200u32 {
@@ -682,7 +684,7 @@ fn test_player_login_activates_dormant_spawner_npcs_and_sends_0x78_draw_object()
         })
         .collect();
     assert!(
-        name_packets.iter().any(|n| n.contains("Banker Evan")),
+        name_packets.iter().any(|n| n.ends_with(" the Banker")),
         "應收到還原 NPC 名稱封包 0x98，實際: {:?}",
         name_packets
     );
@@ -833,7 +835,7 @@ fn test_player_login_dormant_reactivation_recovers_static_npc_after_backpressure
     assert!(
         retry_packets.iter().any(|p| matches!(
             p,
-            UoPacket::MobileNameResponse { name, .. } if name.contains("Town Healer")
+            UoPacket::MobileNameResponse { name, .. } if name.ends_with(" the Healer")
         )),
         "通道恢復後應自動補發 0x98 MobileNameResponse"
     );
