@@ -64,7 +64,7 @@ use crate::core::ecs::systems::world_objects::{
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{
     BANKER_RANGE, BankCheckError, Banker, ItemLocation, PlayerEquipment, bank_box_gold,
-    bank_box_withdraw_gold, issue_bank_check, open_bank_box, send_player_backpack,
+    bank_box_withdraw_gold, issue_bank_check, open_bank_box_for_session, send_player_backpack,
 };
 use crate::core::map::MapFacet;
 use crate::core::script_host_bridge::{PendingInteractions, ScriptCallbackInvocation};
@@ -2525,6 +2525,24 @@ fn handle_player_speech_in_world(
 
     let (sx, sy, map_id, name, body_type) = {
         let Some(transform) = world.get::<Transform>(speaker_entity) else {
+            let bank_match_mode = world
+                .get_resource::<BankSpeechConfig>()
+                .map(|cfg| cfg.match_mode)
+                .unwrap_or_default();
+            if let Some(command) = parse_bank_speech_command(&keywords, &text, bank_match_mode) {
+                handle_bank_command_in_world(
+                    world,
+                    session_id,
+                    speaker_entity,
+                    speaker_serial,
+                    command,
+                );
+            } else {
+                warn!(
+                    "⚠️ 忽略缺少 Transform 的玩家語音: entity={:?} serial=0x{:08X} session={:?}",
+                    speaker_entity, speaker_serial, session_id
+                );
+            }
             return;
         };
         let name = world
@@ -2933,9 +2951,17 @@ fn handle_bank_command_in_world(
         .unwrap_or_default();
     match evaluate_bank_speech_command(world, player, command, &config) {
         BankCommandDispatch::Denied(BankAccessDenial::NoBankerNearby) => {
+            warn!(
+                "⚠️ 銀行指令拒絕（附近無銀行員）: player={:?} serial=0x{:08X} session={:?}",
+                player, player_serial, session_id
+            );
             send_sys_message(world, session_id, "You must be near a banker to do that.");
         }
         BankCommandDispatch::Denied(BankAccessDenial::PlayerDead) => {
+            warn!(
+                "⚠️ 銀行指令拒絕（角色已死亡）: player={:?} serial=0x{:08X} session={:?}",
+                player, player_serial, session_id
+            );
             send_sys_message(
                 world,
                 session_id,
@@ -2943,12 +2969,33 @@ fn handle_bank_command_in_world(
             );
         }
         BankCommandDispatch::Denied(BankAccessDenial::PlayerStunned) => {
+            warn!(
+                "⚠️ 銀行指令拒絕（角色暈眩中）: player={:?} serial=0x{:08X} session={:?}",
+                player, player_serial, session_id
+            );
             send_sys_message(world, session_id, "You cannot do that while stunned.");
         }
-        BankCommandDispatch::Denied(
-            BankAccessDenial::PlayerNotFound | BankAccessDenial::PlayerMissingTransform,
-        ) => {}
-        BankCommandDispatch::OpenBox(_) => open_bank_box(world, player),
+        BankCommandDispatch::Denied(BankAccessDenial::PlayerNotFound) => {
+            error!(
+                "❌ 銀行指令失敗（角色實體不存在）: player={:?} serial=0x{:08X} session={:?}",
+                player, player_serial, session_id
+            );
+            send_sys_message(
+                world,
+                session_id,
+                "銀行箱目前無法開啟，角色狀態異常，請重新登入後再試。",
+            );
+        }
+        BankCommandDispatch::Denied(BankAccessDenial::PlayerMissingTransform) => {
+            warn!(
+                "⚠️ 銀行指令失敗（角色缺少座標）: player={:?} serial=0x{:08X} session={:?}",
+                player, player_serial, session_id
+            );
+            send_sys_message(world, session_id, "銀行箱目前無法開啟，無法取得角色位置。");
+        }
+        BankCommandDispatch::OpenBox(_) => {
+            open_bank_box_for_session(world, session_id, player, player_serial);
+        }
         BankCommandDispatch::Balance { .. } => {
             let total = bank_box_gold(world, player);
             send_sys_message(
@@ -2960,6 +3007,10 @@ fn handle_bank_command_in_world(
         BankCommandDispatch::Withdraw { amount, .. } => {
             let withdrawn = bank_box_withdraw_gold(world, player, player_serial, amount);
             if withdrawn == 0 {
+                warn!(
+                    "⚠️ 銀行提領失敗（銀行箱無金幣）: player={:?} serial=0x{:08X} session={:?} amount={:?}",
+                    player, player_serial, session_id, amount
+                );
                 send_sys_message(world, session_id, "You have no gold in your bank box.");
             } else {
                 send_sys_message(
@@ -2972,6 +3023,10 @@ fn handle_bank_command_in_world(
         }
         BankCommandDispatch::Check { amount, .. } => {
             let Some(amount) = amount else {
+                warn!(
+                    "⚠️ 銀行支票開立失敗（缺少或無效金額）: player={:?} serial=0x{:08X} session={:?}",
+                    player, player_serial, session_id
+                );
                 send_sys_message(world, session_id, "用法：check <金額>（正整數）。");
                 return;
             };
@@ -2982,22 +3037,42 @@ fn handle_bank_command_in_world(
                     &format!("你開立了一張 {amount} 金幣的支票，已放入銀行箱。"),
                 ),
                 Err(BankCheckError::InvalidAmount) => {
+                    warn!(
+                        "⚠️ 銀行支票開立失敗（金額無效）: player={:?} serial=0x{:08X} session={:?} amount={}",
+                        player, player_serial, session_id, amount
+                    );
                     send_sys_message(world, session_id, "支票金額必須是正整數。");
                 }
                 Err(BankCheckError::AmountTooLarge) => {
+                    warn!(
+                        "⚠️ 銀行支票開立失敗（金額超出上限）: player={:?} serial=0x{:08X} session={:?} amount={}",
+                        player, player_serial, session_id, amount
+                    );
                     send_sys_message(world, session_id, "單張支票金額超出上限（1,000,000 金幣）。");
                 }
                 Err(BankCheckError::InsufficientGold) => {
+                    warn!(
+                        "⚠️ 銀行支票開立失敗（餘額不足）: player={:?} serial=0x{:08X} session={:?} amount={}",
+                        player, player_serial, session_id, amount
+                    );
                     send_sys_message(world, session_id, "銀行箱餘額不足，無法開立此支票。");
                 }
                 Err(BankCheckError::BankBoxFull) => {
+                    warn!(
+                        "⚠️ 銀行支票開立失敗（銀行箱空間不足）: player={:?} serial=0x{:08X} session={:?} amount={}",
+                        player, player_serial, session_id, amount
+                    );
                     send_sys_message(world, session_id, "銀行箱空間不足，無法放入支票。");
                 }
                 Err(
-                    BankCheckError::BankBoxUnavailable
+                    err @ (BankCheckError::BankBoxUnavailable
                     | BankCheckError::NotACheck
-                    | BankCheckError::NotOwned,
+                    | BankCheckError::NotOwned),
                 ) => {
+                    warn!(
+                        "⚠️ 銀行支票開立失敗（{:?}）: player={:?} serial=0x{:08X} session={:?} amount={}",
+                        err, player, player_serial, session_id, amount
+                    );
                     send_sys_message(world, session_id, "銀行箱目前無法使用。");
                 }
             }
@@ -8329,6 +8404,9 @@ fn handle_player_enter_world_in_world(
 
     let init_status_packet = build_status_bar_packet(world, ecs_entity, player_serial, true);
     let init_stats = world.get::<CombatStats>(ecs_entity).cloned();
+    let bank_info = world
+        .get::<crate::core::item_network::BankBox>(ecs_entity)
+        .copied();
     if let Ok(mut entity_mut) = world.get_entity_mut(ecs_entity) {
         // 登入下發完整 0x11 後即記錄面板指紋，後續同值刷新不再重送
         if let Some(pkt) = init_status_packet.as_ref() {
@@ -8348,6 +8426,9 @@ fn handle_player_enter_world_in_world(
                 mana: stats.mana,
                 max_mana: stats.max_mana,
             });
+        }
+        if bank_info.is_some() {
+            entity_mut.insert(crate::core::item_network::BankBoxEquipSynced);
         }
     }
     let init_status_raw = init_status_packet.map(|pkt| pkt.encode());
@@ -8473,6 +8554,16 @@ fn handle_player_enter_world_in_world(
             layer: bp.layer,
             parent_serial: player_serial,
             hue: bp.hue,
+        }));
+    }
+
+    if let Some(bank) = bank_info {
+        init_events.push(EcsToNetEvent::SendPacket(UoPacket::EquipUpdate {
+            item_serial: bank.serial,
+            item_id: crate::core::item_network::ITEM_ID_BANK_BOX,
+            layer: crate::core::item_network::layer::BANK_BOX,
+            parent_serial: player_serial,
+            hue: 0,
         }));
     }
 
@@ -14167,6 +14258,233 @@ mod tests {
                 if *serial == rock_serial
             )),
             "非書本物品仍應回 0xD6 MegaClilocResponse"
+        );
+    }
+
+    #[test]
+    fn test_handle_bank_command_in_world_never_silent_on_denied_or_missing_session_link() {
+        let (mut world, sender) = setup_world();
+        let player_serial = 0xF4;
+        let (sid, mut rx) = join(&mut world, &sender, player_serial, 1500, 1620);
+        let _ = drain(&mut rx);
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(player_serial)
+            .expect("玩家實體應存在");
+
+        // 在玩家旁放一位 Banker
+        world.spawn((
+            Transform::new(Vec3::new(1502.0, 1620.0, 0.0), 0, 0),
+            Mobile::default(),
+            Banker,
+        ));
+
+        // 1. 缺 SessionLink 且 EntityMappingManager 未註冊玩家序號 → 仍應開箱或下發系統訊息（不靜默）
+        world.entity_mut(player).remove::<SessionLink>();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .unregister_entity(player);
+        handle_bank_command_in_world(&mut world, sid, player, player_serial, BankSpeechCommand::Open);
+        let evs = drain(&mut rx);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::ContainerOpen { .. })
+                    | EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { .. })
+            )),
+            "缺 SessionLink 與映射時不得靜默無反應，實際={evs:?}"
+        );
+
+        // 2. PlayerMissingTransform → 必下發系統訊息
+        world.entity_mut(player).remove::<Transform>();
+        handle_bank_command_in_world(&mut world, sid, player, player_serial, BankSpeechCommand::Open);
+        let evs = drain(&mut rx);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { .. })
+            )),
+            "PlayerMissingTransform 不得靜默，應下發系統訊息，實際={evs:?}"
+        );
+
+        // 3. PlayerNotFound → 必下發系統訊息
+        world.despawn(player);
+        handle_bank_command_in_world(&mut world, sid, player, player_serial, BankSpeechCommand::Open);
+        let evs = drain(&mut rx);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { .. })
+            )),
+            "PlayerNotFound 不得靜默，應下發系統訊息，實際={evs:?}"
+        );
+    }
+
+    #[test]
+    fn test_bank_box_deposit_logout_relogin_and_new_char_flow() {
+        let (mut world, sender) = setup_world();
+        let player_serial = 0xF5;
+        let expected_bank_serial = crate::core::item_network::bank_box_serial(player_serial);
+
+        // 在安全區旁放一位 Banker
+        world.spawn((
+            Transform::new(Vec3::new(1502.0, 1620.0, 0.0), 0, 0),
+            Mobile::default(),
+            Banker,
+        ));
+
+        // 1. 新角色首次登入並說 bank：應透過惰性路徑成功建立並開啟銀行箱
+        let (sid1, mut rx1) = join(&mut world, &sender, player_serial, 1500, 1620);
+        let _ = drain(&mut rx1);
+        let player1 = world
+            .resource::<EntityMappingManager>()
+            .get_entity(player_serial)
+            .expect("新角玩家實體應存在");
+
+        handle_bank_command_in_world(&mut world, sid1, player1, player_serial, BankSpeechCommand::Open);
+        let new_char_evs = drain(&mut rx1);
+        assert!(
+            new_char_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::EquipUpdate {
+                    item_serial,
+                    layer: crate::core::item_network::layer::BANK_BOX,
+                    ..
+                }) if *item_serial == expected_bank_serial
+            )),
+            "新角首次開箱應下發 0x2E，實際={new_char_evs:?}"
+        );
+        assert!(
+            new_char_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::ContainerOpen { serial, .. })
+                    if *serial == expected_bank_serial
+            )),
+            "新角首次開箱應下發 0x24，實際={new_char_evs:?}"
+        );
+
+        // 2. 存入金幣到銀行箱
+        let bank_container = world
+            .get::<crate::core::item_network::BankBox>(player1)
+            .expect("開箱後應有 BankBox")
+            .container;
+        let gold_entity = world
+            .spawn((
+                crate::core::ecs::components::Item {
+                    item_id: crate::core::item_network::ITEM_ID_GOLD,
+                    amount: 777,
+                    weight: 777,
+                    stackable: true,
+                    movable: true,
+                    name: "Gold".to_string(),
+                    ..crate::core::ecs::components::Item::default()
+                },
+                ItemLocation::BankBox { owner: player1 },
+                crate::core::item_network::ContainerPosition { x: 25, y: 25 },
+            ))
+            .id();
+        let gold_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_item(gold_entity);
+        world
+            .entity_mut(gold_entity)
+            .insert(NetworkSerial::new(gold_serial));
+        assert!(
+            world
+                .get_mut::<crate::core::ecs::systems::inventory::Container>(bank_container)
+                .is_some_and(|mut c| c.add_item(gold_entity, 777))
+        );
+        let saved_items = crate::core::item_network::capture_player_items(&world, player1);
+        assert_eq!(saved_items.bank_box.len(), 1);
+
+        // 3. 登出：先擷取快照再 despawn，並徹底清理 EntityMappingManager 中的銀行箱序列號
+        let (reply_tx, mut reply_rx) = tokio::sync::oneshot::channel();
+        despawn_player_entity_and_notify_with_reply(
+            &mut world,
+            player1,
+            Some(player_serial),
+            Some(reply_tx),
+        );
+        assert!(
+            matches!(
+                reply_rx.try_recv(),
+                Ok(DisconnectPersistResult::FallbackSnapshot(_))
+            ),
+            "登出應先擷取快照再 despawn"
+        );
+        assert!(
+            world
+                .resource::<EntityMappingManager>()
+                .get_entity(expected_bank_serial)
+                .is_none(),
+            "登出後銀行箱序列號應已反註冊"
+        );
+
+        // 4. 重登（帶入保存的 PersistedPlayerItems）：應還原銀行箱與金幣，且 LoginComplete 後已下發 0x2E
+        let sid2 = sender.allocate_session_id();
+        let (out_tx2, mut rx2) = sender.create_outbound_channel();
+        let addr2: SocketAddr = "127.0.0.1:0".parse().expect("解析測試位址失敗");
+        sender
+            .try_send(NetToEcsCommand::SessionConnected {
+                session_id: sid2,
+                addr: addr2,
+                outbound_tx: out_tx2,
+            })
+            .expect("註冊會話應成功");
+        let mut profile = crate::core::network_bridge::PlayerInitProfile::default();
+        profile.items = Some(saved_items);
+        sender
+            .try_send(NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid2,
+                account: "acc".to_string(),
+                character_name: "Tester".to_string(),
+                player_serial,
+                player_entity_id: u64::from(player_serial),
+                x: 1500,
+                y: 1620,
+                z: 0,
+                map_id: 0,
+                facing: 0,
+                profile: Box::new(profile),
+            })
+            .expect("進世界命令應成功");
+        process_network_commands_in_world(&mut world);
+
+        let login_evs = drain(&mut rx2);
+        assert!(
+            login_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::EquipUpdate {
+                    item_serial,
+                    layer: crate::core::item_network::layer::BANK_BOX,
+                    ..
+                }) if *item_serial == expected_bank_serial
+            )),
+            "重登有銀行物品時，LoginComplete 後應下發 0x2E (Layer 0x1D)，實際={login_evs:?}"
+        );
+
+        let player2 = world
+            .resource::<EntityMappingManager>()
+            .get_entity(player_serial)
+            .expect("重登玩家實體應存在");
+        handle_bank_command_in_world(&mut world, sid2, player2, player_serial, BankSpeechCommand::Open);
+        let relogin_bank_evs = drain(&mut rx2);
+        assert!(
+            relogin_bank_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::ContainerOpen { serial, .. })
+                    if *serial == expected_bank_serial
+            )),
+            "重登後說 bank 應下發 0x24 ContainerOpen，實際={relogin_bank_evs:?}"
+        );
+        assert!(
+            relogin_bank_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::ContainerContent { items })
+                    if items.iter().any(|entry| entry.amount == 777)
+            )),
+            "重登後開箱應包含存入的金幣，實際={relogin_bank_evs:?}"
         );
     }
 }
