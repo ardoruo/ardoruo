@@ -2128,8 +2128,6 @@ impl Default for WorldManager {
 pub const WORLD_BOOTSTRAP_SCRIPT: &str = "scripts/world/bootstrap.rhai";
 /// 預設世界裝飾樣板路徑（僅保留六大面公共月門 `PublicMoongate`）
 pub const WORLD_DECO_CFG_PATH: &str = "data/world/public_moongates.cfg";
-/// 預設傳送觸發器設定檔路徑（TOML，見 `data/teleporters.toml`）
-pub const WORLD_TELEPORTERS_TOML_PATH: &str = "data/teleporters.toml";
 /// 單一 ECS Tick 最多處理的 Web 管理後台指令數，避免擠壓遊戲主迴圈
 pub const MAX_ADMIN_COMMANDS_PER_TICK: usize = 32;
 
@@ -2546,7 +2544,6 @@ impl WorldManager {
         self.sync_catalog_public_moongates();
         self.load_world_facets(WORLD_FACETS_ROOT_DIR);
         self.generate_world_doors();
-        self.load_teleporter_triggers(WORLD_TELEPORTERS_TOML_PATH);
 
         // 啟動載入自檢：將舊版寫入 SQLite 海面座標的陸地 NPC 拉回合法 Home。
         let recovered =
@@ -2649,33 +2646,6 @@ impl WorldManager {
         if !catalog.is_empty() {
             let _ =
                 sync_public_moongates_from_catalog(&mut self.ecs_world, assets.as_ref(), &catalog);
-        }
-    }
-
-    /// 載入傳送觸發器設定檔並註冊至 [`TeleporterTriggerRegistry`]（冪等）。
-    fn load_teleporter_triggers(&mut self, toml_path: &str) {
-        let path = Path::new(toml_path);
-        if !path.exists() {
-            warn!("傳送觸發器設定檔 {} 不存在，略過載入", path.display());
-            return;
-        }
-
-        match crate::core::ecs::systems::teleporter_triggers::apply_teleporter_triggers_from_toml(
-            &mut self.ecs_world,
-            path,
-        ) {
-            Ok(outcome) => {
-                for issue in &outcome.issues {
-                    warn!("傳送觸發器設定問題：{}", issue);
-                }
-                info!(
-                    "傳送觸發器載入完成：新增 {} 個，重複略過 {} 個（{} 項設定問題）",
-                    outcome.registered,
-                    outcome.duplicates,
-                    outcome.issues.len()
-                );
-            }
-            Err(e) => warn!("傳送觸發器設定檔 {} 載入失敗：{}", path.display(), e),
         }
     }
 

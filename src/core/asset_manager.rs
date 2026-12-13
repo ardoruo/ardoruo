@@ -3546,7 +3546,7 @@ impl AssetManager {
                 Self::surface_within_step_range_for_surface(cur, surface, body)
             })
             // 禁止由上方樓板／斜坡穿透被覆蓋的深層 Land Z（洞穴底、地下室底層）
-            .filter(|&surface| !Self::land_floor_is_covered_below(column, surface, cur))
+            .filter(|&surface| !Self::land_floor_is_covered_below(column, surface, cur, body))
             .min_by_key(|&surface| ((i32::from(surface.z) - cur).abs(), surface.z))
         {
             return Some(reachable.z);
@@ -3560,11 +3560,13 @@ impl AssetManager {
     ///
     /// 此情境代表該 Land Z 屬於被樓板封住的洞穴／地下室底層，角色不得由上方直接
     /// 穿透 Surface 墜入（避免落地後爬升高度差 > `MAX_STEP_UP` 而永久卡死）。
-    /// 角色本來就位於下層（`cur <= 地表高度`）時不受限制。
+    /// 角色本來就位於下層（`cur <= 地表高度`）時不受限制；
+    /// 位於頭頂淨空上方（角色未曾站於其上且無法單步觸及）的高層樓板亦不計為阻擋覆蓋。
     fn land_floor_is_covered_below(
         column: &TileColumn,
         surface: WalkableSurface,
         cur: i32,
+        body: MoveBody,
     ) -> bool {
         if !surface.is_land {
             return false;
@@ -3586,7 +3588,10 @@ impl AssetManager {
             } else {
                 i32::from(item.height)
             };
-            i32::from(item.z) + step_offset > cz
+            let cover_z = i32::from(item.z) + step_offset;
+            cover_z > cz
+                && i32::from(item.z) < cur + body.height
+                && cover_z <= cur + body.max_step_up
         })
     }
 
@@ -8020,6 +8025,107 @@ mod tests {
                 .can_move_step_for_body(0, 10, 10, 0, 11, 10, MoveBody::SMALL_ANIMAL)
                 .is_none(),
             "小型動物步高 6 不得跨上 z=7 台階（防止沿坡緣／矮牆攀升）"
+        );
+    }
+
+    #[test]
+    fn covetous_entrance_overhead_static_does_not_drop_land_to_bottom_layer() {
+        // 模擬 Covetous 洞口多層場景：
+        // - 來源格 (10, 11)：洞口前坡道 z=10
+        // - 鄰格 (9, 10) / (11, 10) / (10, 9)：山體高層 z=23..33
+        // - 洞口目標格 (10, 10)：
+        //   1) 底層靜態地板 z=0（黑塊／洞底殘留地板）
+        //   2) 洞口正確上層地表 z=8（真實 Land）
+        //   3) 頭頂高層靜態拱頂 z=30（SURFACE，位於角色頭頂淨空上方）
+        let mut terrain = MemoryTerrain::new().with_flat_map(0, 20, 20, 0);
+        terrain = terrain
+            .with_tile(
+                0,
+                10,
+                11,
+                TileColumn {
+                    land: LandTileSample {
+                        terrain_id: 0x0005,
+                        z: 10,
+                        flags: 0,
+                    },
+                    statics: Vec::new(),
+                },
+            )
+            .with_tile(
+                0,
+                9,
+                10,
+                TileColumn {
+                    land: LandTileSample {
+                        terrain_id: 0x022C,
+                        z: 23,
+                        flags: 0,
+                    },
+                    statics: Vec::new(),
+                },
+            )
+            .with_tile(
+                0,
+                11,
+                10,
+                TileColumn {
+                    land: LandTileSample {
+                        terrain_id: 0x022C,
+                        z: 23,
+                        flags: 0,
+                    },
+                    statics: Vec::new(),
+                },
+            )
+            .with_tile(
+                0,
+                10,
+                9,
+                TileColumn {
+                    land: LandTileSample {
+                        terrain_id: 0x022C,
+                        z: 33,
+                        flags: 0,
+                    },
+                    statics: Vec::new(),
+                },
+            )
+            .with_tile(
+                0,
+                10,
+                10,
+                TileColumn {
+                    land: LandTileSample {
+                        terrain_id: 0x0004,
+                        z: 8,
+                        flags: 0,
+                    },
+                    statics: vec![
+                        StaticTileSample {
+                            item_id: 0x053B,
+                            z: 0,
+                            height: 0,
+                            hue: 0,
+                            flags: tile_flags::SURFACE,
+                        },
+                        StaticTileSample {
+                            item_id: 0x053B,
+                            z: 30,
+                            height: 0,
+                            hue: 0,
+                            flags: tile_flags::SURFACE,
+                        },
+                    ],
+                },
+            );
+
+        let assets = AssetManager::from_memory_terrain(terrain);
+        let step = assets.can_move_step_for_body(0, 10, 11, 10, 10, 10, MoveBody::PLAYER);
+        assert_eq!(
+            step,
+            Some(MoveStepResolution { new_z: 8 }),
+            "洞口格頭頂 z=30 靜態不得把 z=8 上層地表誤判為被覆蓋底層而掉入 z=0"
         );
     }
 }
