@@ -598,9 +598,16 @@ pub fn backpack_serial(player_serial: u32) -> u32 {
     (player_serial & 0x3FFF_FFFF) | 0x4000_0000
 }
 
-/// 由玩家序列號推導其銀行箱容器序列號（與背包以 `0x2000_0000` 位區隔）
+/// 由玩家序列號推導其銀行箱容器序列號
+///
+/// 必須與 [`backpack_serial`]（`0x4000_0000 | player_serial`）永遠不同。舊式寫法
+/// `0x6000_0000 | player_serial` 在玩家序列號已含 bit 29（`0x2000_0000`，即序列號落在
+/// `0x2000_0000..=0x3FFF_FFFF`）時會與背包序列號撞號——`0x4000_0000|p` 與 `0x6000_0000|p`
+/// 皆等於 `0x6...`，導致銀行箱推導序列號被背包佔用、被迫改配新號，開箱身分因此不穩定。
+/// 改以 bit 29 反轉後再套容器前綴：序列號 bit 29 未設時結果與舊式完全相同（零行為變更），
+/// 已設時落在 `0x4...` 區間而與背包分離。
 pub fn bank_box_serial(player_serial: u32) -> u32 {
-    (player_serial & 0x3FFF_FFFF) | 0x6000_0000
+    0x4000_0000 | ((player_serial & 0x3FFF_FFFF) ^ 0x2000_0000)
 }
 
 /// 物品目前所在位置
@@ -1612,8 +1619,25 @@ fn ensure_bank_box_container(
 
 /// 開啟玩家銀行箱：首次開啟時生成掛在 Layer `0x1D` 的容器並以 `0x2E` 下發裝備，
 /// 之後重開沿用同一容器（物品保留）。
+///
+/// 開啟失敗（缺 [`SessionLink`]、缺序列號、容器建立或序列號分配失敗）過去被 `let _ =`
+/// 完全吞掉，玩家端毫無反應也無日誌。此處改為留下 `warn!` 診斷，並在仍能取得會話時
+/// 下發系統訊息，讓「部分角色無法開啟銀行箱」可被回報與追查。
 pub fn open_bank_box(world: &mut World, player: Entity) {
-    let _ = open_or_load_bank_box(world, player);
+    if open_or_load_bank_box(world, player).is_some() {
+        return;
+    }
+
+    let session_id = world.get::<SessionLink>(player).map(|link| link.session_id);
+    let player_serial = serial_of(world, player);
+    warn!(
+        "⚠️ 銀行箱開啟失敗: entity={:?} serial={:?} session={:?}（缺 SessionLink／序列號或容器建立失敗）",
+        player, player_serial, session_id
+    );
+
+    if let Some(session_id) = session_id {
+        send_sys_message(world, session_id, "銀行箱目前無法開啟，請稍後再試。");
+    }
 }
 
 /// 銀行箱內的黃金總額
@@ -4160,6 +4184,50 @@ pub fn capture_player_items(world: &World, player: Entity) -> PersistedPlayerIte
                     spellbook: world.get::<SpellbookComponent>(entity).cloned(),
                 });
             }
+        }
+    }
+
+    // 孤兒銀行物品回收：容器身分漂移（例如銀行箱序列號被改配、`BankBox` 元件改指向新容器）後，
+    // 舊容器內的物品仍是 `ItemLocation::BankBox { owner: 此玩家 }`，卻不在 `BankBox` 目前指向的
+    // 容器裡。若只依容器清單擷取，這些物品會被寫成空快照而永久遺失（金幣消失的成因）。
+    // 僅在正規擷取為空時才掃描世界，正常路徑零額外開銷。
+    if bank_box.is_empty() {
+        // `capture_player_items` 只拿得到 `&World`，無法建立可變 `QueryState`，
+        // 故走唯讀 `try_query`（與 `housing.rs` 的既有做法一致）。
+        let candidates: Vec<Entity> = world
+            .try_query::<(Entity, &ItemLocation)>()
+            .map(|mut query| {
+                query
+                    .iter(world)
+                    .filter_map(|(entity, location)| match location {
+                        ItemLocation::BankBox { owner } if *owner == player => Some(entity),
+                        _ => None,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        for entity in candidates {
+            let Ok(entity_ref) = world.get_entity(entity) else {
+                continue;
+            };
+            let Some(item) = entity_ref.get::<Item>() else {
+                continue;
+            };
+            let pos = entity_ref.get::<ContainerPosition>().copied();
+            bank_box.push(PersistedBackpackItem {
+                item: item.clone(),
+                container_x: pos.map(|p| p.x),
+                container_y: pos.map(|p| p.y),
+                serial: item_serial_for_persistence(world, entity),
+                spellbook: entity_ref.get::<SpellbookComponent>().cloned(),
+            });
+        }
+        if !bank_box.is_empty() {
+            warn!(
+                "♻️ 玩家 {:?} 的銀行箱容器為空但世界仍有 {} 件歸屬銀行物品，已回收至持久化快照",
+                player,
+                bank_box.len()
+            );
         }
     }
 
@@ -12673,6 +12741,198 @@ mod tests {
                 .any(|p| matches!(p, UoPacket::EquipUpdate { .. })),
             "重開銀行箱不應重複下發 0x2E"
         );
+    }
+
+    #[test]
+    fn test_open_bank_box_reports_failure_instead_of_silently_swallowing_it() {
+        // 情境 1：有會話但無法取得序列號（EntityMappingManager 缺失）→ 應下發系統訊息
+        let (mut world, sender) = setup();
+        let (_sid, mut rx) = join(&mut world, &sender, 0x6A, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x6A);
+
+        world.remove_resource::<EntityMappingManager>();
+        open_bank_box(&mut world, player);
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::MessageUnicode { text, .. } if text.contains("無法開啟")
+            )),
+            "銀行箱開啟失敗時應下發系統訊息，實際={out:?}"
+        );
+
+        // 情境 2：連 SessionLink 都缺失 → 仍不得 panic、不得下發任何封包
+        let (mut world, sender) = setup();
+        let (_sid, mut rx) = join(&mut world, &sender, 0x6B, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x6B);
+
+        world.entity_mut(player).remove::<SessionLink>();
+        open_bank_box(&mut world, player);
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.is_empty(),
+            "缺 SessionLink 時無處可送訊息，不應下發任何封包，實際={out:?}"
+        );
+    }
+
+    #[test]
+    fn test_bank_box_serial_never_collides_with_backpack_serial_on_high_bit29() {
+        // 回歸：玩家序列號含 bit 29（0x2000_0000，例如 0x256B38BA / 0x3FFF_FFFF）時，
+        // 舊式 `0x6000_0000 | p` 與 `backpack_serial` 的 `0x4000_0000 | p` 會撞號，
+        // 導致銀行箱推導序列號被背包佔用、被迫改配新號而開箱身分不穩定。
+        let samples = [
+            0x0000_0001u32,
+            0x0DAE_6696, // allen：不含 bit 29，舊公式本來就正確
+            0x1FFF_FFFF, // 邊界：最大不含 bit 29
+            0x2000_0000, // 邊界：最小含 bit 29
+            0x256B_38BA, // mimi：實際回報症狀的角色
+            0x3FFF_FFFF, // 邊界：最大玩家序列號
+        ];
+
+        for serial in samples {
+            let bp = backpack_serial(serial);
+            let bank = bank_box_serial(serial);
+            assert_ne!(
+                bp, bank,
+                "背包與銀行箱序列號不得相同: player=0x{serial:08X} bp=0x{bp:08X}"
+            );
+            assert!(
+                (0x4000_0000..0x8000_0000).contains(&bank),
+                "銀行箱序列號須落在 Item 區間: player=0x{serial:08X} bank=0x{bank:08X}"
+            );
+            // 舊公式（0x6000_0000 | p）在 bit 29 未設時結果不變，確保既有角色序列號不受影響。
+            if serial & 0x2000_0000 == 0 {
+                assert_eq!(bank, 0x6000_0000 | serial);
+            }
+        }
+
+        // 全區間縮樣掃描：任兩者的碰撞都不允許出現
+        for serial in (0..0x4000_0000u32).step_by(0x00FF_FFFF) {
+            assert_ne!(backpack_serial(serial), bank_box_serial(serial));
+        }
+    }
+
+    #[test]
+    fn test_open_bank_box_for_player_with_bit29_serial_uses_derived_serial() {
+        let (mut world, sender) = setup();
+        // mimi 的實際序列號：含 bit 29，舊公式會與背包撞號
+        let (_sid, mut rx) = join(&mut world, &sender, 0x256B_38BA, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x256B_38BA);
+
+        let opened = open_or_load_bank_box(&mut world, player).expect("應建立銀行箱");
+        assert_eq!(opened.status, BankBoxOpenStatus::Created);
+        assert_eq!(
+            opened.serial,
+            bank_box_serial(0x256B_38BA),
+            "應沿用推導序列號，不得因與背包撞號而改配"
+        );
+        assert_ne!(
+            opened.serial,
+            backpack_serial(0x256B_38BA),
+            "銀行箱序列號必須與背包序列號不同"
+        );
+    }
+
+    #[test]
+    fn test_capture_player_items_recovers_orphaned_bank_items_after_container_drift() {
+        let (mut world, sender) = setup();
+        let (_sid, mut rx) = join(&mut world, &sender, 0x256B_38BA, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x256B_38BA);
+
+        // 模擬「舊銀行容器」：物品掛在 BankBox 位置但不屬於 BankBox 元件目前指向的容器
+        let orphan_gold = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: 350,
+                    weight: 350,
+                    name: "Gold".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::BankBox { owner: player },
+            ))
+            .id();
+        let orphan_serial = world
+            .get_resource_mut::<EntityMappingManager>()
+            .map(|mut m| m.register_item(orphan_gold))
+            .expect("應註冊序列號");
+
+        // 目前 BankBox 指向一個空容器（容器身分漂移後的情形）
+        let empty_container = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_BANK_BOX,
+                    amount: 1,
+                    weight: 0,
+                    movable: false,
+                    name: "Bank Box".to_string(),
+                    ..Item::default()
+                },
+                Container::default(),
+                ItemLocation::Equipped {
+                    owner: player,
+                    layer: layer::BANK_BOX,
+                },
+            ))
+            .id();
+        world.entity_mut(player).insert(BankBox {
+            container: empty_container,
+            serial: bank_box_serial(0x256B_38BA),
+        });
+
+        let captured = capture_player_items(&world, player);
+        assert_eq!(
+            captured.bank_box.len(),
+            1,
+            "空容器時應回收孤兒銀行物品，實際={:?}",
+            captured.bank_box
+        );
+        assert_eq!(captured.bank_box[0].item.item_id, ITEM_ID_GOLD);
+        assert_eq!(captured.bank_box[0].item.amount, 350);
+        assert_eq!(captured.bank_box[0].serial, Some(orphan_serial));
+    }
+
+    #[test]
+    fn test_capture_player_items_uses_container_contents_when_present() {
+        let (mut world, sender) = setup();
+        let (_sid, mut rx) = join(&mut world, &sender, 0x256B_38BA, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x256B_38BA);
+
+        let opened = open_or_load_bank_box(&mut world, player).expect("應建立銀行箱");
+        // 容器內有物品，同時外面還有一件孤兒：正常路徑只取容器內容，不重複回收
+        let in_container = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_GOLD,
+                    amount: 20,
+                    weight: 20,
+                    name: "Gold".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::BankBox { owner: player },
+            ))
+            .id();
+        world
+            .get_resource_mut::<EntityMappingManager>()
+            .map(|mut m| m.register_item(in_container));
+        world
+            .get_mut::<Container>(opened.container)
+            .expect("銀行容器應存在")
+            .add_item(in_container, 20);
+
+        let captured = capture_player_items(&world, player);
+        assert_eq!(
+            captured.bank_box.len(),
+            1,
+            "容器非空時不應觸發孤兒回收，實際={:?}",
+            captured.bank_box
+        );
+        assert_eq!(captured.bank_box[0].item.amount, 20);
     }
 
     #[test]
