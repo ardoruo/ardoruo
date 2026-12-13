@@ -568,8 +568,8 @@ name = "城鎮守衛"
 [[spawners]]
 spawn_id = "trammel_britain_cm94xgkd8uuk_npc"
 map_id = 1
-x = 1430
-y = 1597
+x = 1429
+y = 1596
 z = 20
 max_count = 3
 home_range = 5
@@ -7730,8 +7730,8 @@ name = "hirefighter"
 [[spawners]]
 spawn_id = "trammel_britain_s1mk3658rdmg_npc"
 map_id = 1
-x = 1430
-y = 1597
+x = 1429
+y = 1596
 z = 20
 max_count = 3
 home_range = 5

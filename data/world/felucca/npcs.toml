@@ -2195,8 +2195,8 @@ name = "Towncrier"
 [[spawners]]
 spawn_id = "felucca_britain_al1lgp4zrxje_npc"
 map_id = 0
-x = 1430
-y = 1597
+x = 1429
+y = 1596
 z = 20
 max_count = 3
 home_range = 5
@@ -8262,8 +8262,8 @@ name = "furtrader"
 [[spawners]]
 spawn_id = "felucca_britain_ru8qb7vpf75q_npc"
 map_id = 0
-x = 1430
-y = 1597
+x = 1429
+y = 1596
 z = 20
 max_count = 3
 home_range = 5
