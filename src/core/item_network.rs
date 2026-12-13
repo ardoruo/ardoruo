@@ -33,6 +33,8 @@ use crate::core::ecs::systems::housing::{
 };
 use crate::core::ecs::systems::housing_access::{house_id_for_sign, send_house_sign_info};
 use crate::core::ecs::systems::inventory::{Container, Inventory};
+use crate::core::ecs::systems::item::OnGround;
+use crate::core::ecs::systems::persistence_system::PersistenceSystem;
 use crate::core::ecs::systems::mining::{begin_mining, is_mining_tool_item_id, is_ore_item_id};
 use crate::core::ecs::systems::ship::{
     ShipDeedComponent, ShipPlacementError, ShipPlacementRequest, ShipPlankComponent,
@@ -183,6 +185,30 @@ pub const ITEM_ID_SHOES: u16 = 0x170F;
 pub const ITEM_ID_DAGGER: u16 = 0x0F52;
 /// 初始金幣圖形編號
 pub const ITEM_ID_GOLD: u16 = 0x0EED;
+/// 金幣外觀形態區間（ClassicUO 依數量切換顯示圖形 `0x0EED..=0x0EF0`；伺服器統一以 [`ITEM_ID_GOLD`] 儲存）。
+/// 任何來源生成的金幣一律可堆疊，否則 `0x07` 拆分與 `0x08` 併堆會被 `stackable` 檢查拒絕。
+pub fn is_gold_item_id(item_id: u16) -> bool {
+    matches!(item_id, 0x0EED..=0x0EF0)
+}
+
+/// 判定屍體掉落物是否為本質可堆疊的資源類物品（藥水、試劑、肉類、皮類、羽毛、羊毛、
+/// 骨頭、蜘蛛絲與捲軸）。[`apply_corpse_loot_system`] 對金幣與此分類標記 `stackable: true`，
+/// 否則打怪掉落的煉金藥水會因 `stackable == false` 被 `0x08` 併堆與 `0x07` 拆分檢查拒絕，
+/// 兩瓶同款藥水永遠無法合為一堆。武器／火把等裝備類一律不可堆疊。
+pub fn is_stackable_loot_item_id(item_id: u16) -> bool {
+    matches!(
+        item_id,
+        0x0F06..=0x0F0D  // 藥水瓶各型（0x0F06 夜視～0x0F0D 爆炸；0x0F0E 為空瓶不列入）
+            | 0x09F1       // 生肉
+            | 0x1079       // 獸皮
+            | 0x1BD1       // 羽毛
+            | 0x0DF8       // 羊毛
+            | 0x0F7E       // 骨頭
+            | 0x0F8D       // 蜘蛛絲
+            | 0x0F7A       // 黑珍珠試劑
+            | 0x1F2D       // 魔法捲軸
+    )
+}
 /// 初始繃帶圖形編號
 pub const ITEM_ID_BANDAGE: u16 = 0x0E21;
 /// 初始魔法書圖形編號
@@ -195,6 +221,11 @@ pub const ITEM_ID_CORPSE: u16 = 0x2006;
 pub const DEFAULT_PLAYER_CORPSE_DECAY_SECONDS: f32 = 420.0;
 
 const UNSPECIFIED_CONTAINER_COORD: u16 = u16::MAX;
+
+/// 容器內「丟在堆疊上」的判定半徑（像素平方）：落點必須落在既有堆疊圖示的範圍內
+/// 才視為指名合併。若整包容器掃描後一律併回第一堆／最近的同款堆疊，玩家把拆出的
+/// 50 丟在背包空白處時會被無條件併回原堆，畫面上就變成「拆出的 50 消失、堆疊仍 100」。
+const CONTAINER_STACK_DROP_RADIUS_SQ: i32 = 12 * 12;
 
 /// 服別覆寫創角物資的腳本掛鉤：`(player_serial, profession_id, race_id)`。
 /// 腳本引擎／函式未載入時保持為 `None`，核心會安全略過並記錄 debug!/warn!。
@@ -606,6 +637,16 @@ pub struct ContainerPosition {
     pub y: u16,
 }
 
+/// 拆分後留在游標上的來源所攜帶的一次性防自併標記：指向剛建立、仍留在原容器座標的剩餘堆疊。
+///
+/// 首次放下時若僅以 `0x08` 的 `(x, y)` 就近搜尋同款堆疊，會立刻命中緊貼原座標的剩餘堆疊，
+/// 讓「拆 8 放開」又併回原堆。此標記只抑制「座標就近」合併；客戶端明確以剩餘堆疊 serial
+/// 作為 `container` 時仍優先合併。下一次拾取同一實體時清除，避免殘留影響後續操作。
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+struct SplitRemainderGuard {
+    remainder: Entity,
+}
+
 /// 玩家身上已生成並綁定的預設裝備與背包索引
 #[derive(Component, Debug, Clone, Default)]
 pub struct PlayerEquipment {
@@ -757,6 +798,50 @@ fn serial_of(world: &World, entity: Entity) -> Option<u32> {
         .and_then(|m| m.get_serial(entity))
 }
 
+/// 轉入背包落點的堆疊挑選基準：以本次 `0x08` 的 `(x, y)` 在容器內就近的既有堆疊
+/// 作為合併目標（對齊客戶端「點在同款堆疊上」的手感，避免併到別的散堆）。
+///
+/// 僅在落點確實壓在候選堆疊的圖示範圍（[`CONTAINER_STACK_DROP_RADIUS_SQ`]）內時才回傳，
+/// 丟在容器空白處一律回傳 `None`（建立獨立堆疊），否則拆分出來的堆疊會立刻被併回原堆。
+fn nearest_container_stack_by_coords(
+    world: &World,
+    container: Entity,
+    carried: Entity,
+    item: &Item,
+    x: u16,
+    y: u16,
+) -> Option<Entity> {
+    let container = world.get::<Container>(container)?;
+    let guarded_remainder = world
+        .get::<SplitRemainderGuard>(carried)
+        .map(|guard| guard.remainder);
+    container
+        .items
+        .iter()
+        .copied()
+        .filter(|&entity| Some(entity) != guarded_remainder)
+        .filter(|&entity| {
+            world.get::<Item>(entity).is_some_and(|existing| {
+                existing.stackable
+                    && existing.item_id == item.item_id
+                    && existing.color == item.color
+                    && existing.amount < MAX_GOLD_STACK_AMOUNT
+            })
+        })
+        .filter_map(|entity| {
+            let pos = world
+                .get::<ContainerPosition>(entity)
+                .map(|p| (i32::from(p.x), i32::from(p.y)))
+                .unwrap_or((0, 0));
+            let dx = pos.0 - i32::from(x);
+            let dy = pos.1 - i32::from(y);
+            let dist = dx * dx + dy * dy;
+            (dist <= CONTAINER_STACK_DROP_RADIUS_SQ).then_some((dist, entity))
+        })
+        .min_by_key(|(dist, _)| *dist)
+        .map(|(_, entity)| entity)
+}
+
 /// 取得物品目前有效的網絡序列號（優先讀取實體上的 `NetworkSerial`，再回退映射表）。
 fn item_serial_for_persistence(world: &World, entity: Entity) -> Option<u32> {
     world
@@ -770,7 +855,9 @@ pub(crate) fn send_packet(world: &mut World, session_id: SessionId, packet: UoPa
     if let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>()
         && let Err(e) = bridge.send_event(session_id, EcsToNetEvent::SendPacket(packet))
     {
-        debug!("⚠️ 物品封包送往 {} 失敗: {}", session_id, e);
+        // 物品封包遺失會讓客戶端畫面與伺服器狀態錯位（游標／堆疊數量不同步），
+        // 因此提升為 `warn!`，便於鎖定出站背壓來源；不在此重試以免阻塞 ECS Tick。
+        warn!("⚠️ 物品封包送往 {} 失敗: {}", session_id, e);
     }
 }
 
@@ -881,8 +968,15 @@ fn container_in_player_tree(world: &World, player: Entity, candidate: Entity) ->
     false
 }
 
-/// 依序列號解析為實體，並確認該容器位於玩家背包歸屬鏈內
-fn resolve_owned_container(world: &World, player: Entity, container_serial: u32) -> Option<Entity> {
+/// 依序列號解析為實體，並確認該容器位於玩家背包歸屬鏈內。
+///
+/// 若客戶端把「堆疊物品本身」當作落下目標（`0x08 container` 為該物品 serial），
+/// 則改以其直接父容器作為放入目標，讓後續堆疊合併流程能正確接手。
+fn resolve_owned_container(
+    world: &World,
+    player: Entity,
+    container_serial: u32,
+) -> Option<(Entity, Option<Entity>)> {
     let mapping = world.get_resource::<EntityMappingManager>()?;
     let entity = mapping.get_entity(container_serial)?;
     if entity == player {
@@ -894,7 +988,15 @@ fn resolve_owned_container(world: &World, player: Entity, container_serial: u32)
     if !owned {
         return None;
     }
-    container_in_player_tree(world, player, entity).then_some(entity)
+    if world.get::<Container>(entity).is_some() {
+        return container_in_player_tree(world, player, entity).then_some((entity, None));
+    }
+    player_tree_parent_container(world, player, entity)
+        // `Container.items` 與 `Inventory.items` 失同步（舊存檔／外部系統直寫）時，
+        // `player_tree_parent_container` 會找不到父容器而讓整筆落下回彈（`0x27`），
+        // 實機表現就是「100 堆上的 10 沒有併成 110」。所有權已於上方驗證，改由根背包接手。
+        .or_else(|| player_root_container(world, player))
+        .map(|parent| (parent, Some(entity)))
 }
 
 /// 將物品從玩家背包樹中所有容器拆離（拾取或改投他處時避免重複歸屬與負重漂移）
@@ -933,6 +1035,242 @@ fn detach_from_bank_box(world: &mut World, player: Entity, item: Entity, weight:
     };
     if let Some(mut container) = world.get_mut::<Container>(bank_entity) {
         container.remove_item(item, weight);
+    }
+}
+
+/// 找出玩家背包樹中直接持有該物品的容器（支援多層子容器）。
+fn player_tree_parent_container(world: &World, player: Entity, item: Entity) -> Option<Entity> {
+    let root = player_root_container(world, player)?;
+    let mut pending: Vec<Entity> = vec![root];
+    let mut visited: Vec<Entity> = vec![root];
+    let mut index = 0;
+    while index < pending.len() {
+        let entity = pending[index];
+        index += 1;
+        let Some(container) = world.get::<Container>(entity) else {
+            continue;
+        };
+        if container.items.contains(&item) {
+            return Some(entity);
+        }
+        for &child in &container.items {
+            if !visited.contains(&child) {
+                visited.push(child);
+                pending.push(child);
+            }
+        }
+    }
+    None
+}
+
+/// 拆分時將「留在游標上的來源實體」自原容器／Inventory 拆離。
+fn detach_lifted_source(
+    world: &mut World,
+    player: Entity,
+    item_entity: Entity,
+    item_serial: u32,
+    origin: LiftOrigin,
+    weight: u16,
+) {
+    match origin {
+        LiftOrigin::Ground { .. } => {
+            world
+                .entity_mut(item_entity)
+                .remove::<(Transform, OnGround)>();
+        }
+        LiftOrigin::Backpack { .. } => {
+            if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+                inv.remove_item(item_entity, weight);
+            }
+            detach_from_owned_containers(world, player, item_entity, weight);
+        }
+        LiftOrigin::BankBox { .. } => {
+            detach_from_bank_box(world, player, item_entity, weight);
+        }
+        LiftOrigin::TradeContainer {
+            trade_id,
+            container,
+            ..
+        } => {
+            if let Some(mut cont) = world.get_mut::<Container>(container) {
+                cont.remove_item(item_entity, weight);
+            }
+            crate::core::secure_trade::sync_trade_container_item_remove(
+                world,
+                trade_id,
+                player,
+                item_serial,
+            );
+        }
+        LiftOrigin::Corpse { corpse, .. } => {
+            if let Some(mut cont) = world.get_mut::<Container>(corpse) {
+                cont.remove_item(item_entity, weight);
+            }
+        }
+        LiftOrigin::Equipped { .. } => {}
+    }
+}
+
+/// 拆分後將「剩餘堆疊」新實體掛回原來源容器，並刷新客戶端顯示。
+#[allow(clippy::too_many_arguments)]
+fn attach_split_remainder(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    source_entity: Entity,
+    remainder_entity: Entity,
+    remainder_serial: u32,
+    remainder: &Item,
+    origin: LiftOrigin,
+    weight: u16,
+    backpack_parent: Option<Entity>,
+    source_in_inventory: bool,
+    fallback_coords: Option<(u16, u16)>,
+) {
+    // 來源有記錄座標則沿用；否則退回呼叫端預先計算的「容器列舉格位」，
+    // 確保 0x25 刷新不會把剩餘堆疊打回 (0,0) 左上角。
+    let coords = world
+        .get::<ContainerPosition>(source_entity)
+        .copied()
+        .or_else(|| fallback_coords.map(|(x, y)| ContainerPosition { x, y }));
+    match origin {
+        LiftOrigin::Ground { position, map_id } => {
+            world.entity_mut(remainder_entity).insert((
+                Transform::new(position, map_id, 0),
+                ItemLocation::Ground,
+                on_ground_component(position, map_id),
+            ));
+            let (px, py) = (position.x.round() as i32, position.y.round() as i32);
+            let packet =
+                world_item_packet(remainder_serial, remainder, px, py, z_of(position));
+            broadcast_in_aoi(world, map_id, px, py, &packet, None);
+        }
+        LiftOrigin::Backpack { .. } => {
+            {
+                let mut entity = world.entity_mut(remainder_entity);
+                entity.insert(ItemLocation::Backpack { owner: player });
+                if let Some(pos) = coords {
+                    entity.insert(pos);
+                }
+            }
+            // `player_tree_parent_container` 走的是 `Container.items` 鏈；若根背包的清單與
+            // `Inventory.items` 失同步（舊存檔／外部系統直寫 Inventory），這裡會找不到父容器，
+            // 導致 `0x25` 完全沒送出去、客戶端仍顯示拆分前的原數量（「拆 50、原堆仍 100」）。
+            // 因此退回玩家根背包容器，至少保證剩餘堆疊會被登記並刷新給客戶端。
+            let parent = backpack_parent.or_else(|| player_root_container(world, player));
+            if let Some(parent) = parent {
+                let already_listed = world
+                    .get::<Container>(parent)
+                    .is_some_and(|container| container.items.contains(&remainder_entity));
+                if !already_listed
+                    && let Some(mut container) = world.get_mut::<Container>(parent)
+                {
+                    container.items.push(remainder_entity);
+                    container.current_weight = container.current_weight.saturating_add(weight);
+                }
+                if let Some(container_serial) = serial_of(world, parent) {
+                    send_container_stack_refresh(
+                        world,
+                        session_id,
+                        remainder_entity,
+                        remainder_serial,
+                        remainder,
+                        container_serial,
+                    );
+                }
+            }
+            if source_in_inventory
+                && let Some(mut inv) = world.get_mut::<Inventory>(player)
+            {
+                inv.items.push(remainder_entity);
+                inv.current_weight = inv.current_weight.saturating_add(weight);
+            }
+        }
+        LiftOrigin::BankBox { .. } => {
+            {
+                let mut entity = world.entity_mut(remainder_entity);
+                entity.insert(ItemLocation::BankBox { owner: player });
+                if let Some(pos) = coords {
+                    entity.insert(pos);
+                }
+            }
+            if let Some(bank) = world.get::<BankBox>(player).copied() {
+                if let Some(mut container) = world.get_mut::<Container>(bank.container) {
+                    container.items.push(remainder_entity);
+                    container.current_weight = container.current_weight.saturating_add(weight);
+                }
+                send_container_stack_refresh(
+                    world,
+                    session_id,
+                    remainder_entity,
+                    remainder_serial,
+                    remainder,
+                    bank.serial,
+                );
+            }
+        }
+        LiftOrigin::TradeContainer {
+            trade_id,
+            container,
+            position,
+        } => {
+            {
+                let mut entity = world.entity_mut(remainder_entity);
+                entity.insert(ItemLocation::TradeContainer {
+                    trade_id,
+                    owner: player,
+                    container,
+                });
+                if let Some(pos) = coords.or(position) {
+                    entity.insert(pos);
+                }
+            }
+            if let Some(mut cont) = world.get_mut::<Container>(container) {
+                cont.items.push(remainder_entity);
+                cont.current_weight = cont.current_weight.saturating_add(weight);
+            }
+            let container_serial = serial_of(world, container).unwrap_or(0);
+            let trade_coords = world
+                .get::<ContainerPosition>(remainder_entity)
+                .map(|p| (p.x, p.y))
+                .unwrap_or((0, 0));
+            crate::core::secure_trade::sync_trade_container_item_add(
+                world,
+                trade_id,
+                player,
+                container_serial,
+                remainder_serial,
+                remainder,
+                trade_coords,
+            );
+        }
+        LiftOrigin::Corpse { corpse, .. } => {
+            {
+                let mut entity = world.entity_mut(remainder_entity);
+                entity.insert(ItemLocation::Corpse { corpse });
+                if let Some(pos) = coords {
+                    entity.insert(pos);
+                }
+            }
+            if let Some(mut container) = world.get_mut::<Container>(corpse) {
+                container.items.push(remainder_entity);
+                container.current_weight = container.current_weight.saturating_add(weight);
+            }
+            if let Some(container_serial) = serial_of(world, corpse) {
+                send_container_stack_refresh(
+                    world,
+                    session_id,
+                    remainder_entity,
+                    remainder_serial,
+                    remainder,
+                    container_serial,
+                );
+            }
+        }
+        LiftOrigin::Equipped { .. } => {
+            // 拆分母層已排除裝備，僅作防禦性清理避免實體洩漏。
+            unregister_and_despawn_item(world, remainder_entity);
+        }
     }
 }
 
@@ -1093,18 +1431,35 @@ fn spawn_bank_box_container(
             },
         ))
         .id();
-    let registered = world
-        .get_resource_mut::<EntityMappingManager>()
-        .is_some_and(|mut mapping| mapping.register_entity_with_serial(entity, expected_serial));
-    if !registered {
+    // 推導序列號可能已被動態物品分配器占用（其區間涵蓋 `0x6000_0000` 系列），
+    // 因此登記失敗時改配新序列號，避免銀行箱因序列號碰撞而完全無法開啟。
+    let serial = {
+        let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() else {
+            world.despawn(entity);
+            return None;
+        };
+        let adopted = if mapping.register_entity_with_serial(entity, expected_serial) {
+            Some(expected_serial)
+        } else {
+            warn!(
+                "⚠️ 玩家 0x{:08X} 的銀行箱推導序列號 0x{:08X} 已被占用，改分配新序列號",
+                player_serial, expected_serial
+            );
+            mapping
+                .allocate_item_serial()
+                .filter(|serial| mapping.register_entity_with_serial(entity, *serial))
+        };
+        adopted
+    };
+    let Some(serial) = serial else {
         warn!(
-            "⚠️ 登記玩家 0x{:08X} 銀行箱序列號 0x{:08X} 失敗",
-            player_serial, expected_serial
+            "⚠️ 無法為玩家 0x{:08X} 的銀行箱分配序列號",
+            player_serial
         );
         world.despawn(entity);
         return None;
-    }
-    Some((entity, expected_serial))
+    };
+    Some((entity, serial))
 }
 
 /// 查找世界中既有的玩家個人銀行箱容器（供角色載入或 `BankBox` 索引遺失時重建綁定）
@@ -1486,6 +1841,7 @@ pub fn issue_bank_check(
                     item_id: ITEM_ID_GOLD,
                     amount: chunk,
                     weight: 0,
+                    stackable: true,
                     name: "Gold".to_string(),
                     ..Item::default()
                 },
@@ -1593,6 +1949,347 @@ fn unregister_and_despawn_item(world: &mut World, entity: Entity) {
     world.despawn(entity);
 }
 
+/// 非同步移除物品實體的持久化紀錄（對齊 [`snapshot_entity`] 以 `Entity::to_bits()` 為主鍵）
+fn delete_persisted_item_async(world: &mut World, persistent_id: u64) {
+    let Some(worker) = world
+        .get_resource::<PersistenceSystem>()
+        .and_then(|ps| ps.snapshot_worker.clone())
+    else {
+        return;
+    };
+    if let Err(e) = worker.try_send_delete(persistent_id) {
+        debug!("⚠️ 派發持久化刪除失敗 (id={}): {}", persistent_id, e);
+    }
+}
+
+/// 重新下發容器內既有堆疊的數量與 OPL 屬性刷新（`0x25` + `0xDC`）。
+///
+/// 拆分或合併後容器視圖中的堆疊數量已改變，需重送 `AddToContainer` 讓 ClassicUO
+/// 以新數量重建顯示，並附上 `OplInfo` 雜湊提示屬性列表已修訂。
+fn send_container_stack_refresh(
+    world: &mut World,
+    session_id: SessionId,
+    entity: Entity,
+    serial: u32,
+    item: &Item,
+    container_serial: u32,
+) {
+    let coords = world
+        .get::<ContainerPosition>(entity)
+        .map(|p| (p.x, p.y))
+        .unwrap_or((0, 0));
+    send_packet(
+        world,
+        session_id,
+        UoPacket::AddToContainer(container_info(serial, item, coords, container_serial)),
+    );
+    let (hash, _) = crate::core::network_bridge::build_item_opl_packet(serial, &item.name);
+    send_packet(world, session_id, UoPacket::OplInfo { serial, hash });
+}
+
+/// 堆疊合併結果
+#[derive(Debug, PartialEq, Eq)]
+enum StackMergeOutcome {
+    /// 非可堆疊或無可併入目標，呼叫端續走一般放置流程
+    NotApplicable,
+    /// 已完全併入既有堆疊（來源實體已刪除並同步持久化），呼叫端直接返回
+    FullyMerged,
+    /// 既有堆疊已補滿單堆上限，來源實體剩餘數量由呼叫端續行一般放置
+    PartiallyMerged,
+}
+
+/// 掃描容器內可併入的既有堆疊：相同 `ItemID`、相同 `Hue` 且未達單堆上限。
+fn find_mergeable_stack_in_container(
+    world: &World,
+    container_entity: Entity,
+    carried_item: Entity,
+    item: &Item,
+    preferred_target: Option<Entity>,
+) -> Option<Entity> {
+    let container = world.get::<Container>(container_entity)?;
+    let is_mergeable = |entity: Entity| {
+        entity != carried_item
+            && world.get::<Item>(entity).is_some_and(|existing| {
+                existing.stackable
+                    && existing.item_id == item.item_id
+                    && existing.color == item.color
+                    && existing.amount < MAX_GOLD_STACK_AMOUNT
+            })
+    };
+    // 客戶端直接落在某個堆疊物品上時，優先併入該堆疊（呼叫端已驗證該物品屬於目標
+    // 容器／玩家背包）。不要求 `container.items` 已包含它：舊存檔或外部系統直寫
+    // `Inventory.items` 時清單可能失同步，要求 `contains` 會讓實機「100 + 10」整筆
+    // 判定為無可併入目標而不變 110。
+    if let Some(target) = preferred_target
+        && is_mergeable(target)
+    {
+        return Some(target);
+    }
+    container.items.iter().copied().find(|&entity| is_mergeable(entity))
+}
+
+/// 依單位重換算指定數量對應的權重（`weight` 為整堆總重；金幣 `weight == amount` 時逐枚對齊）
+fn stack_unit_weight(item: &Item) -> u32 {
+    if item.amount > 0 {
+        u32::from(item.weight) / u32::from(item.amount)
+    } else {
+        0
+    }
+}
+
+/// 將游標上的可堆疊物品併入容器既有堆疊（`StackWith` 語意，對齊 ServUO `Item.OnStack`）。
+///
+/// - 完全併入：來源實體自世界與 SQLite 移除（`0x1D`），刷新既有堆疊（`0x25` + `0xDC`），
+///   同步負重（`0x11`）並派發持久化。
+/// - 超過單堆上限（預設 `60000`）：補滿既有堆疊，剩餘數量留在來源實體由呼叫端續行放置。
+#[allow(clippy::too_many_arguments)]
+fn try_merge_carried_into_container(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    player_serial: u32,
+    carried: CarriedItem,
+    item: &Item,
+    item_serial: u32,
+    container_entity: Entity,
+    container_serial: u32,
+    container_tracks_weight: bool,
+    preferred_target: Option<Entity>,
+) -> StackMergeOutcome {
+    if !item.stackable || item.quest_item {
+        return StackMergeOutcome::NotApplicable;
+    }
+    let Some(existing_entity) = find_mergeable_stack_in_container(
+        world,
+        container_entity,
+        carried.item,
+        item,
+        preferred_target,
+    ) else {
+        return StackMergeOutcome::NotApplicable;
+    };
+    let Some(existing) = world.get::<Item>(existing_entity).cloned() else {
+        return StackMergeOutcome::NotApplicable;
+    };
+    let room = u32::from(MAX_GOLD_STACK_AMOUNT.saturating_sub(existing.amount));
+    let add = u32::from(item.amount).min(room);
+    if add == 0 {
+        return StackMergeOutcome::NotApplicable;
+    }
+    let add = u16::try_from(add).unwrap_or(0);
+    let unit = stack_unit_weight(item);
+    let add_weight = u16::try_from(unit * u32::from(add)).unwrap_or(item.weight);
+
+    // 併入既有堆疊（數量與總重累加，飽和於單堆上限）
+    {
+        let Some(mut merged) = world.get_mut::<Item>(existing_entity) else {
+            return StackMergeOutcome::NotApplicable;
+        };
+        merged.amount = merged.amount.saturating_add(add);
+        merged.weight = merged.weight.saturating_add(add_weight);
+    }
+    // 負重追蹤：背包樹容器同時登記於 Inventory；容器本體僅在既有流程有維護時調整
+    if add_weight > 0 {
+        if let Some(mut inv) = world.get_mut::<Inventory>(player)
+            && inv.items.contains(&existing_entity)
+        {
+            inv.current_weight = inv.current_weight.saturating_add(add_weight);
+        }
+        if container_tracks_weight
+            && let Some(mut cont) = world.get_mut::<Container>(container_entity)
+        {
+            cont.current_weight = cont.current_weight.saturating_add(add_weight);
+        }
+    }
+    // 刷新既有堆疊顯示與屬性（0x25 + 0xDC）
+    if let Some(updated) = world.get::<Item>(existing_entity).cloned() {
+        send_container_stack_refresh(
+            world,
+            session_id,
+            existing_entity,
+            serial_of(world, existing_entity).unwrap_or(0),
+            &updated,
+            container_serial,
+        );
+    }
+
+    let remaining = item.amount.saturating_sub(add);
+    if remaining == 0 {
+        // 完全併入：移除來源實體（0x1D + SQLite 刪除）並同步負重與持久化
+        world.entity_mut(player).remove::<CarriedItem>();
+        // 來源即將銷毀：先自背包與容器清單／負重拆離，避免 `Container.items` 留下
+        // 懸空 Entity（Entity id 被重用時會讓後續放入／併堆失敗並回彈）。
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.remove_item(carried.item, item.weight);
+        }
+        detach_from_owned_containers(world, player, carried.item, item.weight);
+        send_packet(world, session_id, UoPacket::DeleteObject { serial: item_serial });
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(carried.item);
+        }
+        let persistent_id = carried.item.to_bits();
+        world.despawn(carried.item);
+        delete_persisted_item_async(world, persistent_id);
+        sync_player_items_snapshot(world, player);
+        crate::core::network_bridge::send_player_status_bar_refresh(
+            world,
+            session_id,
+            player,
+            player_serial,
+        );
+        crate::core::network_bridge::persist_player_and_entities_atomic(
+            world,
+            player,
+            &[existing_entity],
+        );
+        let sound_id =
+            crate::core::sound::item_container_drop_sound(item.item_id, u32::from(item.amount));
+        crate::core::sound::send_player_action_sound(world, session_id, player, sound_id, false);
+        debug!(
+            "📦 玩家 0x{:08X} 拖放 0x{:08X} 完全併入容器 0x{:08X} 既有堆疊 0x{:08X} (+{})",
+            player_serial,
+            item_serial,
+            container_serial,
+            serial_of(world, existing_entity).unwrap_or(0),
+            add
+        );
+        return StackMergeOutcome::FullyMerged;
+    }
+    // 超過單堆上限：補滿既有堆疊，剩餘數量留在來源實體
+    if let Some(mut source) = world.get_mut::<Item>(carried.item) {
+        source.amount = remaining;
+        source.weight = source.weight.saturating_sub(add_weight);
+    }
+    debug!(
+        "📦 拖放 0x{:08X} 部分併入容器 0x{:08X} (+{}, 剩餘 {})",
+        item_serial, container_serial, add, remaining
+    );
+    sync_player_items_snapshot(world, player);
+    StackMergeOutcome::PartiallyMerged
+}
+
+/// 將游標上的可堆疊物品併入地面同座標既有堆疊（同圖層、同 `ItemID`/`Hue`）。
+#[allow(clippy::too_many_arguments)]
+fn try_merge_carried_onto_ground(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    player_serial: u32,
+    carried: CarriedItem,
+    item: &Item,
+    item_serial: u32,
+    map_id: u8,
+    x: u16,
+    y: u16,
+    z: i8,
+) -> StackMergeOutcome {
+    if !item.stackable || item.quest_item {
+        return StackMergeOutcome::NotApplicable;
+    }
+    // 掃描同座標地面堆疊（同地圖、同格、相同 ItemID/Hue 且未達單堆上限）
+    let target: Option<Entity> = {
+        let mut query = world.query_filtered::<(Entity, &Transform, &Item), ()>();
+        query
+            .iter(world)
+            .filter(|&(entity, transform, existing)| {
+                entity != carried.item
+                    && existing.stackable
+                    && existing.item_id == item.item_id
+                    && existing.color == item.color
+                    && existing.amount < MAX_GOLD_STACK_AMOUNT
+                    && transform.map_id == map_id
+                    && transform.position.x.round() == f32::from(x).round()
+                    && transform.position.y.round() == f32::from(y).round()
+                    && world.get::<ItemLocation>(entity) == Some(&ItemLocation::Ground)
+            })
+            .map(|(entity, _, _)| entity)
+            .next()
+    };
+    let Some(existing_entity) = target else {
+        return StackMergeOutcome::NotApplicable;
+    };
+    let Some(existing) = world.get::<Item>(existing_entity).cloned() else {
+        return StackMergeOutcome::NotApplicable;
+    };
+    let existing_serial = serial_of(world, existing_entity).unwrap_or(0);
+    let room = u32::from(MAX_GOLD_STACK_AMOUNT.saturating_sub(existing.amount));
+    let add = u32::from(item.amount).min(room);
+    if add == 0 {
+        return StackMergeOutcome::NotApplicable;
+    }
+    let add = u16::try_from(add).unwrap_or(0);
+    let unit = stack_unit_weight(item);
+    let add_weight = u16::try_from(unit * u32::from(add)).unwrap_or(item.weight);
+    if let Some(mut merged) = world.get_mut::<Item>(existing_entity) {
+        merged.amount = merged.amount.saturating_add(add);
+        merged.weight = merged.weight.saturating_add(add_weight);
+    }
+    let updated = world.get::<Item>(existing_entity).cloned();
+    let Some(updated) = updated else {
+        return StackMergeOutcome::NotApplicable;
+    };
+
+    let remaining = item.amount.saturating_sub(add);
+    if remaining == 0 {
+        world.entity_mut(player).remove::<CarriedItem>();
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.remove_item(carried.item, item.weight);
+        }
+        // 地面併堆後來源實體銷毀：同步自背包容器清單拆離，避免懸空 Entity 殘留
+        sync_backpack_container(world, player, carried.item, false);
+        // 完全併入：通知 AOI 內所有客戶端移除來源實體並刷新既有堆疊（0x1D + 0x1A）
+        let delete_pkt = UoPacket::DeleteObject { serial: item_serial };
+        broadcast_in_aoi(world, map_id, i32::from(x), i32::from(y), &delete_pkt, None);
+        let refresh_pkt = world_item_packet(
+            existing_serial,
+            &updated,
+            i32::from(x),
+            i32::from(y),
+            z,
+        );
+        broadcast_in_aoi(world, map_id, i32::from(x), i32::from(y), &refresh_pkt, None);
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(carried.item);
+        }
+        let persistent_id = carried.item.to_bits();
+        world.despawn(carried.item);
+        delete_persisted_item_async(world, persistent_id);
+        sync_player_items_snapshot(world, player);
+        crate::core::network_bridge::send_player_status_bar_refresh(
+            world,
+            session_id,
+            player,
+            player_serial,
+        );
+        crate::core::network_bridge::persist_player_and_entities_atomic(
+            world,
+            player,
+            &[existing_entity],
+        );
+        debug!(
+            "📦 玩家 0x{:08X} 地面放置 0x{:08X} 完全併入堆疊 0x{:08X} (+{})",
+            player_serial, item_serial, existing_serial, add
+        );
+        StackMergeOutcome::FullyMerged
+    } else {
+        // 補滿既有堆疊後剩餘數量續行一般地面放置
+        let refresh_pkt = world_item_packet(
+            existing_serial,
+            &updated,
+            i32::from(x),
+            i32::from(y),
+            z,
+        );
+        broadcast_in_aoi(world, map_id, i32::from(x), i32::from(y), &refresh_pkt, None);
+        if let Some(mut source) = world.get_mut::<Item>(carried.item) {
+            source.amount = remaining;
+            source.weight = source.weight.saturating_sub(add_weight);
+        }
+        sync_player_items_snapshot(world, player);
+        StackMergeOutcome::PartiallyMerged
+    }
+}
+
 /// 計算銀行金幣存入計畫：可併入既有堆疊的增量與需新建的堆疊面額（每堆上限 `60,000`）
 fn bank_gold_deposit_plan(
     world: &World,
@@ -1650,6 +2347,7 @@ fn spawn_unplaced_bank_gold_stack(
                 item_id: ITEM_ID_GOLD,
                 amount,
                 weight: 0,
+                stackable: true,
                 name: "Gold".to_string(),
                 ..Item::default()
             },
@@ -1723,6 +2421,7 @@ fn deposit_gold_to_backpack(world: &mut World, player: Entity, player_serial: u3
             item_id: ITEM_ID_GOLD,
             amount,
             weight: amount,
+            stackable: true,
             name: "Gold".to_string(),
             ..Item::default()
         },
@@ -2462,13 +3161,16 @@ pub fn apply_corpse_loot_system(
         let base_idx = container.items.len();
         for (idx, (item_id, amount)) in pending.0.iter().enumerate() {
             let (cx, cy) = default_container_coords(base_idx + idx);
+            let is_gold = is_gold_item_id(*item_id);
+            let stackable = is_gold || is_stackable_loot_item_id(*item_id);
             let mut entity_cmds = commands.spawn((
                 Item {
                     item_id: *item_id,
                     amount: *amount,
-                    weight: 0,
+                    weight: if is_gold { *amount } else { 0 },
                     name: loot_item_name(*item_id),
                     movable: true,
+                    stackable,
                     ..Item::default()
                 },
                 ContainerPosition { x: cx, y: cy },
@@ -2854,13 +3556,30 @@ fn assign_item_serial(
     kind: &str,
     name: &str,
 ) -> Option<u32> {
-    let mut mapping = world.get_resource_mut::<EntityMappingManager>()?;
-
     // 舊存檔可能把物品序列號存在 Mobile 區間；必須改配到 Item 區間，
     // 否則 ClassicUO 會把物品當成 Mobile 而完全無法顯示。
     if let Some(serial) =
         preferred_serial.filter(|serial| (0x4000_0000..0x8000_0000).contains(serial))
     {
+        // 檢查該序列號是否僅被已失效（不在 `World` 中）的殘留映射占用；
+        // 此類殭屍映射應回收重綁，否則持久化序列號會被永久卡住而反覆改配。
+        let stale_entity = world
+            .get_resource::<EntityMappingManager>()
+            .and_then(|mapping| mapping.get_entity(serial))
+            .filter(|&mapped| world.get_entity(mapped).is_err());
+        if let Some(stale) = stale_entity
+            && let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>()
+            && mapping.unregister_entity(stale).is_some()
+            && mapping.register_entity_with_serial(entity, serial)
+        {
+            debug!(
+                "♻️ 回收陳舊物品映射 {:?} 的序列號 0x{:08X} 給玩家 0x{:08X} 的{}「{}」",
+                stale, serial, player_serial, kind, name
+            );
+            return Some(serial);
+        }
+
+        let mut mapping = world.get_resource_mut::<EntityMappingManager>()?;
         if mapping.register_entity_with_serial(entity, serial) {
             return Some(serial);
         }
@@ -2870,6 +3589,7 @@ fn assign_item_serial(
         );
     }
 
+    let mut mapping = world.get_resource_mut::<EntityMappingManager>()?;
     match allocate_item_serial(&mapping) {
         Some(serial) if mapping.register_entity_with_serial(entity, serial) => Some(serial),
         _ => {
@@ -2980,6 +3700,14 @@ fn spawn_backpack_item_with_serial(
 ) {
     let weight = item.weight;
     let name = item.name.clone();
+
+    // 未指明座標（新手贈送道具／無座標存檔還原）時，沿用容器開啟畫面的列舉預設格位，
+    // 避免日後拆分刷新（0x25）把剩餘堆疊回報成 (0,0) 而跳至背包左上角。
+    let container_pos = container_pos.or_else(|| {
+        let idx = world.get::<Container>(bp_entity).map_or(0, |c| c.items.len());
+        let (x, y) = default_container_coords(idx);
+        Some(ContainerPosition { x, y })
+    });
 
     let entity = world
         .spawn((item, ItemLocation::Backpack { owner: player }))
@@ -3883,6 +4611,15 @@ pub fn despawn_player_equipment(world: &mut World, player: Entity) {
     }
 }
 
+/// 建立地面物品腐朽追蹤組件
+fn on_ground_component(position: Vec3, map_id: u8) -> OnGround {
+    OnGround {
+        position: (position.x, position.y),
+        map_id,
+        dropped_at: Instant::now(),
+    }
+}
+
 /// 在地面生成物品實體、登記序列號並廣播 `0x1A` 給視野內玩家
 pub fn spawn_ground_item(
     world: &mut World,
@@ -3892,15 +4629,13 @@ pub fn spawn_ground_item(
     z: i8,
     map_id: u8,
 ) -> Option<(Entity, u32)> {
+    let position = Vec3::new(f32::from(x), f32::from(y), f32::from(z));
     let entity = world
         .spawn((
             item.clone(),
-            Transform::new(
-                Vec3::new(f32::from(x), f32::from(y), f32::from(z)),
-                map_id,
-                0,
-            ),
+            Transform::new(position, map_id, 0),
             ItemLocation::Ground,
+            on_ground_component(position, map_id),
         ))
         .id();
     let serial = world
@@ -4923,7 +5658,56 @@ fn recall_rune_target(world: &World, item_entity: Entity) -> Option<(i32, i32, i
 }
 
 fn reject_lift(world: &mut World, session_id: SessionId, reason: u8) {
+    debug!("⛔ 0x27 LiftReject: session={} reason={}", session_id, reason);
     send_packet(world, session_id, UoPacket::LiftReject { reason });
+}
+
+/// 實機 `0x08` 的 `container` 可能是「目標物品本身的 serial」：ClassicUO 在容器內或世界
+/// 點選同款可堆疊物品時以 `dropcontainer = target.Serial` 送出（`ContainerGump` /
+/// `GameSceneInputHandler`），而非父容器或 `0xFFFF_FFFF`。
+///
+/// 僅改寫「非容器」目標：
+/// - 地面物品 → 改走地面放置，並以該格座標接手同格堆疊合併
+/// - 銀行箱物品 → 銀行箱本體 serial
+///
+/// 背包鏈內的堆疊維持原值，交由 `resolve_owned_container` 以「目標堆疊優先」合併，
+/// 以免多堆同款物品時併錯堆；真正的容器（背包、子容器）本身不得改寫。
+fn normalize_drop_target(
+    world: &World,
+    player: Entity,
+    player_serial: u32,
+    container: u32,
+    carried_item: Entity,
+) -> Option<(u32, Option<(u16, u16, i8)>)> {
+    if container == DROP_TO_GROUND {
+        return None;
+    }
+    let target = world
+        .get_resource::<EntityMappingManager>()?
+        .get_entity(container)?;
+    if target == carried_item || target == player {
+        return None;
+    }
+    if world.get::<Container>(target).is_some() {
+        return None;
+    }
+    let location = world.get::<ItemLocation>(target).copied()?;
+    match location {
+        ItemLocation::Ground => {
+            let transform = world.get::<Transform>(target)?;
+            let x = transform.position.x.round().clamp(0.0, f32::from(u16::MAX)) as u16;
+            let y = transform.position.y.round().clamp(0.0, f32::from(u16::MAX)) as u16;
+            Some((DROP_TO_GROUND, Some((x, y, z_of(transform.position)))))
+        }
+        ItemLocation::BankBox { .. } => Some((
+            world
+                .get::<BankBox>(player)
+                .map(|bank| bank.serial)
+                .unwrap_or_else(|| bank_box_serial(player_serial)),
+            None,
+        )),
+        _ => None,
+    }
 }
 
 /// 處理拾取 (`0x07`)：驗證距離／所有權後，將物品（或拆出的堆疊）移到玩家游標
@@ -4948,10 +5732,38 @@ pub fn handle_lift_item(
         reject_lift(world, session_id, reject::CANNOT_LIFT);
         return;
     }
-    if world.get::<CarriedItem>(player).is_some() {
-        reject_lift(world, session_id, reject::ALREADY_HOLDING);
-        return;
+    // 游標狀態自我修復：ClassicUO 在 `ItemHold.Enabled` 時不會再送 `0x07`
+    // （`GameActions.PickUp` 直接返回），因此若伺服器仍持有游標物品、卻收到「另一個」
+    // 物品的拾取請求，代表前次 `0x08` 的落地未被伺服器記錄（客戶端已視為放下）。
+    // 此時強制把殘留物品歸位，避免整個角色永久卡在 `ALREADY_HOLDING`（所有物品都動不了）。
+    if let Some(held) = world.get::<CarriedItem>(player).copied() {
+        let hold_intact = world.get::<Item>(held.item).is_some()
+            && matches!(
+                world.get::<ItemLocation>(held.item),
+                Some(ItemLocation::Carried { by }) if *by == player
+            );
+        let held_serial = serial_of(world, held.item);
+        if hold_intact && held_serial == Some(item_serial) {
+            debug!(
+                "⛔ 0x07 被拒: player=0x{:08X} item=0x{:08X} 原因=ALREADY_HOLDING",
+                player_serial, item_serial
+            );
+            reject_lift(world, session_id, reject::ALREADY_HOLDING);
+            return;
+        }
+        warn!(
+            "⚠️ 游標殘留自動歸位: player=0x{:08X} 殘留=0x{:08X} 新拾取=0x{:08X}",
+            player_serial,
+            held_serial.unwrap_or(0),
+            item_serial
+        );
+        restore_carried(world, player, held, Some(session_id));
     }
+    // 清除同角色名下已無 `CarriedItem` 對應的幽靈 `Carried` 殘留：即使前次
+    // `0x08` 的收尾被中斷（併堆後來源銷毀、舊連線實體遺留），也不會讓本次
+    // `0x07` 在 `5733` 被誤判為 `ALREADY_HOLDING` 而永久卡死。
+    let still_held = world.get::<CarriedItem>(player).map(|held| held.item);
+    clear_ghost_carried_locations(world, player, still_held);
     let Some(item_entity) = world
         .get_resource::<EntityMappingManager>()
         .and_then(|m| m.get_entity(item_serial))
@@ -4963,6 +5775,9 @@ pub fn handle_lift_item(
         reject_lift(world, session_id, reject::CANNOT_LIFT);
         return;
     };
+    // 前次拆分的一次性防自併標記僅涵蓋「剛拆出後第一次放下」；再次拾取代表新的
+    // 操作意圖，清除後讓後續座標合併回歸一般規則。
+    world.entity_mut(item_entity).remove::<SplitRemainderGuard>();
     if !item.movable {
         reject_lift(world, session_id, reject::CANNOT_LIFT);
         return;
@@ -5048,8 +5863,32 @@ pub fn handle_lift_item(
             reject_lift(world, session_id, reject::BELONGS_TO_OTHER);
             return;
         }
-        ItemLocation::Carried { .. } => {
-            reject_lift(world, session_id, reject::ALREADY_HOLDING);
+        ItemLocation::Carried { by } => {
+            let holder_intact = world
+                .get::<CarriedItem>(by)
+                .is_some_and(|held| held.item == item_entity);
+            if holder_intact || by == player {
+                reject_lift(world, session_id, reject::ALREADY_HOLDING);
+                return;
+            }
+            // 持有者實體已離線／游標映射錯位：解除幽靈 `Carried` 標記並落回拾取者腳下，
+            // 避免該物品因殘留標記而永久無法拾取（`ALREADY_HOLDING` 死結）。
+            warn!(
+                "⚠️ 幽靈 Carried 標記: item=0x{:08X} holder={:?} 拾取者=0x{:08X}",
+                item_serial, by, player_serial
+            );
+            world.entity_mut(item_entity).remove::<ItemLocation>();
+            if let Some((position, map_id)) = world
+                .get::<Transform>(player)
+                .map(|transform| (transform.position, transform.map_id))
+            {
+                world.entity_mut(item_entity).insert((
+                    Transform::new(position, map_id, 0),
+                    ItemLocation::Ground,
+                    on_ground_component(position, map_id),
+                ));
+            }
+            reject_lift(world, session_id, reject::CANNOT_LIFT);
             return;
         }
         ItemLocation::Equipped { owner, layer } => {
@@ -5065,49 +5904,122 @@ pub fn handle_lift_item(
         }
     };
 
+    // `0x07` 要求數量無效（可堆疊來源卻要求 0 個）：以 `0x27` 回彈解除游標鎖定
+    if item.stackable && amount == 0 {
+        reject_lift(world, session_id, reject::CANNOT_LIFT);
+        return;
+    }
     let split = !matches!(origin, LiftOrigin::Equipped { .. })
         && item.stackable
         && amount > 0
         && amount < item.amount;
     let lifted = if split {
-        let mut piece = item.clone();
-        piece.amount = amount;
-        let new_entity = world.spawn(piece).id();
-        let registered = world
+        // 依單位重換算兩堆權重（`weight` 為整堆總重；金幣 `weight == amount` 時逐枚對齊）
+        let old_amount = item.amount;
+        let old_weight = item.weight;
+        let piece_weight = u16::try_from(stack_unit_weight(&item) * u32::from(amount))
+            .unwrap_or(item.weight);
+        let remaining_amount = old_amount.saturating_sub(amount);
+        let remaining_weight = old_weight.saturating_sub(piece_weight);
+
+        // 對齊 ServUO `Mobile.Lift` + `LiftItemDupe`：游標沿用來源實體與 serial，
+        // 僅把數量改為拆分數；另建「剩餘堆疊」新實體留回原容器。ClassicUO 的
+        // `0x08` 會回送游標上同一個來源 serial，若伺服器改持新 serial 會造成
+        // 放下時 Serial 不符而回彈、`CarriedItem` 永久卡住。
+        let mut remainder = item.clone();
+        remainder.amount = remaining_amount;
+        remainder.weight = remaining_weight;
+        let remainder_entity = world.spawn(remainder.clone()).id();
+        let registered_serial = world
             .get_resource_mut::<EntityMappingManager>()
-            .map(|mut m| m.register_item(new_entity));
-        if registered.is_none() {
-            world.despawn(new_entity);
+            .map(|mut mapping| mapping.register_item(remainder_entity));
+        let Some(remainder_serial) = registered_serial else {
+            world.despawn(remainder_entity);
             reject_lift(world, session_id, reject::OTHER);
             return;
-        }
-        if let Some(mut original) = world.get_mut::<Item>(item_entity) {
-            original.amount -= amount;
-        }
-        if let LiftOrigin::TradeContainer {
-            trade_id,
-            container,
-            position,
-        } = origin
-            && let Some(updated_original) = world.get::<Item>(item_entity).cloned()
+        };
         {
-            let container_serial = serial_of(world, container).unwrap_or(0);
-            let coords = position.map(|p| (p.x, p.y)).unwrap_or((0, 0));
-            crate::core::secure_trade::sync_trade_container_item_add(
-                world,
-                trade_id,
-                player,
-                container_serial,
-                item_serial,
-                &updated_original,
-                coords,
-            );
+            let Some(mut original) = world.get_mut::<Item>(item_entity) else {
+                unregister_and_despawn_item(world, remainder_entity);
+                reject_lift(world, session_id, reject::OTHER);
+                return;
+            };
+            original.amount = amount;
+            original.weight = piece_weight;
         }
-        new_entity
+        // 剩餘堆疊掛回原來源前，先記錄來源的直接父容器與 Inventory 歸屬
+        let backpack_parent = match origin {
+            LiftOrigin::Backpack { .. } => {
+                player_tree_parent_container(world, player, item_entity)
+            }
+            _ => None,
+        };
+        let source_in_inventory = world
+            .get::<Inventory>(player)
+            .is_some_and(|inv| inv.items.contains(&item_entity));
+        // 來源無記錄座標（舊存檔／外部直寫）時，以「拆離前於直接父容器中的列舉格位」
+        // 作為剩餘堆疊的回退座標，避免 0x25 刷新把剩餘堆疊打回 (0,0) 左上角。
+        let source_fallback_coords = world
+            .get::<ContainerPosition>(item_entity)
+            .map(|pos| (pos.x, pos.y))
+            .or_else(|| {
+                let parent = match origin {
+                    LiftOrigin::Backpack { .. } => backpack_parent,
+                    LiftOrigin::BankBox { .. } => {
+                        world.get::<BankBox>(player).map(|bank| bank.container)
+                    }
+                    _ => None,
+                }?;
+                let idx = world
+                    .get::<Container>(parent)?
+                    .items
+                    .iter()
+                    .position(|&entity| entity == item_entity)?;
+                Some(default_container_coords(idx))
+            });
+        // 游標上的來源實體需自原容器/Inventory 拆離（換上剩餘堆疊後淨負重不變）
+        detach_lifted_source(world, player, item_entity, item_serial, origin, old_weight);
+        attach_split_remainder(
+            world,
+            session_id,
+            player,
+            item_entity,
+            remainder_entity,
+            remainder_serial,
+            &remainder,
+            origin,
+            remaining_weight,
+            backpack_parent,
+            source_in_inventory,
+            source_fallback_coords,
+        );
+        // 剩餘堆疊保留來源座標，與剛拆出的游標來源高度重疊；以一次性標記避免
+        // 客戶端僅回報原格座標（未指定 serial）時被就近吸回。
+        world
+            .entity_mut(item_entity)
+            .insert(SplitRemainderGuard {
+                remainder: remainder_entity,
+            });
+        // 同步玩家負重（0x11）與快照，並將來源與剩餘堆疊皆寫入持久化管線
+        sync_player_items_snapshot(world, player);
+        crate::core::network_bridge::send_player_status_bar_refresh(
+            world,
+            session_id,
+            player,
+            player_serial,
+        );
+        crate::core::network_bridge::persist_player_and_entities_atomic(
+            world,
+            player,
+            &[item_entity, remainder_entity],
+        );
+        item_entity
     } else {
         match origin {
             LiftOrigin::Ground { position, map_id } => {
-                world.entity_mut(item_entity).remove::<Transform>();
+                world
+                    .entity_mut(item_entity)
+                    .remove::<(Transform, OnGround)>();
                 let packet = UoPacket::DeleteObject {
                     serial: item_serial,
                 };
@@ -5200,8 +6112,13 @@ pub fn handle_lift_item(
         false,
     );
     debug!(
-        "🤲 玩家 0x{:08X} 拾起物品 0x{:08X} (split={})",
-        player_serial, item_serial, split
+        "🤲 玩家 0x{:08X} 拾起物品 0x{:08X} (split={}, amount={}, weight={}, origin={:?})",
+        player_serial,
+        item_serial,
+        split,
+        world.get::<Item>(lifted).map(|i| i.amount).unwrap_or(0),
+        world.get::<Item>(lifted).map(|i| i.weight).unwrap_or(0),
+        world.get::<CarriedItem>(player).map(|c| c.origin)
     );
 }
 
@@ -5213,10 +6130,22 @@ fn restore_carried(
     session_id: Option<SessionId>,
 ) {
     world.entity_mut(player).remove::<CarriedItem>();
+    let serial = serial_of(world, carried.item);
     let Some(item) = world.get::<Item>(carried.item).cloned() else {
+        // 物品實體已銷毀或只剩殘骸：連同 `ItemLocation::Carried` 與序列號映射一併清除，
+        // 否則該殘留會讓後續 `0x07`（`5733`）被 `ALREADY_HOLDING` 永久擋下且無法自癒。
+        if world.entities().contains(carried.item) {
+            world.entity_mut(carried.item).remove::<ItemLocation>();
+        }
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(carried.item);
+        }
+        warn!(
+            "⚠️ 游標物品實體已失效，清除殘留 Carried 標記: entity={:?} serial={:?}",
+            carried.item, serial
+        );
         return;
     };
-    let serial = serial_of(world, carried.item);
 
     if let LiftOrigin::Equipped { layer } = carried.origin {
         let layer_free = world
@@ -5393,7 +6322,11 @@ fn restore_carried(
     world
         .entity_mut(carried.item)
         .remove::<ContainerPosition>()
-        .insert((Transform::new(position, map_id, 0), ItemLocation::Ground));
+        .insert((
+            Transform::new(position, map_id, 0),
+            ItemLocation::Ground,
+            on_ground_component(position, map_id),
+        ));
     if let Some(serial) = serial {
         let (x, y) = (position.x.round() as i32, position.y.round() as i32);
         let packet = world_item_packet(serial, &item, x, y, z_of(position));
@@ -5402,10 +6335,154 @@ fn restore_carried(
     sync_player_items_snapshot(world, player);
 }
 
+/// 清除玩家名下殘留的 `ItemLocation::Carried` 幽靈標記。
+///
+/// 凡標記為「本角色持有」、但玩家的 [`CarriedItem`] 已不指向該實體者，皆視為前次
+/// `0x08`（併堆／回彈）未收尾留下的殘留：解除 `Carried` 並落回角色腳下（無座標者
+/// 直接解除定位與序列號映射），避免後續拾取被 `5733` 誤判為 `ALREADY_HOLDING`。
+fn clear_ghost_carried_locations(world: &mut World, player: Entity, keep: Option<Entity>) {
+    let ghosts: Vec<Entity> = {
+        let mut query = world.query::<(Entity, &ItemLocation)>();
+        query
+            .iter(world)
+            .filter_map(|(entity, location)| match *location {
+                ItemLocation::Carried { by } if by == player => Some(entity),
+                _ => None,
+            })
+            .filter(|entity| Some(*entity) != keep)
+            .collect()
+    };
+    for entity in ghosts {
+        if !world.entities().contains(entity) {
+            continue;
+        }
+        // 目前仍由本人游標持有的物品不得清除
+        if world
+            .get::<CarriedItem>(player)
+            .is_some_and(|held| held.item == entity)
+        {
+            continue;
+        }
+        let serial = serial_of(world, entity);
+        let tile = world
+            .get::<Transform>(player)
+            .map(|transform| (transform.position, transform.map_id));
+        match tile {
+            Some((position, map_id)) => {
+                world.entity_mut(entity).remove::<ContainerPosition>().insert((
+                    Transform::new(position, map_id, 0),
+                    ItemLocation::Ground,
+                    on_ground_component(position, map_id),
+                ));
+            }
+            None => {
+                world.entity_mut(entity).remove::<ItemLocation>();
+                if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+                    mapping.unregister_entity(entity);
+                }
+            }
+        }
+        warn!(
+            "⚠️ 清除幽靈游標殘留: player={:?} item={:?} serial={:?}",
+            player, entity, serial
+        );
+    }
+}
+
 /// 玩家離線時，將游標上的物品放回地面／背包，避免實體洩漏
 pub fn release_carried_item(world: &mut World, player: Entity) {
     if let Some(carried) = world.get::<CarriedItem>(player).copied() {
         restore_carried(world, player, carried, None);
+    }
+}
+
+/// 掃出仍標記為 `Carried`、但持有者已失效或屬於指定角色的殘留物品。
+///
+/// `player` 為該角色目前綁定的實體（可能已不存在）；同序列號的舊連線實體亦視為
+/// 同一角色，避免重登後新舊實體交錯留下幽靈抓取狀態。
+fn stale_carried_items(
+    world: &mut World,
+    player_serial: u32,
+    player: Option<Entity>,
+) -> Vec<Entity> {
+    let carried: Vec<(Entity, Entity)> = {
+        let mut query = world.query::<(Entity, &ItemLocation)>();
+        query
+            .iter(world)
+            .filter_map(|(entity, location)| match *location {
+                ItemLocation::Carried { by } => Some((entity, by)),
+                _ => None,
+            })
+            .collect()
+    };
+
+    carried
+        .into_iter()
+        .filter(|(_, by)| {
+            Some(*by) == player
+                || world
+                    .get::<NetworkSerial>(*by)
+                    .is_some_and(|serial| serial.serial == player_serial)
+                || !world.entities().contains(*by)
+        })
+        .map(|(entity, _)| entity)
+        .collect()
+}
+
+/// 登入／重連時重置殘留的 `Holding`（游標抓取）狀態。
+///
+/// 除玩家實體自身殘留的 [`CarriedItem`] 外，也回收仍標記為 [`ItemLocation::Carried`]、
+/// 指向同角色舊實體或已失效持有者的幽靈物品：先嘗試歸還背包，背包無法容納或容器
+/// 失效時安全落至角色腳下，並刷新 [`PersistedPlayerItems`] 避免跨連線殘留。
+pub fn reset_holding_state_on_login(world: &mut World, player: Entity, player_serial: u32) {
+    release_carried_item(world, player);
+
+    for item in stale_carried_items(world, player_serial, Some(player)) {
+        // 序列號已被重登還原的新實體佔用時，此為重複幽靈，直接清除避免物品重複。
+        let duplicated = item_serial_for_persistence(world, item).is_some_and(|serial| {
+            world
+                .get_resource::<EntityMappingManager>()
+                .and_then(|mapping| mapping.get_entity(serial))
+                .is_some_and(|mapped| mapped != item)
+        });
+        if duplicated {
+            unregister_and_despawn_item(world, item);
+            continue;
+        }
+
+        let position = world.get::<ContainerPosition>(item).copied();
+        restore_carried(
+            world,
+            player,
+            CarriedItem {
+                item,
+                origin: LiftOrigin::Backpack { position },
+            },
+            None,
+        );
+    }
+
+    if world.get::<Inventory>(player).is_some() {
+        sync_player_items_snapshot(world, player);
+    }
+}
+
+/// 斷線或舊連線被替換時清理該角色殘留的抓取狀態。
+///
+/// 有存活玩家實體時先歸位（並寫回持久化快照）；實體已消失時僅清除幽靈
+/// [`ItemLocation::Carried`] 標記，避免新連線的 `0x07` 被 `ALREADY_HOLDING` 擋下。
+pub fn cleanup_holding_state_on_disconnect(
+    world: &mut World,
+    player_serial: u32,
+    player: Option<Entity>,
+) {
+    match player.filter(|entity| world.entities().contains(*entity)) {
+        Some(entity) => reset_holding_state_on_login(world, entity, player_serial),
+        None => {
+            for item in stale_carried_items(world, player_serial, None) {
+                unregister_and_despawn_item(world, item);
+            }
+        }
     }
 }
 
@@ -5545,14 +6622,13 @@ pub fn handle_equip_item(
         reject_lift(world, session_id, reject::OTHER);
         return;
     };
-    if serial_of(world, carried.item) != Some(item_serial) {
-        reject_lift(world, session_id, reject::OTHER);
-        return;
-    }
     let Some(item) = world.get::<Item>(carried.item).cloned() else {
         world.entity_mut(player).remove::<CarriedItem>();
+        reject_lift(world, session_id, reject::OTHER);
         return;
     };
+    // `0x13` 同樣以伺服器端游標物品為準，避免舊 serial 造成裝備流程卡住。
+    let item_serial = serial_of(world, carried.item).unwrap_or(item_serial);
 
     if target_serial != player_serial
         || !item.movable
@@ -5596,17 +6672,53 @@ pub fn handle_drop_item(
         return;
     };
     let Some(carried) = world.get::<CarriedItem>(player).copied() else {
+        warn!(
+            "⚠️ 0x08 無游標物品: player=0x{:08X} item=0x{:08X} container=0x{:08X}",
+            player_serial, item_serial, container
+        );
         reject_lift(world, session_id, reject::OTHER);
         return;
     };
-    if serial_of(world, carried.item) != Some(item_serial) {
-        reject_lift(world, session_id, reject::OTHER);
-        return;
-    }
     let Some(item) = world.get::<Item>(carried.item).cloned() else {
         world.entity_mut(player).remove::<CarriedItem>();
+        reject_lift(world, session_id, reject::OTHER);
         return;
     };
+    // 對齊 ServUO：`0x08` 的 serial 不作為放下依據，實際落下物一律取伺服器端
+    // `CarriedItem`。客戶端拆分後可能仍持有來源 serial；若在此因 serial 不符而
+    // 提早返回，會留下 `CarriedItem` 造成之後所有拾取都被 ALREADY_HOLDING 拒絕。
+    let server_serial = serial_of(world, carried.item);
+    if server_serial != Some(item_serial) {
+        warn!(
+            "⚠️ 放下封包 serial 0x{:08X} 與游標物品 {:?} 不符，仍以伺服器端為準: player=0x{:08X}",
+            item_serial, server_serial, player_serial
+        );
+    }
+    let item_serial = server_serial.unwrap_or(item_serial);
+    debug!(
+        "📤 0x08 放下: player=0x{:08X} item=0x{:08X} amount={} container=0x{:08X} pos=({},{},{})",
+        player_serial, item_serial, item.amount, container, x, y, z
+    );
+
+    // 目標若為「物品本身」（同款堆疊互丟）改寫為實際落點；地面目標一併接管該格座標
+    let mut x = x;
+    let mut y = y;
+    let mut z = z;
+    let mut container = container;
+    if let Some((normalized, coords)) =
+        normalize_drop_target(world, player, player_serial, container, carried.item)
+    {
+        debug!(
+            "🎯 0x08 落點改寫: item=0x{:08X} container=0x{:08X} → 0x{:08X} 座標={:?}",
+            item_serial, container, normalized, coords
+        );
+        container = normalized;
+        if let Some((nx, ny, nz)) = coords {
+            x = nx;
+            y = ny;
+            z = nz;
+        }
+    }
 
     if container == DROP_TO_GROUND {
         if item.quest_item {
@@ -5625,21 +6737,46 @@ pub fn handle_drop_item(
             bounce_carried(world, session_id, player, carried, reject::OUT_OF_RANGE);
             return;
         }
+        // 地面同座標自動堆疊：併入同格相同 ItemID/Hue 的既有堆疊（完全併入逕自返回）
+        let item = if item.stackable {
+            match try_merge_carried_onto_ground(
+                world,
+                session_id,
+                player,
+                player_serial,
+                carried,
+                &item,
+                item_serial,
+                map_id,
+                x,
+                y,
+                z,
+            ) {
+                StackMergeOutcome::FullyMerged => return,
+                StackMergeOutcome::PartiallyMerged => {
+                    match world.get::<Item>(carried.item).cloned() {
+                        Some(updated) => updated,
+                        None => return,
+                    }
+                }
+                StackMergeOutcome::NotApplicable => item,
+            }
+        } else {
+            item
+        };
         world.entity_mut(player).remove::<CarriedItem>();
         if let Some(mut inv) = world.get_mut::<Inventory>(player) {
             inv.remove_item(carried.item, item.weight);
         }
         sync_backpack_container(world, player, carried.item, false);
+        let drop_position = Vec3::new(f32::from(x), f32::from(y), f32::from(z));
         world
             .entity_mut(carried.item)
             .remove::<ContainerPosition>()
             .insert((
-                Transform::new(
-                    Vec3::new(f32::from(x), f32::from(y), f32::from(z)),
-                    map_id,
-                    0,
-                ),
+                Transform::new(drop_position, map_id, 0),
                 ItemLocation::Ground,
+                on_ground_component(drop_position, map_id),
             ));
         sync_player_items_snapshot(world, player);
         crate::core::network_bridge::persist_player_and_entities_atomic(
@@ -5784,7 +6921,7 @@ pub fn handle_drop_item(
             return;
         }
         match resolve_owned_container(world, player, container) {
-            Some(entity) => Some(entity),
+            Some(destination) => Some(destination),
             None => {
                 bounce_carried(world, session_id, player, carried, reject::OTHER);
                 return;
@@ -5811,11 +6948,55 @@ pub fn handle_drop_item(
         return;
     }
 
-    if let Some(container_entity) = sub_container {
+    if let Some((container_entity, preferred_target)) = sub_container {
         if container_entity == carried.item {
             bounce_carried(world, session_id, player, carried, reject::OTHER);
             return;
         }
+        // 自動堆疊合併：併入子容器內相同 ItemID/Hue 的既有堆疊（直接落在
+        // 指定堆疊上時優先併入該堆疊）
+        let merge_serial = serial_of(world, container_entity).unwrap_or(container);
+        let preferred = preferred_target.or_else(|| {
+            if x == UNSPECIFIED_CONTAINER_COORD
+                || y == UNSPECIFIED_CONTAINER_COORD
+            {
+                None
+            } else {
+                nearest_container_stack_by_coords(
+                    world,
+                    container_entity,
+                    carried.item,
+                    &item,
+                    x,
+                    y,
+                )
+            }
+        });
+        let item = match try_merge_carried_into_container(
+            world,
+            session_id,
+            player,
+            player_serial,
+            carried,
+            &item,
+            item_serial,
+            container_entity,
+            merge_serial,
+            true,
+            preferred,
+        ) {
+            StackMergeOutcome::FullyMerged => return,
+            StackMergeOutcome::PartiallyMerged => {
+                match world.get::<Item>(carried.item).cloned() {
+                    Some(updated) => updated,
+                    None => {
+                        bounce_carried(world, session_id, player, carried, reject::OTHER);
+                        return;
+                    }
+                }
+            }
+            StackMergeOutcome::NotApplicable => item,
+        };
         let can_hold = world
             .get::<Container>(container_entity)
             .is_some_and(|c| !c.is_locked && c.can_add(item.weight));
@@ -5874,6 +7055,72 @@ pub fn handle_drop_item(
         }
         return;
     }
+
+    // 自動堆疊合併：拖至背包或角色紙娃娃（轉入背包）時併入既有堆疊。
+    // 丟到角色本體未指定背包格位 → 自動搜尋背包內同款堆疊合併；
+    // 背包內點放僅在落點確實壓在同款堆疊的圖示上（`nearest_container_stack_by_coords` 有命中）
+    // 才合併，未給座標或丟在背包空白處一律建立獨立堆疊（保留玩家手動分堆擺放）。
+    let item = if let Some(bp_entity) = player_root_container(world, player).or_else(|| {
+        // 背包實體未綁定於 `PlayerEquipment` 時，退回映射表查找，避免漏掉併堆機會
+        // 而讓同款物品在背包內形成第二堆（客戶端看起來「100 + 10 沒有變 110」）。
+        world
+            .get_resource::<EntityMappingManager>()
+            .and_then(|mapping| mapping.get_entity(bp_serial))
+            .filter(|&entity| world.get::<Container>(entity).is_some())
+    }) {
+        let merge_target_serial = if dropped_on_player { bp_serial } else { container };
+        // 丟到角色本體（紙娃娃／角色 Serial）時客戶端不提供背包格位，等同「自動入包」：
+        // 必須主動搜尋背包內同款堆疊併入，否則同款物品會在背包內多出一堆獨立堆疊。
+        let auto_merge_any = dropped_on_player;
+        // 客戶端自角色本體／背包放入且未帶格位時會送 `(0, 0)`，等同「未指定座標」；
+        // 真實容器圖示座標必為正值，需與「壓在同款堆疊圖示上」的座標合併語意區隔。
+        let coords_unspecified = x == UNSPECIFIED_CONTAINER_COORD
+            || y == UNSPECIFIED_CONTAINER_COORD
+            || (x == 0 && y == 0);
+        let preferred = if auto_merge_any || coords_unspecified {
+            None
+        } else {
+            nearest_container_stack_by_coords(world, bp_entity, carried.item, &item, x, y)
+        };
+        // 背包內空白處點放不得進合併流程：`find_mergeable_stack_in_container` 會退回
+        // 「容器內第一堆可合併堆疊」，造成剛拆出的 50 一丟回背包就被併回原堆
+        // （實機表現：游標上的 50 消失、堆疊仍是 100）。
+        if preferred.is_none() && !auto_merge_any && !coords_unspecified {
+            debug!(
+                "🧱 背包落點未命中同款堆疊（或為剛拆出的剩餘堆疊），保留獨立堆疊: item=0x{:08X} pos=({},{})",
+                item_serial, x, y
+            );
+            item
+        } else {
+            match try_merge_carried_into_container(
+                world,
+                session_id,
+                player,
+                player_serial,
+                carried,
+                &item,
+                item_serial,
+                bp_entity,
+                merge_target_serial,
+                false,
+                preferred,
+            ) {
+                StackMergeOutcome::FullyMerged => return,
+                StackMergeOutcome::PartiallyMerged => {
+                    match world.get::<Item>(carried.item).cloned() {
+                        Some(updated) => updated,
+                        None => {
+                            bounce_carried(world, session_id, player, carried, reject::OTHER);
+                            return;
+                        }
+                    }
+                }
+                StackMergeOutcome::NotApplicable => item,
+            }
+        }
+    } else {
+        item
+    };
 
     let added_index = world.get_mut::<Inventory>(player).and_then(|mut inv| {
         if inv.add_item(carried.item, item.weight) {
@@ -6076,6 +7323,43 @@ fn drop_into_bank(
         bounce_carried(world, session_id, player, carried, reject::CANNOT_LIFT);
         return;
     }
+    // 自動堆疊合併：併入銀行箱內相同 ItemID/Hue 的既有堆疊
+    let bank_serial = world
+        .get::<BankBox>(player)
+        .map(|bank| bank.serial)
+        .unwrap_or_else(|| bank_box_serial(player_serial));
+    let bank_preferred = if x == UNSPECIFIED_CONTAINER_COORD
+        || y == UNSPECIFIED_CONTAINER_COORD
+    {
+        None
+    } else {
+        nearest_container_stack_by_coords(world, bank_entity, carried.item, item, x, y)
+    };
+    let item = match try_merge_carried_into_container(
+        world,
+        session_id,
+        player,
+        player_serial,
+        carried,
+        item,
+        item_serial,
+        bank_entity,
+        bank_serial,
+        true,
+        bank_preferred,
+    ) {
+        StackMergeOutcome::FullyMerged => return,
+        StackMergeOutcome::PartiallyMerged => {
+            match world.get::<Item>(carried.item).cloned() {
+                Some(updated) => updated,
+                None => {
+                    bounce_carried(world, session_id, player, carried, reject::OTHER);
+                    return;
+                }
+            }
+        }
+        StackMergeOutcome::NotApplicable => item.clone(),
+    };
     let index = world
         .get::<Container>(bank_entity)
         .map(|container| container.items.len())
@@ -6118,7 +7402,7 @@ fn drop_into_bank(
         .get::<BankBox>(player)
         .map(|bank| bank.serial)
         .unwrap_or_else(|| bank_box_serial(player_serial));
-    let info = container_info(item_serial, item, coords, target_serial);
+    let info = container_info(item_serial, &item, coords, target_serial);
     send_packet(world, session_id, UoPacket::AddToContainer(info));
     let sound_id =
         crate::core::sound::item_container_drop_sound(item.item_id, u32::from(item.amount));
@@ -6127,7 +7411,7 @@ fn drop_into_bank(
     crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
 
     if let LiftOrigin::Ground { position, .. } = carried.origin {
-        emit_ground_pickup_events(world, player, carried.item, item, position);
+        emit_ground_pickup_events(world, player, carried.item, &item, position);
     }
 }
 
@@ -6746,12 +8030,24 @@ mod tests {
         (sid, out_rx)
     }
 
+    /// 收集送往會話的所有封包；音效走未壓縮標準 `0x54` 原始封包
+    /// （`SendRawPacket`），不併入回傳清單，音效斷言請改用 [`drain_events`]
+    /// 搭配 [`crate::core::sound::raw_sound_triples`]。
     fn drain_packets(rx: &mut mpsc::Receiver<EcsToNetEvent>) -> Vec<UoPacket> {
         let mut out = Vec::new();
         while let Ok(ev) = rx.try_recv() {
             if let EcsToNetEvent::SendPacket(p) = ev {
                 out.push(p);
             }
+        }
+        out
+    }
+
+    /// 收集送往會話的所有事件（含 `SendRawPacket` 音效）。
+    fn drain_events(rx: &mut mpsc::Receiver<EcsToNetEvent>) -> Vec<EcsToNetEvent> {
+        let mut out = Vec::new();
+        while let Ok(ev) = rx.try_recv() {
+            out.push(ev);
         }
         out
     }
@@ -7904,15 +9200,30 @@ mod tests {
         drain_packets(&mut rx);
 
         lift(&sender, &mut world, sid, 0x40, serial, 4);
-        assert_eq!(world.get::<Item>(entity).map(|i| i.amount), Some(6));
-        let carried = world.get::<CarriedItem>(
-            world
-                .resource::<EcsNetworkBridge>()
-                .session_entry(sid)
-                .and_then(|e| e.ecs_entity)
-                .expect("玩家實體"),
+        assert_eq!(
+            world.get::<Item>(entity).map(|i| i.amount),
+            Some(4),
+            "來源實體留在游標並改為拆分數量"
         );
-        assert!(carried.is_some());
+        let player = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+            .expect("玩家實體");
+        let carried = world
+            .get::<CarriedItem>(player)
+            .copied()
+            .expect("應有游標物品");
+        assert_eq!(carried.item, entity, "游標應沿用來源 serial");
+        assert!(
+            world
+                .query::<(&Item, &ItemLocation)>()
+                .iter(&world)
+                .any(|(item, loc)| item.item_id == 0x0F85
+                    && matches!(loc, ItemLocation::Ground)
+                    && item.amount == 6),
+            "地面應留下新實體的 6 個剩餘堆疊"
+        );
 
         send(
             &sender,
@@ -7926,6 +9237,1614 @@ mod tests {
         let used = world.resource::<Messages<ItemUsedEvent>>();
         let mut cursor = used.get_cursor();
         assert_eq!(cursor.read(used).count(), 1);
+    }
+
+    /// 依 ItemID/Hue 於玩家背包中定位測試堆疊實體與序列號
+    fn locate_backpack_stack(world: &World, player: Entity, item_id: u16, hue: u16) -> (Entity, u32) {
+        let entity = world
+            .get::<Inventory>(player)
+            .and_then(|inv| {
+                inv.items.iter().copied().find(|&e| {
+                    world
+                        .get::<Item>(e)
+                        .is_some_and(|i| i.item_id == item_id && i.color == hue)
+                })
+            })
+            .expect("應能定位背包測試堆疊");
+        let serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(entity)
+            .expect("測試堆疊應已註冊序列號");
+        (entity, serial)
+    }
+
+    /// 依 `amount` 定位背包內測試堆疊並取回序列號
+    #[cfg(test)]
+    fn locate_by_amount(world: &World, player: Entity, amount: u16) -> (Entity, u32) {
+        let entity = world
+            .get::<Inventory>(player)
+            .and_then(|inv| {
+                inv.items
+                    .iter()
+                    .copied()
+                    .find(|&e| world.get::<Item>(e).is_some_and(|i| i.amount == amount))
+            })
+            .expect("應能依數量定位背包堆疊");
+        let serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(entity)
+            .expect("測試堆疊應已註冊序列號");
+        (entity, serial)
+    }
+
+    /// 依 `color` + `amount` 精確定位背包內測試堆疊（避開 `join` 附帶的新手道具）
+    fn locate_by_color_amount(
+        world: &World,
+        player: Entity,
+        color: u16,
+        amount: u16,
+    ) -> (Entity, u32) {
+        let entity = world
+            .get::<Inventory>(player)
+            .and_then(|inv| {
+                inv.items.iter().copied().find(|&e| {
+                    world
+                        .get::<Item>(e)
+                        .is_some_and(|i| i.color == color && i.amount == amount)
+                })
+            })
+            .expect("應能依色碼與數量定位背包堆疊");
+        let serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(entity)
+            .expect("測試堆疊應已註冊序列號");
+        (entity, serial)
+    }
+
+    /// 依 `color` 定位背包內測試物品並取回序列號
+    fn locate_by_color(world: &World, player: Entity, color: u16) -> (Entity, u32) {        let entity = world
+            .get::<Inventory>(player)
+            .and_then(|inv| {
+                inv.items
+                    .iter()
+                    .copied()
+                    .find(|&e| world.get::<Item>(e).is_some_and(|i| i.color == color))
+            })
+            .expect("應能依色碼定位背包物品");
+        let serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(entity)
+            .expect("測試物品應已註冊序列號");
+        (entity, serial)
+    }
+
+    fn test_herb_stack(amount: u16, weight: u16) -> Item {        Item {
+            item_id: 0x0F85,
+            amount,
+            weight,
+            color: 0x1234,
+            stackable: true,
+            name: "herb".to_string(),
+            ..Item::default()
+        }
+    }
+
+    /// 0x07 拆分（ClassicUO/ServUO 語意）：來源實體留在游標（原 serial、指定數量），
+    /// 另建剩餘堆疊留在背包並以 0x25/0xDC 刷新；丟回背包後自動合併回 100。
+    #[test]
+    fn test_lift_split_backpack_stack_100_into_50_and_drop_merge_back() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x60, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x60);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        // 測試堆疊總重 100：放寬背包重量上限避免被 `can_add` 拒絕回收
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x60,
+            test_herb_stack(100, 100),
+            None,
+        );
+        let (stack_entity, stack_serial) = locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+        let weight_before = world
+            .get::<Inventory>(player)
+            .map(|i| i.current_weight)
+            .unwrap_or(0);
+
+        // 100 拆 50：來源實體留在游標（50），剩餘 50 建新實體留在背包
+        lift(&sender, &mut world, sid, 0x60, stack_serial, 50);
+        let carried = world.get::<CarriedItem>(player).copied().expect("應有游標物品");
+        assert_eq!(carried.item, stack_entity, "游標應沿用來源實體與 serial");
+        let piece = world.get::<Item>(carried.item).expect("來源實體應有 Item");
+        assert_eq!(piece.amount, 50, "游標數量應為拆分數");
+        assert_eq!(piece.weight, 50, "游標權重應同步換算");
+
+        let (remainder_entity, remainder_serial) =
+            locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+        assert_ne!(remainder_entity, stack_entity, "剩餘堆疊應為新實體");
+        assert_eq!(
+            world.get::<Item>(remainder_entity).map(|i| i.amount),
+            Some(50),
+            "剩餘堆疊應保留 50"
+        );
+        assert_eq!(
+            world.get::<Item>(remainder_entity).map(|i| i.weight),
+            Some(50)
+        );
+
+        // 負重同步：游標上的 50 已自背包扣除
+        assert_eq!(
+            weight_before
+                - world
+                    .get::<Inventory>(player)
+                    .map(|i| i.current_weight)
+                    .unwrap_or(0),
+            50
+        );
+
+        // 客戶端刷新：剩餘堆疊 0x25 AddToContainer（新 serial）與 0xDC OplInfo
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == remainder_serial && info.amount == 50
+            )),
+            "拆分後應以新 serial 重送剩餘堆疊 0x25: {:?}",
+            out
+        );
+        assert!(
+            out.iter().any(
+                |p| matches!(p, UoPacket::OplInfo { serial, .. } if *serial == remainder_serial)
+            ),
+            "拆分後應附上 0xDC OPL 屬性刷新"
+        );
+
+        // 客戶端仍以來源 serial 放下：應合併進剩餘堆疊（0x1D 刪來源 + 0x25 刷新 100）
+        drop_to(
+            &sender,
+            &mut world,
+            sid,
+            0x60,
+            stack_serial,
+            backpack_serial(0x60),
+        );
+        assert_eq!(
+            world.get::<Item>(remainder_entity).map(|i| i.amount),
+            Some(100),
+            "丟回背包應自動合併回 100"
+        );
+        assert!(
+            !world.entities().contains(stack_entity),
+            "併入後游標來源實體應已移除"
+        );
+        assert!(world.get::<CarriedItem>(player).is_none());
+        assert_eq!(
+            world
+                .get::<Inventory>(player)
+                .map(|i| i.current_weight)
+                .unwrap_or(0),
+            weight_before,
+            "合併後負重應回復原值"
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::DeleteObject { serial } if *serial == stack_serial
+            )),
+            "應發送 0x1D 移除多餘實體"
+        );
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == remainder_serial && info.amount == 100
+            )),
+            "應刷新既有堆疊數量至 100"
+        );
+
+        // 無效數量（0）：應以 0x27 回彈且不留游標物品
+        lift(&sender, &mut world, sid, 0x60, remainder_serial, 0);
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::LiftReject { reason } if *reason == reject::CANNOT_LIFT
+            )),
+            "數量無效應以 0x27 回彈"
+        );
+        assert!(world.get::<CarriedItem>(player).is_none());
+    }
+
+    /// 屍體戰利品金幣：`apply_corpse_loot_system` 生成的金幣必須可堆疊，且權重逐枚對齊數量。
+    #[test]
+    fn test_corpse_loot_gold_stackable_and_weight_per_coin() {
+        let (mut world, _sender) = setup();
+        let corpse = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_CORPSE,
+                    amount: 1,
+                    weight: 0,
+                    name: "corpse".to_string(),
+                    movable: false,
+                    ..Item::default()
+                },
+                Container::default(),
+                PendingLoot(vec![(ITEM_ID_GOLD, 100)]),
+                ItemLocation::Ground,
+            ))
+            .id();
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(apply_corpse_loot_system);
+        schedule.run(&mut world);
+
+        let container = world.get::<Container>(corpse).expect("屍體應掛 Container");
+        assert_eq!(container.items.len(), 1, "應生成一疊金幣戰利品");
+        let gold = world
+            .get::<Item>(container.items[0])
+            .expect("戰利品應有 Item");
+        assert!(gold.stackable, "屍體金幣必須可堆疊");
+        assert_eq!(gold.amount, 100);
+        assert_eq!(gold.weight, 100, "金幣權重應等於數量");
+    }
+
+    /// 新手／贈送道具（未記錄座標）首次拆分：剩餘堆疊應沿用來源在容器中的列舉格位，
+    /// 不得被 0x25 刷新回報成 (0,0) 而跳至背包左上角。
+    #[test]
+    fn test_split_positionless_backpack_stack_remainder_keeps_display_coords() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x70, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x70);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+
+        // 模擬新手贈送道具：以無座標生成，應自動落於容器列舉預設格位
+        let source_idx = world
+            .get::<Container>(bp_entity)
+            .map_or(0, |c| c.items.len());
+        let expected = default_container_coords(source_idx);
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x70,
+            test_herb_stack(50, 50),
+            None,
+        );
+        let (stack_entity, stack_serial) = locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+        assert_eq!(
+            world
+                .get::<ContainerPosition>(stack_entity)
+                .map(|pos| (pos.x, pos.y)),
+            Some(expected),
+            "無座標生成應自動落於容器列舉預設格位"
+        );
+        // 再模擬舊存檔／外部直寫：實體上無任何 ContainerPosition
+        world.entity_mut(stack_entity).remove::<ContainerPosition>();
+
+        lift(&sender, &mut world, sid, 0x70, stack_serial, 8);
+
+        let (remainder_entity, remainder_serial) = locate_by_amount(&world, player, 42);
+        assert_ne!(remainder_entity, stack_entity, "剩餘堆疊應為新實體");
+        assert_eq!(
+            world
+                .get::<ContainerPosition>(remainder_entity)
+                .map(|pos| (pos.x, pos.y)),
+            Some(expected),
+            "拆分剩餘堆疊應沿用來源顯示格位，而非左上角 (0,0)"
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == remainder_serial
+                        && info.amount == 42
+                        && (info.x, info.y) == expected
+            )),
+            "0x25 刷新應攜帶原格位座標 ({}, {})，而非 (0,0)",
+            expected.0,
+            expected.1
+        );
+    }
+
+    /// 打怪掉落的煉金藥水必須標記 `stackable`（其他資源類掉落一併涵蓋）；
+    /// 武器類（木棒）維持不可堆疊。
+    #[test]
+    fn test_corpse_loot_potion_is_stackable_but_club_is_not() {
+        let (mut world, _sender) = setup();
+        let corpse = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_CORPSE,
+                    amount: 1,
+                    weight: 0,
+                    name: "corpse".to_string(),
+                    movable: false,
+                    ..Item::default()
+                },
+                Container::default(),
+                PendingLoot(vec![(0x0F0C, 1), (0x13B4, 1)]),
+                ItemLocation::Ground,
+            ))
+            .id();
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(apply_corpse_loot_system);
+        schedule.run(&mut world);
+
+        let container = world.get::<Container>(corpse).expect("屍體應掛 Container");
+        assert_eq!(container.items.len(), 2, "應生成藥水與木棒各一件");
+        let potion = world
+            .get::<Item>(container.items[0])
+            .expect("藥水應有 Item");
+        assert_eq!(potion.item_id, 0x0F0C);
+        assert!(potion.stackable, "屍體掉落的煉金藥水必須可堆疊");
+        let club = world
+            .get::<Item>(container.items[1])
+            .expect("木棒應有 Item");
+        assert!(!club.stackable, "武器類掉落不可堆疊");
+    }
+
+    /// 打怪掉落兩瓶煉金藥水：依序拾入背包後應自動合併為單一 2 瓶堆疊
+    /// （掉落生成若缺 `stackable: true`，`0x08` 併堆檢查會拒絕、兩瓶永遠分立）。
+    #[test]
+    fn test_corpse_loot_potions_merge_in_backpack() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x70, 100, 100);
+        drain_packets(&mut rx);
+        let _player = player_entity_of(&world, 0x70);
+        let corpse = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_CORPSE,
+                    amount: 1,
+                    weight: 0,
+                    name: "corpse".to_string(),
+                    movable: false,
+                    ..Item::default()
+                },
+                Container::default(),
+                PendingLoot(vec![(0x0F0C, 1), (0x0F0C, 1)]),
+                ItemLocation::Ground,
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(apply_corpse_loot_system);
+        schedule.run(&mut world);
+
+        let potion_entities: Vec<Entity> = world
+            .get::<Container>(corpse)
+            .map(|c| c.items.clone())
+            .unwrap_or_default();
+        assert_eq!(potion_entities.len(), 2, "屍體應生成兩瓶治療藥水");
+        let serials: Vec<u32> = potion_entities
+            .iter()
+            .map(|&e| {
+                world
+                    .resource::<EntityMappingManager>()
+                    .get_serial(e)
+                    .expect("掉落藥水應已註冊序列號")
+            })
+            .collect();
+
+        // 第一瓶入包（背包尚無同款 → 獨立堆疊）
+        lift(&sender, &mut world, sid, 0x70, serials[0], 1);
+        drain_packets(&mut rx);
+        drop_to(
+            &sender,
+            &mut world,
+            sid,
+            0x70,
+            serials[0],
+            backpack_serial(0x70),
+        );
+        assert!(
+            world.entities().contains(potion_entities[0]),
+            "第一瓶應留存在世界"
+        );
+
+        // 第二瓶入包：應自動併入第一瓶，合成單一 2 瓶堆疊
+        lift(&sender, &mut world, sid, 0x70, serials[1], 1);
+        drain_packets(&mut rx);
+        drop_to(
+            &sender,
+            &mut world,
+            sid,
+            0x70,
+            serials[1],
+            backpack_serial(0x70),
+        );
+
+        let mut potions: Vec<u16> = world
+            .query::<(&Item, &ItemLocation)>()
+            .iter(&world)
+            .filter(|(item, loc)| {
+                item.item_id == 0x0F0C && matches!(loc, ItemLocation::Backpack { .. })
+            })
+            .map(|(item, _)| item.amount)
+            .collect();
+        potions.sort_unstable();
+        assert_eq!(
+            potions,
+            vec![2],
+            "兩瓶掉落藥水入包後應合併為單一 2 瓶堆疊: {potions:?}"
+        );
+    }
+
+    /// 金幣 100 拆 50：來源實體留在游標（50），剩餘 50 留在背包；丟回背包合併回 100。
+    #[test]
+    fn test_lift_split_gold_stack_100_into_50_and_drop_merge_back() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x70, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x70);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x70,
+            Item {
+                item_id: ITEM_ID_GOLD,
+                amount: 100,
+                weight: 100,
+                color: 0x1234,
+                movable: true,
+                stackable: true,
+                name: "Gold".to_string(),
+                ..Item::default()
+            },
+            None,
+        );
+        let (stack_entity, stack_serial) = locate_backpack_stack(&world, player, ITEM_ID_GOLD, 0x1234);
+
+        lift(&sender, &mut world, sid, 0x70, stack_serial, 50);
+        let carried = world.get::<CarriedItem>(player).copied().expect("應有游標物品");
+        assert_eq!(carried.item, stack_entity, "游標應沿用來源實體與 serial");
+        let piece = world.get::<Item>(carried.item).expect("來源實體應有 Item");
+        assert_eq!(piece.amount, 50, "游標數量應為拆分數");
+        assert_eq!(piece.weight, 50, "游標權重應同步換算");
+
+        let (remainder_entity, remainder_serial) =
+            locate_backpack_stack(&world, player, ITEM_ID_GOLD, 0x1234);
+        assert_ne!(remainder_entity, stack_entity, "剩餘堆疊應為新實體");
+        assert_eq!(
+            world.get::<Item>(remainder_entity).map(|i| i.amount),
+            Some(50),
+            "剩餘堆疊應保留 50"
+        );
+
+        drop_to(
+            &sender,
+            &mut world,
+            sid,
+            0x70,
+            stack_serial,
+            backpack_serial(0x70),
+        );
+        assert_eq!(
+            world.get::<Item>(remainder_entity).map(|i| i.amount),
+            Some(100),
+            "丟回背包應自動合併回 100"
+        );
+        assert!(
+            !world.entities().contains(stack_entity),
+            "併入後游標來源實體應已移除"
+        );
+        assert!(world.get::<CarriedItem>(player).is_none());
+
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::DeleteObject { serial } if *serial == stack_serial
+            )),
+            "應發送 0x1D 移除多餘實體"
+        );
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == remainder_serial && info.amount == 100
+            )),
+            "應刷新既有堆疊數量至 100"
+        );
+    }
+
+    /// 金幣丟到同座標地面金幣堆：應合併為單一堆疊並以 0x1D 刪除來源。
+    #[test]
+    fn test_drop_gold_onto_ground_gold_stack_merges() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x71, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x71);
+
+        let gold_stack = |amount: u16| Item {
+            item_id: ITEM_ID_GOLD,
+            amount,
+            weight: amount,
+            color: 0x1234,
+            movable: true,
+            stackable: true,
+            name: "Gold".to_string(),
+            ..Item::default()
+        };
+
+        let (pile_entity, pile_serial) =
+            spawn_ground_item(&mut world, gold_stack(100), 100, 100, 0, 0)
+                .expect("應生成地面 100 金幣堆");
+        let (source_entity, split_serial) =
+            spawn_ground_item(&mut world, gold_stack(10), 101, 100, 0, 0)
+                .expect("應生成地面 10 金幣堆");
+
+        lift(&sender, &mut world, sid, 0x71, split_serial, 10);
+        drop_at(&sender, &mut world, sid, 0x71, split_serial, 100, 100, pile_serial);
+
+        assert!(
+            world.get::<CarriedItem>(player).is_none(),
+            "丟到地面堆疊上後不應殘留 CarriedItem"
+        );
+        assert_eq!(
+            world.get::<Item>(pile_entity).map(|i| i.amount),
+            Some(110),
+            "地面同款金幣堆應合併為 110"
+        );
+        assert!(
+            !world.entities().contains(source_entity),
+            "併入後來源金幣實體應已移除"
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::DeleteObject { serial } if *serial == split_serial
+            )),
+            "應發送 0x1D 刪除來源金幣實體"
+        );
+    }
+
+    /// 實機 ClassicUO 把物品丟到另一堆同款物品上時，`0x08` 的 `container` 是
+    /// 「目標堆疊本身的 serial」（`ContainerGump`：`dropcontainer = target.Serial`），
+    /// 而非父容器 serial。伺服器必須以目標堆疊的父容器接手合併。
+    #[test]
+    fn test_drop_split_stack_onto_remainder_serial_merges() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x62, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x62);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x62,
+            test_herb_stack(100, 100),
+            None,
+        );
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x62,
+            test_herb_stack(10, 10),
+            Some(ContainerPosition { x: 40, y: 20 }),
+        );
+        let (pile_entity, _) = locate_by_color_amount(&world, player, 0x1234, 100);
+        let (split_entity, split_serial) = locate_by_color_amount(&world, player, 0x1234, 10);
+        assert_eq!(
+            world.get::<Item>(split_entity).map(|i| i.amount),
+            Some(10)
+        );
+
+        // 實機把 10 堆丢到 100 堆正上方（容器視窗內點在同款堆疊）：`0x08` 的 x/y 為
+        // 容器內像素座標，container 為目標堆疊 serial。伺服器必須以目標堆疊優先合併。
+        let pile_coords = world
+            .get::<ContainerPosition>(pile_entity)
+            .copied()
+            .unwrap_or(ContainerPosition { x: 30, y: 10 });
+        lift(&sender, &mut world, sid, 0x62, split_serial, 10);
+        let pile_serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(pile_entity)
+            .expect("100 堆應已註冊序列號");
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x62,
+            split_serial,
+            pile_coords.x,
+            pile_coords.y,
+            pile_serial,
+        );
+
+        assert!(
+            !world.entities().contains(split_entity),
+            "併入後來源 10 堆實體應已銷毀"
+        );
+        assert_eq!(
+            world.get::<Item>(pile_entity).map(|i| i.amount),
+            Some(110),
+            "丟在同款堆疊上應合併為 110（不得新增獨立堆）"
+        );
+    }
+
+    /// 拆 50 後丟在背包空白處（落點未壓在任何同款堆疊上）必須保留為獨立堆疊，
+    /// 不得被無條件併回原堆（實機症狀：拆出的 50 消失、堆疊仍顯示 100）。
+    #[test]
+    fn test_split_50_dropped_on_empty_backpack_space_keeps_two_stacks() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x68, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x68);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x68,
+            test_herb_stack(100, 100),
+            Some(ContainerPosition { x: 20, y: 20 }),
+        );
+        let (stack_entity, stack_serial) = locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+
+        lift(&sender, &mut world, sid, 0x68, stack_serial, 50);
+        let (remainder_entity, _) = locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+        assert_ne!(remainder_entity, stack_entity, "剩餘堆疊應為新實體");
+        drain_packets(&mut rx);
+
+        // 丟在遠離剩餘堆疊的空白處：不得併堆
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x68,
+            stack_serial,
+            400,
+            400,
+            backpack_serial(0x68),
+        );
+
+        let stacks: Vec<u16> = world
+            .query::<(&Item, &ItemLocation)>()
+            .iter(&world)
+            .filter(|(item, loc)| {
+                item.item_id == 0x0F85 && matches!(loc, ItemLocation::Backpack { .. })
+            })
+            .map(|(item, _)| item.amount)
+            .collect();
+        assert_eq!(
+            stacks.len(),
+            2,
+            "拆出的 50 應與剩餘 50 並存為兩堆，不得併回單一堆疊: {stacks:?}"
+        );
+        assert_eq!(
+            stacks.iter().map(|amount| u32::from(*amount)).sum::<u32>(),
+            100,
+            "背包內同類堆疊總量應保持 100"
+        );
+        assert!(
+            world.get::<CarriedItem>(player).is_none(),
+            "放下後不應殘留游標狀態"
+        );
+    }
+
+    /// 從 11 拆出 8 後，客戶端僅以原格座標（未指定 serial）放回背包：
+    /// 剩餘 3 堆疊仍留在原座標，不得因「座標就近」被立即吸回成 11。
+    #[test]
+    fn test_split_8_dropped_on_original_coords_keeps_two_stacks() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x70, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x70);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x70,
+            test_herb_stack(11, 11),
+            Some(ContainerPosition { x: 20, y: 20 }),
+        );
+        let (_, stack_serial) = locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+
+        lift(&sender, &mut world, sid, 0x70, stack_serial, 8);
+        assert_eq!(
+            world.get::<CarriedItem>(player).map(|c| c.item),
+            world
+                .get_resource::<EntityMappingManager>()
+                .and_then(|m| m.get_entity(stack_serial)),
+            "游標應沿用來源實體"
+        );
+        drain_packets(&mut rx);
+
+        // 僅帶原格座標、container 為背包 serial：不得就近併回剩餘堆疊
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x70,
+            stack_serial,
+            20,
+            20,
+            backpack_serial(0x70),
+        );
+
+        let mut stacks: Vec<u16> = world
+            .query::<(&Item, &ItemLocation)>()
+            .iter(&world)
+            .filter(|(item, loc)| {
+                item.item_id == 0x0F85 && matches!(loc, ItemLocation::Backpack { .. })
+            })
+            .map(|(item, _)| item.amount)
+            .collect();
+        stacks.sort_unstable();
+        assert_eq!(stacks, vec![3, 8], "拆出 8、剩餘 3 應並存為兩堆: {stacks:?}");
+        assert!(world.get::<CarriedItem>(player).is_none());
+    }
+
+    /// 從 11 拆出 8 後，客戶端明確指定剩餘堆疊 serial 作為落點：應合併回 11，
+    /// 證明「明確目標 serial」優先於「剛拆出的座標防自併」。
+    #[test]
+    fn test_split_8_dropped_onto_remainder_serial_merges_to_11() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x71, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x71);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x71,
+            test_herb_stack(11, 11),
+            Some(ContainerPosition { x: 20, y: 20 }),
+        );
+        let (_, stack_serial) = locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+        lift(&sender, &mut world, sid, 0x71, stack_serial, 8);
+        let (remainder_entity, remainder_serial) =
+            locate_by_color_amount(&world, player, 0x1234, 3);
+        drain_packets(&mut rx);
+
+        drop_to(&sender, &mut world, sid, 0x71, stack_serial, remainder_serial);
+
+        assert_eq!(
+            world.get::<Item>(remainder_entity).map(|i| i.amount),
+            Some(11),
+            "明確指定剩餘堆疊 serial 時應合併為 11"
+        );
+        let stacks: Vec<u16> = world
+            .query::<(&Item, &ItemLocation)>()
+            .iter(&world)
+            .filter(|(item, loc)| {
+                item.item_id == 0x0F85 && matches!(loc, ItemLocation::Backpack { .. })
+            })
+            .map(|(item, _)| item.amount)
+            .collect();
+        assert_eq!(stacks, vec![11], "合併後背包內應只剩單一堆疊: {stacks:?}");
+        assert!(world.get::<CarriedItem>(player).is_none());
+    }
+
+    /// 舊存檔／外部系統直寫 `Inventory.items` 時，根背包 `Container.items` 可能失同步。
+    /// 客戶端指定落在既有堆疊 serial 上時仍必須合併為 110（不得整筆回彈或新增獨立堆）。
+    #[test]
+    fn test_drop_onto_stack_serial_merges_even_when_container_list_is_stale() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x69, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x69);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x69,
+            test_herb_stack(100, 100),
+            Some(ContainerPosition { x: 60, y: 60 }),
+        );
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x69,
+            test_herb_stack(10, 10),
+            Some(ContainerPosition { x: 40, y: 20 }),
+        );
+        let (pile_entity, pile_serial) = locate_by_color_amount(&world, player, 0x1234, 100);
+        let (_, split_serial) = locate_by_color_amount(&world, player, 0x1234, 10);
+
+        // 人為讓根背包清單失同步（僅 `Inventory.items` 仍持有該堆疊）
+        if let Some(mut container) = world.get_mut::<Container>(bp_entity) {
+            container.items.retain(|&entity| entity != pile_entity);
+        }
+
+        lift(&sender, &mut world, sid, 0x69, split_serial, 10);
+        drop_to(&sender, &mut world, sid, 0x69, split_serial, pile_serial);
+        let out = drain_packets(&mut rx);
+        assert!(
+            !out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })),
+            "落在目標物品上不應回彈: {out:?}"
+        );
+        assert_eq!(
+            world.get::<Item>(pile_entity).map(|i| i.amount),
+            Some(110),
+            "清單失同步時仍應合併為 110"
+        );
+        assert!(world.get::<CarriedItem>(player).is_none());
+    }
+
+    /// 實機把拆分堆丟到角色身上時 `container` 為 player serial、`x/y` 為 `0xFFFF`：
+    /// 未指定背包格位應自動併回背包內同款堆疊（100 + 10 → 110），
+    /// 放完後必須能立刻再拾取其他物品（不得殘留游標狀態）。
+    #[test]
+    fn test_drop_split_stack_onto_player_auto_merges_and_unlocks_cursor() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x63, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x63);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x63,
+            test_herb_stack(100, 100),
+            None,
+        );
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x63,
+            test_herb_stack(10, 10),
+            Some(ContainerPosition { x: 40, y: 20 }),
+        );
+        let (pile_entity, _) = locate_by_color_amount(&world, player, 0x1234, 100);
+        let (split_entity, split_serial) = locate_by_color_amount(&world, player, 0x1234, 10);
+        assert_eq!(
+            world.get::<Item>(split_entity).map(|i| i.amount),
+            Some(10)
+        );
+
+        lift(&sender, &mut world, sid, 0x63, split_serial, 10);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x63,
+            split_serial,
+            UNSPECIFIED_CONTAINER_COORD,
+            UNSPECIFIED_CONTAINER_COORD,
+            0x63,
+        );
+
+        assert!(
+            world.get::<CarriedItem>(player).is_none(),
+            "丟到角色身上後不應殘留 CarriedItem"
+        );
+        assert_eq!(
+            world.get::<Item>(pile_entity).map(|i| i.amount),
+            Some(110),
+            "丟在角色身上（未指名背包格位）應自動併回背包內同款堆疊"
+        );
+        let total: u32 = world
+            .query::<(&Item, &ItemLocation)>()
+            .iter(&world)
+            .filter(|(item, loc)| {
+                item.item_id == 0x0F85 && matches!(loc, ItemLocation::Backpack { .. })
+            })
+            .map(|(item, _)| u32::from(item.amount))
+            .sum();
+        assert_eq!(total, 110, "背包內同類堆疊總量應保持 110");
+
+        // 游標必須已解鎖：下一次拾取不得被 ALREADY_HOLDING 拒絕
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x63,
+            Item {
+                item_id: 0x0F85,
+                amount: 1,
+                weight: 1,
+                color: 0x5678,
+                stackable: true,
+                name: "herb".to_string(),
+                ..Item::default()
+            },
+            None,
+        );
+        let (_, other_serial) = locate_by_color(&world, player, 0x5678);
+        lift(&sender, &mut world, sid, 0x63, other_serial, 1);
+        let out = drain_packets(&mut rx);
+        assert!(
+            !out.iter()
+                .any(|p| matches!(p, UoPacket::LiftReject { reason } if *reason == reject::ALREADY_HOLDING)),
+            "合併後再次拾取不應被 ALREADY_HOLDING 拒絕: {:?}",
+            out
+        );
+        assert!(
+            world.get::<CarriedItem>(player).is_some(),
+            "第二次拾取應成功取得游標物品"
+        );
+    }
+
+    /// 從地面撿起的同款堆疊直接丟到角色本體（`container == player serial`、`x/y == 0xFFFF`）
+    /// 時未指定背包格位，必須自動併入背包內既有同款堆疊（100 + 10 → 110），
+    /// 不得在背包內留下第二堆獨立堆疊。
+    #[test]
+    fn test_drop_ground_stack_onto_player_body_auto_merges_backpack_stack() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x65, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x65);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x65,
+            test_herb_stack(100, 100),
+            Some(ContainerPosition { x: 60, y: 60 }),
+        );
+        let (pile_entity, _) = locate_by_color_amount(&world, player, 0x1234, 100);
+        let (ground_entity, ground_serial) =
+            spawn_ground_item(&mut world, test_herb_stack(10, 10), 100, 100, 0, 0)
+                .expect("應生成地面 10 堆");
+        drain_packets(&mut rx);
+
+        lift(&sender, &mut world, sid, 0x65, ground_serial, 10);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x65,
+            ground_serial,
+            UNSPECIFIED_CONTAINER_COORD,
+            UNSPECIFIED_CONTAINER_COORD,
+            0x65,
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            !out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })),
+            "丟到角色本體不應回彈: {out:?}"
+        );
+        assert_eq!(
+            world.get::<Item>(pile_entity).map(|i| i.amount),
+            Some(110),
+            "丟到角色本體應自動併入背包既有堆疊"
+        );
+        assert!(
+            out.iter()
+                .any(|p| matches!(p, UoPacket::DeleteObject { serial } if *serial == ground_serial)),
+            "完全併入後應送 0x1D 刪除來源實體: {out:?}"
+        );
+        assert!(
+            world.get::<Item>(ground_entity).is_none(),
+            "完全併入後來源實體應自世界移除"
+        );
+        assert!(
+            world.get::<CarriedItem>(player).is_none(),
+            "合併後不應殘留游標物品"
+        );
+        let amounts: Vec<u16> = world
+            .get::<Inventory>(player)
+            .map(|inv| {
+                inv.items
+                    .iter()
+                    .filter_map(|&e| {
+                        world
+                            .get::<Item>(e)
+                            .filter(|i| i.item_id == 0x0F85 && i.color == 0x1234)
+                            .map(|i| i.amount)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        assert_eq!(amounts, vec![110], "背包內應僅存單一合併堆疊: {amounts:?}");
+    }
+
+    /// 實機把地面上的 10 堆丢到同格地面 100 堆上時，`0x08` 的 `container` 是目標堆疊
+    /// serial（`GameSceneInputHandler`：可堆疊同款物品 `drop_container = obj.Serial`），
+    /// 必須改寫為該格地面落點並合併，而不是當成非法容器回彈。
+    #[test]
+    fn test_drop_onto_ground_stack_serial_merges() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x64, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x64);
+
+        let (pile_entity, pile_serial) =
+            spawn_ground_item(&mut world, test_herb_stack(100, 100), 100, 100, 0, 0)
+                .expect("應生成地面 100 堆");
+        let (_, split_serial) = spawn_ground_item(&mut world, test_herb_stack(10, 10), 101, 100, 0, 0)
+            .expect("應生成地面 10 堆");
+
+        lift(&sender, &mut world, sid, 0x64, split_serial, 10);
+        drop_at(&sender, &mut world, sid, 0x64, split_serial, 100, 100, pile_serial);
+
+        assert!(
+            world.get::<CarriedItem>(player).is_none(),
+            "丟到地面堆疊上後不應殘留 CarriedItem"
+        );
+        assert_eq!(
+            world.get::<Item>(pile_entity).map(|i| i.amount),
+            Some(110),
+            "地面同款堆疊應合併為 110"
+        );
+    }
+
+    /// 超過單堆上限（60000）：丟入背包應補滿既有堆疊，剩餘數量獨立放入容器。
+    #[test]
+    fn test_drop_merge_over_capacity_keeps_remainder_stack() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x61, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x61);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+
+        // 既有堆疊僅差 1 即滿（權重以 0 計，避免觸發背包重量上限）
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x61,
+            test_herb_stack(MAX_GOLD_STACK_AMOUNT - 1, 0),
+            None,
+        );
+        let (full_entity, full_serial) = locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+
+        let (ground_entity, ground_serial) =
+            spawn_ground_item(&mut world, test_herb_stack(50, 0), 101, 100, 0, 0)
+                .expect("應能生成地面堆疊");
+        drain_packets(&mut rx);
+
+        // 全堆拾起後丟入背包：補滿既有堆疊至 60000，剩餘 49 獨立放入
+        lift(&sender, &mut world, sid, 0x61, ground_serial, 50);
+        drain_packets(&mut rx);
+        drop_to(
+            &sender,
+            &mut world,
+            sid,
+            0x61,
+            ground_serial,
+            backpack_serial(0x61),
+        );
+        assert_eq!(
+            world.get::<Item>(full_entity).map(|i| i.amount),
+            Some(MAX_GOLD_STACK_AMOUNT),
+            "既有堆疊應補滿至單堆上限"
+        );
+        assert_eq!(
+            world.get::<Item>(ground_entity).map(|i| i.amount),
+            Some(49),
+            "剩餘數量應保留於來源實體"
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(ground_entity),
+            Some(&ItemLocation::Backpack { owner: player }),
+            "剩餘實體應獨立放入背包"
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == full_serial && info.amount == MAX_GOLD_STACK_AMOUNT
+            )),
+            "應刷新補滿後的既有堆疊數量"
+        );
+        assert!(
+            out.iter().any(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info)
+                    if info.serial == ground_serial && info.amount == 49
+            )),
+            "剩餘實體應以獨立堆疊加入容器顯示"
+        );
+    }
+
+    /// 100 + 10 同類堆疊：整堆拖到另一堆（背包座標或直接落在目標物品上）應合併為 110。
+    #[test]
+    fn test_drop_stack_onto_existing_stack_merges_to_single_110() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x62, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x62);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x62,
+            test_herb_stack(10, 10),
+            Some(ContainerPosition { x: 40, y: 40 }),
+        );
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x62,
+            test_herb_stack(100, 100),
+            Some(ContainerPosition { x: 60, y: 60 }),
+        );
+        let ten_entity = world
+            .query::<(Entity, &Item)>()
+            .iter(&world)
+            .find(|(_, item)| item.item_id == 0x0F85 && item.amount == 10)
+            .map(|(entity, _)| entity)
+            .expect("應有 10 的堆疊");
+        let hundred_entity = world
+            .query::<(Entity, &Item)>()
+            .iter(&world)
+            .find(|(_, item)| item.item_id == 0x0F85 && item.amount == 100)
+            .map(|(entity, _)| entity)
+            .expect("應有 100 的堆疊");
+        let hundred_serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(hundred_entity)
+            .expect("100 堆疊應有 serial");
+
+        // 1) 落在背包座標（ClassicUO 一般拖放），落點壓在同款堆疊圖示上
+        let ten_coords = world
+            .get::<ContainerPosition>(ten_entity)
+            .copied()
+            .unwrap_or(ContainerPosition { x: 20, y: 20 });
+        lift(&sender, &mut world, sid, 0x62, hundred_serial, 100);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x62,
+            hundred_serial,
+            ten_coords.x,
+            ten_coords.y,
+            backpack_serial(0x62),
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            !out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })),
+            "合併不應回彈: {out:?}"
+        );
+        assert_eq!(
+            world.get::<Item>(ten_entity).map(|i| i.amount),
+            Some(110),
+            "目標堆疊應累加為 110"
+        );
+        assert!(
+            !world.entities().contains(hundred_entity),
+            "來源堆疊應被銷毀"
+        );
+        assert!(world.get::<CarriedItem>(player).is_none());
+        let total: u32 = world
+            .query::<(&Item, &ItemLocation)>()
+            .iter(&world)
+            .filter(|(item, loc)| {
+                item.item_id == 0x0F85 && matches!(loc, ItemLocation::Backpack { .. })
+            })
+            .map(|(item, _)| u32::from(item.amount))
+            .sum();
+        assert_eq!(total, 110, "背包內同類堆疊總量應保持 110");
+
+        // 2) 直接落在目標堆疊物品 serial（部分客戶端以此作為 0x08 container）
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x62,
+            test_herb_stack(100, 100),
+            Some(ContainerPosition { x: 70, y: 70 }),
+        );
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x62,
+            test_herb_stack(10, 10),
+            Some(ContainerPosition { x: 80, y: 80 }),
+        );
+        let hundred_serial = world
+            .query::<(Entity, &Item)>()
+            .iter(&world)
+            .find(|(_, item)| item.item_id == 0x0F85 && item.amount == 100)
+            .map(|(entity, _)| entity)
+            .and_then(|entity| world.resource::<EntityMappingManager>().get_serial(entity))
+            .expect("應有第二堆 100 及其 serial");
+        let ten_entity = world
+            .query::<(Entity, &Item)>()
+            .iter(&world)
+            .find(|(_, item)| item.item_id == 0x0F85 && item.amount == 10)
+            .map(|(entity, _)| entity)
+            .expect("應有第二堆 10");
+        let ten_serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(ten_entity)
+            .expect("第二堆 10 應有 serial");
+        lift(&sender, &mut world, sid, 0x62, hundred_serial, 100);
+        drop_to(&sender, &mut world, sid, 0x62, hundred_serial, ten_serial);
+        let out = drain_packets(&mut rx);
+        assert!(
+            !out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })),
+            "落在目標物品上不應回彈: {out:?}"
+        );
+        assert_eq!(
+            world.get::<Item>(ten_entity).map(|i| i.amount),
+            Some(110),
+            "直接落在目標物品上亦應合併為 110"
+        );
+    }
+
+    /// 拆 10 後以客戶端持有的來源 serial 放下，不得卡住 Holding；之後仍能移動其他物品。
+    #[test]
+    fn test_split_10_then_drop_and_move_other_item_does_not_deadlock_holding() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x63, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x63);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x63,
+            test_herb_stack(100, 100),
+            None,
+        );
+        spawn_backpack_item(&mut world, player, bp_entity, 0x63, herb(), None);
+        let (stack_entity, stack_serial) =
+            locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+        let other_serial = world
+            .get::<Inventory>(player)
+            .and_then(|inv| {
+                inv.items.iter().copied().find(|&entity| {
+                    entity != stack_entity
+                        && world
+                            .get::<Item>(entity)
+                            .is_some_and(|item| item.item_id == 0x0F85)
+                })
+            })
+            .and_then(|entity| world.resource::<EntityMappingManager>().get_serial(entity))
+            .expect("應有另一件可移動物品");
+
+        // 100 拆 10：伺服器游標必須保留來源 serial（ClassicUO 0x08 會回送該 serial）
+        lift(&sender, &mut world, sid, 0x63, stack_serial, 10);
+        let carried = world.get::<CarriedItem>(player).copied().expect("應有游標物品");
+        assert_eq!(carried.item, stack_entity);
+        assert_eq!(world.get::<Item>(carried.item).map(|i| i.amount), Some(10));
+        drain_packets(&mut rx);
+
+        // 以來源 serial 放回背包：應併回 100 且清空 Holding
+        drop_to(
+            &sender,
+            &mut world,
+            sid,
+            0x63,
+            stack_serial,
+            backpack_serial(0x63),
+        );
+        let out = drain_packets(&mut rx);
+        assert!(
+            !out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })),
+            "拆分後放下不應回彈: {out:?}"
+        );
+        assert!(world.get::<CarriedItem>(player).is_none(), "Holding 應已釋放");
+        let total: u32 = world
+            .query::<(&Item, &ItemLocation)>()
+            .iter(&world)
+            .filter(|(item, loc)| {
+                item.item_id == 0x0F85 && matches!(loc, ItemLocation::Backpack { .. })
+            })
+            .map(|(item, _)| u32::from(item.amount))
+            .sum();
+        assert_eq!(total, 101, "拆分後放回應保持 100 + 另 1 件物品");
+
+        // 接著移動其他物品：不得再被 ALREADY_HOLDING 拒絕
+        lift(&sender, &mut world, sid, 0x63, other_serial, 1);
+        let out = drain_packets(&mut rx);
+        assert!(
+            !out
+                .iter()
+                .any(|p| matches!(p, UoPacket::LiftReject { reason } if *reason == reject::ALREADY_HOLDING)),
+            "上一個 Holding 未釋放會導致後續拾取被 ALREADY_HOLDING 拒絕: {out:?}"
+        );
+        assert!(world.get::<CarriedItem>(player).is_some(), "其他物品應可正常拾起");
+        drop_to(
+            &sender,
+            &mut world,
+            sid,
+            0x63,
+            other_serial,
+            backpack_serial(0x63),
+        );
+        assert!(world.get::<CarriedItem>(player).is_none());
+    }
+
+    /// 重登／重連必須清除殘留 Holding：幽靈游標物品歸位背包，後續拾取不得被拒絕。
+    #[test]
+    fn test_relogin_resets_stale_holding_and_restores_carried_item() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x64, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x64);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x64,
+            test_herb_stack(1, 1),
+            None,
+        );
+        let (item_entity, item_serial) = locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+
+        lift(&sender, &mut world, sid, 0x64, item_serial, 1);
+        assert_eq!(
+            world.get::<CarriedItem>(player).map(|carried| carried.item),
+            Some(item_entity)
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(item_entity),
+            Some(&ItemLocation::Carried { by: player })
+        );
+
+        // 模擬舊連線中斷時未釋放：Holding 組件遺失，但物品仍標記為 Carried。
+        world.entity_mut(player).remove::<CarriedItem>();
+        reset_holding_state_on_login(&mut world, player, 0x64);
+
+        assert!(
+            world.get::<CarriedItem>(player).is_none(),
+            "重登必須清除殘留 Holding"
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(item_entity),
+            Some(&ItemLocation::Backpack { owner: player }),
+            "幽靈游標物品應歸位背包"
+        );
+        assert!(
+            world
+                .get::<Inventory>(player)
+                .is_some_and(|inv| inv.items.contains(&item_entity)),
+            "歸位後應重新列入 Inventory"
+        );
+        assert!(
+            world.get::<PersistedPlayerItems>(player).is_some_and(|saved| saved
+                .backpack
+                .iter()
+                .any(|entry| entry.serial == Some(item_serial))),
+            "歸位後應刷新持久化快照"
+        );
+
+        // 重登後再次拾取不得被 ALREADY_HOLDING 阻擋
+        drain_packets(&mut rx);
+        lift(&sender, &mut world, sid, 0x64, item_serial, 1);
+        let out = drain_packets(&mut rx);
+        assert!(
+            !out
+                .iter()
+                .any(|p| matches!(p, UoPacket::LiftReject { reason } if *reason == reject::ALREADY_HOLDING)),
+            "殘留 Holding 會讓重登後所有拾取被拒: {out:?}"
+        );
+        assert!(
+            world.get::<CarriedItem>(player).is_some(),
+            "重登後應能正常拾取物品"
+        );
+    }
+
+    #[test]
+    fn test_split_and_merge_write_through_to_sqlite() {
+        use crate::persistence::snapshot_worker::SnapshotPersistenceHandle;
+        use crate::persistence::storage::{PersistenceStorage, StorageConfig};
+        use crate::persistence::traits::EntityStore;
+        use std::sync::Arc;
+        use std::time::Duration;
+        use tempfile::TempDir;
+
+        let dir = TempDir::new().expect("建立臨時目錄失敗");
+        let storage = PersistenceStorage::open(&StorageConfig::new(dir.path().join("stack.db")))
+            .expect("開啟 SQLite 儲存失敗");
+        let store = storage.entity_store();
+        let worker = SnapshotPersistenceHandle::spawn(Arc::clone(&store), 64)
+            .expect("啟動背景快照管線失敗");
+
+        let (mut world, sender) = setup();
+        world.insert_resource(PersistenceSystem {
+            entity_repository: Some(Arc::clone(&store) as Arc<dyn EntityStore>),
+            snapshot_worker: Some(worker.clone()),
+            ..PersistenceSystem::default()
+        });
+        let (sid, mut rx) = join(&mut world, &sender, 0x70, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x70);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+        // 放寬背包重量上限，容納總重 100 的測試堆疊
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.max_weight = 550;
+        }
+
+        // 背包既有 100 + 地面 100：自地面拆 25 起手
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x70,
+            test_herb_stack(100, 100),
+            None,
+        );
+        let (bp_stack_entity, _bp_serial) = locate_backpack_stack(&world, player, 0x0F85, 0x1234);
+        let (ground_entity, ground_serial) =
+            spawn_ground_item(&mut world, test_herb_stack(100, 100), 101, 100, 0, 0)
+                .expect("應能生成地面堆疊");
+        drain_packets(&mut rx);
+
+        lift(&sender, &mut world, sid, 0x70, ground_serial, 25);
+        let carried = world.get::<CarriedItem>(player).copied().expect("應有游標物品");
+        assert_eq!(carried.item, ground_entity, "游標應沿用地面來源實體");
+        let remainder_entity = world
+            .query::<(Entity, &Item, &ItemLocation)>()
+            .iter(&world)
+            .find(|(_, item, loc)| {
+                item.item_id == 0x0F85
+                    && matches!(loc, ItemLocation::Ground)
+                    && item.amount == 75
+            })
+            .map(|(entity, _, _)| entity)
+            .expect("地面應留下 75 的剩餘堆疊");
+        let ground_bits = ground_entity.to_bits();
+        let remainder_bits = remainder_entity.to_bits();
+        let bp_bits = bp_stack_entity.to_bits();
+
+        // 拆分落盤：游標來源（25）與地面剩餘堆疊（75）均應寫入 SQLite
+        worker
+            .flush_blocking(Duration::from_secs(5))
+            .expect("刷盤逾時");
+        assert_eq!(
+            persisted_item_amount(store.as_ref(), ground_bits),
+            Some(25),
+            "游標上的來源實體數量應已寫入 SQLite"
+        );
+        assert_eq!(
+            persisted_item_amount(store.as_ref(), remainder_bits),
+            Some(75),
+            "拆分剩餘堆疊應已寫入 SQLite"
+        );
+
+        // 丟入背包完全併入：背包堆疊 100→125，來源實體列應刪除
+        drop_to(
+            &sender,
+            &mut world,
+            sid,
+            0x70,
+            ground_serial,
+            backpack_serial(0x70),
+        );
+        assert_eq!(
+            world.get::<Item>(bp_stack_entity).map(|i| i.amount),
+            Some(125),
+            "應完全併入背包既有堆疊"
+        );
+        worker
+            .flush_blocking(Duration::from_secs(5))
+            .expect("刷盤逾時");
+        assert_eq!(
+            persisted_item_amount(store.as_ref(), bp_bits),
+            Some(125),
+            "併入後數量應已寫入 SQLite"
+        );
+        assert!(
+            store.load_entity_data(ground_bits).is_err(),
+            "被併入刪除的實體列應已自 SQLite 清理"
+        );
+        // 重啟一致性：全部列的數量總和應等於初始 100 + 100
+        let total = persisted_item_amount(store.as_ref(), remainder_bits).unwrap_or(0)
+            + persisted_item_amount(store.as_ref(), bp_bits).unwrap_or(0);
+        assert_eq!(total, 200, "持久化後堆疊總數應與初始一致");
+    }
+
+    /// 自 SQLite 實體列反序列化 Item 組件並回傳數量
+    fn persisted_item_amount(
+        store: &dyn crate::persistence::traits::EntityStore,
+        entity_id: u64,
+    ) -> Option<u16> {
+        let data = store.load_entity_data(entity_id).ok()?;
+        let raw = data.components.get("Item")?;
+        let serializers = crate::persistence::entity_repository::default_component_serializers();
+        let serializer = serializers.get("Item")?.clone();
+        let mut scratch = World::new();
+        let scratch_entity = scratch.spawn_empty().id();
+        serializer
+            .deserialize(raw, scratch_entity, &mut scratch)
+            .ok()?;
+        scratch.get::<Item>(scratch_entity).map(|i| i.amount)
     }
 
     #[test]
@@ -8919,7 +11838,12 @@ mod tests {
             .clone();
         for item_entity in inv_entities {
             let s = serial_of(&world, item_entity).expect("物品應有序列號");
-            lift(&sender, &mut world, sid1, 0x82, s, 0);
+            // ClassicUO 0x07 一律攜帶實際數量（整堆拾起 = 原堆數量）；0 為無效請求會被 0x27 回彈
+            let amount = world
+                .get::<Item>(item_entity)
+                .map(|i| i.amount)
+                .unwrap_or(1);
+            lift(&sender, &mut world, sid1, 0x82, s, amount);
             send(
                 &sender,
                 &mut world,
@@ -9873,27 +12797,23 @@ mod tests {
         lift(&sender, &mut world, sid, 0x60, ground_serial, 100);
         drain_packets(&mut rx);
         drop_to(&sender, &mut world, sid, 0x60, ground_serial, bank_serial);
-        let out = drain_packets(&mut rx);
+        let events = drain_events(&mut rx);
         assert!(
-            out.iter().any(|p| matches!(
-                p,
-                UoPacket::AddToContainer(info)
+            events.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::AddToContainer(info))
                     if info.container == bank_serial && info.serial == ground_serial
             )),
-            "放入銀行箱應回送 0x25，實際={out:?}"
+            "放入銀行箱應回送 0x25，實際={events:?}"
         );
         assert!(
-            out.iter().any(|p| matches!(
-                p,
-                UoPacket::Sound {
-                    serial: 0x60,
-                    sound_id: crate::core::sound::SOUND_GOLD_DROP_LARGE,
-                    x: 100,
-                    y: 100,
-                    z: 0,
-                }
+            crate::core::sound::raw_sound_triples(&events).contains(&(
+                crate::core::sound::SOUND_GOLD_DROP_LARGE,
+                100,
+                100,
+                0
             )),
-            "金幣放入銀行箱應回送 0x54 音效，實際={out:?}"
+            "金幣放入銀行箱應回送 0x54 音效，實際={events:?}"
         );
         assert_eq!(bank_box_gold(&world, player), 100);
 
@@ -10136,19 +13056,15 @@ mod tests {
         lift(&sender, &mut world, sid, 0x60, dagger_serial, 1);
         drain_packets(&mut rx);
         drop_to(&sender, &mut world, sid, 0x60, dagger_serial, bp_serial);
-        let out = drain_packets(&mut rx);
+        let events = drain_events(&mut rx);
         assert!(
-            out.iter().any(|p| matches!(
-                p,
-                UoPacket::Sound {
-                    serial: 0x60,
-                    sound_id: crate::core::sound::SOUND_ITEM_DROP_DEFAULT,
-                    x: 100,
-                    y: 100,
-                    z: 0,
-                }
+            crate::core::sound::raw_sound_triples(&events).contains(&(
+                crate::core::sound::SOUND_ITEM_DROP_DEFAULT,
+                100,
+                100,
+                0
             )),
-            "一般物品放入背包應回送 0x54 音效，實際={out:?}"
+            "一般物品放入背包應回送 0x54 音效，實際={events:?}"
         );
 
         // 2. 任務物品放入銀行箱被拒並回彈時，不可觸發音效
@@ -10171,14 +13087,16 @@ mod tests {
         lift(&sender, &mut world, sid, 0x60, quest_serial, 10);
         drain_packets(&mut rx);
         drop_to(&sender, &mut world, sid, 0x60, quest_serial, bank_serial);
-        let out = drain_packets(&mut rx);
+        let events = drain_events(&mut rx);
         assert!(
-            out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })),
-            "任務物品放入銀行箱應回彈 0x27，實際={out:?}"
+            events
+                .iter()
+                .any(|e| matches!(e, EcsToNetEvent::SendPacket(UoPacket::LiftReject { .. }))),
+            "任務物品放入銀行箱應回彈 0x27，實際={events:?}"
         );
         assert!(
-            !out.iter().any(|p| matches!(p, UoPacket::Sound { .. })),
-            "回彈時不可送出 0x54 音效，實際={out:?}"
+            crate::core::sound::raw_sound_triples(&events).is_empty(),
+            "回彈時不可送出 0x54 音效，實際={events:?}"
         );
     }
 
@@ -10207,9 +13125,15 @@ mod tests {
         )
         .expect("應生成遠處匕首");
         lift(&sender, &mut world, sid1, 0x60, far_serial, 1);
-        let out = drain_packets(&mut rx1);
-        assert!(out.iter().any(|p| matches!(p, UoPacket::LiftReject { .. })));
-        assert!(!out.iter().any(|p| matches!(p, UoPacket::Sound { .. })));
+        let out = drain_events(&mut rx1);
+        assert!(
+            out.iter()
+                .any(|e| matches!(e, EcsToNetEvent::SendPacket(UoPacket::LiftReject { .. })))
+        );
+        assert!(
+            crate::core::sound::raw_sound_triples(&out).is_empty(),
+            "回彈不應送出音效: {out:?}"
+        );
 
         let (_near, near_serial) = spawn_ground_item(
             &mut world,
@@ -10227,17 +13151,13 @@ mod tests {
         )
         .expect("應生成近處匕首");
         lift(&sender, &mut world, sid1, 0x60, near_serial, 1);
-        let out1 = drain_packets(&mut rx1);
+        let out1 = drain_events(&mut rx1);
         assert!(
-            out1.iter().any(|p| matches!(
-                p,
-                UoPacket::Sound {
-                    serial: 0x60,
-                    sound_id: crate::core::sound::SOUND_ITEM_LIFT,
-                    x: 100,
-                    y: 100,
-                    z: 0,
-                }
+            crate::core::sound::raw_sound_triples(&out1).contains(&(
+                crate::core::sound::SOUND_ITEM_LIFT,
+                100,
+                100,
+                0
             )),
             "拾取成功應送出 SOUND_ITEM_LIFT，實際={out1:?}"
         );
@@ -10257,12 +13177,15 @@ mod tests {
                 container: DROP_TO_GROUND,
             },
         );
-        let out1 = drain_packets(&mut rx1);
+        let out1 = drain_events(&mut rx1);
         assert!(
             out1.iter()
-                .any(|p| matches!(p, UoPacket::LiftReject { .. }))
+                .any(|e| matches!(e, EcsToNetEvent::SendPacket(UoPacket::LiftReject { .. })))
         );
-        assert!(!out1.iter().any(|p| matches!(p, UoPacket::Sound { .. })));
+        assert!(
+            crate::core::sound::raw_sound_triples(&out1).is_empty(),
+            "回彈不應送出音效: {out1:?}"
+        );
 
         lift(&sender, &mut world, sid1, 0x60, near_serial, 1);
         drain_packets(&mut rx1);
@@ -10280,32 +13203,20 @@ mod tests {
                 container: DROP_TO_GROUND,
             },
         );
-        let out1 = drain_packets(&mut rx1);
-        let out2 = drain_packets(&mut rx2);
+        let out1 = drain_events(&mut rx1);
+        let out2 = drain_events(&mut rx2);
+        let expected = (
+            crate::core::sound::SOUND_ITEM_DROP_DEFAULT,
+            101,
+            100,
+            2,
+        );
         assert!(
-            out1.iter().any(|p| matches!(
-                p,
-                UoPacket::Sound {
-                    serial: 0x60,
-                    sound_id: crate::core::sound::SOUND_ITEM_DROP_DEFAULT,
-                    x: 101,
-                    y: 100,
-                    z: 2,
-                }
-            )),
+            crate::core::sound::raw_sound_triples(&out1).contains(&expected),
             "丟棄地面應送出音效給自己，實際={out1:?}"
         );
         assert!(
-            out2.iter().any(|p| matches!(
-                p,
-                UoPacket::Sound {
-                    serial: 0x60,
-                    sound_id: crate::core::sound::SOUND_ITEM_DROP_DEFAULT,
-                    x: 101,
-                    y: 100,
-                    z: 2,
-                }
-            )),
+            crate::core::sound::raw_sound_triples(&out2).contains(&expected),
             "丟棄地面應 AOI 廣播音效給附近玩家，實際={out2:?}"
         );
 
@@ -10323,17 +13234,13 @@ mod tests {
                 target_serial: 0x60,
             },
         );
-        let out1 = drain_packets(&mut rx1);
+        let out1 = drain_events(&mut rx1);
         assert!(
-            out1.iter().any(|p| matches!(
-                p,
-                UoPacket::Sound {
-                    serial: 0x60,
-                    sound_id: crate::core::sound::SOUND_ITEM_EQUIP,
-                    x: 100,
-                    y: 100,
-                    z: 0,
-                }
+            crate::core::sound::raw_sound_triples(&out1).contains(&(
+                crate::core::sound::SOUND_ITEM_EQUIP,
+                100,
+                100,
+                0
             )),
             "穿戴成功應送出 SOUND_ITEM_EQUIP，實際={out1:?}"
         );
@@ -10366,12 +13273,15 @@ mod tests {
                 target_serial: 0x60,
             },
         );
-        let out1 = drain_packets(&mut rx1);
+        let out1 = drain_events(&mut rx1);
         assert!(
             out1.iter()
-                .any(|p| matches!(p, UoPacket::LiftReject { .. }))
+                .any(|e| matches!(e, EcsToNetEvent::SendPacket(UoPacket::LiftReject { .. })))
         );
-        assert!(!out1.iter().any(|p| matches!(p, UoPacket::Sound { .. })));
+        assert!(
+            crate::core::sound::raw_sound_triples(&out1).is_empty(),
+            "回彈不應送出音效: {out1:?}"
+        );
     }
 
     #[test]

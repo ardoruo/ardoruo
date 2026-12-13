@@ -369,8 +369,10 @@ mod tests {
         assert_eq!(inv.items.len(), 5); // 3 項初始新手道具 + 草藥 + 獎勵物品
 
         let mut packets = Vec::new();
-        while let Ok(EcsToNetEvent::SendPacket(pkt)) = out_rx.try_recv() {
-            packets.push(pkt);
+        while let Ok(event) = out_rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(pkt) = event {
+                packets.push(pkt);
+            }
         }
         assert!(packets.iter().any(|p| matches!(
             p,

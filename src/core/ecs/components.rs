@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::core::ecs::systems::spellbook::SpellbookComponent;
 
@@ -653,6 +653,52 @@ impl AccessControl {
     }
 }
 
+/// 三圍屬性種類（力量／敏捷／智力）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StatKind {
+    Strength,
+    Dexterity,
+    Intelligence,
+}
+
+impl StatKind {
+    /// 供系統提示使用的小寫屬性名稱。
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Strength => "strength",
+            Self::Dexterity => "dexterity",
+            Self::Intelligence => "intelligence",
+        }
+    }
+}
+
+/// 三圍屬性成長鎖定狀態（對齊 ClassicUO `0xBF 0x001A` StatLockChange）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum StatLockState {
+    /// 允許成長（預設）。
+    #[default]
+    Up,
+    /// 允許下降（用於總量達上限時轉移成長額度）。
+    Down,
+    /// 鎖定，不成長也不下降。
+    Locked,
+}
+
+/// 總三圍屬性上限預設值（ServUO `StatCap`）。
+pub const DEFAULT_STAT_CAP: u16 = 225;
+/// 單項屬性預設上限。
+pub const DEFAULT_STAT_MAX: u16 = 100;
+/// 單項屬性絕對上限（屬性卷軸可提升至此）。
+pub const ABSOLUTE_STAT_MAX: u16 = 125;
+
+fn default_stat_cap() -> u16 {
+    DEFAULT_STAT_CAP
+}
+
+fn default_stat_max() -> u16 {
+    DEFAULT_STAT_MAX
+}
+
 /// 玩家組件
 #[derive(Component, Debug, Clone, Serialize, Deserialize)]
 pub struct Player {
@@ -668,6 +714,24 @@ pub struct Player {
     pub strength: u16,
     pub dexterity: u16,
     pub intelligence: u16,
+    /// 總三圍屬性上限（預設 [`DEFAULT_STAT_CAP`]）。
+    #[serde(default = "default_stat_cap")]
+    pub stat_cap: u16,
+    /// 單項屬性上限（預設 [`DEFAULT_STAT_MAX`]，最高 [`ABSOLUTE_STAT_MAX`]）。
+    #[serde(default = "default_stat_max")]
+    pub stat_max: u16,
+    /// 力量鎖定狀態。
+    #[serde(default)]
+    pub strength_lock: StatLockState,
+    /// 敏捷鎖定狀態。
+    #[serde(default)]
+    pub dexterity_lock: StatLockState,
+    /// 智力鎖定狀態。
+    #[serde(default)]
+    pub intelligence_lock: StatLockState,
+    /// 上次屬性成長時間，供 `StatGainDelay` 防刷冷卻使用（不持久化）。
+    #[serde(skip)]
+    pub last_stat_gain: Option<Instant>,
     pub skills: Vec<(u16, u16)>,
     pub backpack_capacity: u16,
     pub current_weight: u16,
@@ -707,6 +771,12 @@ impl Default for Player {
             strength: 10,
             dexterity: 10,
             intelligence: 10,
+            stat_cap: DEFAULT_STAT_CAP,
+            stat_max: DEFAULT_STAT_MAX,
+            strength_lock: StatLockState::Up,
+            dexterity_lock: StatLockState::Up,
+            intelligence_lock: StatLockState::Up,
+            last_stat_gain: None,
             skills: Vec::new(),
             backpack_capacity: 100,
             current_weight: 0,
@@ -879,6 +949,12 @@ impl Player {
             strength,
             dexterity,
             intelligence,
+            stat_cap: DEFAULT_STAT_CAP,
+            stat_max: DEFAULT_STAT_MAX,
+            strength_lock: StatLockState::Up,
+            dexterity_lock: StatLockState::Up,
+            intelligence_lock: StatLockState::Up,
+            last_stat_gain: None,
             skills,
             backpack_capacity: max_weight,
             current_weight: 0,

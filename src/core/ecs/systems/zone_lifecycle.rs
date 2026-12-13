@@ -27,6 +27,7 @@ use crate::core::ecs::systems::healer::HealerComponent;
 use crate::core::ecs::systems::housing::HouseBlockers;
 use crate::core::ecs::systems::housing_multi::{HouseComponent, HouseSignComponent};
 use crate::core::ecs::systems::monster_ai::{MonsterAiConfig, MonsterAiState, MonsterAiStateKind};
+use crate::core::ecs::systems::movement::terrain::TerrainManager;
 use crate::core::ecs::systems::npc::{
     FunctionalNpc, FunctionalNpcRole, NpcEntity, QuestGiverComponent,
 };
@@ -1401,6 +1402,7 @@ pub fn resolve_restored_position_for_habitat(
     let door_blockers = world.get_resource::<DoorBlockers>();
     let house_blockers = world.get_resource::<HouseBlockers>();
     let assets = world.get_resource::<SharedAssetManager>();
+    let terrain = world.get_resource::<TerrainManager>();
 
     let is_tile_blocked = |tx: i32, ty: i32| -> bool {
         let door_blocked = door_blockers
@@ -1428,7 +1430,10 @@ pub fn resolve_restored_position_for_habitat(
                     |z: i8| (i32::from(z) - i32::from(fallback_z)).abs() <= i32::from(max_z_drift);
                 let resolve_land = || {
                     let z = shared.try_resolve_spawn_z(map_id, ux, uy, fallback_z)?;
-                    (check_drift(z) && is_spawn_tile_clear(shared, map_id, ux, uy, z)).then_some(z)
+                    (check_drift(z)
+                        && shared.is_land_standable_at(map_id, ux, uy, z)
+                        && is_spawn_tile_clear(shared, map_id, ux, uy, z))
+                        .then_some(z)
                 };
                 let resolve_water = || {
                     let z = shared.try_resolve_water_spawn_z(map_id, ux, uy, fallback_z)?;
@@ -1455,7 +1460,15 @@ pub fn resolve_restored_position_for_habitat(
                 };
                 Some((f32::from(ux), f32::from(uy), f32::from(z)))
             }
-            None => Some((f32::from(ux), f32::from(uy), f32::from(fallback_z))),
+            None => {
+                // 無 assets 時不直接盲目沿用可能沉地的舊 z：至少以 TerrainManager
+                // 做 2D 落點驗證（不可通行／水域格不接受還原），讓螺旋搜尋改走
+                // 鄰近合法格；完全沒有任何驗證資料來源的純邏輯世界才退回原座標。
+                if terrain.is_some_and(|tm| !tm.is_passable(tx, ty, u16::from(map_id))) {
+                    return None;
+                }
+                Some((f32::from(ux), f32::from(uy), f32::from(fallback_z)))
+            }
         }
     };
 
@@ -1570,6 +1583,30 @@ fn str_to_functional_role(s: &str) -> Option<FunctionalNpcRole> {
 mod tests {
     use super::*;
     use crate::core::item_network::equipped_items_for;
+
+    #[test]
+    fn resolve_restored_position_without_assets_uses_terrain_passability() {
+        use crate::core::ecs::systems::movement::terrain::TerrainType;
+
+        // P2：無 assets 時不盲目沿用原座標——至少以 TerrainManager 2D 驗證落點，
+        // 不可通行（水域）格應向外螺旋遷移至鄰近合法格；高度因無資料來源而沿用原 Z。
+        let mut world = World::new();
+        let mut terrain = TerrainManager::new();
+        terrain.set_terrain(10, 10, 0, TerrainType::Water);
+        world.insert_resource(terrain);
+
+        let (x, y, z) = resolve_restored_position(&world, 0, 10.0, 10.0, 5.0, 4, 10);
+        assert_ne!((x as i32, y as i32), (10, 10), "水域格不應直接還原於原座標");
+        assert_eq!(z, 5.0, "無高度資料來源時沿用原 Z");
+    }
+
+    #[test]
+    fn resolve_restored_position_without_any_validation_source_keeps_saved_pos() {
+        // 純邏輯世界（無 assets、無地形）維持既有相容行為：沿用存檔座標。
+        let world = World::new();
+        let (x, y, z) = resolve_restored_position(&world, 0, 10.0, 10.0, 5.0, 4, 10);
+        assert_eq!((x, y, z), (10.0, 10.0, 5.0));
+    }
 
     #[test]
     fn dormant_roundtrip_preserves_and_backfills_humanoid_npc_equipment() {

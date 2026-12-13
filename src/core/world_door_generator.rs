@@ -746,7 +746,13 @@ fn spawn_generated_door(world: &mut World, spec: &GeneratedDoorSpec) {
     world.entity_mut(entity).insert(NetworkSerial::new(serial));
 
     if let Some(mut blockers) = world.get_resource_mut::<DoorBlockers>() {
-        blockers.set_blocked(spec.x, spec.y, spec.map_id, true);
+        blockers.set_span(
+            spec.x,
+            spec.y,
+            spec.map_id,
+            spec.z,
+            DoorBlockers::DOOR_HEIGHT,
+        );
     }
 }
 

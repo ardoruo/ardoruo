@@ -9,7 +9,9 @@ use bevy_ecs::message::MessageWriter;
 use bevy_ecs::prelude::*;
 use tracing::{debug, info, warn};
 
-use crate::core::asset_manager::{MoveStepResolution, SharedAssetManager};
+use crate::core::asset_manager::{
+    AssetManager, DynamicObstacle, MoveStepResolution, SharedAssetManager, tile_flags,
+};
 use crate::core::ecs::components::{
     AccessControl, AccessLevel, Item, Mobile, ParalyzeState, Player, Tag, Transform,
     world_item_light,
@@ -17,10 +19,11 @@ use crate::core::ecs::components::{
 use crate::core::ecs::systems::housing::HouseBlockers;
 use crate::core::ecs::systems::movement::terrain::TerrainManager;
 use crate::core::ecs::systems::movement::{Direction, Movement, MovementSystem};
+use crate::core::ecs::systems::item::OnGround;
 use crate::core::ecs::systems::npc::FunctionalNpc;
 use crate::core::ecs::systems::region_notice::{RegionRegistryResource, RegionTransitionEvent};
 use crate::core::ecs::systems::spawner::SpawnedNpc;
-use crate::core::ecs::systems::world_objects::DoorBlockers;
+use crate::core::ecs::systems::world_objects::{DoorBlockers, DoorComponent};
 use crate::core::entity_mapping::NetworkSerial;
 use crate::core::item_network::PlayerEquipment;
 use crate::core::network_bridge::{
@@ -39,6 +42,53 @@ fn current_unix_millis() -> u64 {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64
+}
+
+/// TileData 未標記 `IMPASSABLE`、但實際佔據碼頭落腳格的裝飾素材（如纜繩）。
+///
+/// `0x154D`（Britain/Trammel 碼頭 1447,1765 的纜繩）於 `physics-traits.rpx` 僅有平面
+/// 裝飾旗標且高度 0，若僅依 `IMPASSABLE` 判定會被當成純地板而可站立；此處強制阻擋。
+use crate::core::asset_manager::DECO_FORCED_BLOCKERS;
+
+/// 判斷目標格是否存在阻擋站立高度 `standing_z` 的裝飾靜態物。
+///
+/// `data/world/<facet>/statics.cfg` 的裝飾靜態物（木桶、貨箱、纜繩等）僅載入
+/// [`WorldStaticsIndex`]，並未併入 `world-map.rpx` 地形 `TileColumn`，因此不會被
+/// `surface_blocks_column` 看到。此處以同一套 TileData 旗標／垂直區間規則
+/// （[`DynamicObstacle::blocks_at`]）補上碰撞，避免角色站上木桶或穿越水域裝飾。
+fn static_deco_blocks(
+    assets: Option<&AssetManager>,
+    world_statics: Option<&WorldStaticsIndex>,
+    map_id: u8,
+    x: i32,
+    y: i32,
+    standing_z: i32,
+) -> bool {
+    let (Some(assets), Some(index)) = (assets, world_statics) else {
+        return false;
+    };
+    index
+        .query_aoi(map_id, x, y, 0)
+        .into_iter()
+        .filter(|deco| i32::from(deco.x) == x && i32::from(deco.y) == y)
+        .any(|deco| {
+            let Some((mut flags, height)) = assets.item_collision_trait(deco.item_id) else {
+                return false;
+            };
+            if height == 0 && DECO_FORCED_BLOCKERS.contains(&deco.item_id) {
+                flags |= tile_flags::IMPASSABLE;
+            }
+            DynamicObstacle {
+                map_id,
+                x,
+                y,
+                z: deco.z,
+                height,
+                flags,
+                is_open: false,
+            }
+            .blocks_at(standing_z)
+        })
 }
 
 /// 移動管理器配置
@@ -187,16 +237,24 @@ pub struct MovementManager;
 
 impl MovementManager {
     /// 處理移動命令（同時排空全域 [`MoveCommandQueue`] 與本地 `state.move_queue`）
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn process_movement_commands(
         mut state: ResMut<MovementManagerState>,
         mut global_queue: Option<ResMut<MoveCommandQueue>>,
         terrain: Option<Res<TerrainManager>>,
         assets: Option<Res<SharedAssetManager>>,
+        world_statics: Option<Res<WorldStaticsIndex>>,
         door_blockers: Option<Res<DoorBlockers>>,
         house_blockers: Option<Res<HouseBlockers>>,
         region_registry: Option<Res<RegionRegistryResource>>,
         mut region_events: Option<MessageWriter<RegionTransitionEvent>>,
-        mut query: Query<MoveEntityQuery<'_>>,
+        mut queries: ParamSet<(
+            Query<MoveEntityQuery<'_>>,
+            Query<
+                (&Transform, &Item, Option<&DoorComponent>, Option<&OnGround>),
+                Or<(With<DoorComponent>, With<OnGround>)>,
+            >,
+        )>,
     ) {
         let mut commands = global_queue
             .as_mut()
@@ -211,6 +269,39 @@ impl MovementManager {
         state.stats.total_moves += commands.len() as u64;
         let now = current_unix_millis();
 
+        // 彙整目標格可能存在的動態世界物件（門扇、地面擺設），供與靜態地磚共用的
+        // 16 單位身高淨空與開門狀態判定使用。僅掃描地面物品與門扇，避免背包／裝備開銷。
+        let dynamic_obstacles: Vec<DynamicObstacle> = assets
+            .as_deref()
+            .map(|asset_mgr| {
+                queries
+                    .p1()
+                    .iter()
+                    .filter_map(|(item_tf, item, door, on_ground)| {
+                        if door.is_none() && on_ground.is_none() {
+                            return None;
+                        }
+                        let (flags, height) = asset_mgr.item_collision_trait(item.item_id)?;
+                        Some(DynamicObstacle {
+                            map_id: item_tf.map_id,
+                            x: item_tf.position.x.round() as i32,
+                            y: item_tf.position.y.round() as i32,
+                            z: item_tf
+                                .position
+                                .z
+                                .round()
+                                .clamp(f32::from(i8::MIN), f32::from(i8::MAX))
+                                as i8,
+                            height,
+                            flags,
+                            is_open: door.is_some_and(|d| d.is_open),
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        let mut move_query = queries.p0();
         for command in commands {
             let Ok((
                 mut transform,
@@ -221,15 +312,30 @@ impl MovementManager {
                 appearance_opt,
                 paralyze_opt,
                 access_opt,
-            )) = query.get_mut(command.entity)
+            )) = move_query.get_mut(command.entity)
             else {
                 warn!("❌ 找不到實體 {:?} 的移動組件", command.entity);
                 state.stats.failed_moves += 1;
                 continue;
             };
 
+            let cur_x = transform.position.x.round() as i32;
+            let cur_y = transform.position.y.round() as i32;
+            let cur_z = transform
+                .position
+                .z
+                .round()
+                .clamp(f32::from(i8::MIN), f32::from(i8::MAX)) as i8;
+            let cur_facing = transform.facing & 0x07;
+            // `GM-06`：GM 開啟穿牆飛行時跳過地形、門扇與高度差限制（仍需有效地圖等級權限）。
+            let noclip = access_opt.is_some_and(|access| {
+                access.is_noclip && access.access_level >= AccessLevel::GameMaster
+            });
+            let cur_x_u16 = cur_x.clamp(0, i32::from(u16::MAX)) as u16;
+            let cur_y_u16 = cur_y.clamp(0, i32::from(u16::MAX)) as u16;
+
             let Some(session_link) = session_link_opt else {
-                // 非玩家實體：若處於暈眩或麻痺狀態則封鎖移動
+                // 非玩家實體（NPC／腳本移動）：若處於暈眩或麻痺狀態則封鎖移動
                 if mobile_opt.is_some_and(|m| m.is_stunned) || paralyze_opt.is_some() {
                     movement.is_moving = false;
                     movement.path.clear();
@@ -237,11 +343,78 @@ impl MovementManager {
                     state.stats.failed_moves += 1;
                     continue;
                 }
-                // 保留原有目標位置與路徑指派行為
-                let (dx, dy) = command.direction.offset();
-                let target_x = transform.position.x.round() as i32 + dx;
-                let target_y = transform.position.y.round() as i32 + dy;
 
+                // NPC 與玩家共用同一套地形、靜態物、動態物件、門扇與斜角碰撞驗證；
+                // NPC 無 0x21 客戶端同步需求，受阻時僅停止移動。
+                let (dx, dy) = command.direction.offset();
+                let target_x = cur_x + dx;
+                let target_y = cur_y + dy;
+                let (valid_map_id, default_width, default_height) =
+                    resolve_map_dimensions(transform.map_id);
+                let (map_width, map_height) = assets
+                    .as_ref()
+                    .and_then(|a| a.terrain_map_dimensions(valid_map_id))
+                    .unwrap_or((default_width, default_height));
+                let in_bounds = target_x >= 0
+                    && target_y >= 0
+                    && target_x < i32::from(map_width)
+                    && target_y < i32::from(map_height);
+                let door_blocked = door_blockers.as_ref().is_some_and(|db| {
+                    db.is_blocked_at(target_x, target_y, valid_map_id, cur_z)
+                });
+                let house_blocked = house_blockers
+                    .as_ref()
+                    .is_some_and(|hb| hb.is_blocked(target_x, target_y, valid_map_id));
+                let step_resolution = if !in_bounds {
+                    None
+                } else if noclip {
+                    Some(MoveStepResolution { new_z: cur_z })
+                } else if door_blocked
+                    || house_blocked
+                    || terrain
+                        .as_ref()
+                        .is_some_and(|tm| !tm.is_passable(target_x, target_y, u16::from(valid_map_id)))
+                {
+                    None
+                } else if let Some(asset_mgr) =
+                    assets.as_ref().filter(|a| a.has_terrain_map(valid_map_id))
+                {
+                    asset_mgr.can_move_step_with_obstacles(
+                        valid_map_id,
+                        cur_x,
+                        cur_y,
+                        cur_z,
+                        target_x,
+                        target_y,
+                        &dynamic_obstacles,
+                    )
+                } else {
+                    Some(MoveStepResolution { new_z: cur_z })
+                };
+
+                let step_resolution = if noclip {
+                    step_resolution
+                } else {
+                    step_resolution.filter(|res| {
+                        !static_deco_blocks(
+                            assets.as_ref().map(|r| &***r),
+                            world_statics.as_deref(),
+                            valid_map_id,
+                            target_x,
+                            target_y,
+                            i32::from(res.new_z),
+                        )
+                    })
+                };
+                let Some(step_res) = step_resolution else {
+                    movement.is_moving = false;
+                    movement.path.clear();
+                    movement.path_index = 0;
+                    state.stats.failed_moves += 1;
+                    continue;
+                };
+
+                transform.position.z = f32::from(step_res.new_z);
                 movement.target_x = target_x;
                 movement.target_y = target_y;
                 movement.is_moving = true;
@@ -262,20 +435,6 @@ impl MovementManager {
             let session_id = command.session_id.unwrap_or(session_link.session_id);
             let player_serial = session_link.player_serial;
             let appearance = appearance_opt.copied().unwrap_or_default();
-            let cur_x = transform.position.x.round() as i32;
-            let cur_y = transform.position.y.round() as i32;
-            let cur_z = transform
-                .position
-                .z
-                .round()
-                .clamp(f32::from(i8::MIN), f32::from(i8::MAX)) as i8;
-            let cur_facing = transform.facing & 0x07;
-            // `GM-06`：GM 開啟穿牆飛行時跳過地形、門扇與高度差限制（仍需有效地圖等級權限）。
-            let noclip = access_opt.is_some_and(|access| {
-                access.is_noclip && access.access_level >= AccessLevel::GameMaster
-            });
-            let cur_x_u16 = cur_x.clamp(0, i32::from(u16::MAX)) as u16;
-            let cur_y_u16 = cur_y.clamp(0, i32::from(u16::MAX)) as u16;
 
             // 1. 檢查移動序列號是否相符
             if let Some(seq_state) = seq_opt.as_ref()
@@ -377,9 +536,9 @@ impl MovementManager {
                 && next_y >= 0
                 && next_x < i32::from(map_width)
                 && next_y < i32::from(map_height);
-            let door_blocked = door_blockers
-                .as_ref()
-                .is_some_and(|db| db.is_blocked(next_x, next_y, valid_map_id));
+            let door_blocked = door_blockers.as_ref().is_some_and(|db| {
+                db.is_blocked_at(next_x, next_y, valid_map_id, cur_z)
+            });
             let house_blocked = house_blockers
                 .as_ref()
                 .is_some_and(|hb| hb.is_blocked(next_x, next_y, valid_map_id));
@@ -400,11 +559,33 @@ impl MovementManager {
             } else if let Some(asset_mgr) =
                 assets.as_ref().filter(|a| a.has_terrain_map(valid_map_id))
             {
-                asset_mgr.can_move_step(valid_map_id, cur_x, cur_y, cur_z, next_x, next_y)
+                asset_mgr.can_move_step_with_obstacles(
+                    valid_map_id,
+                    cur_x,
+                    cur_y,
+                    cur_z,
+                    next_x,
+                    next_y,
+                    &dynamic_obstacles,
+                )
             } else {
                 Some(MoveStepResolution { new_z: cur_z })
             };
 
+            let step_resolution = if noclip {
+                step_resolution
+            } else {
+                step_resolution.filter(|res| {
+                    !static_deco_blocks(
+                        assets.as_ref().map(|r| &***r),
+                        world_statics.as_deref(),
+                        valid_map_id,
+                        next_x,
+                        next_y,
+                        i32::from(res.new_z),
+                    )
+                })
+            };
             let Some(step_res) = step_resolution else {
                 let reject_z = assets
                     .as_ref()
@@ -2508,5 +2689,36 @@ mod tests {
                 "移動進入視野應收到 {expected_name} 的非零 0xDC OplInfo"
             );
         }
+    }
+
+    /// `statics.cfg` 的木桶（0x0E77，IMPASSABLE）雖不在 `world-map.rpx` 地形內，
+    /// 仍須以 TileData 旗標併入移動碰撞，阻擋角色站上碼頭木桶。
+    #[test]
+    fn test_static_deco_barrel_blocks_dock_tile_with_real_tiledata() {
+        let map_path = std::path::Path::new("data/world-map.rpx");
+        let traits_path = std::path::Path::new("data/physics-traits.rpx");
+        if !map_path.exists() || !traits_path.exists() {
+            return;
+        }
+        let assets =
+            AssetManager::load_world_assets(map_path, Some(traits_path)).expect("real load");
+        let mut index = WorldStaticsIndex::default();
+        // Britain/Trammel 碼頭木桶 (0x0E77, z=-2) 一帶
+        assert!(index.insert_if_absent(1, 1, 0x0E77, 1431, 1762, -2, 0));
+        assert!(
+            static_deco_blocks(Some(&assets), Some(&index), 1, 1431, 1762, -2),
+            "裝飾木桶所在格於同層站立高度應被阻擋"
+        );
+        // 同址纜繩 (0x154D, z=-2)：TileData 無 IMPASSABLE 仍須阻擋落腳
+        assert!(index.insert_if_absent(2, 1, 0x154D, 1447, 1765, -2, 0));
+        assert!(
+            static_deco_blocks(Some(&assets), Some(&index), 1, 1447, 1765, -2),
+            "纜繩裝飾所在格於同層站立高度應被阻擋"
+        );
+        // 無裝飾阻擋物的相鄰木板格維持可通行
+        assert!(
+            !static_deco_blocks(Some(&assets), Some(&index), 1, 1446, 1765, -2),
+            "無裝飾阻擋物的碼頭木板格不應被誤擋"
+        );
     }
 }

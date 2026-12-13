@@ -200,6 +200,30 @@ pub const GM_COMMANDS: &[GmCommandSpec] = &[
         summary: "以 0x6C 準星即時修改屬性、生命／法力／耐力、AI 模式或物品數量／染色；`[set llm|lightgbm on|off` 切換雙模型開關",
     },
     GmCommandSpec {
+        name: "setskill",
+        min_level: AccessLevel::GameMaster,
+        usage: "[setskill <技能名稱|ID> <0.0~100.0>",
+        summary: "將自己的指定技能基礎值設為指定值，同步 0x3A 技能更新與左下角提示",
+    },
+    GmCommandSpec {
+        name: "setstat",
+        min_level: AccessLevel::GameMaster,
+        usage: "[setstat <str|dex|int> <值>",
+        summary: "設定自己的三圍、重算生命／耐力／魔力上限並同步 0x11 狀態列",
+    },
+    GmCommandSpec {
+        name: "savechar",
+        min_level: AccessLevel::GameMaster,
+        usage: "[savechar",
+        summary: "立即將自己的角色快照派發至 SQLite WAL 背景存檔管線",
+    },
+    GmCommandSpec {
+        name: "forcesave",
+        min_level: AccessLevel::GameMaster,
+        usage: "[forcesave",
+        summary: "同 [savechar：立即派發角色快照存檔",
+    },
+    GmCommandSpec {
         name: "viewpack",
         min_level: AccessLevel::GameMaster,
         usage: "[viewpack",
@@ -2294,6 +2318,37 @@ pub fn dispatch_gm_command_in_world(
                 entity,
                 speaker_serial,
                 access.access_level,
+                &args,
+            );
+        }
+        "setskill" => {
+            crate::core::gm::test_commands::handle_setskill_command(
+                world,
+                session_id,
+                entity,
+                speaker_serial,
+                access.access_level,
+                &args,
+            );
+        }
+        "setstat" => {
+            crate::core::gm::test_commands::handle_setstat_command(
+                world,
+                session_id,
+                entity,
+                speaker_serial,
+                access.access_level,
+                &args,
+            );
+        }
+        "savechar" | "forcesave" => {
+            crate::core::gm::test_commands::handle_savechar_command(
+                world,
+                session_id,
+                entity,
+                speaker_serial,
+                access.access_level,
+                spec.name,
                 &args,
             );
         }

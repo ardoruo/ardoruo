@@ -6,6 +6,7 @@ pub mod error;
 pub mod guild_persistence;
 pub mod house_persistence;
 pub mod incremental_save;
+pub mod migrations;
 #[allow(dead_code)]
 pub mod ops;
 pub mod quest_persistence;

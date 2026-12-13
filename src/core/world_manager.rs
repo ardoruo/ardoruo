@@ -210,6 +210,7 @@ fn init_core_ecs_resources(ecs_world: &mut World) -> SpatialIndex {
     ecs_world.insert_resource(
         crate::core::item_network::StarterKitRegistry::load_or_default("data/starter_kits.toml"),
     );
+    ecs_world.init_resource::<crate::core::ecs::systems::item::ItemDecayConfig>();
 
     // 任務系統與監控資源
     ecs_world.init_resource::<crate::core::ecs::systems::quest_system::QuestManager>();
@@ -234,6 +235,8 @@ fn init_core_ecs_resources(ecs_world: &mut World) -> SpatialIndex {
         crate::core::ecs::systems::region_notice::RegionTransitionEvent,
     >>();
     ecs_world.init_resource::<bevy_ecs::message::Messages<SkillUsedEvent>>();
+    ecs_world
+        .init_resource::<bevy_ecs::message::Messages<crate::core::ecs::events::StatGainedEvent>>();
     ecs_world.init_resource::<bevy_ecs::message::Messages<ItemPickedUpEvent>>();
     ecs_world.init_resource::<bevy_ecs::message::Messages<DetailedItemPickedUpEvent>>();
     ecs_world
@@ -481,6 +484,7 @@ fn handle_admin_command(
         AdminCommand::UpdateGameConfig { config, respond } => match config.validate() {
             Ok(()) => {
                 *auto_save_interval = Duration::from_secs(config.world_save_interval_secs);
+                WorldManager::sync_item_decay_config(ecs_world, config.item_decay_secs);
                 ecs_world.insert_resource(config.clone());
                 info!(
                     skill_cap = config.skill_cap,
@@ -488,6 +492,7 @@ fn handle_admin_command(
                     skill_gain_multiplier = config.skill_gain_multiplier,
                     murder_decay_hours = config.murder_decay_hours,
                     world_save_interval_secs = config.world_save_interval_secs,
+                    item_decay_secs = config.item_decay_secs,
                     "遊戲全局參數已熱套用至 ECS Resource"
                 );
                 if respond.send(Ok(config)).is_err() {
@@ -2279,13 +2284,29 @@ impl WorldManager {
         self.game_config_store = Some(store);
     }
 
-    /// 套用遊戲全局參數至 ECS `Resource`，並同步自動存檔間隔
+    /// 套用遊戲全局參數至 ECS `Resource`，並同步自動存檔間隔與地上物品腐朽秒數
     fn apply_game_config(&mut self, config: GameRuntimeConfig) {
         self.auto_save_interval = Duration::from_secs(config.world_save_interval_secs);
+        Self::sync_item_decay_config(&mut self.ecs_world, config.item_decay_secs);
         self.ecs_world.insert_resource(config);
     }
 
-    /// 在同步 Tick 內非阻塞排空管理後台命令（單 Tick 上限見 [`MAX_ADMIN_COMMANDS_PER_TICK`]）
+    /// 同步地上物品腐朽秒數至 ECS `ItemDecayConfig` 資源（保留既有的受保護物品清單）
+    fn sync_item_decay_config(ecs_world: &mut World, item_decay_secs: u64) {
+        let decay_seconds = item_decay_secs as f32;
+        if let Some(mut decay_cfg) =
+            ecs_world.get_resource_mut::<crate::core::ecs::systems::item::ItemDecayConfig>()
+        {
+            decay_cfg.decay_seconds = decay_seconds;
+        } else {
+            ecs_world.insert_resource(crate::core::ecs::systems::item::ItemDecayConfig {
+                decay_seconds,
+                ..Default::default()
+            });
+        }
+    }
+
+/// 在同步 Tick 內非阻塞排空管理後台命令（單 Tick 上限見 [`MAX_ADMIN_COMMANDS_PER_TICK`]）
     pub fn process_admin_commands(&mut self) -> usize {
         let mut commands = Vec::with_capacity(MAX_ADMIN_COMMANDS_PER_TICK);
         {
@@ -2517,14 +2538,49 @@ impl WorldManager {
             self.init_persistence_system();
         }
 
+        // 校正物品序列號游標：從持久化資料的最大物品序列號之後開始分配，
+        // 避免世界靜態物件先佔用玩家道具既有號碼而於還原時反覆撞號被迫改配。
+        self.sync_mapping_serial_floor();
+
         self.import_world_decorations(WORLD_DECO_CFG_PATH);
         self.sync_catalog_public_moongates();
         self.load_world_facets(WORLD_FACETS_ROOT_DIR);
         self.generate_world_doors();
         self.load_teleporter_triggers(WORLD_TELEPORTERS_TOML_PATH);
 
+        // 啟動載入自檢：將舊版寫入 SQLite 海面座標的陸地 NPC 拉回合法 Home。
+        let recovered =
+            crate::core::ecs::systems::npc_water_recovery::recover_all_land_npcs(
+                &mut self.ecs_world,
+            );
+        if recovered > 0 {
+            warn!("🌊 啟動載入自檢已修正 {recovered} 個位於非法水域的陸地 NPC");
+        }
+
         self.refresh_script_snapshot();
         info!("世界 '{}' 已啟動", self.name);
+    }
+
+    /// 依持久化物品快照的最大序列號校正物品序列號分配游標
+    fn sync_mapping_serial_floor(&mut self) {
+        let Some(repository) = self.entity_repository.as_ref() else {
+            return;
+        };
+        match repository.max_persisted_item_serial() {
+            Ok(Some(max_serial)) => {
+                if let Some(mut mapping) =
+                    self.ecs_world.get_resource_mut::<EntityMappingManager>()
+                {
+                    mapping.advance_item_serial_past(max_serial);
+                }
+                info!(
+                    "🔢 已依持久化物品最大序列號 0x{:08X} 校正物品序列號分配游標",
+                    max_serial
+                );
+            }
+            Ok(None) => {}
+            Err(e) => warn!("讀取持久化物品最大序列號失敗，沿用預設分配游標: {}", e),
+        }
     }
 
     /// 依指定路徑匯入世界裝飾樣板（僅允許公共月門 `PublicMoongate`，冪等）。
@@ -2766,7 +2822,14 @@ impl WorldManager {
 
             for entity_id in entity_ids {
                 match repo.load_entity(entity_id, world) {
-                    Ok(_) => loaded_count += 1,
+                    Ok(entity) => {
+                        crate::core::ecs::systems::npc_water_recovery::recover_land_npc_position(
+                            world,
+                            entity,
+                            16,
+                        );
+                        loaded_count += 1;
+                    }
                     Err(e) => error!("加載實體 {} 失敗: {}", entity_id, e),
                 }
             }
@@ -3655,6 +3718,7 @@ mod tests {
             skill_gain_multiplier: 2.5,
             murder_decay_hours: 24.0,
             world_save_interval_secs: 42,
+            item_decay_secs: 180,
         };
 
         let (command, mut response) = AdminCommand::update_game_config(config.clone());
@@ -3665,6 +3729,12 @@ mod tests {
             Some(&config)
         );
         assert_eq!(wm.auto_save_interval, Duration::from_secs(42));
+        assert_eq!(
+            wm.ecs_world
+                .get_resource::<crate::core::ecs::systems::item::ItemDecayConfig>()
+                .map(|c| c.decay_seconds),
+            Some(180.0)
+        );
         assert_eq!(response.try_recv().ok().and_then(Result::ok), Some(config));
     }
 

@@ -535,6 +535,16 @@ mod tests {
     fn use_skill_0x12_and_0x6c_reveals_in_range_and_syncs_observers_while_keeping_out_of_range_hidden()
      {
         let mut world = setup_world_with_bridge();
+        // 本測試驗的是「0x12 → 0x6C → 顯形 + 觀察者同步」流程，不是成功率分佈。
+        // `roll_check`（detecting_hidden.rs:202-205）用未 seed 的 `thread_rng`，而預設上限
+        // `max_success_chance = 0.95`，因此約 5% 機率檢定失敗 → 少顯形一個目標 → 間歇紅燈。
+        // 本測試算出的原始機率已達 1.0（detect 90、Hiding 20 × 權重 0.5、bonus 20），
+        // 只把上限拉到 1.0 即可讓 `roll <= 1.0` 恆真（roll ∈ [0,1)），具決定性。
+        // production 預設 0.95 不動。
+        world.insert_resource(DetectingHiddenConfig {
+            max_success_chance: 1.0,
+            ..Default::default()
+        });
         let (detector, mut detector_rx) = spawn_player(
             &mut world,
             1,

@@ -316,6 +316,16 @@ impl GameScheduler {
 
         // [W-26] 技能熟練度成長：消費 SkillUsedEvent，依鎖定／上限／機率／冷卻規則結算漲點並同步 0x3A
         schedule.add_systems(crate::core::ecs::systems::skill::skill_learning::skill_gain_system);
+        // [W-27] 三圍屬性成長：消費同一批 SkillUsedEvent，依技能權重結算 Str/Dex/Int
+        schedule.add_systems(
+            crate::core::ecs::systems::skill::skill_learning::stat_gain_system
+                .after(crate::core::ecs::systems::skill::skill_learning::skill_gain_system),
+        );
+        // [W-27] 三圍屬性成長回饋：同步 0x11 狀態列與 0xAE 提示
+        schedule.add_systems(
+            crate::core::ecs::systems::skill::skill_learning::stat_gain_feedback_system
+                .after(crate::core::ecs::systems::skill::skill_learning::stat_gain_system),
+        );
 
         // [W-24] 城區守衛系統：守護區域內喊叫 guards 即出動制伏犯罪者
         schedule.add_systems(crate::core::ecs::systems::guards::guard_system);
@@ -357,6 +367,8 @@ impl GameScheduler {
                 .after(crate::core::item_network::corpse_death_system),
             // 16.3 屍體腐爛清理 [W-22]
             crate::core::item_network::corpse_decay_system,
+            // 16.4 地上物品自然腐朽清理（含 AOI 0x1D 與 SQLite 同步刪除）
+            crate::core::ecs::systems::item::item_decay_system,
         ));
 
         // 第8.5組：門扇初始阻擋同步與自動關閉（10 秒）
@@ -456,6 +468,13 @@ impl GameScheduler {
         schedule.add_systems(
             crate::core::ecs::systems::followers::pet_ai_system
                 .after(crate::core::ecs::systems::spawner::spawner_tick_system),
+        );
+        // 陸地 NPC 異常水域位置自癒：低頻巡檢並歸巢傳送，變更 Transform 後交由下方
+        // `npc_movement_sync_system` 對視野內玩家補發 0x77 UpdateMobile。
+        schedule.add_systems(
+            crate::core::ecs::systems::npc_water_recovery::npc_water_recovery_system
+                .after(crate::core::ecs::systems::monster_ai::monster_ai_system)
+                .before(crate::core::network_bridge::npc_movement_sync_system),
         );
         // 非玩家生物（NPC、怪物、動物、守衛、寵物）移動／轉向即時同步：
         // 向視野內玩家發送 0x77 UpdateMobile，步入補發 0x78 DrawObject，步出補發 0x1D DeleteObject

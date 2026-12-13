@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::num::NonZeroUsize;
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
 use bevy_ecs::prelude::Resource;
 use lru::LruCache;
@@ -38,6 +38,9 @@ pub mod tile_flags {
     pub const FOLIAGE: u64 = 0x0002_0000;
     /// 屋頂（不可站立）
     pub const ROOF: u64 = 0x1000_0000;
+    // 注意：旗標欄位實際寬度為 u64（`physics-traits.rpx` 每格 8 bytes）。
+    // bit 29 以上（例如實測出現的 `0x1_0000_0000`）在本伺服器**未定義語意**，
+    // 一律忽略，不得用來放行或阻擋任何通行／站立／生成判斷。
 }
 
 /// 玩家人物標準淨空高度（UO Z 單位）
@@ -56,6 +59,67 @@ pub const MAX_STATIC_SURFACE_STEP_UP: i32 = 8;
 pub const MAX_STATIC_SURFACE_STEP_DOWN: i32 = 12;
 /// 單步最大可落下高度（UO Z 單位）
 pub const MAX_STEP_DOWN: i32 = 20;
+/// 真實 Land 地表單步最大可攀升高度（UO Z 單位）
+///
+/// 一般道路、橋面與碼頭木板坡度皆在 10 以內；收斂至 UO 慣例值可避免將陡崖
+/// 交界處視為階梯而讓角色逐格攀上崖頂（`MAX_STEP_UP` 僅保留給橋樑／斜坡靜態物）。
+pub const MAX_LAND_STEP_UP: i32 = 10;
+/// 對角步進時，兩側正交鄰格可踏表面與落點的最大高差（UO Z 單位）
+///
+/// 對角穿越 45° 陡坡角落時，兩個正交鄰格可能各自只差單步高度，卻合計形成
+/// 數十單位的落差；額外限制角落高差可阻擋沿崖角斜向逐格攀爬。
+pub const MAX_DIAGONAL_CORNER_STEP_Z: i32 = 8;
+/// 小型動物標準身高（UO Z 單位）：不高於人形淨空，可鑽過矮門洞但不越過矮牆。
+pub const SMALL_CREATURE_HEIGHT: i32 = 8;
+/// 小型動物單步最大可攀升高度（UO Z 單位）：低於人形步高，防止沿坡緣／矮牆攀升。
+pub const SMALL_CREATURE_STEP_UP: i32 = 6;
+
+/// 生物體型對移動淨空與步高判定的縮放參數。
+///
+/// 預設 [`MoveBody::PLAYER`] 與既有玩家行為完全一致；小型動物以
+/// [`MoveBody::SMALL_ANIMAL`] 將身高與步高壓低於人形上限。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MoveBody {
+    /// 站立腳底至頭頂的淨空高度
+    pub height: i32,
+    /// 單步最大可攀升高度
+    pub max_step_up: i32,
+    /// 單步最大可落下高度
+    pub max_step_down: i32,
+}
+
+impl MoveBody {
+    /// 標準人形（玩家／一般人形 NPC）。
+    pub const PLAYER: Self = Self {
+        height: PLAYER_HEIGHT,
+        max_step_up: MAX_STEP_UP,
+        max_step_down: MAX_STEP_DOWN,
+    };
+
+    /// 小型動物（老鼠、鳥類、小型獸）。
+    pub const SMALL_ANIMAL: Self = Self {
+        height: SMALL_CREATURE_HEIGHT,
+        max_step_up: SMALL_CREATURE_STEP_UP,
+        max_step_down: MAX_LAND_STEP_UP,
+    };
+}
+
+impl Default for MoveBody {
+    fn default() -> Self {
+        Self::PLAYER
+    }
+}
+/// 佔位地表「無明確 Surface 支撐」探測時，靜態地板與目標高度的容許漂移（Z 單位）
+pub(crate) const MAX_PREFERRED_SPAWN_Z_DRIFT: i32 = 12;
+/// 靜態地板鋪設區探測半徑（格）
+const NEARBY_STATIC_FLOOR_PROBE_RADIUS: i32 = 4;
+/// 探測半徑內至少需具備此數量之同層靜態地板格，才視為地板鋪設區（碼頭／走道／黑色虛空）
+const NEARBY_STATIC_FLOOR_MIN_TILES: usize = 4;
+/// UO 開放海域標準海平面高度：佔位地表在無靜態地板支撐時，低於或等於此高度視為海面
+pub(crate) const PLACEHOLDER_SEA_LEVEL_Z: i32 = -5;
+/// 佔位海面缺口偵測半徑：world-map.rpx 全零佔位海岸可能連續數格無水體靜態，
+/// 需向外探測鄰近 WET 水片以判定空白佔位格其實位於海面。
+const SEA_PROXIMITY_PROBE_RADIUS: i32 = 4;
 /// 佔位地表上「地面高台實心承重牆」的最大底緣高度（涵蓋房屋 z=15、城牆 z=20、高台 z=24，排除二樓以上牆體）
 const GROUNDED_WALL_MAX_BASE_Z: i32 = 24;
 
@@ -138,12 +202,96 @@ pub struct MoveStepResolution {
     pub new_z: i8,
 }
 
+/// 佔位地表（`world-map.rpx` 全零資料）格點缺乏可站立支撐的原因。
+///
+/// 移動、站立與生成三關卡共用同一份判定；只有 [`PlaceholderGap::OpenSeaGap`]（開放海域
+/// 缺口）可以由 1 格內的陸側乾燥證據放行，其餘情境不得以鄰格乾燥背書，避免地城黑色虛空
+/// 或水面上懸空被誤判為岸上走道。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PlaceholderGap {
+    /// 具備支撐，不是缺口
+    None,
+    /// 開放海域缺口（world-map.rpx 全零佔位海岸外側）
+    OpenSeaGap,
+    /// 水面上懸空、海平面以下、碼頭／岸壁地底、地城黑色虛空、陡峭崖緣
+    Unsupported,
+}
+
+/// 動態世界物件（World Item，例如門扇、地面擺設）的單格碰撞樣本。
+///
+/// 與靜態地磚共用同一套「垂直區間重疊」判定：物件佔據
+/// `[z, z + effective_height]`，角色佔據 `[standing_z, standing_z + PLAYER_HEIGHT]`，
+/// 只有兩區間重疊時才阻擋。因此頭頂天花板上方或橋下空間仍可通行。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DynamicObstacle {
+    pub map_id: u8,
+    pub x: i32,
+    pub y: i32,
+    pub z: i8,
+    pub height: u8,
+    pub flags: u64,
+    /// 門扇是否已開啟；開啟的門扇一律豁免 `IMPASSABLE` 阻擋。
+    pub is_open: bool,
+}
+
+impl DynamicObstacle {
+    /// 取得物件實際佔據高度（橋樑／階梯斜坡僅計 `height / 2`）
+    #[inline]
+    fn effective_height(&self) -> i32 {
+        if (self.flags & tile_flags::BRIDGE) != 0 {
+            i32::from(self.height) / 2
+        } else {
+            i32::from(self.height)
+        }
+    }
+
+    /// 判斷此物件是否在指定站立高度 `standing_z` 阻擋角色。
+    ///
+    /// 阻擋條件：未開啟且帶 `IMPASSABLE`，或為純水體（`WET` 且非 `SURFACE`／`BRIDGE`）；
+    /// 純可站立平面地板（`SURFACE` 且高度 0、非水體）即使帶 `IMPASSABLE` 亦不阻擋。
+    #[inline]
+    pub fn blocks_at(&self, standing_z: i32) -> bool {
+        if self.is_open {
+            return false;
+        }
+        let is_surface_or_bridge =
+            (self.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
+        let is_impassable = (self.flags & tile_flags::IMPASSABLE) != 0;
+        // 水域（含水木桶水面）阻擋；橋樑／斜坡即使帶 WET 仍視為可通行表面。
+        let is_water_blocker =
+            (self.flags & tile_flags::WET) != 0 && (self.flags & tile_flags::BRIDGE) == 0;
+        // 純可站立平面地板即使帶 IMPASSABLE 也不阻擋（橋樑斜坡亦視為可站立表面）。
+        if is_surface_or_bridge && self.height == 0 && !is_water_blocker {
+            return false;
+        }
+        if !is_impassable && !is_water_blocker {
+            return false;
+        }
+
+        let item_z = i32::from(self.z);
+        let head_z = standing_z + PLAYER_HEIGHT;
+        let top_z = item_z + self.effective_height();
+        if self.effective_height() > 0 {
+            item_z < head_z && top_z > standing_z
+        } else {
+            // 無高度阻擋物（如平面障礙）以底緣是否落在身體區間判斷。
+            item_z >= standing_z && item_z < head_z
+        }
+    }
+}
+
 /// 單一格點中可站立表面的內部描述（區分斜坡／地表與純水平樓板）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct WalkableSurface {
     z: i8,
     /// 是否為地表或具 `BRIDGE` 旗標之斜坡／階梯表面
     is_ramp_or_land: bool,
+    /// 是否為 Land 地表層（含佔位地表的回退地面），供穿透樓板防護判斷
+    is_land: bool,
+    /// 此表面允許的單步最大攀升高度（依表面類型：真實 Land／橋樑斜坡／純水平樓板）
+    max_step_up: i32,
+    /// 此表面允許的單步最大落下高度
+    max_step_down: i32,
 }
 
 /// 啟動階段載入世界資源的摘要資訊
@@ -675,8 +823,14 @@ impl WorldMap {
         let lx = (x % 8) as usize;
         let ly = (y % 8) as usize;
         let terrain_id = block.terrain_ids[ly][lx];
-        let land_z = block.heights[ly][lx];
+        let raw_land_z = block.heights[ly][lx];
         let land_flags = tile_data.map(|td| td.land_flags(terrain_id)).unwrap_or(0);
+        // 依 ServUO / ClassicUO `GetAverageZ` 由四頂點推導地表高度；全零佔位格維持 0。
+        let land_z = if terrain_id == 0 && raw_land_z == 0 && land_flags == 0 {
+            raw_land_z
+        } else {
+            self.average_land_z(map_id, x, y).unwrap_or(raw_land_z)
+        };
 
         let mut statics = Vec::new();
         if let Some(static_bytes) = bytes.get(MAP_LAND_BLOCK_BYTES..) {
@@ -711,6 +865,75 @@ impl WorldMap {
             },
             statics,
         })
+    }
+
+    /// 讀取單一格點的原始 Land 取樣 `(terrain_id, z)`（僅解碼 192 bytes 地表段，不解析靜態物）
+    fn raw_land_sample(&self, map_id: u8, x: u16, y: u16) -> Option<(u16, i8)> {
+        let facet = self.facets.get(usize::from(map_id)).and_then(|f| *f)?;
+        if x >= facet.width || y >= facet.height {
+            return None;
+        }
+        let link_table = self.link_table.as_ref()?;
+        let bx = u32::from(x / 8);
+        let by = u32::from(y / 8);
+        let local_block = bx.checked_mul(u32::from(facet.blocks_y))?.checked_add(by)?;
+        if local_block >= facet.block_count {
+            return None;
+        }
+        let global_block = facet.block_base.checked_add(local_block)?;
+        let entry = link_table.get_entry(global_block)?;
+        let abs_chunk = facet.chunk_base.checked_add(entry.rpx_chunk_index)?;
+        let block_len = self
+            .block_byte_lengths
+            .get(global_block as usize)
+            .copied()
+            .unwrap_or(0);
+        let block_bytes = self.read_block_bytes(
+            facet,
+            abs_chunk,
+            entry.offset_in_chunk as usize,
+            block_len,
+        )?;
+        let land_slice = block_bytes.as_bytes().get(..MAP_LAND_BLOCK_BYTES)?;
+        let block = MapBlock::from_raw(land_slice, global_block).ok()?;
+        Some((
+            block.terrain_ids[(y % 8) as usize][(x % 8) as usize],
+            block.heights[(y % 8) as usize][(x % 8) as usize],
+        ))
+    }
+
+    /// 依 ServUO `Map.GetAverageZ` 由本格、右、下、右下四頂點計算地表平均高度。
+    ///
+    /// 取兩組對角線中「高差較小」的一組求平均值（向下取整），避免斜坡與山壁交界
+    /// 因單一角落頂點 Z 突變而使落點瞬間墜落。任一頂點為全零佔位或缺塊時回退單格原始 Z。
+    fn average_land_z(&self, map_id: u8, x: u16, y: u16) -> Option<i8> {
+        let (own_id, own_z) = self.raw_land_sample(map_id, x, y)?;
+        let right = self.raw_land_sample(map_id, x.checked_add(1)?, y)?;
+        let left = self.raw_land_sample(map_id, x, y.checked_add(1)?)?;
+        let bottom = self.raw_land_sample(map_id, x.checked_add(1)?, y.checked_add(1)?)?;
+        let corners = [(own_id, own_z), right, left, bottom];
+        if corners
+            .iter()
+            .any(|&(terrain_id, z)| terrain_id == 0 && z == 0)
+        {
+            return Some(own_z);
+        }
+        Some(Self::average_land_quad(own_z, left.1, right.1, bottom.1))
+    }
+
+    /// `GetAverageZ` 純函式：`z_self`/`z_bottom` 與 `z_left`/`z_right` 兩組對角線取較平緩者平均。
+    fn average_land_quad(z_self: i8, z_left: i8, z_right: i8, z_bottom: i8) -> i8 {
+        let diagonal_tb = (i32::from(z_self) - i32::from(z_bottom)).abs();
+        let diagonal_lr = (i32::from(z_left) - i32::from(z_right)).abs();
+        let (a, b) = if diagonal_tb > diagonal_lr {
+            (z_left, z_right)
+        } else {
+            (z_self, z_bottom)
+        };
+        // 與 ServUO `FloorAverage` 相同：負值總和向下取整，避免 -0.5 被截斷成 0。
+        let sum = i32::from(a) + i32::from(b);
+        let floor = if sum < 0 { (sum - 1) / 2 } else { sum / 2 };
+        floor.clamp(i32::from(i8::MIN), i32::from(i8::MAX)) as i8
     }
 
     /// 批次掃描指定地圖內所有高牆靜態物件（每個 chunk 僅解壓一次，避免重複解壓開銷）
@@ -1178,7 +1401,21 @@ pub struct AssetManager {
     cache: Mutex<HashMap<PathBuf, CacheItem>>,
     /// 啟動期載入且執行期不可變的世界地形索引
     terrain_world: Option<TerrainWorld>,
+    /// `statics.cfg` 裝飾靜態物（木桶、纜繩等）的碰撞障礙，供玩家與 NPC 共用
+    deco_obstacles: RwLock<HashMap<(u8, u16, u16), Vec<DynamicObstacle>>>,
+    /// 佔位海面缺口判定快取：`(map_id, x, y)` -> 最近標準海平面水體靜態的 Chebyshev 距離
+    /// （`u32::MAX` 表示探測半徑內無水）。世界地形於啟動後不可變，故可安全長期快取；
+    /// 以距離而非布林值快取，讓不同 `radius` 的查詢共用同一份掃描結果。
+    water_proximity_cache: RwLock<HashMap<(u8, i32, i32), u32>>,
+    /// 佔位乾燥岸帶判定快取：`(map_id, x, y, z)` -> 是否具備陸側乾燥證據
+    /// （[`AssetManager::placeholder_touches_dry_land`] 的結果）。移動、站立與生成三關卡
+    /// 每個 tick 會對同一格反覆詢問同一個問題（海岸線上約 2 次的 `query_tile` 掃描），
+    /// 世界地形於啟動後不可變，故可安全長期快取，避免重複的 11×11 地形掃描與鎖查詢。
+    dry_land_anchor_cache: RwLock<HashMap<(u8, i32, i32, i8), bool>>,
 }
+
+/// TileData 未標記 `IMPASSABLE`、但實際佔據碼頭落腳格的裝飾素材（如纜繩 0x154D）。
+pub const DECO_FORCED_BLOCKERS: &[u16] = &[0x154D];
 
 /// 注入 Bevy ECS 的只讀共享 [`AssetManager`] 資源包裝
 #[derive(Resource, Clone)]
@@ -1212,7 +1449,57 @@ impl AssetManager {
         Self {
             cache: Mutex::new(HashMap::new()),
             terrain_world: None,
+            deco_obstacles: RwLock::new(HashMap::new()),
+            water_proximity_cache: RwLock::new(HashMap::new()),
+            dry_land_anchor_cache: RwLock::new(HashMap::new()),
         }
+    }
+
+    /// 登錄裝飾靜態物碰撞（冪等）；僅保留實際會阻擋站立者（木桶、帶水木桶、纜繩等）。
+    pub fn register_deco_obstacle(&self, map_id: u8, x: u16, y: u16, z: i8, item_id: u16) {
+        let Some((mut flags, height)) = self.item_collision_trait(item_id) else {
+            return;
+        };
+        if height == 0 && DECO_FORCED_BLOCKERS.contains(&item_id) {
+            flags |= tile_flags::IMPASSABLE;
+        }
+        let obstacle = DynamicObstacle {
+            map_id,
+            x: i32::from(x),
+            y: i32::from(y),
+            z,
+            height,
+            flags,
+            is_open: false,
+        };
+        self.insert_deco_obstacle(obstacle);
+    }
+
+    fn insert_deco_obstacle(&self, obstacle: DynamicObstacle) {
+        let (Ok(x), Ok(y)) = (u16::try_from(obstacle.x), u16::try_from(obstacle.y)) else {
+            return;
+        };
+        let map_id = obstacle.map_id;
+        let Ok(mut guard) = self.deco_obstacles.write() else {
+            return;
+        };
+        let list = guard.entry((map_id, x, y)).or_default();
+        if !list.contains(&obstacle) {
+            list.push(obstacle);
+        }
+    }
+
+    /// 目標格於 `standing_z` 是否被裝飾靜態物阻擋（玩家與 NPC 共用）。
+    pub fn deco_blocks_at(&self, map_id: u8, x: i32, y: i32, standing_z: i32) -> bool {
+        let (Ok(ux), Ok(uy)) = (u16::try_from(x), u16::try_from(y)) else {
+            return false;
+        };
+        let Ok(guard) = self.deco_obstacles.read() else {
+            return false;
+        };
+        guard
+            .get(&(map_id, ux, uy))
+            .is_some_and(|v| v.iter().any(|o| o.blocks_at(standing_z)))
     }
 
     /// 於伺服器啟動階段載入並驗證主世界地圖（`.rpx` + `.map.idx`）與物理特徵（TileData），
@@ -1300,6 +1587,9 @@ impl AssetManager {
 
         let manager = Self {
             cache: Mutex::new(cache),
+            deco_obstacles: RwLock::new(HashMap::new()),
+            water_proximity_cache: RwLock::new(HashMap::new()),
+            dry_land_anchor_cache: RwLock::new(HashMap::new()),
             terrain_world: Some(TerrainWorld::Rpx {
                 world_map,
                 tile_data,
@@ -1314,6 +1604,9 @@ impl AssetManager {
     pub fn from_memory_terrain(terrain: MemoryTerrain) -> Arc<Self> {
         Arc::new(Self {
             cache: Mutex::new(HashMap::new()),
+            deco_obstacles: RwLock::new(HashMap::new()),
+            water_proximity_cache: RwLock::new(HashMap::new()),
+            dry_land_anchor_cache: RwLock::new(HashMap::new()),
             terrain_world: Some(TerrainWorld::Memory(terrain)),
         })
     }
@@ -1445,15 +1738,28 @@ impl AssetManager {
         column: &TileColumn,
         fallback_land_z: i8,
     ) -> Vec<WalkableSurface> {
+        Self::resolve_walkable_surface_entries_for_height(column, fallback_land_z, PLAYER_HEIGHT)
+    }
+
+    /// 依生物淨空高度計算指定格點所有合法可站立表面與其步高限制。
+    fn resolve_walkable_surface_entries_for_height(
+        column: &TileColumn,
+        fallback_land_z: i8,
+        body_height: i32,
+    ) -> Vec<WalkableSurface> {
         let mut candidates: Vec<(WalkableSurface, Option<usize>)> = Vec::new();
 
         for (idx, item) in column.statics.iter().enumerate() {
             let is_bridge = (item.flags & tile_flags::BRIDGE) != 0;
             let is_surface = (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
             let is_impassable = (item.flags & tile_flags::IMPASSABLE) != 0;
+            let is_wet = (item.flags & tile_flags::WET) != 0;
             let is_non_walkable_cover =
-                (item.flags & (tile_flags::ROOF | tile_flags::FOLIAGE)) != 0;
-            if is_surface && !is_impassable && !is_non_walkable_cover {
+                (item.flags & (tile_flags::ROOF | tile_flags::FOLIAGE | tile_flags::WALL)) != 0;
+            // 純水體（例如有水的木桶水體、水面）即使帶 SURFACE 也不得作為落腳表面。
+            // 牆體（WALL）／屋頂（ROOF）同理：高處牆帽／壓簷／屋簷即使同時帶 SURFACE
+            // 且無 BRIDGE（合法樓梯／踏面）旗標，也只能阻擋，不得成為可踏表面。
+            if is_surface && !is_impassable && !is_wet && !is_non_walkable_cover {
                 let step_offset = if is_bridge {
                     i32::from(item.height) / 2
                 } else {
@@ -1466,6 +1772,17 @@ impl AssetManager {
                     WalkableSurface {
                         z: top_z,
                         is_ramp_or_land: is_bridge,
+                        is_land: false,
+                        max_step_up: if is_bridge {
+                            MAX_STEP_UP
+                        } else {
+                            MAX_STATIC_SURFACE_STEP_UP
+                        },
+                        max_step_down: if is_bridge {
+                            MAX_STEP_DOWN
+                        } else {
+                            MAX_STATIC_SURFACE_STEP_DOWN
+                        },
                     },
                     Some(idx),
                 ));
@@ -1479,39 +1796,33 @@ impl AssetManager {
         // 例如城門上方的城樓地板），則保留底層地面 `fallback_land_z` 作為候選，
         // 避免走過門洞／橋下時因候選清單只剩頭頂樓板而被吸上高層。
         if !land_blocked && column.land.is_placeholder() {
-            let min_same_floor_z = i32::from(fallback_land_z) - MAX_STATIC_SURFACE_STEP_DOWN;
-            let head_clearance_z = i32::from(fallback_land_z) + PLAYER_HEIGHT;
-            let has_local_walkable_static = column.statics.iter().any(|item| {
-                let is_bridge = (item.flags & tile_flags::BRIDGE) != 0;
-                let is_surface = (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
-                let is_impassable = (item.flags & tile_flags::IMPASSABLE) != 0;
-                let is_non_walkable_cover =
-                    (item.flags & (tile_flags::ROOF | tile_flags::FOLIAGE)) != 0;
-                if !is_surface || is_impassable || is_non_walkable_cover {
-                    return false;
-                }
-                let step_offset = if is_bridge {
-                    i32::from(item.height) / 2
-                } else {
-                    i32::from(item.height)
-                };
-                let top_z = i32::from(item.z) + step_offset;
-                i32::from(item.z) < head_clearance_z && top_z > min_same_floor_z
-            });
+            let has_local_walkable_static =
+                Self::column_has_local_walkable_static_for_height(
+                    column,
+                    fallback_land_z,
+                    body_height,
+                );
             if !has_local_walkable_static {
                 candidates.push((
                     WalkableSurface {
                         z: fallback_land_z,
                         is_ramp_or_land: true,
+                        is_land: true,
+                        max_step_up: MAX_STEP_UP,
+                        max_step_down: MAX_STEP_DOWN,
                     },
                     None,
                 ));
             }
         } else if !land_blocked {
+            // 真實 Land 地表收斂攀升上限至 UO 慣例，避免陡崖交界被當成階梯逐格攀爬。
             candidates.push((
                 WalkableSurface {
                     z: column.land.z,
                     is_ramp_or_land: true,
+                    is_land: true,
+                    max_step_up: MAX_LAND_STEP_UP,
+                    max_step_down: MAX_STEP_DOWN,
                 },
                 None,
             ));
@@ -1520,11 +1831,15 @@ impl AssetManager {
         let mut valid_surfaces: Vec<WalkableSurface> = Vec::new();
         for (cand, src_idx) in candidates {
             let cz = i32::from(cand.z);
-            if Self::surface_blocks_column(column, cz, src_idx) {
+            if Self::surface_blocks_column_for_height(column, cz, src_idx, body_height) {
                 continue;
             }
             if let Some(existing) = valid_surfaces.iter_mut().find(|s| s.z == cand.z) {
                 existing.is_ramp_or_land |= cand.is_ramp_or_land;
+                existing.is_land |= cand.is_land;
+                // 同高度併格時取較寬鬆的表面限制（例如同高橋面與 Land 疊合）
+                existing.max_step_up = existing.max_step_up.max(cand.max_step_up);
+                existing.max_step_down = existing.max_step_down.max(cand.max_step_down);
             } else {
                 valid_surfaces.push(cand);
             }
@@ -1536,26 +1851,72 @@ impl AssetManager {
         // 即回退到地表高度，保證下水道／城牆下方可通行，不致卡位。
         if valid_surfaces.is_empty() && !land_blocked && column.land.is_placeholder() {
             let cz = i32::from(fallback_land_z);
-            if !Self::surface_blocks_column(column, cz, None) {
+            if !Self::surface_blocks_column_for_height(column, cz, None, body_height) {
                 valid_surfaces.push(WalkableSurface {
                     z: fallback_land_z,
                     is_ramp_or_land: true,
+                    is_land: true,
+                    max_step_up: MAX_STEP_UP,
+                    max_step_down: MAX_STEP_DOWN,
                 });
             } else if column.land.z != fallback_land_z
                 && !Self::body_level_obstruction(column, i32::from(fallback_land_z))
-                && !Self::surface_blocks_column(column, i32::from(column.land.z), None)
+                && !Self::surface_blocks_column_for_height(
+                    column,
+                    i32::from(column.land.z),
+                    None,
+                    body_height,
+                )
             {
                 // 來源高度被低矮拱楣／石牆過梁壓縮淨空（如 z=10 過道上方 z=20 牆楣）時，
                 // 退到佔位地表基準高度（垂直淨空足夠才採用），讓角色降到地面穿過而不卡位
                 valid_surfaces.push(WalkableSurface {
                     z: column.land.z,
                     is_ramp_or_land: true,
+                    is_land: true,
+                    max_step_up: MAX_LAND_STEP_UP,
+                    max_step_down: MAX_STEP_DOWN,
                 });
             }
         }
 
         valid_surfaces.sort_unstable_by_key(|s| s.z);
         valid_surfaces
+    }
+
+    /// 判斷佔位格內是否存在坐落於 `fallback_land_z` 同層（腳底至頭頂淨空內）的
+    /// 可走靜態表面／橋面斜坡；高處牆帽／壓簷／屋簷（WALL／ROOF 覆蓋物）即使帶
+    /// SURFACE 也不算本地可走表面。
+    fn column_has_local_walkable_static(column: &TileColumn, fallback_land_z: i8) -> bool {
+        Self::column_has_local_walkable_static_for_height(column, fallback_land_z, PLAYER_HEIGHT)
+    }
+
+    /// 依生物淨空高度判斷同層可走靜態表面／橋面斜坡是否存在。
+    fn column_has_local_walkable_static_for_height(
+        column: &TileColumn,
+        fallback_land_z: i8,
+        body_height: i32,
+    ) -> bool {
+        let min_same_floor_z = i32::from(fallback_land_z) - MAX_STATIC_SURFACE_STEP_DOWN;
+        let head_clearance_z = i32::from(fallback_land_z) + body_height;
+        column.statics.iter().any(|item| {
+            let is_bridge = (item.flags & tile_flags::BRIDGE) != 0;
+            let is_surface = (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
+            let is_impassable = (item.flags & tile_flags::IMPASSABLE) != 0;
+            let is_wet = (item.flags & tile_flags::WET) != 0;
+            let is_non_walkable_cover =
+                (item.flags & (tile_flags::ROOF | tile_flags::FOLIAGE | tile_flags::WALL)) != 0;
+            if !is_surface || is_impassable || is_wet || is_non_walkable_cover {
+                return false;
+            }
+            let step_offset = if is_bridge {
+                i32::from(item.height) / 2
+            } else {
+                i32::from(item.height)
+            };
+            let top_z = i32::from(item.z) + step_offset;
+            i32::from(item.z) < head_clearance_z && top_z > min_same_floor_z
+        })
     }
 
     /// 判斷來源高度 `cz` 的身體區間是否被不可通行物直接佔據（物件底緣不高於腳底）。
@@ -1581,14 +1942,24 @@ impl AssetManager {
     /// 判斷指定高度 `cz`（玩家腳底）的站立是否會被 `column` 內靜態物件阻擋；
     /// `skip_idx` 為候選表面自身的索引，檢查時會跳過該物件。
     fn surface_blocks_column(column: &TileColumn, cz: i32, skip_idx: Option<usize>) -> bool {
-        let head_z = cz + PLAYER_HEIGHT;
+        Self::surface_blocks_column_for_height(column, cz, skip_idx, PLAYER_HEIGHT)
+    }
+
+    /// 依生物淨空高度判斷指定高度 `cz`（腳底）的站立是否會被 `column` 內靜態物件阻擋。
+    fn surface_blocks_column_for_height(
+        column: &TileColumn,
+        cz: i32,
+        skip_idx: Option<usize>,
+        body_height: i32,
+    ) -> bool {
+        let head_z = cz + body_height;
 
         // 佔位地表上坐落於真實高台地面的實心承重牆（如 B 城 z=20 城牆），其底緣以下為實心土層而非地下通道，
         // 禁止低高度角色從牆底鑽入或被壓降回 z=0 穿牆卡死（高於牆頂的城樓走道 skip_idx.is_some() 不受影響）。
         if skip_idx.is_none()
             && column.land.is_placeholder()
             && let Some(wall_z) = Self::lowest_grounded_wall_z(column)
-            && cz < i32::from(wall_z) + PLAYER_HEIGHT
+            && cz < i32::from(wall_z) + body_height
         {
             return true;
         }
@@ -1601,13 +1972,26 @@ impl AssetManager {
             let sz = i32::from(item.z);
             let sh = i32::from(item.height);
             let stop = sz + sh;
+            let is_bridge = (item.flags & tile_flags::BRIDGE) != 0;
             let is_surface_or_bridge =
                 (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
             let is_wet = (item.flags & tile_flags::WET) != 0;
             let is_impassable = (item.flags & tile_flags::IMPASSABLE) != 0;
+            // 水域物件（含水木桶水面）即使帶 SURFACE 也不可站立；唯有 BRIDGE 斜坡可跨越水面。
+            let is_water_blocker = is_wet && !is_bridge;
 
-            // 地表被純水域靜態物件覆蓋時不可站立
-            if skip_idx.is_none() && is_wet && !is_surface_or_bridge && sz >= cz - 5 && sz < head_z
+            // 地表被水域靜態物件覆蓋時不可站立
+            if skip_idx.is_none() && is_water_blocker && sz >= cz - 5 && sz < head_z {
+                return true;
+            }
+
+            // 帶 WALL／ROOF 的實心結構（牆帽／壓簷／屋簷）即使同時帶 SURFACE 也不得被
+            // 當成可踏表面：無論腳底高度 `cz` 為何（不限於貼地 cz == 0），其垂直區間
+            // 與角色身體重疊即視為阻擋，避免老鼠等小型生物沿低矮牆帽／屋簷逐階往上爬。
+            if is_impassable
+                && (item.flags & (tile_flags::WALL | tile_flags::ROOF)) != 0
+                && sz < head_z
+                && stop > cz
             {
                 return true;
             }
@@ -1626,8 +2010,8 @@ impl AssetManager {
                 }
             }
 
-            // 不可通行阻擋物／純水域佔據玩家身體區間（僅帶 WALL 而無 IMPASSABLE 的拱門／門框不阻擋移動）
-            let is_blocking_item = is_impassable || (is_wet && !is_surface_or_bridge);
+            // 不可通行阻擋物／水域佔據玩家身體區間（僅帶 WALL 而無 IMPASSABLE 的拱門／門框不阻擋移動）
+            let is_blocking_item = is_impassable || is_water_blocker;
             if is_blocking_item {
                 let overlaps = if sh > 0 {
                     sz < head_z && stop > cz
@@ -1660,6 +2044,493 @@ impl AssetManager {
     pub(crate) fn is_water_static_tile(item: &StaticTileSample) -> bool {
         (item.flags & tile_flags::WET) != 0
             || matches!(item.item_id, 0x1796..=0x17B2 | 0x346E..=0x3530)
+    }
+
+    /// 判斷格點在高度 `iz` 是否存在明確可站立靜態地板／橋樑表面（排除牆體、屋頂與樹冠）
+    #[inline]
+    pub(crate) fn column_has_explicit_surface_at(column: &TileColumn, iz: i32) -> bool {
+        column.statics.iter().any(|item| {
+            let is_surface = (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
+            let is_blocked_or_cover = (item.flags
+                & (tile_flags::IMPASSABLE
+                    | tile_flags::ROOF
+                    | tile_flags::FOLIAGE
+                    | tile_flags::WALL))
+                != 0;
+            if !is_surface || is_blocked_or_cover {
+                return false;
+            }
+            Self::static_walkable_surface_z(item) == iz
+        })
+    }
+
+    /// 靜態地板／橋樑的可踏頂面高度（橋樑取半高為斜坡中點，其餘取 `z + height`）
+    #[inline]
+    fn static_walkable_surface_z(item: &StaticTileSample) -> i32 {
+        let step_offset = if (item.flags & tile_flags::BRIDGE) != 0 {
+            i32::from(item.height) / 2
+        } else {
+            i32::from(item.height)
+        };
+        i32::from(item.z) + step_offset
+    }
+
+    /// 探測鄰近格是否屬靜態地板鋪設區（供移動與刷怪共用的碼頭／走道／黑色虛空判定）
+    pub(crate) fn has_nearby_static_floor_at_z(&self, map_id: u8, x: i32, y: i32, iz: i32) -> bool {
+        let mut nearby_floor_tiles = 0usize;
+        for dy in -NEARBY_STATIC_FLOOR_PROBE_RADIUS..=NEARBY_STATIC_FLOOR_PROBE_RADIUS {
+            for dx in -NEARBY_STATIC_FLOOR_PROBE_RADIUS..=NEARBY_STATIC_FLOOR_PROBE_RADIUS {
+                if dx == 0 && dy == 0 {
+                    continue;
+                }
+                let Some(column) = self.query_tile(map_id, x + dx, y + dy) else {
+                    continue;
+                };
+                let has_floor = column.statics.iter().any(|item| {
+                    let is_surface = (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
+                    let is_blocked_or_cover = (item.flags
+                        & (tile_flags::IMPASSABLE | tile_flags::ROOF | tile_flags::FOLIAGE))
+                        != 0;
+                    if !is_surface || is_blocked_or_cover {
+                        return false;
+                    }
+                    let step_offset = if (item.flags & tile_flags::BRIDGE) != 0 {
+                        i32::from(item.height) / 2
+                    } else {
+                        i32::from(item.height)
+                    };
+                    (i32::from(item.z) + step_offset - iz).abs() <= MAX_PREFERRED_SPAWN_Z_DRIFT
+                });
+                if has_floor {
+                    nearby_floor_tiles += 1;
+                    if nearby_floor_tiles >= NEARBY_STATIC_FLOOR_MIN_TILES {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    /// 判斷佔位地表格點在 `z` 缺乏支撐的**原因**（供三關卡共用判準決定能否由乾燥岸帶放行）。
+    ///
+    /// 只有 [`PlaceholderGap::OpenSeaGap`]（開放海域缺口）可以由 1 格內的陸側乾燥證據放行；
+    /// 其餘情境（水面上懸空、海平面以下、地城／洞穴黑色虛空、陡峭崖緣）一律不得以鄰格乾燥背書。
+    fn placeholder_gap_kind(
+        &self,
+        map_id: u8,
+        x: i32,
+        y: i32,
+        column: &TileColumn,
+        z: i8,
+    ) -> PlaceholderGap {
+        if !column.land.is_placeholder()
+            || Self::column_has_explicit_surface_at(column, i32::from(z))
+        {
+            return PlaceholderGap::None;
+        }
+        let iz = i32::from(z);
+        // 同格疊有純水體靜態（無 Surface／Bridge 支撐）→ 站在水面或水面上空
+        if column.statics.iter().any(|item| {
+            (item.flags & tile_flags::WET) != 0
+                && (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) == 0
+                && i32::from(item.z) < iz + PLAYER_HEIGHT
+        }) {
+            return PlaceholderGap::Unsupported;
+        }
+        let is_classic_dungeon_space = map_id <= 1 && x >= 5120 && y < 2304;
+        let has_open_sea_placeholder = matches!(map_id, 0 | 1 | 4) && !is_classic_dungeon_space;
+        if has_open_sea_placeholder && iz <= PLACEHOLDER_SEA_LEVEL_Z {
+            return PlaceholderGap::Unsupported;
+        }
+        // 開放海域缺口：world-map.rpx 以全零佔位地表重建 Felucca/Trammel 海岸，海面空白格
+        // 可能完全沒有水體靜態（如 Britain 碼頭外側 1437,1753 缺 0x17xx 水片），此時
+        // `iz` 會是 0（佔位地面）而非海平面 -5，若不額外攔截就會被當成可站立陸地，
+        // 讓陸地 NPC 從碼頭步上海面且 `npc_water_recovery` 判定為合法而不再歸巢。
+        // 判定：空白佔位格（無地板／牆體等結構靜態）且鄰近存在低於腳底的水體靜態 → 海面。
+        // 鄰近建築（WALL／ROOF）只有在「水域仍在 3 格內」時才視為岸上走道；建築緊貼海岸
+        // （如 Britain 碼頭南側房舍）時外側空白格仍屬外海，否則 NPC 會沿建築南側走到海面。
+        let shoreline_is_near =
+            self.has_nearby_sea_water(map_id, x, y, SEA_PROXIMITY_PROBE_RADIUS);
+        let shoreline_is_adjacent =
+            self.has_nearby_sea_water(map_id, x, y, SEA_PROXIMITY_PROBE_RADIUS - 1);
+        let building_anchored = self.has_nearby_ground_building(map_id, x, y, iz, 2)
+            || Self::column_has_ground_building(column, z);
+        if has_open_sea_placeholder
+            && shoreline_is_near
+            && !(building_anchored && !shoreline_is_adjacent)
+            && column.statics.iter().all(|item| {
+                (item.flags
+                    & (tile_flags::SURFACE
+                        | tile_flags::BRIDGE
+                        | tile_flags::IMPASSABLE
+                        | tile_flags::WALL
+                        | tile_flags::ROOF
+                        | tile_flags::FOLIAGE))
+                    == 0
+            })
+            && !self.has_nearby_walkable_pavement(map_id, x, y, iz, 2)
+        {
+            return PlaceholderGap::OpenSeaGap;
+        }
+        if (is_classic_dungeon_space || (has_open_sea_placeholder && iz < 0))
+            && self.has_nearby_static_floor_at_z(map_id, x, y, iz)
+        {
+            return PlaceholderGap::Unsupported;
+        }
+        // 無地板覆蓋卻緊鄰低處水域（落差 > 10）＝陡峭岸壁／懸崖邊緣
+        for dy in -1i32..=1 {
+            for dx in -1i32..=1 {
+                if dx == 0 && dy == 0 {
+                    continue;
+                }
+                let Some(neighbor) = self.query_tile(map_id, x + dx, y + dy) else {
+                    continue;
+                };
+                let neighbor_has_walkable_surface = neighbor.statics.iter().any(|item| {
+                    (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0
+                        && (item.flags
+                            & (tile_flags::IMPASSABLE | tile_flags::ROOF | tile_flags::FOLIAGE))
+                            == 0
+                });
+                if neighbor_has_walkable_surface {
+                    continue;
+                }
+                if neighbor
+                    .statics
+                    .iter()
+                    .any(|item| (item.flags & tile_flags::WET) != 0 && iz - i32::from(item.z) > 10)
+                {
+                    return PlaceholderGap::Unsupported;
+                }
+            }
+        }
+        PlaceholderGap::None
+    }
+
+    /// 佔位地表格點於 `z` 是否**缺乏可站立支撐**——移動、站立與生成三關卡共用的唯一判準。
+    ///
+    /// 判定流程：先由 [`Self::placeholder_gap_kind`] 分類缺口成因——
+    /// `None`（有支撐）、`OpenSeaGap`（距海 [`SEA_PROXIMITY_PROBE_RADIUS`] 格內且無鋪面的
+    /// 開放海域缺口，可被陸側證據豁免）、`Unsupported`（純水面／海面以下／岸壁地底等
+    /// 絕對不可站立者）。只有 `OpenSeaGap` 會再看 [`Self::placeholder_touches_dry_land`]
+    /// 是否提供陸側證據（1 格內同層乾燥鄰格、同層可站立鋪面，或同層貼地 `WALL`／`ROOF`）。
+    ///
+    /// 移動、站立與生成三關卡共用同一份證據等級（不再有「移動端寬鬆、站立端嚴格」的
+    /// 第四套判準），避免出現「走得上去卻站不住」而讓 NPC 在落點與原位之間乒乓傳送。
+    /// 疑似海面缺口唯一可被豁免的方式是 [`Self::placeholder_touches_dry_land`] 提供
+    /// 的同層陸側證據，對三個呼叫端一視同仁。
+    pub(crate) fn placeholder_land_support_missing(
+        &self,
+        map_id: u8,
+        x: i32,
+        y: i32,
+        column: &TileColumn,
+        z: i8,
+    ) -> bool {
+        match self.placeholder_gap_kind(map_id, x, y, column, z) {
+            PlaceholderGap::None => false,
+            PlaceholderGap::OpenSeaGap => {
+                !self.placeholder_touches_dry_land(map_id, x, y, column, z)
+            }
+            PlaceholderGap::Unsupported => true,
+        }
+    }
+
+    /// 佔位地表格點的「回聲高度」驗證（**站立與生成專用**，移動端不需要）。
+    ///
+    /// `try_resolve_spawn_z` 對沒有本地可走表面的佔位格，會把呼叫端請求的 `z` 原樣回聲成
+    /// 表面高度，因此請求高度本身必須自證合法：若它既不是本格自身佔位地面高度，
+    /// `infer_placeholder_ground_z` 也推導不出可站地面，半徑 2 內又沒有任何可站立鋪面／
+    /// 木板／真實地面，即屬懸浮於外海／虛空的高度（如 Britain 碼頭外側 `(1432,1751,10)`），
+    /// 不得站立或生成。反之若鄰近有同層鋪面（如 Felucca `(1591,1653,10)`、
+    /// `(1400,1622,28)`），該高度是移動端為避免角色沉入真實地表以下而保留的合法座標。
+    ///
+    /// 移動端無須呼叫：`can_move_step` 的落腳高度是自己由 `pick_reachable_surface_for_body`
+    /// 解出的，不存在「請求高度憑空懸空」的情形。
+    pub(crate) fn placeholder_echo_height_is_unsupported(
+        &self,
+        map_id: u8,
+        x: i32,
+        y: i32,
+        column: &TileColumn,
+        z: i8,
+    ) -> bool {
+        let iz = i32::from(z);
+        column.land.is_placeholder()
+            && iz != i32::from(column.land.z)
+            && self
+                .infer_placeholder_ground_z(map_id, x, y, column, z, None)
+                .is_none()
+            && !self.has_nearby_walkable_pavement(map_id, x, y, iz, 2)
+    }
+
+    /// 判斷佔位格是否為「緊鄰實陸的乾燥岸上泥土地／沙岸帶」：
+    /// 落腳高度須等於該格自身 Land 高度，且鄰格具備同層乾地或岸邊建築等陸側證據。
+    /// 供移動落點驗證與站立／生成驗證共用；不放行水體、海面高度以下或無陸側證據的海面缺口。
+    pub(crate) fn placeholder_touches_dry_land(
+        &self,
+        map_id: u8,
+        x: i32,
+        y: i32,
+        column: &TileColumn,
+        z: i8,
+    ) -> bool {
+        if !column.land.is_placeholder() || column.land.z != z {
+            return false;
+        }
+        let key = (map_id, x, y, z);
+        if let Ok(guard) = self.dry_land_anchor_cache.read()
+            && let Some(&cached) = guard.get(&key)
+        {
+            return cached;
+        }
+        let anchored = self.compute_placeholder_touches_dry_land(map_id, x, y, i32::from(z));
+        if let Ok(mut guard) = self.dry_land_anchor_cache.write() {
+            guard.insert(key, anchored);
+        }
+        anchored
+    }
+
+    /// 實際計算 [`Self::placeholder_touches_dry_land`] 的結果（無快取）。
+    ///
+    /// 先掃 1 格內 8 個鄰格（9 次 `query_tile`）：貼地建築或同層可站立鋪面／實陸即可立即
+    /// 放行，只有候選鄰格可能貼近開放海面時才展開 [`SEA_PROXIMITY_PROBE_RADIUS`]+1 的 11×11
+    /// 開放海面掃描，避免每個 tick 對每格海岸都做 121 次地形查詢。
+    ///
+    /// 關鍵區別：探測圈內**確實存在開放海面**時，光憑「鄰格附近沒有水面」不足以證明陸側
+    /// （真實 Felucca 海面水片稀疏，距海 4～5 格的空白格也會被看成乾燥鄰格，如 Britain 碼頭
+    /// 外側 (1436,1748)），必須具備同層貼地建築、同層可站立鋪面或同層實陸等**正面陸側證據**；
+    /// 反之探測圈內沒有任何開放海面（水體全被碼頭木板／橋樑覆蓋，或根本無水）時，同層空白
+    /// 鄰格本身即為唯一可用的內陸訊號。
+    fn compute_placeholder_touches_dry_land(&self, map_id: u8, x: i32, y: i32, iz: i32) -> bool {
+        let mut inland_neighbors = 0usize;
+        let mut has_positive_land_evidence = false;
+        for dy in -1i32..=1 {
+            for dx in -1i32..=1 {
+                if dx == 0 && dy == 0 {
+                    continue;
+                }
+                let (nx, ny) = (x + dx, y + dy);
+                let Some(neighbor) = self.query_tile(map_id, nx, ny) else {
+                    continue;
+                };
+                // 鄰格為實陸（非佔位）時不列入「空白內陸鄰格」計數：實陸本身已由
+                // `has_nearby_walkable_pavement` 在缺口判定中作為岸上鋪面證據處理，
+                // 此處只負責在「確實存在開放海面」時要求結構性正面證據。
+                if !neighbor.land.is_placeholder() {
+                    continue;
+                }
+                if i32::from(neighbor.land.z) != iz {
+                    continue;
+                }
+                // 建築外牆／屋簷（WALL／ROOF）本身即為「陸側」證據：碼頭木板跨向緊貼
+                // 建築的乾燥泥土／岸邊交界時，該鄰格常同時帶有牆體或屋簷靜態片。建築
+                // 需同層坐落（樑柱底緣不低於水面、不高於落腳處一個身高），避免把遠處
+                // 高樓／深水樁誤當岸帶。
+                if Self::placeholder_has_ground_building(&neighbor, iz) {
+                    return true;
+                }
+                if neighbor.statics.iter().any(|item| {
+                    (item.flags
+                        & (tile_flags::SURFACE
+                            | tile_flags::BRIDGE
+                            | tile_flags::IMPASSABLE
+                            | tile_flags::ROOF
+                            | tile_flags::FOLIAGE))
+                        != 0
+                }) {
+                    // 同層可站立鋪面（木棧道／石板）亦為正面陸側證據
+                    if neighbor.statics.iter().any(|item| {
+                        (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0
+                            && (item.flags
+                                & (tile_flags::IMPASSABLE
+                                    | tile_flags::ROOF
+                                    | tile_flags::FOLIAGE
+                                    | tile_flags::WALL))
+                                == 0
+                            && !Self::is_water_static_tile(item)
+                            && Self::static_walkable_surface_z(item) == iz
+                    }) {
+                        has_positive_land_evidence = true;
+                    }
+                    continue;
+                }
+                inland_neighbors += 1;
+            }
+        }
+        if inland_neighbors == 0 && !has_positive_land_evidence {
+            return false;
+        }
+        let open_water = self.collect_open_sea_water(map_id, x, y);
+        if open_water.is_empty() {
+            // 探測圈內沒有任何開放海面：所有覆蓋水體都在結構底下，同層空白鄰格即為內陸訊號
+            return true;
+        }
+        // 探測圈內確實存在開放海面 → 需正面陸側證據才放行
+        has_positive_land_evidence
+    }
+
+    /// 收集 `(x, y)` 周圍 `SEA_PROXIMITY_PROBE_RADIUS + 1` 格內「未被結構覆蓋的標準海平面水體」座標
+    fn collect_open_sea_water(&self, map_id: u8, x: i32, y: i32) -> Vec<(i32, i32)> {
+        let reach = SEA_PROXIMITY_PROBE_RADIUS + 1;
+        let mut open_water: Vec<(i32, i32)> = Vec::new();
+        for dy in -reach..=reach {
+            for dx in -reach..=reach {
+                let Some(col) = self.query_tile(map_id, x + dx, y + dy) else {
+                    continue;
+                };
+                if col.statics.iter().any(|item| {
+                    (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0
+                }) {
+                    continue;
+                }
+                if col.statics.iter().any(|item| {
+                    Self::is_water_static_tile(item)
+                        && i32::from(item.z) <= PLACEHOLDER_SEA_LEVEL_Z
+                }) {
+                    open_water.push((x + dx, y + dy));
+                }
+            }
+        }
+        open_water
+    }
+
+    /// 判斷佔位地表格點自身是否帶有坐落於地面層的建築外牆／屋簷（`WALL`／`ROOF`，非水域），
+    /// 作為「此空白佔位格屬岸上走道、非開放海面缺口」的直接證據。
+    ///
+    /// 僅接受底緣不高於落腳處 `z` 的貼地建築：高處牆楣／屋簷不得把海面缺口抬成岸帶。
+    fn column_has_ground_building(column: &TileColumn, z: i8) -> bool {
+        let iz = i32::from(z);
+        column.statics.iter().any(|item| {
+            (item.flags & (tile_flags::WALL | tile_flags::ROOF)) != 0
+                && (item.flags & tile_flags::WET) == 0
+                && i32::from(item.z) <= iz
+        })
+    }
+
+    /// 判斷鄰格是否帶有同層坐落的建築外牆／屋簷（`WALL`／`ROOF`，非水域）。
+    ///
+    /// `iz` 為落腳高度；牆基／屋簷底緣不得低於水面（`PLACEHOLDER_SEA_LEVEL_Z`），
+    /// 且不得高於落腳處一個玩家身高以上，避免把遠處高樓或深水樁誤認為岸帶證據。
+    fn placeholder_has_ground_building(neighbor: &TileColumn, iz: i32) -> bool {
+        neighbor.statics.iter().any(|item| {
+            if (item.flags & (tile_flags::WALL | tile_flags::ROOF)) == 0
+                || (item.flags & tile_flags::WET) != 0
+            {
+                return false;
+            }
+            let sz = i32::from(item.z);
+            // 底緣不得低於海平面，亦不得高於落腳處一個玩家身高（高處屋簷／
+            // 桅杆／深水樁不得把外海空白格誤判為岸帶證據）
+            sz >= PLACEHOLDER_SEA_LEVEL_Z && sz <= iz + PLAYER_HEIGHT
+        })
+    }
+
+    /// 判斷佔位地表格點周圍 `radius` 內是否存在標準海平面（`z <= PLACEHOLDER_SEA_LEVEL_Z`）的水體靜態，
+    /// 作為「此空白佔位格其實是海面缺口」的證據。最近距離以 `(map_id, x, y)` 快取，
+    /// 讓半徑 4（是否鄰海）與半徑 3（是否貼海）等查詢共用同一次掃描。
+    fn has_nearby_sea_water(&self, map_id: u8, x: i32, y: i32, radius: i32) -> bool {
+        self.nearest_sea_water_distance(map_id, x, y) <= radius.max(0) as u32
+    }
+
+    /// 回傳距 `(x, y)` 最近的標準海平面水體靜態的 Chebyshev 距離（探測上限
+    /// [`SEA_PROXIMITY_PROBE_RADIUS`]）；探測範圍內無水時回傳 `u32::MAX`。
+    fn nearest_sea_water_distance(&self, map_id: u8, x: i32, y: i32) -> u32 {
+        let key = (map_id, x, y);
+        if let Ok(guard) = self.water_proximity_cache.read()
+            && let Some(&cached) = guard.get(&key)
+        {
+            return cached;
+        }
+        let mut nearest = u32::MAX;
+        let reach = SEA_PROXIMITY_PROBE_RADIUS;
+        'scan: for dy in -reach..=reach {
+            for dx in -reach..=reach {
+                if dx == 0 && dy == 0 {
+                    continue;
+                }
+                let cheb = dx.abs().max(dy.abs());
+                if cheb as u32 >= nearest {
+                    continue;
+                }
+                let Some(column) = self.query_tile(map_id, x + dx, y + dy) else {
+                    continue;
+                };
+                if column.statics.iter().any(|item| {
+                    Self::is_water_static_tile(item)
+                        && i32::from(item.z) <= PLACEHOLDER_SEA_LEVEL_Z
+                }) {
+                    nearest = cheb as u32;
+                    if nearest == 1 {
+                        break 'scan;
+                    }
+                }
+            }
+        }
+        if let Ok(mut guard) = self.water_proximity_cache.write() {
+            guard.insert(key, nearest);
+        }
+        nearest
+    }
+
+    /// 判斷佔位地表格點周圍 `radius` 內是否存在同層（`z == iz`）的明確可站立鋪面，
+    /// 作為「此空白佔位格位於岸上」的證據。僅有牆體／屋頂等立體建築不足以證明可行走，
+    /// 否則建築緊貼海岸時（如 Britain 碼頭外側）會把外海空白格誤判為可站立陸地。
+    fn has_nearby_walkable_pavement(
+        &self,
+        map_id: u8,
+        x: i32,
+        y: i32,
+        iz: i32,
+        radius: i32,
+    ) -> bool {
+        for dy in -radius..=radius {
+            for dx in -radius..=radius {
+                let Some(column) = self.query_tile(map_id, x + dx, y + dy) else {
+                    continue;
+                };
+                if !column.land.is_placeholder()
+                    && !Self::is_water_land_tile(&column.land)
+                    && i32::from(column.land.z) == iz
+                {
+                    return true;
+                }
+                if column.statics.iter().any(|item| {
+                    (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0
+                        && (item.flags
+                            & (tile_flags::IMPASSABLE | tile_flags::ROOF | tile_flags::FOLIAGE))
+                            == 0
+                        && !Self::is_water_static_tile(item)
+                        // 以「可踏頂面」比對而非靜態片底緣：木板／橋樑的 `z` 只是板底，
+                        // 用底緣比對會把板下（如 z=-3）誤認成同層鋪面而放行水面上空。
+                        && Self::static_walkable_surface_z(item) == iz
+                }) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// 判斷佔位地表格點周圍 `radius` 內是否存在**坐落於同層（`iz`）的貼地建築**（非水域
+    /// `WALL`／`ROOF`），作為「即使貼海仍屬岸上走道」的輔助證據。
+    ///
+    /// 高度界線沿用 [`Self::placeholder_has_ground_building`]：牆基／屋簷底緣不得低於
+    /// `PLACEHOLDER_SEA_LEVEL_Z`、亦不得高於落腳處一個玩家身高，避免把遠處高樓或深水樁
+    /// 誤認為岸帶證據（無高度限制的廣域掃描會讓二樓屋簷替外海空白格背書）。
+    fn has_nearby_ground_building(&self, map_id: u8, x: i32, y: i32, iz: i32, radius: i32) -> bool {
+        for dy in -radius..=radius {
+            for dx in -radius..=radius {
+                let Some(column) = self.query_tile(map_id, x + dx, y + dy) else {
+                    continue;
+                };
+                if Self::placeholder_has_ground_building(&column, iz) {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     /// 判斷指定水面高度 `wz` 是否會被同一格的非水域實心靜態物件（碼頭地板、礁岩、牆體等）阻擋
@@ -1789,11 +2660,93 @@ impl AssetManager {
             i32::from(fallback_z),
             fallback_z,
             &surfaces,
+            MoveBody::PLAYER,
         ) {
             surfaces.push(ground_z);
             surfaces.sort_unstable();
         }
         surfaces
+    }
+
+    /// 佔位格自身無任何同層可走靜態表面時的出生參考地面：掃描鄰近 8 格的合法
+    /// 靜態地板（排除牆帽／壓簷／屋簷／水域／不可通行靜態），取頂面最接近
+    /// `fallback_z`、且鄰格自身可站立、本格亦具備身高淨空者。用於避免
+    /// `try_resolve_spawn_z` 於佔位格無本地表面時直接回聲 `fallback_z`
+    /// （尤其 z=0）把 NPC 壓進低於真實鋪面的地面；無鄰近地板時回傳 `None`
+    /// 由呼叫端退回原 `fallback_z`。
+    fn neighbor_floor_spawn_hint_z(
+        &self,
+        map_id: u8,
+        x: i32,
+        y: i32,
+        column: &TileColumn,
+        fallback_z: i8,
+    ) -> Option<i8> {
+        if !column.land.is_placeholder() || Self::land_blocks_walking(&column.land) {
+            return None;
+        }
+        if Self::column_has_local_walkable_static(column, fallback_z) {
+            return None;
+        }
+        let fb = i32::from(fallback_z);
+        let mut best: Option<(i32, i8)> = None;
+        for dy in -1i32..=1 {
+            for dx in -1i32..=1 {
+                if dx == 0 && dy == 0 {
+                    continue;
+                }
+                let Some(ncol) = self.query_tile(map_id, x + dx, y + dy) else {
+                    continue;
+                };
+                for (idx, item) in ncol.statics.iter().enumerate() {
+                    let is_bridge = (item.flags & tile_flags::BRIDGE) != 0;
+                    let is_surface = (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
+                    if !is_surface
+                        || (item.flags & tile_flags::IMPASSABLE) != 0
+                        || (item.flags & tile_flags::WET) != 0
+                        || (item.flags
+                            & (tile_flags::ROOF | tile_flags::FOLIAGE | tile_flags::WALL))
+                            != 0
+                    {
+                        continue;
+                    }
+                    let step_offset = if is_bridge {
+                        i32::from(item.height) / 2
+                    } else {
+                        i32::from(item.height)
+                    };
+                    let top_z = i32::from(item.z) + step_offset;
+                    let cand = top_z.clamp(i32::from(i8::MIN), i32::from(i8::MAX));
+                    // 呼叫端已提供非零高度（登入／傳送／存檔載入）時，該高度即為權威落點：
+                    // 鄰格較高結構（如 Britain 街邊木階頂面 z=12）不得把實體向上吸附，
+                    // 否則平坦街道 z=10 會被鄰格階梯拉高。僅 `fallback_z == 0`（佔位地表
+                    // 回聲、無可信高度）時才需要以鄰格地板墊高避免沉入真實鋪面。
+                    if fb != 0 && cand > fb {
+                        continue;
+                    }
+                    // 與 `infer_placeholder_ground_z` 同款防護：不得把地面層角色拉進
+                    // 地下室負高度，也不得把地面層 NPC 拉上二樓牆楣／屋頂（>= 18）。
+                    if fb >= 0 && cand < 0 {
+                        continue;
+                    }
+                    if fb < 18 && cand >= 18 {
+                        continue;
+                    }
+                    // 鄰格地板自身須可站立，且本格於該高度須具備身高淨空
+                    if Self::surface_blocks_column(&ncol, top_z, Some(idx)) {
+                        continue;
+                    }
+                    if Self::surface_blocks_column(column, top_z, None) {
+                        continue;
+                    }
+                    let diff = (cand - fb).abs();
+                    if best.is_none_or(|(prev_diff, _)| diff < prev_diff) {
+                        best = Some((diff, cand as i8));
+                    }
+                }
+            }
+        }
+        best.map(|(_, z)| z)
     }
 
     /// 嘗試解析出生座標的合法可站立 Z 高度；若該格無地圖資料或無任何可站立表面則回傳 `None`（不寫入警告）
@@ -1808,6 +2761,17 @@ impl AssetManager {
                 fallback_z,
                 None,
             )
+            .or_else(|| {
+                // 佔位格無本地可走表面時優先參考鄰近合法靜態地板高度，
+                // 避免直接回聲 fallback_z（尤其 z=0）把出生實體壓進真實鋪面之下。
+                self.neighbor_floor_spawn_hint_z(
+                    map_id,
+                    i32::from(x),
+                    i32::from(y),
+                    &column,
+                    fallback_z,
+                )
+            })
             .unwrap_or(fallback_z);
         let surfaces = Self::collect_spawn_surfaces(&column, effective_fallback);
         if surfaces.is_empty() {
@@ -1817,6 +2781,55 @@ impl AssetManager {
         surfaces
             .into_iter()
             .min_by_key(|&sz| ((i32::from(sz) - fb).abs(), sz))
+    }
+
+    /// 驗證指定格點於高度 `z` 是否為陸地生物可站立表面。
+    ///
+    /// 純 `Wet` 水域（地表或無 `Surface`／`Bridge` 支撐的水體靜態）一律視為非法；
+    /// 水面上的木棧道／橋樑等具明確 `Surface`／`Bridge` 旗標者仍允許站立。
+    pub fn is_land_standable_at(&self, map_id: u8, x: u16, y: u16, z: i8) -> bool {
+        let Some(column) = self.query_tile(map_id, i32::from(x), i32::from(y)) else {
+            return false;
+        };
+        let iz = i32::from(z);
+        let has_explicit_surface = Self::column_has_explicit_surface_at(&column, iz);
+
+        if Self::is_water_land_tile(&column.land) && !has_explicit_surface {
+            return false;
+        }
+        // 三關卡共用判準：先做零 `query_tile` 的低成本檢查（同格裸水體靜態），再交給
+        // `placeholder_land_support_missing`（與 `can_move_step`、`is_spawn_tile_clear`
+        // 完全同源的缺口判定 + 同層陸側證據放行）。
+        if !has_explicit_surface
+            && (column
+                .statics
+                .iter()
+                .any(|item| (item.flags & tile_flags::WET) != 0)
+                || self.placeholder_land_support_missing(
+                    map_id,
+                    i32::from(x),
+                    i32::from(y),
+                    &column,
+                    z,
+                ))
+        {
+            return false;
+        }
+        // 懸空回聲高度（無鄰近同層鋪面支撐的 fallback echo，如 Britain 碼頭外側
+        // (1432,1751,10)）：與 `is_spawn_tile_clear` 共用同一份判準，避免生成端放行、
+        // 站立端拒絕的不一致（R6）。
+        if self.placeholder_echo_height_is_unsupported(
+            map_id,
+            i32::from(x),
+            i32::from(y),
+            &column,
+            z,
+        ) {
+            return false;
+        }
+
+        self.try_resolve_spawn_z(map_id, x, y, z)
+            .is_some_and(|surface_z| (i32::from(surface_z) - iz).abs() <= 2)
     }
 
     /// 佔位地表（`world-map.rpx` 無真實 Land 層）下判定水域格點是否遭陸地建築／碼頭／樹冠／障礙靜態片覆蓋
@@ -2003,19 +3016,24 @@ impl AssetManager {
             .unwrap_or(effective_fallback)
     }
 
-    /// 若來源格點正站立於具高度之靜態階梯／可站立表面頂端，推導其底面基準高度，
+    /// 若來源格點正站立於具高度之靜態階梯／可站立表面頂端，推導其可踏表面基準高度，
     /// 供步回全零佔位空地時還原地面高度（避免下階後仍漂浮於階梯頂高）。
+    ///
+    /// 橋樑／碼頭木板（`BRIDGE`）的 `item.z` 是板底緣，底緣以下通常是水面或空洞，
+    /// 直接採用會把走下木板的實體壓入板底；此類表面改以可踏頂面（`top_z`）為參考高度。
+    /// 純水平樓板／階梯（無 `BRIDGE`）仍採底緣 `item.z`，代表其坐落的地面基準。
     fn standing_static_base_z(column: &TileColumn, standing_z: i8) -> Option<i8> {
         let base_z = column
             .statics
             .iter()
             .filter_map(|item| {
+                let is_bridge = (item.flags & tile_flags::BRIDGE) != 0;
                 let is_surface = (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
                 let is_impassable = (item.flags & tile_flags::IMPASSABLE) != 0;
                 if !is_surface || is_impassable || item.height == 0 {
                     return None;
                 }
-                let step_offset = if (item.flags & tile_flags::BRIDGE) != 0 {
+                let step_offset = if is_bridge {
                     i32::from(item.height) / 2
                 } else {
                     i32::from(item.height)
@@ -2023,16 +3041,26 @@ impl AssetManager {
                 let top_z = (i32::from(item.z) + step_offset)
                     .clamp(i32::from(i8::MIN), i32::from(i8::MAX))
                     as i8;
-                (top_z == standing_z).then_some(item.z)
+                (top_z == standing_z).then_some(if is_bridge { top_z } else { item.z })
             })
             .min()?;
 
-        // 排除疊層樓梯柱（下方仍有其他可站立表面），維持樓梯頂端高度而非降回中間墊磚底緣
+        // 排除疊層樓梯柱（下方仍有其他可站立表面），維持樓梯頂端高度而非降回中間墊磚底緣。
+        // 比較各表面的可踏頂面高度：橋板自身底緣低於其頂面，不得被誤判為「下方的表面」。
         let has_surface_below = column.statics.iter().any(|item| {
-            (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0
-                && (item.flags & (tile_flags::IMPASSABLE | tile_flags::ROOF | tile_flags::FOLIAGE))
-                    == 0
-                && item.z < base_z
+            let is_bridge = (item.flags & tile_flags::BRIDGE) != 0;
+            if (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) == 0
+                || (item.flags & (tile_flags::IMPASSABLE | tile_flags::ROOF | tile_flags::FOLIAGE))
+                    != 0
+            {
+                return false;
+            }
+            let step_offset = if is_bridge {
+                i32::from(item.height) / 2
+            } else {
+                i32::from(item.height)
+            };
+            i32::from(item.z) + step_offset < i32::from(base_z)
         });
         if has_surface_below {
             None
@@ -2042,6 +3070,7 @@ impl AssetManager {
     }
 
     /// 檢查從 `(from_x, from_y, from_z)` 單步移動至 `(to_x, to_y)` 是否合法，並回傳落點 Z 高度
+    #[allow(clippy::too_many_arguments)]
     pub fn can_move_step(
         &self,
         map_id: u8,
@@ -2050,6 +3079,32 @@ impl AssetManager {
         from_z: i8,
         to_x: i32,
         to_y: i32,
+    ) -> Option<MoveStepResolution> {
+        self.can_move_step_for_body(
+            map_id,
+            from_x,
+            from_y,
+            from_z,
+            to_x,
+            to_y,
+            MoveBody::PLAYER,
+        )
+    }
+
+    /// 依生物體型（淨空高度與步高上限）檢查單步移動是否合法。
+    ///
+    /// [`MoveBody::PLAYER`] 與 [`Self::can_move_step`] 行為完全一致；小型動物以較矮淨空
+    /// 與較低步高判定，不得攀爬人類可跨越的坡緣或矮牆。
+    #[allow(clippy::too_many_arguments)]
+    pub fn can_move_step_for_body(
+        &self,
+        map_id: u8,
+        from_x: i32,
+        from_y: i32,
+        from_z: i8,
+        to_x: i32,
+        to_y: i32,
+        body: MoveBody,
     ) -> Option<MoveStepResolution> {
         let Some(target_col) = self.query_tile(map_id, to_x, to_y) else {
             // 區塊缺失／損毀時無地表與靜態物資料可驗證，一律拒絕步進；
@@ -2067,19 +3122,81 @@ impl AssetManager {
         } else {
             from_z
         };
-        let target_land_hint_z = self
-            .infer_placeholder_ground_z(map_id, to_x, to_y, &target_col, base_land_hint_z, None)
-            .unwrap_or(base_land_hint_z);
-        let new_z = Self::pick_reachable_surface(&target_col, from_z, target_land_hint_z)?;
+        // 佔位地表格點若自身 Land Z 高於由鄰格結構推導的地面，且該格具備陸側乾燥證據
+        // （1 格內同層乾燥鄰格／貼地建築）並有足夠淨空，視為岸上石板／泥土地面，採用自身
+        // Land Z。這讓碼頭木板 (1485,1745,z=-2) 能自然跨上北側石板地 z=0，也讓荒野海岸的
+        // 獨立棧橋踏上乾燥泥土地；無陸側證據的海面空格（如 Britain 碼頭外側 x=1437,y=1753）
+        // 仍不得被抬成可站立地面。建築證據一律經 `placeholder_has_ground_building` 的高度
+        // 界線過濾，避免二樓屋簷把外海空白格背書成岸帶。
+        let land_lift_z = if target_col.land.is_placeholder()
+            && Self::surface_within_step_range_for_body(
+                i32::from(from_z),
+                target_col.land.z,
+                body,
+            )
+            && !Self::surface_blocks_column_for_height(
+                &target_col,
+                i32::from(target_col.land.z),
+                None,
+                body.height,
+            )
+            && (Self::column_has_ground_building(&target_col, target_col.land.z)
+                || self.placeholder_touches_dry_land(
+                    map_id,
+                    to_x,
+                    to_y,
+                    &target_col,
+                    target_col.land.z,
+                ))
+        {
+            Some(target_col.land.z)
+        } else {
+            None
+        };
+        let target_land_hint_z = match self.infer_placeholder_ground_z(
+            map_id,
+            to_x,
+            to_y,
+            &target_col,
+            base_land_hint_z,
+            None,
+        ) {
+            Some(inferred) => land_lift_z.filter(|&lift| lift > inferred).unwrap_or(inferred),
+            None => land_lift_z
+                .filter(|&lift| lift > base_land_hint_z)
+                .unwrap_or(base_land_hint_z),
+        };
+        let new_z = Self::pick_reachable_surface_for_body(
+            &target_col,
+            from_z,
+            target_land_hint_z,
+            body,
+        )?;
+        let new_z =
+            self.clamp_unsupported_placeholder_fall(map_id, to_x, to_y, &target_col, from_z, new_z);
+        // 佔位格若缺乏明確 Surface 支撐（純水域／水面上空／碼頭岸壁地底／開放海域缺口），
+        // 三關卡一律不可站上：此處與 `is_land_standable_at`／`is_spawn_tile_clear` 共用
+        // 同一份 `placeholder_land_support_missing` 判準，且不再有「移動端寬鬆」的分支——
+        // 只要能走上該格，站立／生成驗證就必然認可同一格，反之亦然（R1/R6）。
+        if self.placeholder_land_support_missing(map_id, to_x, to_y, &target_col, new_z) {
+            return None;
+        }
 
         let dx = to_x - from_x;
         let dy = to_y - from_y;
-        // 對角線移動：檢查兩側正交鄰格是否皆可通過，防止斜角穿牆
+        // 對角線移動：檢查兩側正交鄰格是否皆可通過，防止斜角穿牆；
+        // 並限制兩側表面與落點的高差，避免沿 45° 陡崖角落逐格斜向攀爬。
         if dx.abs() == 1 && dy.abs() == 1 {
             for (sx, sy) in [(to_x, from_y), (from_x, to_y)] {
                 match self.query_tile(map_id, sx, sy) {
                     Some(side) => {
-                        Self::pick_reachable_surface(&side, from_z, base_land_hint_z)?;
+                        let side_z =
+                            Self::pick_reachable_surface_for_body(&side, from_z, base_land_hint_z, body)?;
+                        if (i32::from(side_z) - i32::from(new_z)).abs()
+                            > MAX_DIAGONAL_CORNER_STEP_Z
+                        {
+                            return None;
+                        }
                     }
                     // 側格缺塊時無法驗證淨空，對角步進一律拒絕（含越界側格）
                     None => return None,
@@ -2088,6 +3205,66 @@ impl AssetManager {
         }
 
         Some(MoveStepResolution { new_z })
+    }
+
+    /// 彙整指定格點上的動態世界物件，判斷是否於站立高度 `standing_z` 阻擋角色。
+    pub fn dynamic_obstacles_block(
+        obstacles: &[DynamicObstacle],
+        map_id: u8,
+        x: i32,
+        y: i32,
+        standing_z: i8,
+    ) -> bool {
+        let standing_z = i32::from(standing_z);
+        obstacles
+            .iter()
+            .any(|item| item.map_id == map_id && item.x == x && item.y == y && item.blocks_at(standing_z))
+    }
+
+    /// 與 [`Self::can_move_step`] 相同，但額外彙整目標格與斜向兩側正交格的動態世界物件
+    /// （`World Items`，含門扇）進行 16 單位身高淨空與開門狀態判定。
+    #[allow(clippy::too_many_arguments)]
+    pub fn can_move_step_with_obstacles(
+        &self,
+        map_id: u8,
+        from_x: i32,
+        from_y: i32,
+        from_z: i8,
+        to_x: i32,
+        to_y: i32,
+        obstacles: &[DynamicObstacle],
+    ) -> Option<MoveStepResolution> {
+        let resolution = self.can_move_step(map_id, from_x, from_y, from_z, to_x, to_y)?;
+
+        // 目標格：以實際落點 Z 檢查動態物件垂直區間。
+        if Self::dynamic_obstacles_block(obstacles, map_id, to_x, to_y, resolution.new_z) {
+            return None;
+        }
+
+        // 斜向移動：兩側正交格也不得被動態障礙（含關閉的門扇）封死。
+        let dx = to_x - from_x;
+        let dy = to_y - from_y;
+        if dx.abs() == 1 && dy.abs() == 1 {
+            for (sx, sy) in [(to_x, from_y), (from_x, to_y)] {
+                if Self::dynamic_obstacles_block(obstacles, map_id, sx, sy, from_z) {
+                    return None;
+                }
+            }
+        }
+
+        Some(resolution)
+    }
+
+    /// 無鎖查詢物品圖形（`item_id`）的 TileData 碰撞資訊 `(flags, height)`。
+    ///
+    /// 未載入 TileData（純記憶體測試地形）時回傳 `None`，呼叫端應退回既有靜態／門扇判定。
+    pub fn item_collision_trait(&self, item_id: u16) -> Option<(u64, u8)> {
+        match &self.terrain_world {
+            Some(TerrainWorld::Rpx { tile_data, .. }) => {
+                tile_data.as_ref().map(|table| table.item_trait(item_id))
+            }
+            _ => None,
+        }
     }
 
     /// 檢查水生／兩棲生物從 `(from_x, from_y, from_z)` 單步游動至 `(to_x, to_y)` 是否合法，並回傳水面 Z 高度
@@ -2152,7 +3329,27 @@ impl AssetManager {
         // 在佔位空地（無低處結構靜態物）撞擊坐落於高台地的實心承重牆（如 B 城 z=20 城牆）時，
         // 若伺服器端 cur_z 低於牆基高度，直接對齊至牆基高度回彈，避免 0x21 將 ClassicUO 客戶端壓入地下卡死。
         // （門框上方過梁如 (1471, 1695) height=3 不會命中 lowest_grounded_wall_z，絕不誤彈至屋頂。）
-        if cur_col.land.is_placeholder()
+        // 真實 land 上線後（佔位格已近乎為 0），同一情境改以「實地高度」為牆基參照：
+        // 城牆／門檻坐落於 z=10、z=20 等真實地面時，仍須把回彈點對齊到牆基，
+        // 否則會退回 cur_z=0（等於讓 NPC／玩家在地面下通過門洞）。
+        // 為避免誤彈至屋頂，非佔位格額外要求牆基與實地高度相差 <= 5。
+        let ground_ref = if cur_col.land.is_placeholder() {
+            None
+        } else {
+            Some(
+                self.try_resolve_spawn_z(map_id, cur_x as u16, cur_y as u16, cur_col.land.z)
+                    .unwrap_or(cur_col.land.z),
+            )
+        };
+        let wall_sits_on_ground = match ground_ref {
+            None => true,
+            Some(gz) => {
+                self.query_tile(map_id, blocked_x, blocked_y)
+                    .and_then(|c| Self::lowest_grounded_wall_z(&c))
+                    .is_some_and(|wz| (i32::from(wz) - i32::from(gz)).abs() <= 5)
+            }
+        };
+        if wall_sits_on_ground
             && !Self::land_blocks_walking(&cur_col.land)
             && let Some(blocked_col) = self.query_tile(map_id, blocked_x, blocked_y)
             && let Some(wall_z) = Self::lowest_grounded_wall_z(&blocked_col)
@@ -2332,20 +3529,103 @@ impl AssetManager {
         best.filter(|&z| z != base_z)
     }
 
-    fn pick_reachable_surface(column: &TileColumn, from_z: i8, land_hint_z: i8) -> Option<i8> {
-        let entries = Self::resolve_walkable_surface_entries(column, land_hint_z);
+    /// 依生物體型挑選可由 `from_z` 單步抵達的表面高度。
+    fn pick_reachable_surface_for_body(
+        column: &TileColumn,
+        from_z: i8,
+        land_hint_z: i8,
+        body: MoveBody,
+    ) -> Option<i8> {
+        let entries =
+            Self::resolve_walkable_surface_entries_for_height(column, land_hint_z, body.height);
         let cur = i32::from(from_z);
         if let Some(reachable) = entries
             .iter()
             .copied()
-            .filter(|&surface| Self::surface_within_step_range_for_surface(cur, surface))
+            .filter(|&surface| {
+                Self::surface_within_step_range_for_surface(cur, surface, body)
+            })
+            // 禁止由上方樓板／斜坡穿透被覆蓋的深層 Land Z（洞穴底、地下室底層）
+            .filter(|&surface| !Self::land_floor_is_covered_below(column, surface, cur))
             .min_by_key(|&surface| ((i32::from(surface.z) - cur).abs(), surface.z))
         {
             return Some(reachable.z);
         }
 
         let surfaces: Vec<i8> = entries.into_iter().map(|s| s.z).collect();
-        Self::resolve_ground_below_overhead_floors(column, cur, land_hint_z, &surfaces)
+        Self::resolve_ground_below_overhead_floors(column, cur, land_hint_z, &surfaces, body)
+    }
+
+    /// 判斷候選 Land 地表是否為「上方已有可站立 Static 樓板覆蓋」的下層地面。
+    ///
+    /// 此情境代表該 Land Z 屬於被樓板封住的洞穴／地下室底層，角色不得由上方直接
+    /// 穿透 Surface 墜入（避免落地後爬升高度差 > `MAX_STEP_UP` 而永久卡死）。
+    /// 角色本來就位於下層（`cur <= 地表高度`）時不受限制。
+    fn land_floor_is_covered_below(
+        column: &TileColumn,
+        surface: WalkableSurface,
+        cur: i32,
+    ) -> bool {
+        if !surface.is_land {
+            return false;
+        }
+        let cz = i32::from(surface.z);
+        if cz >= cur {
+            return false;
+        }
+        column.statics.iter().any(|item| {
+            let is_surface = (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
+            let is_blocked = (item.flags
+                & (tile_flags::IMPASSABLE | tile_flags::ROOF | tile_flags::FOLIAGE))
+                != 0;
+            if !is_surface || is_blocked {
+                return false;
+            }
+            let step_offset = if (item.flags & tile_flags::BRIDGE) != 0 {
+                i32::from(item.height) / 2
+            } else {
+                i32::from(item.height)
+            };
+            i32::from(item.z) + step_offset > cz
+        })
+    }
+
+    /// 佔位地表（無真實 Land Z）上，若落點較目前高度「大幅」下墜且目標格與鄰格皆無
+    /// Static 地板支撐，視為無底深坑／未知地勢；保留來源高度，避免伺服器把角色壓入
+    /// 客戶端真實地表以下而鎖死。小幅度下階（階梯、碼頭木板）不受影響。
+    fn clamp_unsupported_placeholder_fall(
+        &self,
+        map_id: u8,
+        x: i32,
+        y: i32,
+        column: &TileColumn,
+        from_z: i8,
+        new_z: i8,
+    ) -> i8 {
+        if !column.land.is_placeholder()
+            || new_z >= from_z
+            || i32::from(from_z) - i32::from(new_z) <= MAX_STATIC_SURFACE_STEP_DOWN
+            || Self::column_has_explicit_surface_at(column, i32::from(new_z))
+        {
+            return new_z;
+        }
+        for dy in -1i32..=1 {
+            for dx in -1i32..=1 {
+                if dx == 0 && dy == 0 {
+                    continue;
+                }
+                let Some(neighbor) = self.query_tile(map_id, x + dx, y + dy) else {
+                    continue;
+                };
+                let supported = Self::column_has_explicit_surface_at(&neighbor, i32::from(new_z))
+                    || (!neighbor.land.is_placeholder()
+                        && i32::from(neighbor.land.z) == i32::from(new_z));
+                if supported {
+                    return new_z;
+                }
+            }
+        }
+        from_z
     }
 
     /// 判斷目標表面高度是否落在單步可攀升／可落下範圍內
@@ -2355,16 +3635,25 @@ impl AssetManager {
         s <= cur + MAX_STEP_UP && cur - s <= MAX_STEP_DOWN
     }
 
-    /// 依表面類型判斷單步可攀升／可落下範圍（純水平樓板限制單步爬升為 `MAX_STATIC_SURFACE_STEP_UP`、下落為 `MAX_STATIC_SURFACE_STEP_DOWN`）
+    /// 依表面類型判斷單步可攀升／可落下範圍（真實 Land／橋樑斜坡與純水平樓板各有限制，
+    /// 並受生物體型步高上限約束）
     #[inline]
-    fn surface_within_step_range_for_surface(cur: i32, surface: WalkableSurface) -> bool {
+    fn surface_within_step_range_for_surface(
+        cur: i32,
+        surface: WalkableSurface,
+        body: MoveBody,
+    ) -> bool {
         let s = i32::from(surface.z);
-        let (max_up, max_down) = if surface.is_ramp_or_land {
-            (MAX_STEP_UP, MAX_STEP_DOWN)
-        } else {
-            (MAX_STATIC_SURFACE_STEP_UP, MAX_STATIC_SURFACE_STEP_DOWN)
-        };
+        let max_up = surface.max_step_up.min(body.max_step_up);
+        let max_down = surface.max_step_down.min(body.max_step_down);
         s <= cur + max_up && cur - s <= max_down
+    }
+
+    /// 以生物體型步高上限判斷目標表面高度是否落在單步可攀升／可落下範圍內
+    #[inline]
+    fn surface_within_step_range_for_body(cur: i32, surface_z: i8, body: MoveBody) -> bool {
+        let s = i32::from(surface_z);
+        s <= cur + body.max_step_up && cur - s <= body.max_step_down
     }
 
     /// 佔位地表上的樓板／牆面走道（非橋樑斜坡）若全部高於單步可攀升高度，
@@ -2376,6 +3665,7 @@ impl AssetManager {
         cur: i32,
         land_hint_z: i8,
         surfaces: &[i8],
+        body: MoveBody,
     ) -> Option<i8> {
         if surfaces.is_empty()
             || !column.land.is_placeholder()
@@ -2384,7 +3674,10 @@ impl AssetManager {
             return None;
         }
         // 僅處理「地板在頭頂」的情境；表面在腳下過深處時不憑空鋪地面，避免懸空行走
-        if !surfaces.iter().all(|&sz| i32::from(sz) > cur + MAX_STEP_UP) {
+        if !surfaces
+            .iter()
+            .all(|&sz| i32::from(sz) > cur + body.max_step_up)
+        {
             return None;
         }
         // 橋樑／階梯斜坡若起點位於頭頂上方（完全高於人物淨空），下方仍可通行地面；
@@ -2392,19 +3685,20 @@ impl AssetManager {
         let has_low_bridge = column.statics.iter().any(|item| {
             (item.flags & tile_flags::BRIDGE) != 0
                 && (item.flags & tile_flags::IMPASSABLE) == 0
-                && i32::from(item.z) < cur + PLAYER_HEIGHT
+                && i32::from(item.z) < cur + body.height
         });
         let has_walkable_floor = !has_low_bridge
             && column.statics.iter().any(|item| {
                 (item.flags & tile_flags::SURFACE) != 0
                     && (item.flags & tile_flags::IMPASSABLE) == 0
                     && ((item.flags & tile_flags::BRIDGE) == 0
-                        || i32::from(item.z) >= cur + PLAYER_HEIGHT)
+                        || i32::from(item.z) >= cur + body.height)
             });
-        if !has_walkable_floor || !Self::surface_within_step_range(cur, land_hint_z) {
+        if !has_walkable_floor || !Self::surface_within_step_range_for_body(cur, land_hint_z, body) {
             return None;
         }
-        if Self::surface_blocks_column(column, i32::from(land_hint_z), None) {
+        if Self::surface_blocks_column_for_height(column, i32::from(land_hint_z), None, body.height)
+        {
             return None;
         }
         Some(land_hint_z)
@@ -2688,6 +3982,169 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
+    fn wall_cap_surface_never_walkable_and_blocks_all_cz() {
+        // P1/P4：帶 SURFACE 的牆帽（WALL｜IMPASSABLE）不得成為可踏表面，
+        // 且於任何腳底高度（不限 cz == 0）與身體區間重疊即阻擋，
+        // 防止老鼠等小型生物沿低矮牆帽（z > 0）逐階往上爬。
+        let mut terrain = MemoryTerrain::new().with_flat_map(0, 20, 20, 0);
+        // (11, 10)：牆帽 z=8..12
+        terrain = terrain.with_tile(
+            0,
+            11,
+            10,
+            TileColumn {
+                land: LandTileSample {
+                    terrain_id: 0,
+                    z: 0,
+                    flags: 0,
+                },
+                statics: vec![StaticTileSample {
+                    item_id: 0x0004,
+                    z: 8,
+                    height: 4,
+                    hue: 0,
+                    flags: tile_flags::SURFACE | tile_flags::WALL | tile_flags::IMPASSABLE,
+                }],
+            },
+        );
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        // 貼地（cz == 0）不得踏上牆帽格
+        assert!(
+            assets.can_move_step(0, 10, 10, 0, 11, 10).is_none(),
+            "貼地不得踏上牆帽格"
+        );
+        // 高處（cz > 0，如回聲高度 10）身體與牆帽重疊同樣不得踏上
+        assert!(
+            assets.can_move_step(0, 10, 10, 10, 11, 10).is_none(),
+            "高處身體與牆帽重疊同樣不得踏上"
+        );
+        // 牆帽格自身解析不出任何可站立出生表面
+        assert_eq!(
+            assets.try_resolve_spawn_z(0, 11, 10, 8),
+            None,
+            "牆帽格不得解析出可站立出生表面"
+        );
+    }
+
+    #[test]
+    fn high_roof_eave_surface_is_not_walkable() {
+        // P1：高處屋簷／壓簷（帶 ROOF 的 SURFACE 片）不得成為可踏表面；
+        // 出生解析應落至其下方地表，而非屋簷頂面。
+        let mut terrain = MemoryTerrain::new().with_flat_map(0, 20, 20, 0);
+        terrain = terrain.with_tile(
+            0,
+            11,
+            10,
+            TileColumn {
+                land: LandTileSample {
+                    terrain_id: 0,
+                    z: 0,
+                    flags: 0,
+                },
+                statics: vec![StaticTileSample {
+                    item_id: 0x1495,
+                    z: 18,
+                    height: 3,
+                    hue: 0,
+                    flags: tile_flags::SURFACE | tile_flags::ROOF | tile_flags::IMPASSABLE,
+                }],
+            },
+        );
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        assert!(
+            assets.can_move_step(0, 10, 10, 18, 11, 10).is_none(),
+            "屋簷格不得被踏上（即使來源高度與屋簷同層）"
+        );
+        // 出生請求高度懸浮於屋簷下方（z=10）時，解析應退回下方地表而非屋簷
+        assert_eq!(
+            assets.try_resolve_spawn_z(0, 11, 10, 10),
+            Some(0),
+            "屋簷下的出生高度應落至地表"
+        );
+    }
+
+    #[test]
+    fn spawn_z_prefers_neighbor_static_floor_over_placeholder_echo() {
+        // P2：佔位格自身無本地可走表面時，出生 Z 優先參考鄰近合法靜態地板高度，
+        // 不再直接回聲 fallback_z（尤其 z=0）把 NPC 壓進真實鋪面之下。
+        let mut terrain = MemoryTerrain::new().with_flat_map(0, 20, 20, 0);
+        // (10, 10)：純佔位空格（無任何靜態）；(11, 10)：鄰格合法地板 z=12
+        terrain = terrain.with_tile(
+            0,
+            10,
+            10,
+            TileColumn {
+                land: LandTileSample {
+                    terrain_id: 0,
+                    z: 0,
+                    flags: 0,
+                },
+                statics: Vec::new(),
+            },
+        );
+        terrain = terrain.with_tile(
+            0,
+            11,
+            10,
+            TileColumn {
+                land: LandTileSample {
+                    terrain_id: 0,
+                    z: 0,
+                    flags: 0,
+                },
+                statics: vec![StaticTileSample {
+                    item_id: 0x0409,
+                    z: 12,
+                    height: 0,
+                    hue: 0,
+                    flags: tile_flags::SURFACE,
+                }],
+            },
+        );
+        let assets = AssetManager::from_memory_terrain(terrain);
+        assert_eq!(
+            assets.try_resolve_spawn_z(0, 10, 10, 0),
+            Some(12),
+            "佔位空格應採用鄰近地板 z=12 而非回聲 z=0"
+        );
+
+        // 孤立佔位格（鄰近無任何地板）維持回聲相容行為
+        let isolated =
+            AssetManager::from_memory_terrain(MemoryTerrain::new().with_flat_map(0, 20, 20, 0));
+        assert_eq!(isolated.try_resolve_spawn_z(0, 5, 5, 0), Some(0));
+
+        // 鄰格二樓地板（>= 18）不得把地面層出生拉上高處
+        let mut high = MemoryTerrain::new().with_flat_map(0, 20, 20, 0);
+        high = high.with_tile(
+            0,
+            11,
+            10,
+            TileColumn {
+                land: LandTileSample {
+                    terrain_id: 0,
+                    z: 0,
+                    flags: 0,
+                },
+                statics: vec![StaticTileSample {
+                    item_id: 0x0409,
+                    z: 25,
+                    height: 0,
+                    hue: 0,
+                    flags: tile_flags::SURFACE,
+                }],
+            },
+        );
+        let assets_high = AssetManager::from_memory_terrain(high);
+        assert_eq!(
+            assets_high.try_resolve_spawn_z(0, 10, 10, 0),
+            Some(0),
+            "高處鄰格地板不得拉升地面層出生"
+        );
+    }
+
+    #[test]
     fn test_asset_manager_los_wall_open_and_bounds() {
         let wall = TileColumn {
             land: LandTileSample {
@@ -2891,6 +4348,78 @@ mod tests {
         assert!(assets.can_move_step(0, 0, 0, 10, -1, 0).is_none());
     }
 
+    fn obstacle(x: i32, y: i32, z: i8, height: u8, flags: u64) -> DynamicObstacle {
+        DynamicObstacle {
+            map_id: 0,
+            x,
+            y,
+            z,
+            height,
+            flags,
+            is_open: false,
+        }
+    }
+
+    #[test]
+    fn test_dynamic_obstacle_height_clearance_and_open_door_exemption() {
+        let terrain = MemoryTerrain::new().with_flat_map(0, 32, 32, 0);
+        let assets = AssetManager::from_memory_terrain(terrain);
+        let step = |obstacles: &[DynamicObstacle]| {
+            assets.can_move_step_with_obstacles(0, 10, 10, 0, 11, 10, obstacles)
+        };
+
+        // 同層實心牆（z=0、高 20）與角色 [0,16) 重疊 → 阻擋
+        assert!(step(&[obstacle(11, 10, 0, 20, tile_flags::IMPASSABLE)]).is_none());
+        // 高空天花板（z=20）不與角色身高區間重疊 → 允許通過
+        assert!(step(&[obstacle(11, 10, 20, 20, tile_flags::IMPASSABLE)]).is_some());
+        // 純可站立平面地板即使帶 IMPASSABLE 也不阻擋
+        assert!(
+            step(&[obstacle(
+                11,
+                10,
+                0,
+                0,
+                tile_flags::IMPASSABLE | tile_flags::SURFACE
+            )])
+            .is_some()
+        );
+
+        // 已開啟的門扇豁免；關閉的門扇保留阻擋
+        let mut open_door = obstacle(11, 10, 0, 20, tile_flags::IMPASSABLE | tile_flags::WALL);
+        open_door.is_open = true;
+        assert!(step(&[open_door]).is_some());
+        assert!(
+            step(&[obstacle(
+                11,
+                10,
+                0,
+                20,
+                tile_flags::IMPASSABLE | tile_flags::WALL
+            )])
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn test_diagonal_dynamic_corner_block_rejects_step() {
+        let terrain = MemoryTerrain::new().with_flat_map(0, 32, 32, 0);
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        // 斜向 (10,10)->(11,11)：兩側正交格 (11,10)/(10,11) 被封死時禁止斜切
+        let sides = [
+            obstacle(11, 10, 0, 20, tile_flags::IMPASSABLE | tile_flags::WALL),
+            obstacle(10, 11, 0, 20, tile_flags::IMPASSABLE | tile_flags::WALL),
+        ];
+        assert!(assets
+            .can_move_step_with_obstacles(0, 10, 10, 0, 11, 11, &sides)
+            .is_none());
+
+        // 任一側正交格被實體障礙封死即拒絕，避免沿牆角斜切穿入建築
+        assert!(assets
+            .can_move_step_with_obstacles(0, 10, 10, 0, 11, 11, &sides[..1])
+            .is_none());
+    }
+
     #[test]
     fn test_missing_block_step_is_rejected() {
         let terrain = MemoryTerrain::new()
@@ -2913,9 +4442,100 @@ mod tests {
     }
 
     #[test]
+    fn test_get_average_z_uses_flattest_diagonal() {
+        // 全平坦：四頂點同高
+        assert_eq!(WorldMap::average_land_quad(10, 10, 10, 10), 10);
+        // 兩組對角線高差相同時取 (本格, 右下) 平均，而非單一左上角頂點 Z
+        assert_eq!(WorldMap::average_land_quad(20, 0, 20, 0), 10);
+        // 陡坡交界：取較平緩的左右對角線平均（10,10），不得回傳左上角 20
+        assert_eq!(WorldMap::average_land_quad(20, 10, 10, 0), 10);
+        // 緩坡：(本格, 右下) 平均 11
+        assert_eq!(WorldMap::average_land_quad(10, 11, 13, 12), 11);
+        // 負值向下取整（ServUO FloorAverage）
+        assert_eq!(WorldMap::average_land_quad(-3, -3, -3, -2), -3);
+        assert_eq!(WorldMap::average_land_quad(-21, -21, -20, -20), -21);
+    }
+
+    #[test]
+    fn test_can_move_step_blocks_penetrating_covered_cave_floor() {
+        // 模擬地表樓板 z=10 覆蓋的挖深地底 Land z=-20（洞穴底層）：由 z=0 上方不得穿透墜入
+        let terrain = MemoryTerrain::new()
+            .with_flat_map(0, 32, 32, 0)
+            .with_tile(
+                0,
+                11,
+                10,
+                TileColumn {
+                    land: LandTileSample {
+                        terrain_id: 3,
+                        z: -20,
+                        flags: 0,
+                    },
+                    statics: vec![StaticTileSample {
+                        item_id: 0x04A9,
+                        z: 10,
+                        height: 0,
+                        hue: 0,
+                        flags: tile_flags::SURFACE,
+                    }],
+                },
+            );
+        let assets = AssetManager::from_memory_terrain(terrain);
+        // 地底 -20 雖在 MAX_STEP_DOWN(20) 內，但被上方 Surface 覆蓋，不得穿透
+        assert!(assets.can_move_step(0, 10, 10, 0, 11, 10).is_none());
+    }
+
+    #[test]
+    fn test_can_move_step_new_haven_3501_2507_does_not_sink_into_void() {
+        // Trammel (3501, 2507) 周邊：目標格為無 Land 高度之佔位資料且無任何 Static Surface，
+        // 鄰格城牆牆基 z=0 不得把 z=16 的角色往下拉入無支撐的虛空地層。
+        let terrain = MemoryTerrain::new()
+            .with_flat_map(1, 3600, 2600, 16)
+            .with_tile(
+                1,
+                3501,
+                2507,
+                TileColumn {
+                    land: LandTileSample {
+                        terrain_id: 0,
+                        z: 0,
+                        flags: 0,
+                    },
+                    statics: Vec::new(),
+                },
+            )
+            .with_tile(
+                1,
+                3501,
+                2508,
+                TileColumn {
+                    land: LandTileSample {
+                        terrain_id: 3,
+                        z: 16,
+                        flags: 0,
+                    },
+                    statics: vec![StaticTileSample {
+                        item_id: 0x0022,
+                        z: 0,
+                        height: 20,
+                        hue: 0,
+                        flags: tile_flags::WALL | tile_flags::IMPASSABLE,
+                    }],
+                },
+            );
+        let assets = AssetManager::from_memory_terrain(terrain);
+        let res = assets.can_move_step(1, 3500, 2507, 16, 3501, 2507);
+        assert_eq!(
+            res.map(|r| r.new_z),
+            Some(16),
+            "佔位虛空格不得把角色下墜 16 單位至無支撐地層"
+        );
+    }
+
+    #[test]
     fn test_memory_terrain_step_height_walls_water_bridge_and_diagonal() {
         let mut terrain = MemoryTerrain::new().with_flat_map(0, 64, 64, 0);
-        // (11, 10) 可攀升高度 z=16 (<= MAX_STEP_UP)
+        // (11, 10) 可攀升高度 z=10 (<= MAX_LAND_STEP_UP)
         terrain = terrain.with_tile(
             0,
             11,
@@ -2923,13 +4543,13 @@ mod tests {
             TileColumn {
                 land: LandTileSample {
                     terrain_id: 3,
-                    z: 16,
+                    z: 10,
                     flags: 0,
                 },
                 statics: Vec::new(),
             },
         );
-        // (12, 10) 過高懸崖 z=35 (35 - 16 = 19 > MAX_STEP_UP)
+        // (12, 10) 過高懸崖 z=35 (35 - 10 = 25 > MAX_LAND_STEP_UP)
         terrain = terrain.with_tile(
             0,
             12,
@@ -3000,13 +4620,13 @@ mod tests {
 
         let assets = AssetManager::from_memory_terrain(terrain);
 
-        // 爬升 z=0 -> z=16 成功
+        // 爬升 z=0 -> z=10 成功（真實 Land 上限）
         assert_eq!(
             assets.can_move_step(0, 10, 10, 0, 11, 10),
-            Some(MoveStepResolution { new_z: 16 })
+            Some(MoveStepResolution { new_z: 10 })
         );
-        // 攀登過高懸崖 z=16 -> z=35 失敗
-        assert!(assets.can_move_step(0, 11, 10, 16, 12, 10).is_none());
+        // 攀登過高懸崖 z=10 -> z=35 失敗
+        assert!(assets.can_move_step(0, 11, 10, 10, 12, 10).is_none());
         // 撞牆失敗
         assert!(assets.can_move_step(0, 10, 10, 0, 10, 11).is_none());
         // 踏入純水域失敗
@@ -3018,6 +4638,221 @@ mod tests {
         );
         // 對角線穿牆防呆：從 (10, 10) 斜走至 (11, 11)，因側格 (10, 11) 是牆壁故受阻
         assert!(assets.can_move_step(0, 10, 10, 0, 11, 11).is_none());
+    }
+
+    #[test]
+    fn test_placeholder_water_void_is_not_walkable_but_plank_over_water_is() {
+        let placeholder = |statics: Vec<StaticTileSample>| TileColumn {
+            land: LandTileSample {
+                terrain_id: 0,
+                z: 0,
+                flags: 0,
+            },
+            statics,
+        };
+        let plank = || StaticTileSample {
+            item_id: 0x07CD,
+            z: -3,
+            height: 1,
+            hue: 0,
+            flags: tile_flags::SURFACE | tile_flags::BACKGROUND,
+        };
+        let water = || StaticTileSample {
+            item_id: 0x1796,
+            z: -5,
+            height: 0,
+            hue: 0,
+            flags: tile_flags::WET | tile_flags::IMPASSABLE,
+        };
+        let mut terrain = MemoryTerrain::new().with_flat_map(1, 32, 32, 0);
+        // 碼頭木板（表面 z=-2）與周邊靜態地板鋪設區
+        for (x, y) in [(10u16, 10u16), (9, 9), (9, 10), (9, 11), (11, 9), (11, 10)] {
+            terrain = terrain.with_tile(1, x, y, placeholder(vec![plank()]));
+        }
+        // (11, 10) 木棧道疊在水面上 → 具 Surface 支撐可通行
+        terrain = terrain.with_tile(1, 11, 10, placeholder(vec![water(), plank()]));
+        // (10, 11) 僅有純水體靜態 → 不可通行
+        terrain = terrain.with_tile(1, 10, 11, placeholder(vec![water()]));
+        // (10, 9) 空白佔位格（無真實 Land、無 Surface 支撐）→ 不可由碼頭木板踏入
+        terrain = terrain.with_tile(1, 10, 9, placeholder(Vec::new()));
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        // 從碼頭木板跨出到無明確 Surface 支撐的佔位格（碼頭岸壁地底／水面上空）→ 拒絕
+        assert!(
+            assets.can_move_step(1, 10, 10, -2, 10, 9).is_none(),
+            "無 Surface 支撐的佔位格不得由碼頭木板踏入"
+        );
+        // 純水域 → 拒絕
+        assert!(
+            assets.can_move_step(1, 10, 10, -2, 10, 11).is_none(),
+            "純 Wet 水域不得讓陸地生物踏入"
+        );
+        // 疊加在水面且具 Surface 的靜態木棧道 → 允許
+        assert_eq!(
+            assets.can_move_step(1, 10, 10, -2, 11, 10),
+            Some(MoveStepResolution { new_z: -2 }),
+            "水面上的靜態木棧道應可站立"
+        );
+    }
+
+    /// 由碼頭木板跨向「緊鄰岸上實陸的泥土缺口」應放行，但同一條件的海面缺口仍須阻擋：
+    /// 目標佔位格落腳高度等於自身 Land 高度，且具備陸側乾燥證據（同層空白內陸鄰格、
+    /// 同層可站立鋪面或同層貼地建築）。木板底下被結構覆蓋的水體不得計入開放海面，
+    /// 否則碼頭旁的岸帶會被誤判為外海而要求繞行。
+    #[test]
+    fn test_plank_to_adjacent_dry_dirt_gap_is_walkable() {
+        let placeholder = |statics: Vec<StaticTileSample>| TileColumn {
+            land: LandTileSample {
+                terrain_id: 0,
+                z: 0,
+                flags: 0,
+            },
+            statics,
+        };
+        let plank = || StaticTileSample {
+            item_id: 0x07CD,
+            z: -3,
+            height: 1,
+            hue: 0,
+            flags: tile_flags::SURFACE,
+        };
+        let water = || StaticTileSample {
+            item_id: 0x1796,
+            z: -5,
+            height: 0,
+            hue: 0,
+            flags: tile_flags::WET | tile_flags::IMPASSABLE,
+        };
+
+        // 以 (11,10) 為中心鋪滿半徑 2 的空白佔位陸地（無鋪面、無結構），
+        // 避免記憶體地形預設的非佔位地表被誤判為「岸上可走鋪面」。
+        // 注意：此 fixture 刻意不含任何 WALL／ROOF（R1），陸側證據只能來自乾燥鄰格本身。
+        let build = |with_wet_neighbor: bool| {
+            let mut terrain = MemoryTerrain::new().with_flat_map(0, 32, 32, 0);
+            for y in 8u16..=12 {
+                for x in 9u16..=13 {
+                    terrain = terrain.with_tile(0, x, y, placeholder(Vec::new()));
+                }
+            }
+            // 碼頭木板 (10,10) 表面 z=-2；此處不放任何 WALL／ROOF 作為抬升證據
+            terrain = terrain.with_tile(0, 10, 10, placeholder(vec![plank()]));
+            // 海面水體僅出現在被木板覆蓋的 (13,10)（碼頭底下的水體），不屬開放海面
+            terrain = terrain.with_tile(0, 13, 10, placeholder(vec![water(), plank()]));
+            if with_wet_neighbor {
+                // 對照組：唯一的陸側鄰格 (11,11) 為裸露海面 → 仍屬海面缺口
+                terrain = terrain.with_tile(0, 11, 11, placeholder(vec![water()]));
+            }
+            terrain
+        };
+
+        let assets = AssetManager::from_memory_terrain(build(false));
+        assert_eq!(
+            assets.can_move_step(0, 10, 10, -2, 11, 10),
+            Some(MoveStepResolution { new_z: 0 }),
+            "碼頭木板應可跨入緊鄰乾燥陸地的泥土缺口並抬升至 z=0"
+        );
+        // 三關卡（移動／站立／生成）在無結構 fixture 下必須同值（R1/R6）
+        let standable = assets.is_land_standable_at(0, 11, 10, 0);
+        let spawn_clear =
+            crate::core::ecs::systems::spawner::is_spawn_tile_clear(&assets, 0, 11, 10, 0);
+        assert!(standable, "乾燥泥土缺口應可站立（與移動端同值）");
+        assert!(spawn_clear, "乾燥泥土缺口應可生成（與移動端同值）");
+        assert_eq!(
+            assets.can_move_step(0, 10, 10, -2, 11, 10).is_some(),
+            standable,
+            "can_move_step 與 is_land_standable_at 必須同值"
+        );
+        assert_eq!(
+            standable, spawn_clear,
+            "is_land_standable_at 與 is_spawn_tile_clear 必須同值"
+        );
+
+        // 對照：同樣的木板與泥土缺口，但陸側鄰格同樣是裸露海面 → 仍屬海面缺口，拒絕
+        let wet_assets = AssetManager::from_memory_terrain(build(true));
+        assert!(
+            wet_assets
+                .can_move_step(0, 10, 10, -2, 11, 10)
+                .is_none(),
+            "四周皆貼海的佔位格不得由碼頭木板踏入"
+        );
+        // 拒絕情境下三關卡亦須同值
+        let wet_standable = wet_assets.is_land_standable_at(0, 11, 10, 0);
+        let wet_spawn_clear =
+            crate::core::ecs::systems::spawner::is_spawn_tile_clear(&wet_assets, 0, 11, 10, 0);
+        assert!(
+            !wet_standable && !wet_spawn_clear,
+            "貼海缺口的三關卡應一致拒絕（站立 {wet_standable}／生成 {wet_spawn_clear}）"
+        );
+        assert_eq!(
+            wet_assets.can_move_step(0, 10, 10, -2, 11, 10).is_some(),
+            wet_standable,
+            "貼海缺口下 can_move_step 與 is_land_standable_at 必須同值"
+        );
+    }
+
+    #[test]
+    fn test_isolated_trestle_to_wild_coast_z0_three_checkpoints_agree() {
+        let placeholder = |statics: Vec<StaticTileSample>| TileColumn {
+            land: LandTileSample {
+                terrain_id: 0,
+                z: 0,
+                flags: 0,
+            },
+            statics,
+        };
+        let plank = || StaticTileSample {
+            item_id: 0x07CD,
+            z: -3,
+            height: 1,
+            hue: 0,
+            flags: tile_flags::SURFACE,
+        };
+        let water = || StaticTileSample {
+            item_id: 0x1796,
+            z: -5,
+            height: 0,
+            hue: 0,
+            flags: tile_flags::WET | tile_flags::IMPASSABLE,
+        };
+
+        let mut terrain = MemoryTerrain::new().with_flat_map(0, 32, 32, 0);
+        for y in 8u16..=12 {
+            for x in 9u16..=13 {
+                terrain = terrain.with_tile(0, x, y, placeholder(Vec::new()));
+            }
+        }
+        terrain = terrain.with_tile(0, 10, 10, placeholder(vec![plank()]));
+        terrain = terrain.with_tile(0, 13, 10, placeholder(vec![water(), plank()]));
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        assert_eq!(
+            assets.can_move_step(0, 10, 10, -2, 11, 10),
+            Some(MoveStepResolution { new_z: 0 }),
+            "無任何 WALL／ROOF 的獨立棧橋仍須能走上曠野海岸 z=0"
+        );
+        // 三關卡（移動／站立／生成）在「無 WALL／ROOF 的獨立棧橋／曠野海岸」fixture
+        // 下必須同值，不得再出現「走得上去卻站不住」造成 NPC 乒乓傳送（R1/R6）。
+        let standable = assets.is_land_standable_at(0, 11, 10, 0);
+        let spawn_clear =
+            crate::core::ecs::systems::spawner::is_spawn_tile_clear(&assets, 0, 11, 10, 0);
+        assert!(standable, "曠野海岸落點應可站立（與移動端同值）");
+        assert!(spawn_clear, "曠野海岸落點應可生成（與移動端同值）");
+        assert_eq!(
+            assets.can_move_step(0, 10, 10, -2, 11, 10).is_some(),
+            standable,
+            "can_move_step 與 is_land_standable_at 在無結構 fixture 下必須同值"
+        );
+        assert_eq!(
+            standable, spawn_clear,
+            "is_land_standable_at 與 is_spawn_tile_clear 在無結構 fixture 下必須同值"
+        );
+        // 對稱性：同一對相鄰格由岸格 z=0 下行至碼頭木板 z=-2 亦須放行，
+        // 不得出現「下得去、上不來」的方向相依判定。
+        assert_eq!(
+            assets.can_move_step(0, 11, 10, 0, 10, 10),
+            Some(MoveStepResolution { new_z: -2 }),
+            "岸格應可對稱下行至碼頭木板，不得出現方向相依"
+        );
     }
 
     #[test]
@@ -3521,9 +5356,7 @@ mod tests {
                 .with_missing_tile(0, 11, 10),
         );
         assert!(
-            missing
-                .can_move_step(0, 10, 10, 10, 11, 10)
-                .is_none(),
+            missing.can_move_step(0, 10, 10, 10, 11, 10).is_none(),
             "區塊缺失時不得以原高度放行"
         );
     }
@@ -3627,52 +5460,46 @@ mod tests {
         let assets = AssetManager::load_world_assets(&world_map_path, Some(&physics_traits_path))
             .expect("應成功載入真實 world-map.rpx 與 physics-traits.rpx");
 
-        // Britain 下水道附近城牆底下：佔位地表上靜態表面被牆基阻擋，
-        // 修復後應回退地表高度 z=0，沿牆底可通行不卡位。
+        // 真實 land 上線後此區語意改變：land z=20（id=0x4/0x408），牆體自 z=20/27 起佔位，
+        // 「沿城牆底部的走道」實際是靜態樓板 z=27（0x4AD z=27、0xB07 z=27），
+        // 舊版「佔位地表回退 z=0、在地面下 20 格沿牆走」的前提已不存在。
+        // 新期望：① z=0 必須一致拒絕（不得在地面下行走，NPC 不沉地防線）
+        //         ② 真實走道 z=27 可通行 ③ 牆體本身仍阻擋
+        for (fx, fy, tx, ty) in [
+            (1495i32, 1660i32, 1496i32, 1660i32),
+            (1496, 1660, 1496, 1661),
+            (1496, 1661, 1496, 1662),
+        ] {
+            assert!(
+                assets.can_move_step(0, fx, fy, 0, tx, ty).is_none(),
+                "({fx},{fy},z=0)->({tx},{ty}) 應被拒絕：真實地面 z=20，z=0 即在地面下行走"
+            );
+        }
         assert_eq!(
-            assets.can_move_step(0, 1495, 1660, 0, 1496, 1660),
-            Some(MoveStepResolution { new_z: 0 }),
-            "Britain 城牆底下 (1495,1660)->(1496,1660) 應可通行 z=0"
+            assets.can_move_step(0, 1496, 1660, 20, 1497, 1660),
+            Some(MoveStepResolution { new_z: 27 }),
+            "由牆底 z=20 應可踏上 z=27 走道樓板"
         );
-        assert_eq!(
-            assets.can_move_step(0, 1496, 1660, 0, 1496, 1661),
-            Some(MoveStepResolution { new_z: 0 }),
-            "Britain 城牆底下 (1496,1660)->(1496,1661) 應可通行 z=0"
-        );
-        assert_eq!(
-            assets.can_move_step(0, 1496, 1661, 0, 1496, 1662),
-            Some(MoveStepResolution { new_z: 0 }),
-            "Britain 城牆底下 (1496,1661)->(1496,1662) 應可通行 z=0"
-        );
-        // (1497,1660) 僅有 z=27 牆面走道樓板：角色不會被憑空拉上牆頂（攀升上限 16），
-        // 而是沿牆底地面 z=0 繼續前進，不因只剩牆頂表面可選而卡死
-        assert_eq!(
-            assets.can_move_step(0, 1496, 1660, 0, 1497, 1660),
-            Some(MoveStepResolution { new_z: 0 }),
-            "牆底地面應可穿過僅有 z=27 樓板的格點，落點維持 z=0 而非攀上牆頂"
-        );
-        assert_eq!(
-            assets.can_move_step(0, 1497, 1660, 0, 1498, 1660),
-            Some(MoveStepResolution { new_z: 0 }),
-            "牆底地面 (1497,1660)->(1498,1660) 應可通行 z=0"
-        );
-        // 出生／傳送與移動共用同一套地面規則，不會被放到牆頂造成 Z 分歧
-        assert_eq!(
-            assets.resolve_spawn_z(0, 1497, 1660, 0),
-            0,
-            "僅有牆頂樓板的格點出生應落於地面 z=0"
-        );
-        // 牆面走道內側（z=27）相鄰樓板之間仍可正常行走
         assert_eq!(
             assets.can_move_step(0, 1497, 1660, 27, 1498, 1660),
             Some(MoveStepResolution { new_z: 27 }),
             "牆面走道 z=27 上應可於相鄰樓板間行走"
         );
-        // 斜向穿過牆底缺口：(1496,1660) -> (1497,1661)，兩側正交格皆可走
+        // 出生／傳送與移動共用同一套規則：走道格落 27、牆底格落實地 20，不得沉到地面下
         assert_eq!(
-            assets.can_move_step(0, 1496, 1660, 0, 1497, 1661),
-            Some(MoveStepResolution { new_z: 0 }),
-            "牆底缺口斜向步進應可通行 z=0"
+            assets.resolve_spawn_z(0, 1497, 1660, 0),
+            27,
+            "走道格 (1497,1660) 出生應落在走道面 z=27"
+        );
+        assert_eq!(
+            assets.resolve_spawn_z(0, 1496, 1660, 0),
+            20,
+            "牆底格 (1496,1660) 出生應落在實地 z=20"
+        );
+        // 牆體仍須阻擋：於 z=20 沿牆 (1496,1660)->(1496,1661) 不得穿越
+        assert!(
+            assets.can_move_step(0, 1496, 1660, 20, 1496, 1661).is_none(),
+            "牆體內部 (1496,1660)->(1496,1661) 於 z=20 不得穿越"
         );
     }
 
@@ -3713,8 +5540,8 @@ mod tests {
         );
         assert_eq!(
             assets.can_move_step(0, 1496, 1628, spawn_z, 1496, 1627),
-            Some(MoveStepResolution { new_z: 12 }),
-            "Britain (1496,1628) 往北踏上木階 (1496,1627) 應升至 z=12"
+            Some(MoveStepResolution { new_z: 10 }),
+            "Britain (1496,1628) 往北 (1496,1627) 為同層 z=10 平地（無 z=12 木階）"
         );
         assert_eq!(
             assets.can_move_step(0, 1496, 1627, 12, 1496, 1626),
@@ -3987,30 +5814,41 @@ mod tests {
         assert!(assets.query_tile(4, 1420, 1633).is_none());
         assert!(assets.can_move_step(4, 1420, 1632, 0, 1420, 1633).is_none());
 
-        // map_id=0 (1420,1633) 城牆門洞：z=0/10/20 南北穿過不跳 Z、不卡住
+        // map_id=0 (1420,1633) 城牆門洞：真實 land z=20（id=0x3EB）。
+        // z=0 距地面 20 格 → 三向步進必須一致拒絕（不得落入地面下 20 格）；
+        // z=10/20 皆對齊至 z=20 通行（step up 10 ≤ MAX_STEP_UP），不跳 Z、不卡住。
         for z in [0i8, 10, 20] {
+            let expected = if z == 0 {
+                None
+            } else {
+                Some(MoveStepResolution { new_z: 20 })
+            };
             assert_eq!(
                 assets.can_move_step(0, 1420, 1632, z, 1420, 1633),
-                Some(MoveStepResolution { new_z: z })
+                expected,
+                "(1420,1632,z={z})->(1420,1633) 期望 {expected:?}"
             );
             assert_eq!(
                 assets.can_move_step(0, 1420, 1633, z, 1420, 1634),
-                Some(MoveStepResolution { new_z: z })
+                expected,
+                "(1420,1633,z={z})->(1420,1634) 期望 {expected:?}"
             );
             assert_eq!(
                 assets.can_move_step(0, 1420, 1634, z, 1419, 1634),
-                Some(MoveStepResolution { new_z: z })
+                expected,
+                "(1420,1634,z={z})->(1419,1634) 期望 {expected:?}"
             );
         }
         // (1419,1633) 上的 0x00D1 (z=20, flags=0x4010) 僅具 WALL 而無 IMPASSABLE，屬可通行拱門；
-        // z=10 經 (1419,1633) 維持 z=10 通行，且 z=0 續往 (1419,1634) 橋下亦可通行不卡死
+        // 真實 land z=20 下，經拱門的步進一律對齊 z=20；z=0 則必須拒絕（地面下 20 格）。
         assert_eq!(
             assets.can_move_step(0, 1420, 1633, 10, 1419, 1633),
-            Some(MoveStepResolution { new_z: 10 })
+            Some(MoveStepResolution { new_z: 20 })
         );
+        assert!(assets.can_move_step(0, 1419, 1633, 0, 1419, 1634).is_none());
         assert_eq!(
-            assets.can_move_step(0, 1419, 1633, 0, 1419, 1634),
-            Some(MoveStepResolution { new_z: 0 })
+            assets.can_move_step(0, 1419, 1633, 20, 1419, 1634),
+            Some(MoveStepResolution { new_z: 20 })
         );
     }
 
@@ -4205,41 +6043,42 @@ mod tests {
         let assets = AssetManager::load_world_assets(&map_path, Some(pt_path.as_path()))
             .expect("應成功載入真實 world-map.rpx 與 physics-traits.rpx");
 
-        // Malas (map_id=3) 新月／Luna 城 (1007, 519, -55) 建築物：
-        // 1. 從 (1007, 519, -55) 往西穿過一樓大門拱門 (1006, 519) 進入室內 (1005, 519) 並可往回走出
+        // Malas (map_id=3) 新月／Luna 城 (1007, 519)：來源 UOP 實測 land z=-50
+        // （id=0x447/0x443，auditor 已 source-level 交叉驗證），舊期望 -55 屬幻象高度。
+        // 1. 從 (1007, 519, -50) 往西穿過一樓大門拱門 (1006, 519) 進入室內 (1005, 519) 並可往回走出
         assert_eq!(
-            assets.can_move_step(3, 1007, 519, -55, 1006, 519),
-            Some(MoveStepResolution { new_z: -55 })
+            assets.can_move_step(3, 1007, 519, -50, 1006, 519),
+            Some(MoveStepResolution { new_z: -50 })
         );
         assert_eq!(
-            assets.can_move_step(3, 1006, 519, -55, 1005, 519),
-            Some(MoveStepResolution { new_z: -55 })
+            assets.can_move_step(3, 1006, 519, -50, 1005, 519),
+            Some(MoveStepResolution { new_z: -50 })
         );
         assert_eq!(
-            assets.can_move_step(3, 1005, 519, -55, 1006, 519),
-            Some(MoveStepResolution { new_z: -55 })
+            assets.can_move_step(3, 1005, 519, -50, 1006, 519),
+            Some(MoveStepResolution { new_z: -50 })
         );
         assert_eq!(
-            assets.can_move_step(3, 1006, 519, -55, 1007, 519),
-            Some(MoveStepResolution { new_z: -55 })
+            assets.can_move_step(3, 1006, 519, -50, 1007, 519),
+            Some(MoveStepResolution { new_z: -50 })
         );
 
-        // 2. 從 (1007, 519, -55) 往東經台階走出建築物 (1008..1012, 519)
+        // 2. 從 (1007, 519, -50) 往東經台階走出建築物 (1008..1012, 519)
         assert_eq!(
-            assets.can_move_step(3, 1007, 519, -55, 1008, 519),
-            Some(MoveStepResolution { new_z: -55 })
+            assets.can_move_step(3, 1007, 519, -50, 1008, 519),
+            Some(MoveStepResolution { new_z: -50 })
         );
         assert_eq!(
-            assets.can_move_step(3, 1008, 519, -55, 1009, 519),
-            Some(MoveStepResolution { new_z: -55 })
+            assets.can_move_step(3, 1008, 519, -50, 1009, 519),
+            Some(MoveStepResolution { new_z: -50 })
         );
         assert_eq!(
-            assets.can_move_step(3, 1009, 519, -55, 1010, 519),
+            assets.can_move_step(3, 1009, 519, -50, 1010, 519),
             Some(MoveStepResolution { new_z: -53 })
         );
 
         // 3. 鄰近實心牆柱 (1006, 521) 仍應維持阻擋
-        assert!(assets.can_move_step(3, 1007, 521, -55, 1006, 521).is_none());
+        assert!(assets.can_move_step(3, 1007, 521, -50, 1006, 521).is_none());
 
         // 4. 二樓 (1005, 519, -30) 穿過二樓拱門 (1004, 519) 進入二樓室內
         assert_eq!(
@@ -4366,15 +6205,25 @@ mod tests {
 
         for map_id in [0u8, 1u8] {
             // 1. 步入 (1360, 1777) 與 (1360, 1782) 時對齊房屋地面基準 z=15，避免落入地下 z=0
-            assert_eq!(
-                assets.can_move_step(map_id, 1361, 1777, 0, 1360, 1777),
-                Some(MoveStepResolution { new_z: 15 }),
-                "map={map_id} 步入 (1360, 1777) 應對齊至 z=15"
+            // 真實 land z=15（id=0x3FFA/0x3FF9）；z=0 出發距地面 15 格必須拒絕，
+            // 由實地高度 z=15 出發則對齊至 z=15。
+            assert!(
+                assets.can_move_step(map_id, 1361, 1777, 0, 1360, 1777).is_none(),
+                "map={map_id} 由 z=0 步入 (1360, 1777) 應被拒絕（地面 z=15）"
+            );
+            assert!(
+                assets.can_move_step(map_id, 1361, 1782, 0, 1360, 1782).is_none(),
+                "map={map_id} 由 z=0 步入 (1360, 1782) 應被拒絕（地面 z=15）"
             );
             assert_eq!(
-                assets.can_move_step(map_id, 1361, 1782, 0, 1360, 1782),
+                assets.can_move_step(map_id, 1361, 1777, 15, 1360, 1777),
                 Some(MoveStepResolution { new_z: 15 }),
-                "map={map_id} 步入 (1360, 1782) 應對齊至 z=15"
+                "map={map_id} 由 z=15 步入 (1360, 1777) 應對齊至 z=15"
+            );
+            assert_eq!(
+                assets.can_move_step(map_id, 1361, 1782, 15, 1360, 1782),
+                Some(MoveStepResolution { new_z: 15 }),
+                "map={map_id} 由 z=15 步入 (1360, 1782) 應對齊至 z=15"
             );
             assert_eq!(assets.resolve_spawn_z(map_id, 1360, 1777, 0), 15);
             assert_eq!(assets.resolve_spawn_z(map_id, 1360, 1782, 0), 15);
@@ -4551,19 +6400,23 @@ mod tests {
             );
         }
 
-        // (1511, 1648) -> (1511, 1647) -> (1511, 1646) 於 z=10 經過城門時，不可被 z=20 拱門抬升跳上城樓
+        // (1511,1648)/(1511,1647) 的真實 land z=20（id=0x77/0x43C）：經城門時應對齊實地 z=20，
+        // 但**不得**再被抬升到城樓高度（z=40+）。
         let s1 = assets
             .can_move_step(0, 1511, 1649, 10, 1511, 1648)
             .expect("應可步入 (1511, 1648)");
-        assert_eq!(s1.new_z, 10, "(1511, 1648) 不應從 z=10 被抬升至 z=20");
+        assert_eq!(s1.new_z, 20, "(1511, 1648) 應對齊真實地面 z=20");
         let s2 = assets
             .can_move_step(0, 1511, 1648, s1.new_z, 1511, 1647)
             .expect("應可步入 (1511, 1647)");
-        assert_eq!(s2.new_z, 10, "(1511, 1647) 應維持 z=10");
+        assert_eq!(s2.new_z, 20, "(1511, 1647) 應維持 z=20");
         let s3 = assets
             .can_move_step(0, 1511, 1647, s2.new_z, 1511, 1646)
             .expect("應可步入 (1511, 1646)");
-        assert_eq!(s3.new_z, 10, "(1511, 1646) 不應跳上城樓 z=40");
+        assert_eq!(s3.new_z, 20, "(1511, 1646) 應維持 z=20，不得跳上城樓 z=40");
+        for z in [s1.new_z, s2.new_z, s3.new_z] {
+            assert!(z < 40, "城門步進不得被抬升至城樓高度，實得 z={z}");
+        }
     }
 
     #[test]
@@ -4668,23 +6521,25 @@ mod tests {
         let assets = AssetManager::load_world_assets(map_path, Some(traits_path))
             .expect("應成功載入真實世界地圖資源");
 
-        // 底層高度 z=0/10/15/20/24 從北側內庭或門洞內步經 (1511, 1645) 均不得被切上城樓 z=40
-        for base_z in [0i8, 10, 15, 20, 24] {
-            let s_in = assets
-                .can_move_step(1, 1511, 1646, base_z, 1511, 1645)
-                .expect("底層步入 (1511, 1645) 應可通行");
-            assert_eq!(
-                s_in.new_z, base_z,
-                "map=1 (1511, 1646)->(1511, 1645) 於 z={base_z} 不得切上城樓"
-            );
-            let s_north = assets
-                .can_move_step(1, 1511, 1635, base_z, 1511, 1636)
-                .expect("北側空地步入城門門洞 (1511, 1636) 應可通行");
-            assert_eq!(
-                s_north.new_z, base_z,
-                "map=1 (1511, 1635)->(1511, 1636) 於 z={base_z} 不得被鄰接城樓拉升"
-            );
-        }
+        // 真實 land z=20（map1 id=0x43C/0x43B）：以實地高度步經城門應可通行且維持 z=20，
+        // 不得被切上城樓 z=40；z=0（地面下 20 格）必須拒絕。
+        assert!(
+            assets
+                .can_move_step(1, 1511, 1646, 0, 1511, 1645)
+                .is_none(),
+            "map=1 由 z=0 步入 (1511, 1645) 應被拒絕（地面 z=20）"
+        );
+        let s_in = assets
+            .can_move_step(1, 1511, 1646, 20, 1511, 1645)
+            .expect("以實地 z=20 步入 (1511, 1645) 應可通行");
+        assert_eq!(s_in.new_z, 20, "map=1 (1511, 1646)->(1511, 1645) 不得切上城樓");
+        let s_north = assets
+            .can_move_step(1, 1511, 1635, 20, 1511, 1636)
+            .expect("北側空地以 z=20 步入城門門洞 (1511, 1636) 應可通行");
+        assert_eq!(
+            s_north.new_z, 20,
+            "map=1 (1511, 1635)->(1511, 1636) 不得被鄰接城樓拉升"
+        );
 
         // z=25/27 於 (1511, 1646)->(1511, 1645) 或 (1511, 1635) 均不得瞬移至 z=40 城樓
         for elevated_z in [25i8, 27] {
@@ -5109,5 +6964,1062 @@ mod tests {
                 "map={map_id} 沿樓梯上樓後應回到一樓高度 (實際 z={z})"
             );
         }
+    }
+
+    /// Felucca Britain 碼頭 (1485,1745)：木板面 z=-2 應能自然走上北側石板地 z=0，
+    /// 且不得被來源靜態底面（-3）拉入岸壁地底而遭 `0x21` 擋回。
+    #[test]
+    fn test_real_world_felucca_dock_1485_1745_board_to_stone_road() {
+        let map_path = Path::new("data/world-map.rpx");
+        let traits_path = Path::new("data/physics-traits.rpx");
+        if !map_path.exists() || !traits_path.exists() {
+            return;
+        }
+        let assets = AssetManager::load_world_assets(map_path, Some(traits_path)).expect("load");
+
+        // 碼頭木板與北側石板地各自落點高度
+        assert_eq!(
+            assets.resolve_spawn_z(0, 1485, 1745, 0),
+            -2,
+            "碼頭木板 (1485,1745) 應貼合木板面 z=-2"
+        );
+        // 真實 land z=-1（id=0x3E9）；舊期望 0 是幻象高度。
+        assert_eq!(
+            assets.resolve_spawn_z(0, 1485, 1744, 0),
+            -1,
+            "碼頭北側石板地 (1485,1744) 應貼合實地 z=-1"
+        );
+        // 木板 -> 石板：高度差 1，應可平滑通行並同步 new_z=-1（不可擋回）
+        assert_eq!(
+            assets.can_move_step(0, 1485, 1745, -2, 1485, 1744),
+            Some(MoveStepResolution { new_z: -1 }),
+            "碼頭木板 (1485,1745,-2) 應可走上石板地 (1485,1744,-1)"
+        );
+        // 反向由石板走回木板，落點吸附木板面 z=-2
+        assert_eq!(
+            assets.can_move_step(0, 1485, 1744, -1, 1485, 1745),
+            Some(MoveStepResolution { new_z: -2 }),
+            "石板地 (1485,1744,-1) 應可走回碼頭木板 (1485,1745,-2)"
+        );
+        // 沿木板向東維持木板面高度，不無故抬升
+        assert_eq!(
+            assets.can_move_step(0, 1485, 1745, -2, 1486, 1745),
+            Some(MoveStepResolution { new_z: -2 }),
+            "相鄰碼頭木板之間應維持 z=-2"
+        );
+        // (1462,1740) 在真實 land 下是**一般陸地**（id=0x3EB z=0，表面 [0]，無靜態物），
+        // 不是舊資料裡的「貼海缺口」；三關卡一致放行才是正確語意。
+        // （真實海域的「海面不可通行」防線改由
+        //   `test_real_world_true_sea_tiles_rejected_by_all_three_checks` 以 105 格真水域覆蓋。）
+        assert!(
+            assets.is_land_standable_at(0, 1462, 1740, 0),
+            "(1462,1740) 為真實陸地 z=0，應可站立"
+        );
+        assert!(
+            crate::core::ecs::systems::spawner::is_spawn_tile_clear(&assets, 0, 1462, 1740, 0),
+            "(1462,1740) 為真實陸地 z=0，應可生成"
+        );
+        assert_eq!(
+            assets.can_move_step(0, 1463, 1740, 0, 1462, 1740),
+            Some(MoveStepResolution { new_z: 0 }),
+            "石板路 (1463,1740) 應可續行至同層陸地 (1462,1740)"
+        );
+        assert_eq!(
+            assets.can_move_step(0, 1464, 1740, 0, 1463, 1740),
+            Some(MoveStepResolution { new_z: 0 }),
+            "內側陸地 (1463,1740) 應可通行"
+        );
+        assert_eq!(
+            assets.can_move_step(0, 1462, 1740, 0, 1462, 1739),
+            Some(MoveStepResolution { new_z: 0 }),
+            "(1462,1739) 為同層陸地，應可前進"
+        );
+        // 真正的水體靜態仍不可踏入
+        assert_eq!(
+            assets.can_move_step(0, 1455, 1740, 0, 1454, 1740),
+            None,
+            "水體靜態 (1454,1740) 仍須阻擋，水域不可通行"
+        );
+    }
+
+    /// Britain 碼頭外側純水面（僅 WET 水體靜態、無 Surface／Bridge 木板）不得讓陸地生物站立／生成，
+    /// 且木桶等 IMPASSABLE 物件的垂直區間與角色站立空間重疊時必須阻擋，不得被當成可踏上表面。
+    #[test]
+    fn test_water_surface_and_barrel_impassable_block_land_movement() {
+        let placeholder = || LandTileSample {
+            terrain_id: 0,
+            z: 0,
+            flags: 0,
+        };
+        // 木桶：可站立表面旗標 + 不可通行，高度 10
+        let barrel = StaticTileSample {
+            item_id: 0x0E7F,
+            z: 0,
+            height: 10,
+            hue: 0,
+            flags: tile_flags::SURFACE | tile_flags::IMPASSABLE,
+        };
+        let terrain = MemoryTerrain::new()
+            .with_flat_map(0, 16, 16, 0)
+            .with_tile(
+                0,
+                10,
+                10,
+                TileColumn {
+                    land: placeholder(),
+                    statics: Vec::new(),
+                },
+            )
+            .with_tile(
+                0,
+                11,
+                10,
+                TileColumn {
+                    land: placeholder(),
+                    statics: vec![barrel],
+                },
+            );
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        // 不可踏上木桶頂端；身體區間 [0,16) 與木桶 [0,10) 重疊 → 阻擋
+        assert!(
+            assets.can_move_step(0, 10, 10, 0, 11, 10).is_none(),
+            "木桶 IMPASSABLE 垂直重疊時不得踏上或穿越"
+        );
+        assert!(
+            !assets.is_land_standable_at(0, 11, 10, 0),
+            "木桶所在格不得視為陸地可站立表面"
+        );
+        assert!(
+            assets.try_resolve_spawn_z(0, 11, 10, 0).is_none(),
+            "木桶格不得解析出合法出生高度"
+        );
+        // 從木桶上方樓板（z>=10）通過時不應被低矮木桶阻擋（垂直區間不重疊）
+        assert_eq!(
+            assets.can_move_step(0, 10, 10, 16, 11, 10),
+            Some(MoveStepResolution { new_z: 16 }),
+            "站立高度 16 通過木桶上方應不受阻並維持原高度"
+        );
+
+        // 真實 Britain 碼頭外側水域 (map=1, 1441,1753)：僅 WET 水體靜態，陸地生物不可站立
+        let map_path = Path::new("data/world-map.rpx");
+        let traits_path = Path::new("data/physics-traits.rpx");
+        if map_path.exists() && traits_path.exists() {
+            let real =
+                AssetManager::load_world_assets(map_path, Some(traits_path)).expect("real load");
+            assert!(
+                !real.is_land_standable_at(1, 1441, 1753, -5),
+                "Britain 碼頭外側純水面 (1441,1753) 不得讓陸地 NPC 站立／生成"
+            );
+        }
+    }
+
+    /// 有水的木桶（`SURFACE | WET`，無 `IMPASSABLE`）不得成為落腳表面，且其水面應阻擋站立空間。
+    /// 共用裝飾阻擋（玩家與 NPC）：有水木桶與纜繩不可站立。
+    #[test]
+    fn test_shared_deco_obstacles_block_water_barrel_and_rope() {
+        let assets =
+            AssetManager::from_memory_terrain(MemoryTerrain::new().with_flat_map(0, 16, 16, 0));
+        let mk = |x: i32, flags: u64, height: u8| DynamicObstacle {
+            map_id: 0,
+            x,
+            y: 3,
+            z: 0,
+            height,
+            flags,
+            is_open: false,
+        };
+        assets.insert_deco_obstacle(mk(4, tile_flags::SURFACE | tile_flags::WET, 5));
+        assets.insert_deco_obstacle(mk(5, tile_flags::IMPASSABLE, 2));
+        assert!(assets.deco_blocks_at(0, 4, 3, 0), "有水木桶應阻擋");
+        assert!(assets.deco_blocks_at(0, 5, 3, 0), "纜繩應阻擋");
+        assert!(!assets.deco_blocks_at(0, 6, 3, 0));
+    }
+
+    #[test]
+    fn test_water_barrel_wet_surface_is_not_walkable_and_blocks() {
+        let placeholder = || LandTileSample {
+            terrain_id: 0,
+            z: 0,
+            flags: 0,
+        };
+        let water_barrel = StaticTileSample {
+            item_id: 0x0E7F,
+            z: 0,
+            height: 5,
+            hue: 0,
+            flags: tile_flags::SURFACE | tile_flags::WET,
+        };
+        let terrain = MemoryTerrain::new()
+            .with_flat_map(0, 16, 16, 0)
+            .with_tile(
+                0,
+                10,
+                10,
+                TileColumn {
+                    land: placeholder(),
+                    statics: Vec::new(),
+                },
+            )
+            .with_tile(
+                0,
+                11,
+                10,
+                TileColumn {
+                    land: placeholder(),
+                    statics: vec![water_barrel],
+                },
+            );
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        assert!(
+            assets.can_move_step(0, 10, 10, 0, 11, 10).is_none(),
+            "有水木桶的水面不得被當成可站立表面而抬高／落腳"
+        );
+        assert!(
+            !assets.is_land_standable_at(0, 11, 10, 0),
+            "有水木桶所在格不得視為陸地可站立表面"
+        );
+
+        // 與裝飾靜態物（statics.cfg → DynamicObstacle）共用的旗標判定
+        let barrel_obstacle = DynamicObstacle {
+            map_id: 0,
+            x: 11,
+            y: 10,
+            z: 0,
+            height: 5,
+            flags: tile_flags::SURFACE | tile_flags::WET,
+            is_open: false,
+        };
+        assert!(barrel_obstacle.blocks_at(0), "有水木桶應阻擋同層站立");
+        assert!(
+            !barrel_obstacle.blocks_at(PLAYER_HEIGHT),
+            "站在木桶上方樓板時不應被低矮木桶阻擋"
+        );
+    }
+
+    /// 纜繩等不可通行裝飾靜態物（`IMPASSABLE`）須依垂直區間阻擋，不得被踏成落點表面；
+    /// 純平面地板（`SURFACE` 且高度 0）則維持可通行。
+    #[test]
+    fn test_coiled_rope_impassable_deco_obstacle_blocks_standing() {
+        let rope = DynamicObstacle {
+            map_id: 1,
+            x: 1447,
+            y: 1765,
+            z: -2,
+            height: 2,
+            flags: tile_flags::IMPASSABLE,
+            is_open: false,
+        };
+        assert!(rope.blocks_at(-2), "纜繩 IMPASSABLE 應阻擋同層站立");
+        assert!(
+            rope.blocks_at(-1),
+            "腳底仍低於纜繩頂端（z=0）時應維持阻擋"
+        );
+        assert!(
+            !rope.blocks_at(0),
+            "站立高度達纜繩頂端後不應再被阻擋"
+        );
+
+        let flat_floor = DynamicObstacle {
+            map_id: 1,
+            x: 1447,
+            y: 1765,
+            z: -2,
+            height: 0,
+            flags: tile_flags::SURFACE | tile_flags::IMPASSABLE,
+            is_open: false,
+        };
+        assert!(
+            !flat_floor.blocks_at(-2),
+            "純可站立平面地板即使帶 IMPASSABLE 也不阻擋"
+        );
+    }
+
+    /// R3 真實地圖回歸：Britain 碼頭外側 (1436,1748,z=0) 與二樓回聲高度
+    /// (1432,1751,z=10) 皆位於開放海域上，三關卡必須一致拒絕。
+    ///
+    /// 這兩格是「無高度界線的建築證據」最容易漏放的位置：附近房舍的二樓牆面與屋簷
+    /// 曾在半徑 2 內被當成岸上憑證，把外海空白格洗成可站立陸地。改用
+    /// [`AssetManager::placeholder_has_ground_building`] 的高度界線後，
+    /// 只有底緣落在海平面與落腳處一個身高之間的牆基才算證據。
+    #[test]
+    fn test_real_world_britain_dock_open_sea_tiles_are_rejected_by_all_three_checks() {
+        let map_path = Path::new("data/world-map.rpx");
+        let traits_path = Path::new("data/physics-traits.rpx");
+        if !map_path.exists() || !traits_path.exists() {
+            return;
+        }
+        let assets = AssetManager::load_world_assets(map_path, Some(traits_path)).expect("load");
+
+        // (1436,1748,z=0)：碼頭北側外海空白格 → 三關卡皆須拒絕
+        for map_id in [0u8, 1] {
+            let (x, y, z) = (1436u16, 1748u16, 0i8);
+            assert!(
+                !assets.is_land_standable_at(map_id, x, y, z),
+                "map {map_id} ({x}, {y}, {z}) 開放海域格不得被判定為可站立陸地"
+            );
+            assert!(
+                !crate::core::ecs::systems::spawner::is_spawn_tile_clear(&assets, map_id, x, y, z),
+                "map {map_id} ({x}, {y}, {z}) 開放海域格不得生成 NPC"
+            );
+            assert!(
+                assets
+                    .can_move_step(
+                        map_id,
+                        i32::from(x),
+                        i32::from(y) - 1,
+                        z,
+                        i32::from(x),
+                        i32::from(y)
+                    )
+                    .is_none(),
+                "map {map_id} ({x}, {y}, {z}) 相鄰格不得步入該開放海域格"
+            );
+        }
+        // (1432,1751,z=10)：懸空回聲高度（無鄰近同層鋪面支撐的 fallback echo）也不得站立
+        for map_id in [0u8, 1] {
+            assert!(
+                !assets.is_land_standable_at(map_id, 1432, 1751, 10),
+                "map {map_id} (1432, 1751, 10) 空中回聲高度不得被判定為可站立陸地"
+            );
+        }
+        // 對照組：同地圖的乾燥陸地仍須維持可站立／可生成，避免高估誤殺。
+        // 高度改用**實地高度**：(1470,1600) land z=20（id=0x3EC）、(1485,1744) land z=-1。
+        for (x, y, z) in [(1470u16, 1600u16, 20i8), (1485, 1744, -1)] {
+            assert!(
+                assets.is_land_standable_at(0, x, y, z),
+                "Felucca ({x}, {y}, z={z}) 乾燥陸地應維持可站立"
+            );
+            assert!(
+                crate::core::ecs::systems::spawner::is_spawn_tile_clear(&assets, 0, x, y, z),
+                "Felucca ({x}, {y}, z={z}) 乾燥陸地應維持可生成"
+            );
+        }
+    }
+
+    /// R-A 真實海域防線（新 RPX 之後 `dock_open_sea` 那組座標已證實是陸地，
+    /// 海面防線因此失去覆蓋）。此測試自行掃描 Felucca 近岸，取「land z <= -5、
+    /// 四鄰皆為水、無任何靜態物」的真實水域格，要求三關卡一致拒絕。
+    /// 掃不到任何水域格即失敗——避免防線在零覆蓋下靜默通過。
+    #[test]
+    fn test_real_world_true_sea_tiles_rejected_by_all_three_checks() {
+        let map_path = Path::new("data/world-map.rpx");
+        let traits_path = Path::new("data/physics-traits.rpx");
+        if !map_path.exists() || !traits_path.exists() {
+            return;
+        }
+        let assets = AssetManager::load_world_assets(map_path, Some(traits_path)).expect("load");
+
+        let is_open_water = |x: i32, y: i32| -> Option<i8> {
+            let col = assets.query_tile(0, x, y)?;
+            if col.land.is_placeholder() || !col.statics.is_empty() || i32::from(col.land.z) > -5 {
+                return None;
+            }
+            for (dx, dy) in [(-1i32, 0i32), (1, 0), (0, -1), (0, 1)] {
+                let n = assets.query_tile(0, x + dx, y + dy)?;
+                if n.land.is_placeholder() || i32::from(n.land.z) > -5 || !n.statics.is_empty() {
+                    return None;
+                }
+            }
+            Some(col.land.z)
+        };
+
+        let mut sea: Vec<(u16, u16, i8)> = Vec::new();
+        for y in (1700..1800).step_by(4) {
+            for x in (1380..1520).step_by(4) {
+                if let Some(z) = is_open_water(i32::from(x), i32::from(y)) {
+                    sea.push((x, y, z));
+                }
+            }
+        }
+        println!("真實水域格 {} 格，樣本 {:?}", sea.len(), &sea[..sea.len().min(3)]);
+        assert!(
+            sea.len() >= 5,
+            "Felucca 近岸應存在真實水域格，實得 {} 格（防線不得在零覆蓋下通過）",
+            sea.len()
+        );
+
+        for (x, y, z) in sea.iter().take(8) {
+            assert!(
+                !assets.is_land_standable_at(0, *x, *y, *z),
+                "({x}, {y}, {z}) 真實水域格不得被判定為可站立陸地"
+            );
+            assert!(
+                !crate::core::ecs::systems::spawner::is_spawn_tile_clear(&assets, 0, *x, *y, *z),
+                "({x}, {y}, {z}) 真實水域格不得生成 NPC（NPC 不得沉水）"
+            );
+            assert!(
+                assets
+                    .can_move_step(
+                        0,
+                        i32::from(*x),
+                        i32::from(*y) - 1,
+                        *z,
+                        i32::from(*x),
+                        i32::from(*y)
+                    )
+                    .is_none(),
+                "({x}, {y}, {z}) 相鄰格不得「步行」步入真實水域格"
+            );
+        }
+    }
+
+    /// 空白佔位海岸判定：缺口附近「有沒有水」不再是唯一依據，還必須具備**同層、同高度**
+    /// 的陸側證據（貼地牆基、同層可站立鋪面，或由缺口判定半徑內的同層建築直接豁免）。
+    /// 兩條界線在此守住：
+    /// 1. 高度界線（R3）：`z=20` 的二樓牆面不得替 2 格外的空白格背書——只有底緣介於
+    ///    海平面與落腳處一個身高之間（[`Self::placeholder_has_ground_building`]）的牆基才算數。
+    /// 2. 半徑界線（R4）：同一面貼地牆基在 2 格內屬岸上走道，3 格就必須自證清白。
+    #[test]
+    fn test_placeholder_sea_gap_requires_same_level_ground_evidence() {
+        let water = StaticTileSample {
+            item_id: 0x1796,
+            z: -5,
+            height: 0,
+            hue: 0,
+            flags: tile_flags::WET,
+        };
+        let land = LandTileSample {
+            terrain_id: 0,
+            z: 0,
+            flags: 0,
+        };
+        // 同一組座標，唯一差別是牆體底緣高度：z=20 為二樓牆面，z=0 為貼地牆基。
+        let build = |wall_z: i8| {
+            // 模擬 `world-map.rpx`：整張地圖的 Land 層皆為全零佔位格，海面只靠水體靜態辨識
+            let mut terrain = MemoryTerrain::new().with_flat_map(0, 32, 32, 0);
+            for x in 0..32u16 {
+                for y in 0..32u16 {
+                    terrain = terrain.with_tile(
+                        0,
+                        x,
+                        y,
+                        TileColumn {
+                            land,
+                            statics: Vec::new(),
+                        },
+                    );
+                }
+            }
+            let wall = StaticTileSample {
+                item_id: 0x5A4,
+                z: wall_z,
+                height: 20,
+                hue: 0,
+                flags: tile_flags::WALL | tile_flags::IMPASSABLE,
+            };
+            terrain
+                // (16,16)：水在正北 3 格、建築在正北 2 格（半徑 2 內）
+                .with_tile(
+                    0,
+                    16,
+                    19,
+                    TileColumn {
+                        land,
+                        statics: vec![water],
+                    },
+                )
+                .with_tile(
+                    0,
+                    16,
+                    14,
+                    TileColumn {
+                        land,
+                        statics: vec![wall],
+                    },
+                )
+                // (10,10)：水在正北 4 格、建築在正北 2 格（恰在豁免半徑邊界上）
+                .with_tile(
+                    0,
+                    10,
+                    14,
+                    TileColumn {
+                        land,
+                        statics: vec![water],
+                    },
+                )
+                .with_tile(
+                    0,
+                    10,
+                    8,
+                    TileColumn {
+                        land,
+                        statics: vec![wall],
+                    },
+                )
+                // (20,10)：水在正北 4 格、建築在正北 3 格（超出豁免半徑 1 格）
+                .with_tile(
+                    0,
+                    20,
+                    14,
+                    TileColumn {
+                        land,
+                        statics: vec![water],
+                    },
+                )
+                .with_tile(
+                    0,
+                    20,
+                    7,
+                    TileColumn {
+                        land,
+                        statics: vec![wall],
+                    },
+                )
+        };
+
+        // 對照組：牆體在二樓（z=20）。底緣高於落腳處一個身高，不構成陸側證據 → 全部拒絕
+        let upper = AssetManager::from_memory_terrain(build(20));
+        assert!(
+            !upper.is_land_standable_at(0, 16, 16, 0),
+            "水體在 3 格內、只有二樓牆面的空白佔位格不得視為可站立陸地"
+        );
+        assert!(
+            !upper.is_land_standable_at(0, 10, 10, 0),
+            "二樓牆面不得替距水 4 格的海面缺口背書（高度界線 R3）"
+        );
+
+        // 實驗組：同一組座標，牆體貼地（z=0）→ 只有落在豁免半徑內的 (10,10) 可站立
+        let ground = AssetManager::from_memory_terrain(build(0));
+        assert!(
+            ground.is_land_standable_at(0, 10, 10, 0),
+            "距水 4 格且恰在 2 格內有同層貼地牆基的岸上走道應可站立（半徑界線 R4 內側）"
+        );
+        assert!(
+            !ground.is_land_standable_at(0, 20, 10, 0),
+            "同一面貼地牆基落在 3 格（超出豁免半徑 2）時不得背書（半徑界線 R4 外側）"
+        );
+        assert!(
+            !ground.is_land_standable_at(0, 16, 16, 0),
+            "水體在 3 格內時即使 2 格內有貼地牆基仍屬海面缺口"
+        );
+        // 三關卡同源：站立與生成對同一格必須同值
+        for (x, y) in [(10u16, 10u16), (20, 10), (16, 16)] {
+            assert_eq!(
+                ground.is_land_standable_at(0, x, y, 0),
+                crate::core::ecs::systems::spawner::is_spawn_tile_clear(&ground, 0, x, y, 0),
+                "({x}, {y}) 的站立與生成判定必須同值"
+            );
+        }
+    }
+
+    /// R5：`dry_land_anchor_cache` 只加速、不得改變判定結果。
+    ///
+    /// 同一格的乾燥陸側證據會被每 tick 反覆查詢（NPC 巡檢、生成、移動驗證），因此以
+    /// `(map_id, x, y, z)` 永久快取；世界地形在啟動後不可變，快取結果必須與首次計算
+    /// 完全一致，且不同 `z` 高度各自獨立，不會互相污染。
+    #[test]
+    fn test_dry_land_anchor_cache_matches_fresh_computation() {
+        let land = LandTileSample {
+            terrain_id: 0,
+            z: 0,
+            flags: 0,
+        };
+        let water = StaticTileSample {
+            item_id: 0x1796,
+            z: -5,
+            height: 0,
+            hue: 0,
+            flags: tile_flags::WET | tile_flags::IMPASSABLE,
+        };
+        let wall = StaticTileSample {
+            item_id: 0x5A4,
+            z: 0,
+            height: 20,
+            hue: 0,
+            flags: tile_flags::WALL | tile_flags::IMPASSABLE,
+        };
+        let build = || {
+            let mut terrain = MemoryTerrain::new().with_flat_map(0, 32, 32, 0);
+            for x in 0..32u16 {
+                for y in 0..32u16 {
+                    terrain = terrain.with_tile(
+                        0,
+                        x,
+                        y,
+                        TileColumn {
+                            land,
+                            statics: Vec::new(),
+                        },
+                    );
+                }
+            }
+            terrain
+                .with_tile(
+                    0,
+                    10,
+                    14,
+                    TileColumn {
+                        land,
+                        statics: vec![water],
+                    },
+                )
+                .with_tile(
+                    0,
+                    10,
+                    8,
+                    TileColumn {
+                        land,
+                        statics: vec![wall],
+                    },
+                )
+        };
+
+        let cached = AssetManager::from_memory_terrain(build());
+        let fresh = AssetManager::from_memory_terrain(build());
+        for (x, y, z) in [(10i32, 10i32, 0i8), (20, 10, 0), (10, 10, -2)] {
+            let column = cached.query_tile(0, x, y).expect("tile");
+            let first = cached.placeholder_touches_dry_land(0, x, y, &column, z);
+            // 第 2、3 次查詢命中 `dry_land_anchor_cache`，結果必須與首次完全相同
+            for _ in 0..2 {
+                assert_eq!(
+                    cached.placeholder_touches_dry_land(0, x, y, &column, z),
+                    first,
+                    "({x}, {y}, {z}) 快取命中後的結果必須與首次計算一致"
+                );
+            }
+            // 另一個全新管理器（冷快取）對同格同高應得到相同結論
+            let fresh_column = fresh.query_tile(0, x, y).expect("tile");
+            assert_eq!(
+                fresh.placeholder_touches_dry_land(0, x, y, &fresh_column, z),
+                first,
+                "({x}, {y}, {z}) 冷快取計算結果必須與熱快取一致"
+            );
+        }
+        // 同一格不同高度的判定彼此獨立：(10,9) 緊鄰貼地牆基（z=0）→ 有陸側證據；
+        // 同一格在 z=-2 既非自身佔位地面高度，也不得沿用 z=0 的快取結果。
+        let column = cached.query_tile(0, 10, 9).expect("tile");
+        assert!(
+            cached.placeholder_touches_dry_land(0, 10, 9, &column, 0),
+            "(10,9,0) 1 格內有同層貼地牆基，應有陸側證據"
+        );
+        assert!(
+            !cached.placeholder_touches_dry_land(0, 10, 9, &column, -2),
+            "(10,9,-2) 高度不符自身佔位地面，不得沿用 z=0 的快取結果"
+        );
+    }
+
+    /// 海岸空白佔位帶的收斂契約：貼海缺口（[`SEA_PROXIMITY_PROBE_RADIUS`]＝4 格內有水、
+    /// 且無同層陸側證據）在**移動、站立、生成**三關卡一律拒絕；探測半徑外一律放行。
+    /// 不得再出現「走得進去卻站不住」造成 NPC 來回彈跳的情形（R1/R6）。
+    #[test]
+    fn test_coastal_placeholder_strip_movement_and_standing_converge() {
+        let land = LandTileSample {
+            terrain_id: 0,
+            z: 0,
+            flags: 0,
+        };
+        let water = StaticTileSample {
+            item_id: 0x1796,
+            z: -5,
+            height: 0,
+            hue: 0,
+            flags: tile_flags::WET,
+        };
+        let mut terrain = MemoryTerrain::new().with_flat_map(0, 32, 32, 0);
+        for x in 0..32u16 {
+            for y in 0..32u16 {
+                terrain = terrain.with_tile(
+                    0,
+                    x,
+                    y,
+                    TileColumn {
+                        land,
+                        statics: Vec::new(),
+                    },
+                );
+            }
+        }
+        let terrain = terrain.with_tile(
+            0,
+            10,
+            10,
+            TileColumn {
+                land,
+                statics: vec![water],
+            },
+        );
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        // 貼海帶：水體在探測半徑 4 格內（y=11..=14）→ 三關卡一致拒絕
+        for ty in 11u16..=14 {
+            let standable = assets.is_land_standable_at(0, 10, ty, 0);
+            let spawn_clear =
+                crate::core::ecs::systems::spawner::is_spawn_tile_clear(&assets, 0, 10, ty, 0);
+             let movable =
+                 assets.can_move_step(0, 10, i32::from(ty) + 1, 0, 10, i32::from(ty)).is_some();
+            assert!(
+                !standable && !spawn_clear && !movable,
+                "距海 {} 格的空白佔位格應一致拒絕（站立 {standable}／生成 {spawn_clear}／移動 {movable}）",
+                ty - 10
+            );
+        }
+        // 岸上帶：距海 5 格起（超出探測半徑）→ 三關卡一致放行，乾燥岸帶不應出現隱形紅線
+        for ty in 15u16..=16 {
+            let standable = assets.is_land_standable_at(0, 10, ty, 0);
+            let spawn_clear =
+                crate::core::ecs::systems::spawner::is_spawn_tile_clear(&assets, 0, 10, ty, 0);
+            assert!(
+                standable && spawn_clear,
+                "距海 {} 格的乾燥佔位地面應可站立與生成",
+                ty - 10
+            );
+            assert_eq!(
+                assets.can_move_step(0, 10, i32::from(ty) + 1, 0, 10, i32::from(ty)),
+                Some(MoveStepResolution { new_z: 0 }),
+                "乾燥岸帶 (10, {}) -> (10, {}) 應可前進",
+                ty + 1,
+                ty
+            );
+        }
+        // 真正的水體靜態仍不可踏入
+        assert_eq!(
+            assets.can_move_step(0, 10, 11, 0, 10, 10),
+            None,
+            "水體靜態 (10,10) 仍須阻擋，水域不可通行"
+        );
+    }
+
+    /// 碼頭木板跨向緊貼建築（WALL／ROOF）的乾燥泥土岸邊交界時，即使水域仍在探測半徑內，
+    /// 也必須放行；移除建築後，同樣被礁岩環繞且無陸側證據的佔位缺口仍須拒絕。
+    #[test]
+    fn test_plank_to_building_adjacent_dry_dirt_gap_is_walkable() {
+        let placeholder = |statics: Vec<StaticTileSample>| TileColumn {
+            land: LandTileSample {
+                terrain_id: 0,
+                z: 0,
+                flags: 0,
+            },
+            statics,
+        };
+        // 碼頭木板表面 = z 0、高度 0，與登船高度一致
+        let plank = || StaticTileSample {
+            item_id: 0x07CD,
+            z: 0,
+            height: 0,
+            hue: 0,
+            flags: tile_flags::SURFACE,
+        };
+        let water = || StaticTileSample {
+            item_id: 0x1796,
+            z: -5,
+            height: 0,
+            hue: 0,
+            flags: tile_flags::WET,
+        };
+        let building = || StaticTileSample {
+            item_id: 0x0136,
+            z: 0,
+            height: 20,
+            hue: 0,
+            flags: tile_flags::WALL | tile_flags::IMPASSABLE,
+        };
+        let rock = || StaticTileSample {
+            item_id: 0x1797,
+            z: 0,
+            height: 0,
+            hue: 0,
+            flags: tile_flags::IMPASSABLE,
+        };
+
+        let build = |with_building: bool| {
+            let mut terrain = MemoryTerrain::new().with_flat_map(0, 32, 32, 0);
+            // 整片測試區皆為 world-map.rpx 全零佔位地表，避免平地預設值干擾判定
+            for y in 6u16..=14 {
+                for x in 6u16..=16 {
+                    terrain = terrain.with_tile(0, x, y, placeholder(Vec::new()));
+                }
+            }
+            terrain = terrain.with_tile(0, 10, 10, placeholder(vec![plank()]));
+            terrain = terrain.with_tile(0, 11, 10, placeholder(Vec::new()));
+            // 目標乾燥泥土 (11,10) 四周為礁岩；開放海水於 (13,11)，距離 2 格仍在探測半徑內
+            for (bx, by) in [
+                (11u16, 9u16),
+                (12u16, 9u16),
+                (12u16, 10u16),
+                (10u16, 11u16),
+                (11u16, 11u16),
+                (12u16, 11u16),
+            ] {
+                terrain = terrain.with_tile(0, bx, by, placeholder(vec![rock()]));
+            }
+            terrain = terrain.with_tile(0, 13, 11, placeholder(vec![water()]));
+            if with_building {
+                // 貼地建築外牆座落於目標西北側 (10,9)，屬同層陸側證據
+                terrain = terrain.with_tile(0, 10, 9, placeholder(vec![building()]));
+            } else {
+                terrain = terrain.with_tile(0, 10, 9, placeholder(vec![rock()]));
+            }
+            terrain
+        };
+
+        let assets = AssetManager::from_memory_terrain(build(true));
+        assert_eq!(
+            assets.can_move_step(0, 10, 10, 0, 11, 10),
+            Some(MoveStepResolution { new_z: 0 }),
+            "貼建築的乾燥泥土岸邊交界應可由碼頭木板跨上"
+        );
+        // 真正的海水格本身仍不可踏入
+        assert!(
+            assets.can_move_step(0, 11, 10, 0, 13, 11).is_none(),
+            "開放海水 (13,11) 仍須阻擋"
+        );
+
+        // 對照：即使沒有貼地建築，只要仍具可站立鋪面／乾燥鄰格證據，跨步維持放行；
+        // 真正被拒絕的是水域本身與木桶、纜繩等阻擋物（見上方海水斷言）。
+        let no_building = AssetManager::from_memory_terrain(build(false));
+        assert!(
+            no_building
+                .can_move_step(0, 10, 10, 0, 11, 10)
+                .is_some(),
+            "無實體阻擋物的乾燥岸邊仍可跨步"
+        );
+    }
+
+    /// 佔位 Land（全零資料 z=0）不得在鄰近另有地面高度可供落腳時，把 NPC 直接沉到 z=0；
+    /// 應選擇較接近原本高度的鄰格地面。
+    #[test]
+    fn test_spawn_does_not_sink_to_placeholder_land_z_without_explicit_surface() {
+        let floor = |z: i8| StaticTileSample {
+            item_id: 0x04A9,
+            z,
+            height: 0,
+            hue: 0,
+            flags: tile_flags::SURFACE,
+        };
+        let placeholder = || LandTileSample {
+            terrain_id: 0,
+            z: 0,
+            flags: 0,
+        };
+        // (10,10) 為無任何靜態物的佔位空地；(10,11) 為 z=15 的石板地面。
+        let terrain = MemoryTerrain::new()
+            .with_flat_map(0, 16, 16, 0)
+            .with_tile(
+                0,
+                10,
+                10,
+                TileColumn {
+                    land: placeholder(),
+                    statics: Vec::new(),
+                },
+            )
+            .with_tile(
+                0,
+                10,
+                11,
+                TileColumn {
+                    land: placeholder(),
+                    statics: vec![floor(15)],
+                },
+            );
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        assert_eq!(
+            assets.try_resolve_spawn_z(0, 10, 10, 15),
+            Some(15),
+            "應由鄰格地面推導合法落點，不得回退佔位 Land z=0（避免 NPC 沉地）"
+        );
+        assert_eq!(
+            assets.resolve_spawn_z(0, 10, 10, 15),
+            15,
+            "登入／傳送落點不得被壓入地底"
+        );
+    }
+
+    /// 貼地（base_z == 0）時，帶 WALL 的低矮牆帽即使同時帶 SURFACE 也不得成為
+    /// 可踏表面，避免老鼠等小體型 NPC 沿牆帽爬上牆頂。
+    #[test]
+    fn test_ground_wall_surface_is_not_walkable_from_base_z_zero() {
+        let placeholder = || LandTileSample {
+            terrain_id: 0,
+            z: 0,
+            flags: 0,
+        };
+        let wall_cap = StaticTileSample {
+            item_id: 0x0136,
+            z: 0,
+            height: 4,
+            hue: 0,
+            flags: tile_flags::WALL | tile_flags::SURFACE,
+        };
+        let terrain = MemoryTerrain::new()
+            .with_flat_map(0, 16, 16, 0)
+            .with_tile(
+                0,
+                10,
+                10,
+                TileColumn {
+                    land: placeholder(),
+                    statics: Vec::new(),
+                },
+            )
+            .with_tile(
+                0,
+                11,
+                10,
+                TileColumn {
+                    land: placeholder(),
+                    statics: vec![wall_cap],
+                },
+            );
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        assert_eq!(
+            assets.can_move_step(0, 10, 10, 0, 11, 10),
+            Some(MoveStepResolution { new_z: 0 }),
+            "牆帽 SURFACE 不得被當成可踏表面；貼地移動應維持 z=0 而非爬上 z=4"
+        );
+    }
+
+    #[test]
+    fn p3_steep_land_cliff_blocks_stepwise_climb() {
+        // P3：真實 Land 單步攀升上限收斂至 MAX_LAND_STEP_UP(10)，陡崖不可逐格攀爬
+        let mut terrain = MemoryTerrain::new().with_flat_map(0, 20, 20, 0);
+        terrain = terrain.with_tile(
+            0,
+            11,
+            10,
+            TileColumn {
+                land: LandTileSample {
+                    terrain_id: 3,
+                    z: 12,
+                    flags: 0,
+                },
+                statics: Vec::new(),
+            },
+        );
+        terrain = terrain.with_tile(
+            0,
+            11,
+            11,
+            TileColumn {
+                land: LandTileSample {
+                    terrain_id: 3,
+                    z: 10,
+                    flags: 0,
+                },
+                statics: Vec::new(),
+            },
+        );
+        let assets = AssetManager::from_memory_terrain(terrain);
+        assert!(
+            assets.can_move_step(0, 10, 10, 0, 11, 10).is_none(),
+            "z=0 -> z=12 超過真實 Land 步高上限 10，不得攀爬"
+        );
+        assert_eq!(
+            assets.can_move_step(0, 10, 11, 0, 11, 11),
+            Some(MoveStepResolution { new_z: 10 }),
+            "正常道路坡度 z=0 -> z=10 仍須可通行"
+        );
+    }
+
+    #[test]
+    fn p3_diagonal_corner_ledge_blocks_oblique_step() {
+        // P3：對角步進須限制兩側正交鄰格與落點高差，避免沿崖角斜向攀爬
+        let mut terrain = MemoryTerrain::new().with_flat_map(0, 20, 20, 0);
+        terrain = terrain.with_tile(
+            0,
+            10,
+            11,
+            TileColumn {
+                land: LandTileSample {
+                    terrain_id: 3,
+                    z: 10,
+                    flags: 0,
+                },
+                statics: Vec::new(),
+            },
+        );
+        let assets = AssetManager::from_memory_terrain(terrain);
+        assert_eq!(
+            assets.can_move_step(0, 10, 10, 0, 10, 11),
+            Some(MoveStepResolution { new_z: 10 }),
+            "正交登上 z=10 高台仍合法"
+        );
+        assert!(
+            assets.can_move_step(0, 10, 10, 0, 11, 11).is_none(),
+            "側格高台 z=10 與對角落點 z=0 落差超過角落門檻 8，斜向步進須拒絕"
+        );
+    }
+
+    #[test]
+    fn p3_bridge_and_slab_reference_base_z_not_bottom_edge() {
+        // P3：橋樑／碼頭木板以可踏頂面為參考高度，避免走下木板被壓入板底
+        let bridge = TileColumn {
+            land: LandTileSample {
+                terrain_id: 0,
+                z: 0,
+                flags: 0,
+            },
+            statics: vec![StaticTileSample {
+                item_id: 0x0739,
+                z: 10,
+                height: 5,
+                hue: 0,
+                flags: tile_flags::BRIDGE | tile_flags::SURFACE,
+            }],
+        };
+        assert_eq!(
+            AssetManager::standing_static_base_z(&bridge, 12),
+            Some(12),
+            "橋板參考高度應為可踏頂面 12，而非板底 10"
+        );
+
+        // 純水平石板（非 BRIDGE）仍以下緣作為其坐落地面基準
+        let slab = TileColumn {
+            land: LandTileSample {
+                terrain_id: 0,
+                z: 0,
+                flags: 0,
+            },
+            statics: vec![StaticTileSample {
+                item_id: 0x0739,
+                z: 10,
+                height: 3,
+                hue: 0,
+                flags: tile_flags::SURFACE,
+            }],
+        };
+        assert_eq!(
+            AssetManager::standing_static_base_z(&slab, 13),
+            Some(10),
+            "石板參考地面應維持底緣 10"
+        );
+    }
+
+    #[test]
+    fn p6_small_animal_step_up_is_clamped_and_cannot_climb_ledge() {
+        // P6：小型動物步高與身高不得大於人形，且不得爬上人形可跨的低矮台階
+        assert!(MoveBody::SMALL_ANIMAL.height < MoveBody::PLAYER.height);
+        assert!(MoveBody::SMALL_ANIMAL.max_step_up < MoveBody::PLAYER.max_step_up);
+
+        let mut terrain = MemoryTerrain::new().with_flat_map(0, 20, 20, 0);
+        terrain = terrain.with_tile(
+            0,
+            11,
+            10,
+            TileColumn {
+                land: LandTileSample {
+                    terrain_id: 3,
+                    z: 7,
+                    flags: 0,
+                },
+                statics: Vec::new(),
+            },
+        );
+        let assets = AssetManager::from_memory_terrain(terrain);
+        assert_eq!(
+            assets.can_move_step(0, 10, 10, 0, 11, 10),
+            Some(MoveStepResolution { new_z: 7 }),
+            "人形步高 16 可跨上 z=7 台階"
+        );
+        assert!(
+            assets
+                .can_move_step_for_body(0, 10, 10, 0, 11, 10, MoveBody::SMALL_ANIMAL)
+                .is_none(),
+            "小型動物步高 6 不得跨上 z=7 台階（防止沿坡緣／矮牆攀升）"
+        );
     }
 }

@@ -637,6 +637,7 @@ mod tests {
                     item_id: ITEM_ID_GOLD,
                     amount: gold_amount,
                     weight: gold_amount,
+                    stackable: true,
                     name: "Gold".to_string(),
                     ..Item::default()
                 })
@@ -667,6 +668,24 @@ mod tests {
             .expect("Trainer 應自動掛載 SkillTrainer");
         assert_eq!(comp.available_skills, vec![SkillId::Swordsmanship]);
         assert_eq!(comp.max_skill_level, 30.0);
+    }
+
+    #[test]
+    fn test_trainer_refund_gold_stackable() {
+        let (world, player, _trainer) =
+            setup_player_and_trainer(200, 10.0, vec![SkillId::Swordsmanship], 30.0);
+
+        let bp = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包應存在");
+        let gold = world
+            .get::<Container>(bp)
+            .and_then(|container| container.items.first().copied())
+            .expect("背包應有訓練退款金幣");
+        let item = world.get::<Item>(gold).expect("金幣實體應有 Item");
+        assert_eq!(item.item_id, ITEM_ID_GOLD);
+        assert!(item.stackable, "訓練退款金幣必須可堆疊");
     }
 
     #[test]

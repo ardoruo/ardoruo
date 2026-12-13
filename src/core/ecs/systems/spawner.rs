@@ -34,9 +34,12 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
-use tracing::{debug, info, warn};
+use tracing::{debug, warn};
 
-use crate::core::asset_manager::{AssetManager, PLAYER_HEIGHT, SharedAssetManager, tile_flags};
+use crate::core::asset_manager::{
+    AssetManager, MAX_PREFERRED_SPAWN_Z_DRIFT, MoveBody, PLAYER_HEIGHT, SharedAssetManager,
+    tile_flags,
+};
 use crate::core::ecs::components::{Item, Mobile, NetworkSync, Player, Tag, Transform};
 use crate::core::ecs::systems::combat::{CombatState, CombatStats, Combatant};
 use crate::core::ecs::systems::followers::PetAiState;
@@ -144,6 +147,46 @@ pub fn classify_creature_habitat(body_id: u16, name: &str) -> CreatureHabitat {
     }
 
     CreatureHabitat::LandOnly
+}
+
+/// 依 UO `body_id` 與顯示名稱判定生物體型（身高與步高上限）。
+///
+/// 僅縮小小型動物（老鼠、鳥類、貓犬兔雞等小型獸）；未命中者維持標準人形
+/// [`MoveBody::PLAYER`]，確保既有生物與玩家行為不變。
+pub fn classify_creature_body(body_id: u16, name: &str) -> MoveBody {
+    // 已知小型 UO Body ID：6=鳥、39=蝙蝠怪、201=貓、205=兔、208=雞、217=犬、238=鼠
+    if matches!(body_id, 6 | 39 | 201 | 205 | 208 | 217 | 238) {
+        return MoveBody::SMALL_ANIMAL;
+    }
+
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return MoveBody::PLAYER;
+    }
+    if matches!(
+        trimmed,
+        "老鼠" | "大鼠" | "鳥" | "小鳥" | "雞" | "兔" | "兔子" | "貓" | "狗" | "蝙蝠怪"
+    ) {
+        return MoveBody::SMALL_ANIMAL;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "rat"
+            | "sewer rat"
+            | "giant rat"
+            | "bird"
+            | "chicken"
+            | "rabbit"
+            | "hare"
+            | "cat"
+            | "dog"
+            | "mongbat"
+    ) {
+        return MoveBody::SMALL_ANIMAL;
+    }
+
+    MoveBody::PLAYER
 }
 
 /// 單一生成條目類型：怪物／NPC 或資源點實體
@@ -2104,6 +2147,7 @@ fn spawn_npc(
         .clamp(f32::from(i8::MIN), f32::from(i8::MAX)) as i8;
     let is_human = is_humanoid_body(entry.body_id);
     let habitat = classify_creature_habitat(entry.body_id, &entry.name);
+    let body_profile = classify_creature_body(entry.body_id, &entry.name);
     let tile_occupancy = collect_tile_occupancy(world, spawner_transform.map_id);
     let (x, y, z) = pick_spawn_position(
         world,
@@ -2232,7 +2276,9 @@ fn spawn_npc(
     ) {
         Ok(ai_config) => {
             world.entity_mut(npc).insert((
-                ai_config.with_habitat(habitat),
+                ai_config
+                    .with_habitat(habitat)
+                    .with_body_profile(body_profile),
                 MonsterAiState::new(npc.to_bits()),
             ));
         }
@@ -3609,9 +3655,6 @@ pub(crate) fn attach_npc_equipment(world: &mut World, npc: Entity, specs: &[Spaw
 const MAX_WALKABLE_SAMPLE_ATTEMPTS: usize = 16;
 /// 隨機採樣全數失敗時，環狀備援搜尋半徑上限（避免超大 `home_range` 卡頓）
 const MAX_RING_FALLBACK_RANGE: i32 = 16;
-/// 優先篩選可站立出生表面時，允許偏離基準 `fallback_z` 的最大垂直高度差
-/// （嚴格小於 UO 單層建築高度 20，防止一樓與二樓、地表與下水道高度層互相穿插）
-const MAX_PREFERRED_SPAWN_Z_DRIFT: i32 = 12;
 
 fn clamp_coord_to_map(
     map_id: u8,
@@ -3938,90 +3981,6 @@ fn pick_walkable_spawn_with_assets(
     ))
 }
 
-/// 經典地下城空間判定「是否屬靜態地板鋪設區」的鄰近探測半徑（格）
-const CLASSIC_DUNGEON_STATIC_FLOOR_PROBE_RADIUS: i32 = 4;
-/// 鄰近探測半徑內至少需具備此數量之同層靜態地板格，才將無靜態地板之佔位格視為黑色虛空或碼頭／岸壁地底
-const CLASSIC_DUNGEON_STATIC_FLOOR_MIN_TILES: usize = 4;
-/// UO 開放海域標準海平面高度：非經典地下城之佔位地表在無靜態地板支撐時，
-/// 低於或等於此高度視為海面或深地底，禁止陸地生物落水／沉底；
-/// 高於此高度之淺負海拔（`-4..=-1`，如 Papua 沼澤、Compassion 沙漠）若周邊無靜態地板鋪設，
-/// 視為自然低窪陸地予以放行。
-const PLACEHOLDER_SEA_LEVEL_Z: i32 = -5;
-
-/// 判斷格點在指定高度 `iz` 是否存在明確可站立的靜態地板／橋樑表面
-fn column_has_explicit_surface_at(
-    column: &crate::core::asset_manager::TileColumn,
-    iz: i32,
-) -> bool {
-    column.statics.iter().any(|item| {
-        let is_surface = (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
-        let is_blocked_or_cover =
-            (item.flags & (tile_flags::IMPASSABLE | tile_flags::ROOF | tile_flags::FOLIAGE)) != 0;
-        if !is_surface || is_blocked_or_cover {
-            return false;
-        }
-        let step_offset = if (item.flags & tile_flags::BRIDGE) != 0 {
-            i32::from(item.height) / 2
-        } else {
-            i32::from(item.height)
-        };
-        i32::from(item.z) + step_offset == iz
-    })
-}
-
-/// 探測經典地下城格點周邊是否為靜態地板鋪設區（例如 Britain Sewers 走道）：
-/// 若半徑內存在多格與 `iz` 相近的靜態地板，則此空白佔位格多屬走道／牆外黑色虛空；
-/// 反之若周邊並無靜態地板（如 Orc Cave、Wrong、Prism of Light 等以 Land 為地面的洞穴），
-/// 則不應誤判為黑色虛空。
-fn has_nearby_static_floor_at_z(
-    assets: &AssetManager,
-    map_id: u8,
-    x: u16,
-    y: u16,
-    iz: i32,
-) -> bool {
-    let cx = i32::from(x);
-    let cy = i32::from(y);
-    let mut nearby_floor_tiles = 0usize;
-
-    for dy in -CLASSIC_DUNGEON_STATIC_FLOOR_PROBE_RADIUS..=CLASSIC_DUNGEON_STATIC_FLOOR_PROBE_RADIUS
-    {
-        for dx in
-            -CLASSIC_DUNGEON_STATIC_FLOOR_PROBE_RADIUS..=CLASSIC_DUNGEON_STATIC_FLOOR_PROBE_RADIUS
-        {
-            if dx == 0 && dy == 0 {
-                continue;
-            }
-            let Some(col) = assets.query_tile(map_id, cx + dx, cy + dy) else {
-                continue;
-            };
-            let has_floor = col.statics.iter().any(|item| {
-                let is_surface = (item.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0;
-                let is_blocked_or_cover = (item.flags
-                    & (tile_flags::IMPASSABLE | tile_flags::ROOF | tile_flags::FOLIAGE))
-                    != 0;
-                if !is_surface || is_blocked_or_cover {
-                    return false;
-                }
-                let step_offset = if (item.flags & tile_flags::BRIDGE) != 0 {
-                    i32::from(item.height) / 2
-                } else {
-                    i32::from(item.height)
-                };
-                let top_z = i32::from(item.z) + step_offset;
-                (top_z - iz).abs() <= MAX_PREFERRED_SPAWN_Z_DRIFT
-            });
-            if has_floor {
-                nearby_floor_tiles += 1;
-                if nearby_floor_tiles >= CLASSIC_DUNGEON_STATIC_FLOOR_MIN_TILES {
-                    return true;
-                }
-            }
-        }
-    }
-    false
-}
-
 /// 額外檢查目標格點於 `z` 高度（含身體淨空 `[z, z + PLAYER_HEIGHT)`）是否遭到 `WALL`／`IMPASSABLE`／`ROOF`／`FOLIAGE` 阻擋或誤站牆頂
 pub(crate) fn is_spawn_tile_clear(
     assets: &AssetManager,
@@ -4035,71 +3994,47 @@ pub(crate) fn is_spawn_tile_clear(
     };
     let iz = i32::from(z);
     let head_z = iz + PLAYER_HEIGHT;
-    let has_explicit_surface = column_has_explicit_surface_at(&column, iz);
+    let has_explicit_surface = AssetManager::column_has_explicit_surface_at(&column, iz);
+    // 腳底是否正落在該格自身地面高度。`<=` 會把懸空於牆頂／屋簷下方的較低查詢高度
+    // （如 land.z=0、查詢 iz=-2）誤判成「貼齊地面接觸」而放行穿體，故必須是等式語意。
+    let stands_on_own_ground = iz == i32::from(column.land.z);
 
+    // 先做零鎖、零額外掃描的低成本檢查（R5），把裝飾障礙鎖查詢留到最後。
     // 若目標高度顯著高於真實地表（例如 z=20 二樓），必須具備明確的可站立地板靜態片，
     // 禁止在無地板的屋頂或戶外空地上以 fallback_z 懸空／站上屋頂；
-    // 僅具備標準海平面（z=-5）開放海域的面位（Felucca=0、Trammel=1 非經典地下城區、Tokuno=4）
-    // 在佔位地表且無靜態地板時，於海平面及以下（iz <= -5）禁止陸地生物落水或沉底；
-    // Ilshenar(2)、Malas(3)、TerMur(5) 屬內陸／虛空／地底大陸，正常陸地大量位於負海拔（如 z=-20..-100），
-    // 不套用開放海域海平面限制（水域仍由靜態 WET 旗標與陡峭水域檢查攔截）。
-    // 位於經典地下城／下水道座標空間（Felucca/Trammel x >= 5120, y < 2304）或開放海域面位之淺負海拔（-4..=-1）的佔位格，
-    // 若周邊屬於靜態地板／碼頭鋪設區（如下水道走道、Britain 碼頭岸壁），必須具備明確的可站立地板靜態片，
-    // 禁止生成／走入牆外黑色虛空或岸壁地底；
-    // 反之周邊無靜態地板的自然低窪陸地（如 Papua 沼澤 z=-2、Compassion 沙漠 z=-1）與洞穴地下城仍予以放行。
-    let is_classic_dungeon_space = map_id <= 1 && x >= 5120 && y < 2304;
-    let has_open_sea_placeholder = matches!(map_id, 0 | 1 | 4) && !is_classic_dungeon_space;
+    // 佔位地表（world-map.rpx 無真實 Land 層）則共用三關卡唯一判準
+    // `AssetManager::placeholder_land_support_missing`（與 `can_move_step`、
+    // `is_land_standable_at` 同源）：純水域上方、開放海域海面以下、碼頭／岸壁地底、
+    // 陡峭崖緣與無陸側證據的海面缺口一律不可站立／生成。
     if !has_explicit_surface
         && ((!column.land.is_placeholder() && iz > i32::from(column.land.z) + 2)
-            || (has_open_sea_placeholder
-                && column.land.is_placeholder()
-                && iz <= PLACEHOLDER_SEA_LEVEL_Z)
-            || (column.land.is_placeholder()
-                && (is_classic_dungeon_space || (has_open_sea_placeholder && iz < 0))
-                && has_nearby_static_floor_at_z(assets, map_id, x, y, iz)))
+            || assets.placeholder_land_support_missing(
+                map_id,
+                i32::from(x),
+                i32::from(y),
+                &column,
+                z,
+            ))
     {
+        return false;
+    }
+
+    // 裝飾靜態物（有水木桶、纜繩等）與玩家共用阻擋，NPC 不得站上
+    if assets.deco_blocks_at(map_id, i32::from(x), i32::from(y), iz) {
         return false;
     }
 
     // 佔位地表且無靜態地板／橋樑支撐時，若緊鄰無地板覆蓋的低處水域（落差 > 10），
     // 代表此格為陡峭岸壁或懸崖邊緣，禁止生成或 AI 在此飛檐走壁。
-    if !has_explicit_surface && column.land.is_placeholder() {
-        let mut borders_steep_water = false;
-        for dy in -1i32..=1 {
-            for dx in -1i32..=1 {
-                if dx == 0 && dy == 0 {
-                    continue;
-                }
-                let Some(neighbor) =
-                    assets.query_tile(map_id, i32::from(x) + dx, i32::from(y) + dy)
-                else {
-                    continue;
-                };
-                let neighbor_has_walkable_surface = neighbor.statics.iter().any(|s| {
-                    (s.flags & (tile_flags::SURFACE | tile_flags::BRIDGE)) != 0
-                        && (s.flags
-                            & (tile_flags::IMPASSABLE | tile_flags::ROOF | tile_flags::FOLIAGE))
-                            == 0
-                });
-                if neighbor_has_walkable_surface {
-                    continue;
-                }
-                if neighbor
-                    .statics
-                    .iter()
-                    .any(|s| (s.flags & tile_flags::WET) != 0 && iz - i32::from(s.z) > 10)
-                {
-                    borders_steep_water = true;
-                    break;
-                }
-            }
-            if borders_steep_water {
-                break;
-            }
-        }
-        if borders_steep_water {
-            return false;
-        }
+    // （已由 `placeholder_land_support_missing` 的缺口分類涵蓋。）
+    // 三關卡一致性（與 `is_land_standable_at` 尾端同一判準）：請求高度必須落在本格
+    // 可站立表面 ±2 內。缺少這段時，land.z=20 的格子會放行 z=0 的生成請求，
+    // 等同 NPC 生成在地面下 20 格（沉地），且與站立端判定互相矛盾。
+    if !assets
+        .try_resolve_spawn_z(map_id, x, y, z)
+        .is_some_and(|surface_z| (i32::from(surface_z) - iz).abs() <= 2)
+    {
+        return false;
     }
 
     !column.statics.iter().any(|item| {
@@ -4120,7 +4055,11 @@ pub(crate) fn is_spawn_tile_clear(
             if is_solid_wall_above {
                 return true;
             }
-            return if has_explicit_surface {
+            // 頂面恰好貼齊腳底（`top == iz`）只有在腳底正落在該格自身地面高度時才算
+            // 「貼齊接觸、不構成身體重疊」（如岸邊擋土牆與岸面同高）；腳底懸空於牆頂
+            // （`iz` 高於地面，例如以回聲高度站在牆帽上）或沉到地面以下（如 land.z=0
+            // 查詢 iz=-2 的地下穿牆）仍屬重疊，必須阻擋。
+            return if has_explicit_surface || stands_on_own_ground {
                 sz < head_z && top > iz
             } else {
                 sz < head_z && top >= iz
@@ -4128,7 +4067,12 @@ pub(crate) fn is_spawn_tile_clear(
         }
         // 禁止出生於樹冠（FOLIAGE）或屋頂（ROOF）所在高度區間（樹下地面 sz >= head_z 仍允許）
         if (item.flags & (tile_flags::ROOF | tile_flags::FOLIAGE)) != 0 {
-            return sz < head_z && top >= iz;
+            return sz < head_z
+                && if stands_on_own_ground {
+                    top > iz
+                } else {
+                    top >= iz
+                };
         }
         false
     })
@@ -4167,6 +4111,133 @@ fn random_spawn_delay(component: &SpawnerComponent, rng: &mut impl Rng) -> Durat
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_spawn_tile_clear_boundary_contact_top_equals_iz_not_blocked() {
+        use crate::core::asset_manager::{
+            LandTileSample, MemoryTerrain, StaticTileSample, TileColumn,
+        };
+
+        let land = LandTileSample {
+            terrain_id: 0,
+            z: 0,
+            flags: 0,
+        };
+        let touching_wall = StaticTileSample {
+            item_id: 0x0001,
+            z: -2,
+            height: 2,
+            hue: 0,
+            flags: tile_flags::WALL | tile_flags::IMPASSABLE,
+        };
+        let overlapping_wall = StaticTileSample {
+            height: 3,
+            ..touching_wall
+        };
+        let terrain = MemoryTerrain::new()
+            .with_flat_map(2, 16, 16, 0)
+            .with_tile(
+                2,
+                5,
+                5,
+                TileColumn {
+                    land,
+                    statics: vec![touching_wall],
+                },
+            )
+            .with_tile(
+                2,
+                6,
+                5,
+                TileColumn {
+                    land,
+                    statics: vec![overlapping_wall],
+                },
+            );
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        assert!(
+            is_spawn_tile_clear(&assets, 2, 5, 5, 0),
+            "頂面恰好貼齊腳底的牆壁不應算作身體重疊"
+        );
+        assert!(
+            !is_spawn_tile_clear(&assets, 2, 6, 5, 0),
+            "頂面高於腳底的實際穿體仍須阻擋"
+        );
+    }
+
+    /// R2：地下／水下高度比較必須是等式語意。
+    ///
+    /// `contact_at_ground_level = iz <= land.z` 會把「懸在牆頂或屋簷下方、腳底低於該格地面」
+    /// 的查詢高度（`land.z = 0`、查詢 `iz = -2`）誤判成貼齊地面接觸而放行穿體；
+    /// 只有腳底正好落在該格自身地面高度時，`top == iz` 才算「貼齊、不構成身體重疊」。
+    #[test]
+    fn test_spawn_tile_clear_below_ground_level_query_still_blocked() {
+        use crate::core::asset_manager::{
+            LandTileSample, MemoryTerrain, StaticTileSample, TileColumn,
+        };
+        let land = LandTileSample {
+            terrain_id: 0,
+            z: 0,
+            flags: 0,
+        };
+        // 頂面 z = -2 的 IMPASSABLE 靜態（如岸壁擋土牆／沉入地表的石塊）
+        let low_obstacle = StaticTileSample {
+            item_id: 0x0002,
+            z: -4,
+            height: 2,
+            hue: 0,
+            flags: tile_flags::IMPASSABLE,
+        };
+        // 同座標、屋簷（ROOF）頂面 z = -2
+        let low_roof = StaticTileSample {
+            item_id: 0x05A3,
+            z: -4,
+            height: 2,
+            hue: 0,
+            flags: tile_flags::ROOF,
+        };
+        let terrain = MemoryTerrain::new()
+            .with_flat_map(2, 16, 16, 0)
+            .with_tile(
+                2,
+                5,
+                5,
+                TileColumn {
+                    land,
+                    statics: vec![low_obstacle],
+                },
+            )
+            .with_tile(
+                2,
+                6,
+                5,
+                TileColumn {
+                    land,
+                    statics: vec![low_roof],
+                },
+            );
+        let assets = AssetManager::from_memory_terrain(terrain);
+
+        // 腳底正落在該格自身地面高度（iz == land.z == 0）、障礙頂面低於腳底 → 不阻擋
+        assert!(
+            is_spawn_tile_clear(&assets, 2, 5, 5, 0),
+            "腳底與障礙頂面之間仍有淨空時不應阻擋"
+        );
+        assert!(
+            is_spawn_tile_clear(&assets, 2, 6, 5, 0),
+            "腳底與屋簷頂面之間仍有淨空時不應阻擋"
+        );
+        // 查詢高度沉到該格地面以下（land.z = 0、iz = -2）、障礙頂面正好貼齊 → 仍屬穿體
+        assert!(
+            !is_spawn_tile_clear(&assets, 2, 5, 5, -2),
+            "iz 低於 land.z 時，頂面貼齊的 IMPASSABLE 靜態仍須阻擋（等式語意 R2）"
+        );
+        assert!(
+            !is_spawn_tile_clear(&assets, 2, 6, 5, -2),
+            "iz 低於 land.z 時，頂面貼齊的 ROOF 仍須阻擋（等式語意 R2）"
+        );
+    }
 
     fn test_world() -> World {
         let mut world = World::new();
@@ -5629,6 +5700,22 @@ resource_kind = "ore"
         assert_eq!(
             classify_creature_habitat(50, "骷髏"),
             CreatureHabitat::LandOnly
+        );
+    }
+
+    #[test]
+    fn test_classify_creature_body_small_animals_vs_humans() {
+        // P6：老鼠／鳥類等小型動物採較低身高與步高，人形維持標準值
+        assert_eq!(classify_creature_body(238, "Rat"), MoveBody::SMALL_ANIMAL);
+        assert_eq!(classify_creature_body(6, "Bird"), MoveBody::SMALL_ANIMAL);
+        assert_eq!(classify_creature_body(0, "老鼠"), MoveBody::SMALL_ANIMAL);
+        assert_eq!(classify_creature_body(400, "Human"), MoveBody::PLAYER);
+        assert_eq!(classify_creature_body(0x0011, "Orc"), MoveBody::PLAYER);
+        assert!(classify_creature_body(238, "Rat").height < PLAYER_HEIGHT);
+        assert!(
+            classify_creature_body(238, "Rat").max_step_up
+                < classify_creature_body(400, "Human").max_step_up,
+            "小型動物步高不得大於人形"
         );
     }
 

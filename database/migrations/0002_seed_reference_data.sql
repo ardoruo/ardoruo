@@ -1,0 +1,6 @@
+-- ArdorUO 內建（參考）資料種子：僅含系統預設設定，不含玩家/實體執行期資料。
+-- 由 live DB 匯出；future 設定變更請新增 000N_*.sql 補丁，不要改本檔。
+
+INSERT OR IGNORE INTO ai_model_settings VALUES('global',0,0,'','',1796908169463);
+INSERT OR IGNORE INTO server_runtime_config VALUES('game_runtime','{"skill_cap":100.0,"stat_cap":225,"skill_gain_multiplier":1.0,"murder_decay_hours":8.0,"world_save_interval_secs":300}',1796523790);
+INSERT OR IGNORE INTO server_runtime_config VALUES('spawner_density','{"animal_local_radius":32,"animal_local_species_cap":6,"monster_local_radius":32,"monster_local_species_cap":6,"wandering_healer_local_radius":480,"wandering_healer_local_cap":1,"wandering_healer_min_spacing":220,"global_defaults":{"animal":{"max_per_spawner":10,"local_species_cap":6,"local_radius":32},"monster":{"max_per_spawner":12,"local_species_cap":6,"local_radius":32},"town_npc":{"max_per_spawner":8,"local_species_cap":12,"local_radius":24},"wandering_healer":{"max_per_spawner":1,"local_species_cap":1,"local_radius":480},"guard":{"max_per_spawner":8,"local_species_cap":16,"local_radius":24},"vendor":{"max_per_spawner":8,"local_species_cap":12,"local_radius":24}},"facets":{},"regions":{}}',1796709804);

@@ -1,11 +1,15 @@
 /target
 /database/audit/
 /database/backups/
+
+# SQLite 執行期資料庫：由 database/migrations/*.sql 於啟動時重建，不納入版控
+/database/ardor_data.db/ardor.sqlite
+/database/ardor_data.db/ardor.sqlite-wal
+/database/ardor_data.db/ardor.sqlite-shm
 /data/*.bin
 /data/*.rpx
 /data/*.idx
 /vendor
-/docs
 
 # Web 管理後台
 web-admin/node_modules/

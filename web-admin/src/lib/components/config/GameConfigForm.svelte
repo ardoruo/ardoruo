@@ -97,6 +97,19 @@
       exclusiveMin: false,
       range: '需介於 1–604800 秒',
     },
+    {
+      key: 'item_decay_secs',
+      id: 'config-item-decay',
+      label: '地上物品回收時間',
+      description: '地上無人撿取物品的自動腐朽回收時間（設為 0 可停用自動回收）。',
+      unit: '秒',
+      min: 0,
+      max: 604_800,
+      step: 1,
+      integer: true,
+      exclusiveMin: false,
+      range: '需介於 0–604800 秒',
+    },
   ];
 
   let saved = $state<GameConfig | null>(null);
@@ -106,6 +119,7 @@
     skill_gain_multiplier: '',
     murder_decay_hours: '',
     world_save_interval_secs: '',
+    item_decay_secs: '',
   });
 
   let loading = $state(true);
@@ -121,6 +135,7 @@
       skill_gain_multiplier: String(config.skill_gain_multiplier),
       murder_decay_hours: String(config.murder_decay_hours),
       world_save_interval_secs: String(config.world_save_interval_secs),
+      item_decay_secs: String(config.item_decay_secs),
     };
   }
 
@@ -253,6 +268,7 @@
       skill_gain_multiplier: Number(draft.skill_gain_multiplier),
       murder_decay_hours: Number(draft.murder_decay_hours),
       world_save_interval_secs: Number(draft.world_save_interval_secs),
+      item_decay_secs: Number(draft.item_decay_secs),
     };
   }
 

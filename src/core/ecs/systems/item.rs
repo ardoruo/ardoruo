@@ -2,8 +2,17 @@ use bevy_ecs::prelude::*;
 use std::time::{Duration, Instant};
 
 use super::inventory::{EquipSlot, ItemWeight, Stackable};
+use crate::core::ecs::components::{Item, Player, Transform};
 use crate::core::ecs::systems::combat::CombatStats;
+use crate::core::ecs::systems::persistence_system::PersistenceSystem;
+use crate::core::entity_mapping::EntityMappingManager;
+use crate::core::item_network::Corpse;
+use crate::core::network_bridge::{
+    DEFAULT_AOI_VIEW_RADIUS, EcsNetworkBridge, EcsToNetEvent, SessionLink, is_within_aoi,
+};
+use crate::network::codec::UoPacket;
 use bevy_time::Time;
+use tracing::debug;
 
 #[derive(Component, Debug, Clone)]
 pub struct ItemData {
@@ -229,19 +238,36 @@ pub struct Equipped {
     pub slot: EquipSlot,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn item_decay_system(
     mut commands: Commands,
-    items: Query<(
-        Entity,
-        &OnGround,
-        Option<&crate::core::ecs::systems::housing_items::HouseLockdownComponent>,
-        Option<&crate::core::gm_build::LockedBuilding>,
-    )>,
+    items: Query<
+        (
+            Entity,
+            &OnGround,
+            Option<&Item>,
+            Option<&Transform>,
+            Option<&crate::core::ecs::systems::housing_items::HouseLockdownComponent>,
+            Option<&crate::core::gm_build::LockedBuilding>,
+        ),
+        Without<Corpse>,
+    >,
+    observers: Query<(&Transform, &SessionLink), With<Player>>,
     decay_config: Option<Res<ItemDecayConfig>>,
+    mut mapping: Option<ResMut<EntityMappingManager>>,
+    mut bridge: Option<ResMut<EcsNetworkBridge>>,
+    persistence: Option<Res<PersistenceSystem>>,
 ) {
-    let decay_time = decay_config.map(|c| c.decay_seconds).unwrap_or(300.0);
+    let (decay_time, protected_items) = match decay_config.as_deref() {
+        Some(config) => (config.decay_seconds, config.protected_items.as_slice()),
+        None => (300.0, &[][..]),
+    };
+    // 0 或非正有限值表示停用地面物品自動回收
+    if !decay_time.is_finite() || decay_time <= 0.0 {
+        return;
+    }
 
-    for (entity, on_ground, lockdown, locked) in items.iter() {
+    for (entity, on_ground, item_opt, transform_opt, lockdown, locked) in items.iter() {
         // `T-04-04`：房屋 Lockdown 物品豁免自然腐化。
         if lockdown.is_some() {
             continue;
@@ -250,8 +276,58 @@ pub fn item_decay_system(
         if locked.is_some() {
             continue;
         }
-        if on_ground.dropped_at.elapsed().as_secs_f32() > decay_time {
+        // 不可移動物件（靜態裝飾、固定容器等）與受保護物品清單不參與 Decay。
+        if item_opt.is_some_and(|item| !item.movable || protected_items.contains(&item.item_id)) {
+            continue;
+        }
+        if on_ground.dropped_at.elapsed().as_secs_f32() >= decay_time {
+            let serial = mapping
+                .as_deref_mut()
+                .and_then(|m| m.unregister_entity(entity));
+
+            if let (Some(serial), Some(bridge)) = (serial, bridge.as_deref_mut()) {
+                bridge.forget_entity_visibility(entity, serial);
+                let (map_id, cx, cy) = match transform_opt {
+                    Some(tf) => (
+                        tf.map_id,
+                        tf.position.x.round() as i32,
+                        tf.position.y.round() as i32,
+                    ),
+                    None => (
+                        on_ground.map_id,
+                        on_ground.position.0.round() as i32,
+                        on_ground.position.1.round() as i32,
+                    ),
+                };
+                let packet = UoPacket::DeleteObject { serial };
+                for (obs_tf, obs_link) in observers.iter() {
+                    if obs_tf.map_id != map_id {
+                        continue;
+                    }
+                    let ox = obs_tf.position.x.round() as i32;
+                    let oy = obs_tf.position.y.round() as i32;
+                    if is_within_aoi(ox, oy, cx, cy, DEFAULT_AOI_VIEW_RADIUS) {
+                        let _ = bridge.send_event(
+                            obs_link.session_id,
+                            EcsToNetEvent::SendPacket(packet.clone()),
+                        );
+                    }
+                }
+            }
+
             commands.entity(entity).despawn();
+
+            if let Some(worker) = persistence
+                .as_ref()
+                .and_then(|ps| ps.snapshot_worker.as_ref())
+                && let Err(err) = worker.try_send_delete(entity.to_bits())
+            {
+                debug!(
+                    "派發地面腐朽物品持久化刪除失敗 (id={}): {}",
+                    entity.to_bits(),
+                    err
+                );
+            }
         }
     }
 }
@@ -561,5 +637,258 @@ impl ItemEffect {
             }
             _ => false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::ecs::components::Item;
+    use crate::core::ecs::systems::housing_items::HouseLockdownComponent;
+    use crate::core::ecs::systems::persistence_system::PersistenceConfig;
+    use crate::core::gm_build::LockedBuilding;
+    use crate::core::network_bridge::{EcsToNetEvent, SessionId, SessionLink};
+    use crate::network::codec::UoPacket;
+    use crate::persistence::entity_repository::EntityData;
+    use crate::persistence::{EntityStore, PersistenceError, PersistenceResult};
+    use glam::Vec3;
+    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+    use std::sync::{Arc, Mutex};
+    use tokio::sync::mpsc;
+
+    #[derive(Debug, Default)]
+    struct RecordingEntityStore {
+        deleted_ids: Mutex<Vec<u64>>,
+    }
+
+    impl EntityStore for RecordingEntityStore {
+        fn snapshot_entity(&self, _entity: Entity, _world: &World) -> Option<EntityData> {
+            None
+        }
+
+        fn snapshot_entities(&self, _entities: &[Entity], _world: &World) -> Vec<EntityData> {
+            Vec::new()
+        }
+
+        fn save_entity_data(&self, _entity_data: &EntityData) -> PersistenceResult<()> {
+            Ok(())
+        }
+
+        fn save_entities_data(&self, _entities: &[EntityData]) -> PersistenceResult<()> {
+            Ok(())
+        }
+
+        fn load_entity_data(&self, entity_id: u64) -> PersistenceResult<EntityData> {
+            Err(PersistenceError::not_found("實體", &entity_id.to_string()))
+        }
+
+        fn save_entity(&self, _entity: Entity, _world: &World) -> PersistenceResult<()> {
+            Ok(())
+        }
+
+        fn save_entities(&self, _entities: &[Entity], _world: &World) -> PersistenceResult<()> {
+            Ok(())
+        }
+
+        fn load_entity(&self, entity_id: u64, _world: &mut World) -> PersistenceResult<Entity> {
+            Err(PersistenceError::not_found("實體", &entity_id.to_string()))
+        }
+
+        fn delete_entity(&self, entity_id: u64) -> PersistenceResult<()> {
+            if let Ok(mut ids) = self.deleted_ids.lock() {
+                ids.push(entity_id);
+            }
+            Ok(())
+        }
+
+        fn get_all_entity_ids(&self) -> PersistenceResult<Vec<u64>> {
+            Ok(Vec::new())
+        }
+
+        fn entity_exists(&self, _entity_id: u64) -> bool {
+            false
+        }
+    }
+
+    fn setup_decay_world(
+        decay_seconds: f32,
+        protected_items: Vec<u16>,
+    ) -> (
+        World,
+        Arc<RecordingEntityStore>,
+        mpsc::Receiver<EcsToNetEvent>,
+    ) {
+        let mut world = World::new();
+        let store = Arc::new(RecordingEntityStore::default());
+        let ps = PersistenceSystem::new(Some(store.clone()), None, PersistenceConfig::default());
+        let (_in_tx, in_rx) = mpsc::channel(8);
+        let mut bridge = EcsNetworkBridge::new(in_rx, 16);
+        let (out_tx, out_rx) = mpsc::channel(16);
+        let sid = SessionId(7);
+        let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 2593);
+        bridge.register_session(sid, addr, out_tx);
+        let _player = world
+            .spawn((
+                Player::default(),
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                SessionLink {
+                    session_id: sid,
+                    player_serial: 1,
+                    persistent_entity_id: 1,
+                },
+            ))
+            .id();
+
+        world.insert_resource(ps);
+        world.insert_resource(bridge);
+        world.insert_resource(EntityMappingManager::new());
+        world.insert_resource(ItemDecayConfig {
+            decay_seconds,
+            protected_items,
+        });
+        (world, store, out_rx)
+    }
+
+    fn run_decay_once(world: &mut World) {
+        let mut schedule = Schedule::default();
+        schedule.add_systems(item_decay_system);
+        schedule.run(world);
+    }
+
+    #[test]
+    fn expired_ground_item_despawns_broadcasts_0x1d_and_deletes_sqlite() {
+        let (mut world, store, mut out_rx) = setup_decay_world(10.0, Vec::new());
+        let expired_at = Instant::now() - Duration::from_secs(30);
+        let entity = world
+            .spawn((
+                Item::new(0x0EED, "Gold Coin"),
+                Transform::new(Vec3::new(102.0, 100.0, 0.0), 0, 0),
+                OnGround {
+                    position: (102.0, 100.0),
+                    map_id: 0,
+                    dropped_at: expired_at,
+                },
+            ))
+            .id();
+        let serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_item(entity);
+
+        run_decay_once(&mut world);
+
+        assert!(world.get_entity(entity).is_err(), "過期地上物品應被 despawn");
+        assert!(
+            world
+                .resource::<EntityMappingManager>()
+                .get_entity(serial)
+                .is_none(),
+            "過期地上物品應解除 Serial 映射"
+        );
+        let mut received_delete = false;
+        while let Ok(ev) = out_rx.try_recv() {
+            if matches!(
+                ev,
+                EcsToNetEvent::SendPacket(UoPacket::DeleteObject { serial: s }) if s == serial
+            ) {
+                received_delete = true;
+            }
+        }
+        assert!(received_delete, "應向 AOI 內玩家廣播 0x1D DeleteObject");
+
+        // 等待背景執行緒消化刪除指令
+        std::thread::sleep(Duration::from_millis(50));
+        let deleted = store.deleted_ids.lock().expect("lock").clone();
+        assert_eq!(deleted, vec![entity.to_bits()]);
+    }
+
+    #[test]
+    fn exempts_immovable_protected_lockdown_and_locked_building() {
+        let (mut world, _store, _out_rx) = setup_decay_world(10.0, vec![0x1234]);
+        let expired_at = Instant::now() - Duration::from_secs(30);
+
+        let mut immovable_item = Item::new(0x0EED, "Static Deco");
+        immovable_item.movable = false;
+        let immovable = world
+            .spawn((
+                immovable_item,
+                OnGround {
+                    position: (100.0, 100.0),
+                    map_id: 0,
+                    dropped_at: expired_at,
+                },
+            ))
+            .id();
+
+        let protected = world
+            .spawn((
+                Item::new(0x1234, "Protected Relic"),
+                OnGround {
+                    position: (100.0, 100.0),
+                    map_id: 0,
+                    dropped_at: expired_at,
+                },
+            ))
+            .id();
+
+        let lockdown = world
+            .spawn((
+                Item::new(0x0EED, "Lockdown Gold"),
+                HouseLockdownComponent {
+                    house_id: 1,
+                    locked_by: 1,
+                    original_movable: true,
+                },
+                OnGround {
+                    position: (100.0, 100.0),
+                    map_id: 0,
+                    dropped_at: expired_at,
+                },
+            ))
+            .id();
+
+        let locked = world
+            .spawn((
+                Item::new(0x0EED, "GM Locked"),
+                LockedBuilding {
+                    region: String::new(),
+                    source: "lock".to_string(),
+                    locked_at_ms: 0,
+                },
+                OnGround {
+                    position: (100.0, 100.0),
+                    map_id: 0,
+                    dropped_at: expired_at,
+                },
+            ))
+            .id();
+
+        run_decay_once(&mut world);
+
+        assert!(world.get_entity(immovable).is_ok(), "movable=false 應豁免");
+        assert!(world.get_entity(protected).is_ok(), "protected_items 應豁免");
+        assert!(world.get_entity(lockdown).is_ok(), "HouseLockdown 應豁免");
+        assert!(world.get_entity(locked).is_ok(), "LockedBuilding 應豁免");
+    }
+
+    #[test]
+    fn zero_decay_seconds_disables_automatic_decay() {
+        let (mut world, _store, _out_rx) = setup_decay_world(0.0, Vec::new());
+        let expired_at = Instant::now() - Duration::from_secs(3600);
+        let entity = world
+            .spawn((
+                Item::new(0x0EED, "Gold"),
+                OnGround {
+                    position: (100.0, 100.0),
+                    map_id: 0,
+                    dropped_at: expired_at,
+                },
+            ))
+            .id();
+
+        run_decay_once(&mut world);
+        assert!(
+            world.get_entity(entity).is_ok(),
+            "decay_seconds=0 應停用自動回收"
+        );
     }
 }

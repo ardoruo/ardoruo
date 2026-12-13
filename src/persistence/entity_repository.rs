@@ -11,8 +11,9 @@ use std::sync::{Arc, OnceLock};
 use crate::persistence::PersistenceResult;
 
 use crate::core::ecs::components::{
-    AccessControl, AccessLevel, CharacterAppearance, Item, Mobile, NetworkSync,
-    PersistedPlayerItems, Player, Tag, Transform, decode_persisted_player_items,
+    ABSOLUTE_STAT_MAX, AccessControl, AccessLevel, CharacterAppearance, DEFAULT_STAT_CAP,
+    DEFAULT_STAT_MAX, Item, Mobile, NetworkSync, PersistedPlayerItems, Player, StatLockState, Tag,
+    Transform, decode_persisted_player_items,
 };
 use crate::core::ecs::systems::combat::{CombatState, CombatStats};
 use crate::core::ecs::systems::inventory::{EquipSlot, Equipment, Inventory};
@@ -371,6 +372,55 @@ struct PlayerPersistData {
     criminal: bool,
 }
 
+/// Player 組件最新快照（V3）：新增三圍上限與鎖定狀態。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct PlayerPersistDataV3 {
+    account_name: String,
+    character_name: String,
+    player_id: u32,
+    hit_points: u16,
+    max_hit_points: u16,
+    mana: u16,
+    max_mana: u16,
+    stamina: u16,
+    max_stamina: u16,
+    strength: u16,
+    dexterity: u16,
+    intelligence: u16,
+    stat_cap: u16,
+    stat_max: u16,
+    strength_lock: u8,
+    dexterity_lock: u8,
+    intelligence_lock: u8,
+    skills: Vec<(u16, u16)>,
+    backpack_capacity: u16,
+    current_weight: u16,
+    in_combat: bool,
+    tithing_points: u32,
+    karma: i32,
+    fame: i32,
+    followers: u8,
+    followers_max: u8,
+    murder_counts: u32,
+    criminal: bool,
+}
+
+fn decode_stat_lock(value: u8) -> StatLockState {
+    match value {
+        1 => StatLockState::Down,
+        2 => StatLockState::Locked,
+        _ => StatLockState::Up,
+    }
+}
+
+fn encode_stat_lock(lock: StatLockState) -> u8 {
+    match lock {
+        StatLockState::Up => 0,
+        StatLockState::Down => 1,
+        StatLockState::Locked => 2,
+    }
+}
+
 impl ComponentSerializer for PlayerSerializer {
     fn component_name(&self) -> &'static str {
         "Player"
@@ -378,7 +428,7 @@ impl ComponentSerializer for PlayerSerializer {
 
     fn serialize(&self, entity: Entity, world: &World) -> Option<Vec<u8>> {
         world.get::<Player>(entity).map(|player| {
-            let data = PlayerPersistData {
+            let data = PlayerPersistDataV3 {
                 account_name: player.account_name.clone(),
                 character_name: player.character_name.clone(),
                 player_id: player.player_id,
@@ -391,6 +441,11 @@ impl ComponentSerializer for PlayerSerializer {
                 strength: player.strength,
                 dexterity: player.dexterity,
                 intelligence: player.intelligence,
+                stat_cap: player.stat_cap,
+                stat_max: player.stat_max,
+                strength_lock: encode_stat_lock(player.strength_lock),
+                dexterity_lock: encode_stat_lock(player.dexterity_lock),
+                intelligence_lock: encode_stat_lock(player.intelligence_lock),
                 skills: player.skills.clone(),
                 backpack_capacity: player.backpack_capacity,
                 current_weight: player.current_weight,
@@ -413,7 +468,39 @@ impl ComponentSerializer for PlayerSerializer {
             MURDER_COUNTS_MIN,
         };
 
-        let player = if let Ok(v2) = bincode::deserialize::<PlayerPersistData>(data) {
+        let player = if let Ok(v3) = bincode::deserialize::<PlayerPersistDataV3>(data) {
+            Player {
+                account_name: v3.account_name,
+                character_name: v3.character_name,
+                player_id: v3.player_id,
+                hit_points: v3.hit_points,
+                max_hit_points: v3.max_hit_points,
+                mana: v3.mana,
+                max_mana: v3.max_mana,
+                stamina: v3.stamina,
+                max_stamina: v3.max_stamina,
+                strength: v3.strength,
+                dexterity: v3.dexterity,
+                intelligence: v3.intelligence,
+                stat_cap: v3.stat_cap.max(1),
+                stat_max: v3.stat_max.clamp(1, ABSOLUTE_STAT_MAX),
+                strength_lock: decode_stat_lock(v3.strength_lock),
+                dexterity_lock: decode_stat_lock(v3.dexterity_lock),
+                intelligence_lock: decode_stat_lock(v3.intelligence_lock),
+                last_stat_gain: None,
+                skills: v3.skills,
+                backpack_capacity: v3.backpack_capacity,
+                current_weight: v3.current_weight,
+                in_combat: v3.in_combat,
+                tithing_points: v3.tithing_points,
+                karma: v3.karma.clamp(KARMA_MIN, KARMA_MAX),
+                fame: v3.fame.clamp(FAME_MIN, FAME_MAX),
+                murder_counts: v3.murder_counts.clamp(MURDER_COUNTS_MIN, MURDER_COUNTS_MAX),
+                criminal: v3.criminal,
+                followers: v3.followers.min(v3.followers_max),
+                followers_max: v3.followers_max,
+            }
+        } else if let Ok(v2) = bincode::deserialize::<PlayerPersistData>(data) {
             Player {
                 account_name: v2.account_name,
                 character_name: v2.character_name,
@@ -427,6 +514,12 @@ impl ComponentSerializer for PlayerSerializer {
                 strength: v2.strength,
                 dexterity: v2.dexterity,
                 intelligence: v2.intelligence,
+                stat_cap: DEFAULT_STAT_CAP,
+                stat_max: DEFAULT_STAT_MAX,
+                strength_lock: StatLockState::Up,
+                dexterity_lock: StatLockState::Up,
+                intelligence_lock: StatLockState::Up,
+                last_stat_gain: None,
                 skills: v2.skills,
                 backpack_capacity: v2.backpack_capacity,
                 current_weight: v2.current_weight,
@@ -454,6 +547,12 @@ impl ComponentSerializer for PlayerSerializer {
                 strength: v1.strength,
                 dexterity: v1.dexterity,
                 intelligence: v1.intelligence,
+                stat_cap: DEFAULT_STAT_CAP,
+                stat_max: DEFAULT_STAT_MAX,
+                strength_lock: StatLockState::Up,
+                dexterity_lock: StatLockState::Up,
+                intelligence_lock: StatLockState::Up,
+                last_stat_gain: None,
                 skills: v1.skills,
                 backpack_capacity: v1.backpack_capacity,
                 current_weight: v1.current_weight,
@@ -1578,6 +1677,80 @@ mod tests {
         assert_eq!(extreme_player2.karma(), KARMA_MAX);
         assert_eq!(extreme_player2.murder_counts(), 0);
         assert!(extreme_player2.is_criminal());
+    }
+
+    #[test]
+    fn test_player_stat_cap_and_lock_persistence_roundtrip() {
+        let temp_dir = tempdir().unwrap();
+        let repository = EntityRepository::open(temp_dir.path().join("entities.sqlite")).unwrap();
+
+        let mut world = World::new();
+        let player = Player {
+            account_name: "acc_stats".to_string(),
+            character_name: "StatTester".to_string(),
+            player_id: 888,
+            stat_cap: 230,
+            stat_max: 110,
+            strength_lock: StatLockState::Down,
+            dexterity_lock: StatLockState::Locked,
+            intelligence_lock: StatLockState::Up,
+            ..Default::default()
+        };
+        let entity = world.spawn(player).id();
+        let entity_id = entity.to_bits();
+        repository.save_entity(entity, &world).unwrap();
+
+        let mut loaded_world = World::new();
+        let loaded_entity = repository
+            .load_entity(entity_id, &mut loaded_world)
+            .unwrap();
+        let loaded_player = loaded_world.get::<Player>(loaded_entity).unwrap();
+        assert_eq!(loaded_player.stat_cap, 230);
+        assert_eq!(loaded_player.stat_max, 110);
+        assert_eq!(loaded_player.strength_lock, StatLockState::Down);
+        assert_eq!(loaded_player.dexterity_lock, StatLockState::Locked);
+        assert_eq!(loaded_player.intelligence_lock, StatLockState::Up);
+    }
+
+    #[test]
+    fn test_player_old_v2_snapshot_falls_back_to_default_stats() {
+        let mut world = World::new();
+        let legacy = PlayerPersistData {
+            account_name: "acc_legacy".to_string(),
+            character_name: "LegacyTester".to_string(),
+            player_id: 889,
+            hit_points: 70,
+            max_hit_points: 70,
+            mana: 40,
+            max_mana: 40,
+            stamina: 30,
+            max_stamina: 30,
+            strength: 40,
+            dexterity: 30,
+            intelligence: 20,
+            skills: Vec::new(),
+            backpack_capacity: 180,
+            current_weight: 0,
+            in_combat: false,
+            tithing_points: 0,
+            karma: 0,
+            fame: 0,
+            followers: 0,
+            followers_max: crate::core::ecs::components::DEFAULT_FOLLOWERS_MAX,
+            murder_counts: 0,
+            criminal: false,
+        };
+        let bytes = bincode::serialize(&legacy).unwrap();
+        let entity = world.spawn_empty().id();
+
+        PlayerSerializer
+            .deserialize(&bytes, entity, &mut world)
+            .unwrap();
+        let loaded = world.get::<Player>(entity).unwrap();
+        assert_eq!(loaded.strength, 40);
+        assert_eq!(loaded.stat_cap, DEFAULT_STAT_CAP);
+        assert_eq!(loaded.stat_max, DEFAULT_STAT_MAX);
+        assert_eq!(loaded.strength_lock, StatLockState::Up);
     }
 
     #[test]

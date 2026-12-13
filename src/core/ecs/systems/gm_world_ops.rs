@@ -17,7 +17,9 @@ use crate::core::ecs::systems::persistence_system::PersistenceSystem;
 use crate::core::ecs::systems::spawner::{SpawnEntityKind, SpawnerComponent};
 use crate::core::ecs::systems::world_objects::DoorComponent;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
-use crate::core::item_network::{ItemLocation, refresh_ground_item_in_aoi, spawn_ground_item};
+use crate::core::item_network::{
+    ItemLocation, is_gold_item_id, refresh_ground_item_in_aoi, spawn_ground_item,
+};
 use crate::core::network_bridge::{
     DEFAULT_AOI_VIEW_RADIUS, EcsNetworkBridge, EcsToNetEvent, SessionId, SessionLink, UoAppearance,
     broadcast_body_mod, is_within_aoi, sync_unseen_mobile_to_aoi,
@@ -256,6 +258,7 @@ pub fn spawn_item_at(
     item.amount = amount.max(1);
     item.color = hue;
     item.movable = true;
+    item.stackable = is_gold_item_id(item_id);
 
     let Some((entity, serial)) = spawn_ground_item(world, item, x, y, z, map_id) else {
         return Err("缺少 EntityMappingManager，無法配發物品 Serial".to_string());

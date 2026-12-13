@@ -400,7 +400,14 @@ fn test_essence_of_wind_and_wildfire_no_panic() {
         "Essence of Wind 不應直接殺死滿血目標"
     );
 
-    // Wildfire（612）：於目標位置建立火場並造成火焰傷害
+    // Wildfire（612）：於目標位置建立火場並造成火焰傷害。
+    // 本測試定位是 `no_panic`：Wildfire 傷害為 `Base::random(25, 45)` 再依 Arcane Focus
+    // 放大，對 100 HP 目標**本來就可能一擊致死**——那是平衡問題（不為測試改動遊戲平衡），
+    // 不是 panic。因此驗證「呼叫不 panic、目標仍存在、且確實造成傷害（HP 下降）」。
+    let hp_before = world
+        .get::<CombatStats>(target)
+        .expect("CombatStats 應存在")
+        .hit_points;
     call_on_cast(
         &engine,
         &ast,
@@ -409,12 +416,13 @@ fn test_essence_of_wind_and_wildfire_no_panic() {
         target_serial,
         "612",
     );
+    let hp_after = world
+        .get::<CombatStats>(target)
+        .expect("CombatStats 應存在")
+        .hit_points;
     assert!(
-        world
-            .get::<CombatStats>(target)
-            .expect("CombatStats 應存在")
-            .is_alive(),
-        "Wildfire 不應直接殺死滿血目標"
+        hp_after < hp_before,
+        "Wildfire 應造成傷害：hp {hp_before} -> {hp_after}"
     );
 }
 

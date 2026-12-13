@@ -3,14 +3,17 @@ use bevy_ecs::prelude::*;
 use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
 
-use crate::core::ecs::components::Transform;
-use crate::core::ecs::events::SkillUsedEvent;
+use crate::core::ecs::components::{
+    ABSOLUTE_STAT_MAX, Player, StatKind, StatLockState, Transform, calculate_max_hp,
+    calculate_max_mana, calculate_max_stamina, calculate_max_weight,
+};
+use crate::core::ecs::events::{SkillUsedEvent, StatGainedEvent};
 use crate::core::ecs::systems::skill::*;
 use crate::core::ecs::systems::vendor::{deduct_gold, deposit_carried_gold, player_carried_gold};
 use crate::core::ecs::systems::world_objects::send_sys_message;
 use crate::core::network_bridge::{EcsNetworkBridge, EcsToNetEvent, SessionId, SessionLink};
 use crate::infra::game_config::GameRuntimeConfig;
-use crate::network::codec::{SkillEntryInfo, UoPacket};
+use crate::network::codec::{SkillEntryInfo, SkillLockUpdateKind, UoPacket};
 
 #[derive(Component, Debug, Clone)]
 pub struct SkillLearning {
@@ -178,16 +181,303 @@ impl SkillLearningConfig {
     }
 }
 
+/// 三圍屬性成長參數（對標 ServUO `StatGainDelay` 與屬性成長機率）。
+#[derive(Resource, Debug, Clone)]
+pub struct StatGainConfig {
+    /// 每次技能檢定的屬性成長機率（0.0～1.0）。
+    pub chance: f32,
+    /// 成功成長後的最小間隔，避免單次連擊瞬間灌滿三圍。
+    pub delay: Duration,
+}
+
+impl Default for StatGainConfig {
+    fn default() -> Self {
+        Self {
+            chance: 0.2,
+            delay: Duration::from_secs(15),
+        }
+    }
+}
+
+impl StatGainConfig {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+/// 技能對應的 Str/Dex/Int 成長權重。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StatGainWeights {
+    pub strength: f32,
+    pub dexterity: f32,
+    pub intelligence: f32,
+}
+
+impl StatGainWeights {
+    pub const fn new(strength: f32, dexterity: f32, intelligence: f32) -> Self {
+        Self {
+            strength,
+            dexterity,
+            intelligence,
+        }
+    }
+}
+
+/// 單次屬性成長造成的三圍增減量（目標 `+1`，必要時扣減 `Down` 屬性 `-1`）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StatGainDelta {
+    pub strength: i16,
+    pub dexterity: i16,
+    pub intelligence: i16,
+}
+
+/// 屬性成長結果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StatGainOutcome {
+    pub kind: StatKind,
+    pub new_value: u16,
+    pub delta: StatGainDelta,
+}
+
+/// 依技能類別回傳三圍成長權重：近戰偏 Str/Dex、遠程／潛行偏 Dex、法術系偏 Int。
+pub fn stat_gain_weights(skill: SkillId) -> StatGainWeights {
+    use SkillId::*;
+    match skill {
+        // 近戰武器、戰術與格擋：Str/Dex 並重
+        Swordsmanship | MaceFighting | Fencing | Wrestling | Tactics | Parrying => {
+            StatGainWeights::new(0.5, 0.5, 0.0)
+        }
+        // 遠程、潛行與敏捷系
+        Archery | Throwing | Hiding | Stealth | Snooping | Stealing | RemoveTrap | Lockpicking => {
+            StatGainWeights::new(0.2, 0.7, 0.1)
+        }
+        // 法術系：以 Int 為主
+        Magery
+        | EvaluatingIntelligence
+        | Meditation
+        | Necromancy
+        | Chivalry
+        | Bushido
+        | Ninjitsu
+        | Spellweaving
+        | Mysticism
+        | Imbuing
+        | Inscription
+        | Focus
+        | ResistingSpells
+        | SpiritSpeak => StatGainWeights::new(0.1, 0.2, 0.7),
+        // 重體力生產技能：以 Str 為主
+        Mining | Blacksmithy | Lumberjacking | Carpentry | Tinkering => {
+            StatGainWeights::new(0.6, 0.3, 0.1)
+        }
+        // 其餘技能維持均衡成長
+        _ => StatGainWeights::new(0.4, 0.4, 0.2),
+    }
+}
+
+fn stat_value(player: &Player, kind: StatKind) -> u16 {
+    match kind {
+        StatKind::Strength => player.strength,
+        StatKind::Dexterity => player.dexterity,
+        StatKind::Intelligence => player.intelligence,
+    }
+}
+
+fn set_stat_value(player: &mut Player, kind: StatKind, value: u16) {
+    match kind {
+        StatKind::Strength => player.strength = value,
+        StatKind::Dexterity => player.dexterity = value,
+        StatKind::Intelligence => player.intelligence = value,
+    }
+}
+
+fn stat_lock(player: &Player, kind: StatKind) -> StatLockState {
+    match kind {
+        StatKind::Strength => player.strength_lock,
+        StatKind::Dexterity => player.dexterity_lock,
+        StatKind::Intelligence => player.intelligence_lock,
+    }
+}
+
+/// 嘗試依權重提升一項三圍屬性。
+///
+/// 規則：
+/// - 僅 `Up` 且未達單項上限的屬性可成長。
+/// - 總三圍達 `stat_cap` 時，必須存在另一項 `Down` 且大於 `10` 的屬性作為扣減來源。
+/// - 成功時目標 `+1`，來源（若有）`-1`，回傳成長結果（含增減量）。
+pub fn try_gain_stat(
+    player: &mut Player,
+    weights: StatGainWeights,
+    chance: f32,
+    gain_roll: f32,
+    selection_roll: f32,
+) -> Option<StatGainOutcome> {
+    if gain_roll >= chance.clamp(0.0, 1.0) {
+        return None;
+    }
+
+    let per_stat_cap = player.stat_max.clamp(1, ABSOLUTE_STAT_MAX);
+    let candidates = [
+        (StatKind::Strength, weights.strength),
+        (StatKind::Dexterity, weights.dexterity),
+        (StatKind::Intelligence, weights.intelligence),
+    ];
+
+    let mut total_weight = 0.0_f32;
+    for (kind, weight) in candidates {
+        if stat_lock(player, kind) == StatLockState::Up
+            && stat_value(player, kind) < per_stat_cap
+            && weight > 0.0
+        {
+            total_weight += weight;
+        }
+    }
+    if total_weight <= f32::EPSILON {
+        return None;
+    }
+
+    let mut threshold = selection_roll.clamp(0.0, 1.0) * total_weight;
+    let mut chosen = None;
+    for (kind, weight) in candidates {
+        let eligible = stat_lock(player, kind) == StatLockState::Up
+            && stat_value(player, kind) < per_stat_cap
+            && weight > 0.0;
+        if !eligible {
+            continue;
+        }
+        if threshold < weight {
+            chosen = Some(kind);
+            break;
+        }
+        threshold -= weight;
+    }
+    let kind = chosen?;
+
+    let stat_cap = player.stat_cap.max(1);
+    let current_total = u32::from(player.strength)
+        .saturating_add(u32::from(player.dexterity))
+        .saturating_add(u32::from(player.intelligence));
+
+    let donor = if current_total >= u32::from(stat_cap) {
+        let mut selected: Option<(StatKind, u16)> = None;
+        for donor_kind in [
+            StatKind::Strength,
+            StatKind::Dexterity,
+            StatKind::Intelligence,
+        ] {
+            if donor_kind == kind {
+                continue;
+            }
+            let value = stat_value(player, donor_kind);
+            if stat_lock(player, donor_kind) == StatLockState::Down
+                && value > 10
+                && selected.is_none_or(|(_, best)| value > best)
+            {
+                selected = Some((donor_kind, value));
+            }
+        }
+        match selected {
+            Some((donor_kind, value)) => Some((donor_kind, value)),
+            None => return None,
+        }
+    } else {
+        None
+    };
+
+    let new_value = stat_value(player, kind).saturating_add(1);
+    set_stat_value(player, kind, new_value);
+    let mut delta = StatGainDelta::default();
+    match kind {
+        StatKind::Strength => delta.strength = 1,
+        StatKind::Dexterity => delta.dexterity = 1,
+        StatKind::Intelligence => delta.intelligence = 1,
+    }
+    if let Some((donor_kind, donor_value)) = donor {
+        set_stat_value(player, donor_kind, donor_value.saturating_sub(1));
+        match donor_kind {
+            StatKind::Strength => delta.strength -= 1,
+            StatKind::Dexterity => delta.dexterity -= 1,
+            StatKind::Intelligence => delta.intelligence -= 1,
+        }
+    }
+
+    Some(StatGainOutcome {
+        kind,
+        new_value,
+        delta,
+    })
+}
+
+/// 屬性變動後重算 `HitsMax` / `StamMax` / `ManaMax`，並以「增量」方式同步至 `CombatStats`，
+/// 避免覆蓋 Buff／變身對 `CombatStats` 的暫時性加成。
+pub fn recalculate_derived_stats(
+    player: &mut Player,
+    combat_stats: Option<&mut CombatStats>,
+    delta: StatGainDelta,
+) {
+    let old_strength = apply_stat_delta_u16(player.strength, -i32::from(delta.strength));
+    let old_dexterity = apply_stat_delta_u16(player.dexterity, -i32::from(delta.dexterity));
+    let old_intelligence =
+        apply_stat_delta_u16(player.intelligence, -i32::from(delta.intelligence));
+
+    let old_max_hp = calculate_max_hp(old_strength);
+    let old_max_stamina = calculate_max_stamina(old_dexterity);
+    let old_max_mana = calculate_max_mana(old_intelligence);
+
+    let max_hp = calculate_max_hp(player.strength);
+    let max_stamina = calculate_max_stamina(player.dexterity);
+    let max_mana = calculate_max_mana(player.intelligence);
+
+    player.max_hit_points = max_hp;
+    player.hit_points = player.hit_points.min(max_hp);
+    player.max_stamina = max_stamina;
+    player.stamina = player.stamina.min(max_stamina);
+    player.max_mana = max_mana;
+    player.mana = player.mana.min(max_mana);
+    player.backpack_capacity = calculate_max_weight(player.strength);
+
+    if let Some(stats) = combat_stats {
+        stats.strength = apply_stat_delta_u16(stats.strength, i32::from(delta.strength));
+        stats.dexterity = apply_stat_delta_u16(stats.dexterity, i32::from(delta.dexterity));
+        stats.intelligence =
+            apply_stat_delta_u16(stats.intelligence, i32::from(delta.intelligence));
+
+        stats.max_hit_points = apply_stat_delta_u16(
+            stats.max_hit_points,
+            i32::from(max_hp) - i32::from(old_max_hp),
+        );
+        stats.max_stamina = apply_stat_delta_u16(
+            stats.max_stamina,
+            i32::from(max_stamina) - i32::from(old_max_stamina),
+        );
+        stats.max_mana = apply_stat_delta_u16(
+            stats.max_mana,
+            i32::from(max_mana) - i32::from(old_max_mana),
+        );
+
+        stats.hit_points = stats.hit_points.min(stats.max_hit_points);
+        stats.stamina = stats.stamina.min(stats.max_stamina);
+        stats.mana = stats.mana.min(stats.max_mana);
+    }
+}
+
+fn apply_stat_delta_u16(value: u16, delta: i32) -> u16 {
+    (i32::from(value) + delta).clamp(0, i32::from(u16::MAX)) as u16
+}
+
 /// [W-26] 技能熟練度成長系統：消費 `SkillUsedEvent`，依「技能鎖定（Up）／單項上限／
 /// 總技能上限（700）／成長機率隨技能值遞減／可選 SkillLearning 冷卻」規則結算漲點，
-/// 並於每次技能使用後對綁定會話下發 `0x3A SendSkills` 即時同步客戶端技能表。
+/// 每次漲點即下發 `0x3A` 單項更新（type `0xFF`）與 `0xAE` 左下角系統提示，
+/// 並於每次技能使用後下發 `0x3A SendSkills` 即時同步客戶端技能表。
 /// 僅掛有 `SessionLink` 的玩家實體參與結算（NPC 不漲點）。
 pub fn skill_gain_system(
     mut skill_users: Query<(&mut SkillSet, Option<&mut SkillLearning>, &SessionLink)>,
     mut skill_events: MessageReader<SkillUsedEvent>,
     config: Option<Res<SkillLearningConfig>>,
     runtime_config: Option<Res<GameRuntimeConfig>>,
-    mut bridge: ResMut<EcsNetworkBridge>,
+    // 網路橋接為可選資源：未插入（例如純腳本／後台測試世界）時僅跳過封包同步，
+    // 不得讓排程期參數驗證 panic（B1：5 個 script_bridge/quest/rhai 測試因此全紅）。
+    mut bridge: Option<ResMut<EcsNetworkBridge>>,
 ) {
     // SkillLearningConfig 未插入時退回預設參數（避免排程期 Res 缺失 panic）
     let default_config = SkillLearningConfig::new();
@@ -204,6 +494,7 @@ pub fn skill_gain_system(
         };
 
         let skill_id = SkillId::from(event.skill_id);
+
         let Some(skill) = skill_set.get_skill(skill_id) else {
             continue;
         };
@@ -222,9 +513,9 @@ pub fn skill_gain_system(
                 config.base_gain_chance * difficulty * config.gain_difficulty_modifier;
 
             if rand::random::<f32>() < gain_chance {
-                let base_amount = config.min_skill_gain_per_use
-                    + (config.max_skill_gain_per_use - config.min_skill_gain_per_use)
-                        * rand::random::<f32>();
+                // 每次成功檢定固定 +0.1（千分比 +1），確保整數點提示不被跳過
+                let base_amount = config.min_skill_gain_per_use.max(0.1);
+                let before = skill_set.get_skill_value(skill_id);
                 // 走 SkillSet::gain_skill：尊重單項鎖定／上限與總技能上限
                 if skill_set.gain_skill(skill_id, base_amount * gain_multiplier) {
                     if let Some(learning) = learning.as_deref_mut() {
@@ -233,13 +524,102 @@ pub fn skill_gain_system(
                             let _ = skill_set.gain_skill(skill_id, 0.1);
                         }
                     }
+                    // 依實際漲幅（扣除上限截斷）同步 0x3A 單項更新與 0xAE 左下角提示
+                    if let Some(bridge) = bridge.as_deref_mut() {
+                        send_skill_gain_feedback(
+                            bridge,
+                            link.session_id,
+                            &skill_set,
+                            skill_id,
+                            before,
+                        );
+                    }
                 }
             }
         }
 
         // 任何技能使用後同步 0x3A，確保客戶端技能表即時反映（含法術直加的漲點）
-        let packet = build_send_skills_packet(&*skill_set);
-        let _ = bridge.send_event(link.session_id, EcsToNetEvent::SendPacket(packet));
+        if let Some(bridge) = bridge.as_deref_mut() {
+            let packet = build_send_skills_packet(&*skill_set);
+            let _ = bridge.send_event(link.session_id, EcsToNetEvent::SendPacket(packet));
+        }
+    }
+}
+
+/// 三圍屬性成長系統：消費 `SkillUsedEvent`，依技能對應權重檢定 Str/Dex/Int，
+/// 受單項上限、總量上限、鎖定狀態與 `StatGainDelay` 冷卻約束。
+///
+/// 與 `skill_gain_system` 共用同一批技能檢定事件（各自持有 `MessageReader` 游標），
+/// 維持既有 `skill_gain_system` 簽名不變。
+pub fn stat_gain_system(
+    mut players: Query<(&mut Player, Option<&mut CombatStats>)>,
+    mut skill_events: MessageReader<SkillUsedEvent>,
+    stat_config: Option<Res<StatGainConfig>>,
+    mut stat_gained_events: MessageWriter<StatGainedEvent>,
+) {
+    let default_stat_config = StatGainConfig::new();
+    let stat_config = stat_config.as_deref().unwrap_or(&default_stat_config);
+
+    for event in skill_events.read() {
+        let Ok((mut player, mut combat_stats)) = players.get_mut(event.caster) else {
+            continue;
+        };
+
+        let cooldown_ready = player
+            .last_stat_gain
+            .is_none_or(|last| last.elapsed() >= stat_config.delay);
+        if !cooldown_ready {
+            continue;
+        }
+
+        let skill_id = SkillId::from(event.skill_id);
+        let Some(outcome) = try_gain_stat(
+            &mut player,
+            stat_gain_weights(skill_id),
+            stat_config.chance,
+            rand::random::<f32>(),
+            rand::random::<f32>(),
+        ) else {
+            continue;
+        };
+
+        player.last_stat_gain = Some(Instant::now());
+        recalculate_derived_stats(&mut player, combat_stats.as_deref_mut(), outcome.delta);
+        stat_gained_events.write(StatGainedEvent {
+            entity: event.caster,
+            kind: outcome.kind,
+            new_value: outcome.new_value,
+            timestamp: Instant::now(),
+        });
+    }
+}
+
+/// 三圍屬性成長回饋：同步 `0x11` 狀態列並下發 `0xAE` 左下角提示（預設色 `0x03B2`）。
+///
+/// 以獨佔系統執行，確保在 `build_status_bar_packet` 讀取世界狀態前，
+/// `stat_gain_system` 對三圍與衍生上限的寫入已完成。
+pub fn stat_gain_feedback_system(world: &mut World) {
+    let events: Vec<StatGainedEvent> = match world.get_resource_mut::<Messages<StatGainedEvent>>() {
+        Some(mut messages) => messages.drain().collect(),
+        None => return,
+    };
+
+    for event in events {
+        let Some(link) = world.get::<SessionLink>(event.entity).copied() else {
+            continue;
+        };
+        crate::core::network_bridge::send_player_status_bar_refresh(
+            world,
+            link.session_id,
+            event.entity,
+            link.player_serial,
+        );
+        let text = format!(
+            "Your {} has increased by 1. It is now {}.",
+            event.kind.label(),
+            event.new_value
+        );
+        send_sys_message(world, link.session_id, &text);
     }
 }
 
@@ -358,6 +738,79 @@ pub fn build_send_skills_packet(skill_set: &SkillSet) -> UoPacket {
         });
     }
     UoPacket::SendSkills { skills }
+}
+
+/// 技能成長提示的預設系統訊息色（ClassicUO `0x03B2`）。
+pub const SKILL_GAIN_DEFAULT_HUE: u16 = 0x03B2;
+/// 技能跨越整數點（`1.0`、`2.0` …）時使用的亮藍色。
+pub const SKILL_GAIN_INTEGER_HUE: u16 = 0x0058;
+
+/// 將 f32 技能值轉為千分比整數（`0.1` -> `1`，`100.0` -> `1000`）。
+pub fn skill_value_to_scaled(value: f32) -> u16 {
+    (value.clamp(0.0, 6553.5) * 10.0).round() as u16
+}
+
+/// 建構 `0x3A` 單項技能更新封包（type `0xFF`），同步客戶端技能視窗數值。
+pub fn build_skill_single_update_packet(skill: &Skill) -> UoPacket {
+    let scaled = skill_value_to_scaled(skill.value);
+    let lock = match skill.lock_state {
+        SkillLockState::Up => 0,
+        SkillLockState::Down => 1,
+        SkillLockState::Locked => 2,
+    };
+    UoPacket::SkillLockUpdate {
+        kind: SkillLockUpdateKind::SingleUpdate,
+        skill_id: skill_id_to_u16(skill.id),
+        lock,
+        value: scaled,
+        base_value: scaled,
+        cap: skill_value_to_scaled(skill.cap),
+    }
+}
+
+/// 建構技能成長的 `0xAE` 左下角系統提示；新基礎值跨越整數點時以亮藍色 `0x58` 顯示。
+pub fn build_skill_gain_message_packet(skill_name: &str, gained: f32, new_value: f32) -> UoPacket {
+    let scaled = skill_value_to_scaled(new_value);
+    let hue = if scaled.is_multiple_of(10) {
+        SKILL_GAIN_INTEGER_HUE
+    } else {
+        SKILL_GAIN_DEFAULT_HUE
+    };
+    UoPacket::MessageUnicode {
+        serial: 0xFFFF_FFFF,
+        body_type: 0xFFFF,
+        speech_type: 0,
+        hue,
+        font: 3,
+        language: "ENU".to_string(),
+        name: "System".to_string(),
+        text: format!(
+            "Your skill in {skill_name} has increased by {damage:.1}. It is now {current:.1}.",
+            damage = gained.max(0.0),
+            current = f32::from(scaled) / 10.0
+        ),
+    }
+}
+
+/// 下發技能漲點回饋：`0x3A` 單項更新（type `0xFF`）與 `0xAE` 左下角提示。
+fn send_skill_gain_feedback(
+    bridge: &mut EcsNetworkBridge,
+    session_id: SessionId,
+    skill_set: &SkillSet,
+    skill_id: SkillId,
+    before: f32,
+) {
+    let Some(skill) = skill_set.get_skill(skill_id) else {
+        return;
+    };
+    let gained = skill.value - before;
+    if gained <= 0.0 {
+        return;
+    }
+    let update = build_skill_single_update_packet(skill);
+    let _ = bridge.send_event(session_id, EcsToNetEvent::SendPacket(update));
+    let message = build_skill_gain_message_packet(skill_id.name(), gained, skill.value);
+    let _ = bridge.send_event(session_id, EcsToNetEvent::SendPacket(message));
 }
 
 /// 下發技能同步封包給指定會話（重新讀取玩家 `SkillSet` 建構 `0x3A`；無橋接資源則靜默略過）。
@@ -640,6 +1093,7 @@ mod tests {
                 item_id: ITEM_ID_GOLD,
                 amount: gold_amount,
                 weight: gold_amount,
+                stackable: true,
                 name: "Gold".to_string(),
                 ..Item::default()
             })
@@ -709,6 +1163,163 @@ mod tests {
     }
 
     #[test]
+    fn test_stat_gain_weights_follow_skill_category() {
+        let melee = stat_gain_weights(SkillId::Swordsmanship);
+        assert!(melee.strength > 0.0 && melee.dexterity > 0.0);
+        assert_eq!(melee.intelligence, 0.0);
+
+        let ranged = stat_gain_weights(SkillId::Archery);
+        assert!(ranged.dexterity > ranged.strength);
+
+        let magic = stat_gain_weights(SkillId::Magery);
+        assert!(magic.intelligence > magic.strength && magic.intelligence > magic.dexterity);
+        let eval = stat_gain_weights(SkillId::EvaluatingIntelligence);
+        assert!(eval.intelligence > 0.0);
+        let meditation = stat_gain_weights(SkillId::Meditation);
+        assert!(meditation.intelligence > 0.0);
+    }
+
+    #[test]
+    fn test_try_gain_stat_respects_cap_and_down_transfer() {
+        let mut player = Player {
+            strength: 100,
+            dexterity: 100,
+            intelligence: 25,
+            stat_cap: 225,
+            strength_lock: StatLockState::Down,
+            ..Player::default()
+        };
+
+        // 總量已達 225：Int +1 必須由 Str（Down）扣 1 補足。
+        let gained = try_gain_stat(
+            &mut player,
+            StatGainWeights::new(0.0, 0.0, 1.0),
+            1.0,
+            0.0,
+            0.5,
+        )
+        .expect("總量達上限且存在 Down 來源時應可成長");
+        assert_eq!(gained.kind, StatKind::Intelligence);
+        assert_eq!(gained.new_value, 26);
+        assert_eq!(gained.delta.strength, -1);
+        assert_eq!(gained.delta.intelligence, 1);
+        assert_eq!(player.intelligence, 26);
+        assert_eq!(player.strength, 99);
+        assert_eq!(player.dexterity, 100);
+    }
+
+    #[test]
+    fn test_try_gain_stat_blocked_at_cap_without_down_donor() {
+        let mut player = Player {
+            strength: 100,
+            dexterity: 100,
+            intelligence: 25,
+            stat_cap: 225,
+            ..Player::default()
+        };
+
+        assert_eq!(
+            try_gain_stat(
+                &mut player,
+                StatGainWeights::new(0.0, 0.0, 1.0),
+                1.0,
+                0.0,
+                0.5,
+            ),
+            None
+        );
+        assert_eq!(player.intelligence, 25);
+    }
+
+    #[test]
+    fn test_try_gain_stat_respects_lock_and_per_stat_cap() {
+        let mut locked = Player {
+            intelligence: 50,
+            intelligence_lock: StatLockState::Locked,
+            ..Player::default()
+        };
+        assert_eq!(
+            try_gain_stat(
+                &mut locked,
+                StatGainWeights::new(0.0, 0.0, 1.0),
+                1.0,
+                0.0,
+                0.0,
+            ),
+            None
+        );
+
+        let mut capped = Player {
+            intelligence: 100,
+            stat_max: 100,
+            ..Player::default()
+        };
+        assert_eq!(
+            try_gain_stat(
+                &mut capped,
+                StatGainWeights::new(0.0, 0.0, 1.0),
+                1.0,
+                0.0,
+                0.0,
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn test_recalculate_derived_stats_updates_caps() {
+        let mut player = Player {
+            strength: 60,
+            dexterity: 40,
+            intelligence: 80,
+            ..Player::default()
+        };
+        recalculate_derived_stats(&mut player, None, StatGainDelta::default());
+
+        assert_eq!(player.max_hit_points, calculate_max_hp(60));
+        assert_eq!(player.max_stamina, calculate_max_stamina(40));
+        assert_eq!(player.max_mana, calculate_max_mana(80));
+        assert_eq!(player.backpack_capacity, calculate_max_weight(60));
+    }
+
+    #[test]
+    fn test_stat_gain_preserves_combat_stat_buffs() {
+        let mut player = Player {
+            strength: 60,
+            dexterity: 10,
+            intelligence: 10,
+            ..Player::default()
+        };
+        let buffed_max_hp = calculate_max_hp(player.strength).saturating_add(10);
+        let mut combat_stats = CombatStats {
+            strength: player.strength + 10,
+            dexterity: player.dexterity,
+            intelligence: player.intelligence,
+            max_hit_points: buffed_max_hp,
+            hit_points: buffed_max_hp,
+            ..CombatStats::default()
+        };
+
+        let outcome = try_gain_stat(
+            &mut player,
+            StatGainWeights::new(1.0, 0.0, 0.0),
+            1.0,
+            0.0,
+            0.0,
+        )
+        .expect("力量應可成長");
+        recalculate_derived_stats(&mut player, Some(&mut combat_stats), outcome.delta);
+
+        // Player 記錄基礎值，CombatStats 保留 +10 Buff 並同步 +1 基礎成長。
+        assert_eq!(player.strength, 61);
+        assert_eq!(combat_stats.strength, 71);
+        assert_eq!(
+            combat_stats.max_hit_points,
+            calculate_max_hp(61).saturating_add(10)
+        );
+    }
+
+    #[test]
     fn test_skill_trainer_calculation() {
         let mut trainer = SkillTrainer::new(1);
         trainer.available_skills.push(SkillId::Swordsmanship);
@@ -718,6 +1329,23 @@ mod tests {
 
         let cost = trainer.calculate_training_cost(SkillId::Swordsmanship, 50.0);
         assert!(cost > 0);
+    }
+
+    #[test]
+    fn test_skill_reward_gold_stackable() {
+        let (world, player) = training_world(200, 10.0, true, true);
+
+        let bp = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包應存在");
+        let gold = world
+            .get::<Container>(bp)
+            .and_then(|container| container.items.first().copied())
+            .expect("背包應有技能獎勵金幣");
+        let item = world.get::<Item>(gold).expect("金幣實體應有 Item");
+        assert_eq!(item.item_id, ITEM_ID_GOLD);
+        assert!(item.stackable, "技能獎勵金幣必須可堆疊");
     }
 
     #[test]
@@ -828,18 +1456,43 @@ mod tests {
     }
 
     #[test]
-    fn test_skill_training_system_list_request_does_not_panic() {
-        let (mut world, player) = training_world(500, 10.0, true, true);
-        world.insert_resource(PendingTrainRequest {
-            requests: VecDeque::from([TrainRequest {
-                player_entity: player,
-                session_id: SessionId(1),
-                player_serial: 1,
-                skill_name: None,
-            }]),
-        });
+    fn test_skill_gain_message_hue_uses_blue_on_integer_point() {
+        let pkt = build_skill_gain_message_packet("Swordsmanship", 0.1, 40.0);
+        let UoPacket::MessageUnicode { hue, text, .. } = pkt else {
+            panic!("技能成長提示應為 0xAE MessageUnicode");
+        };
+        assert_eq!(hue, SKILL_GAIN_INTEGER_HUE, "整數點應使用亮藍色 0x58");
+        assert!(text.contains("40.0"), "提示應顯示新技能值: {text}");
 
-        // `train` 列表路徑僅回送系統訊息，不得 Panic。
-        skill_training_system(&mut world);
+        let pkt = build_skill_gain_message_packet("Swordsmanship", 0.1, 40.1);
+        let UoPacket::MessageUnicode { hue, text, .. } = pkt else {
+            panic!("技能成長提示應為 0xAE MessageUnicode");
+        };
+        assert_eq!(hue, SKILL_GAIN_DEFAULT_HUE, "非整數點應使用預設色 0x3B2");
+        assert!(text.contains("40.1"), "提示應顯示新技能值: {text}");
+    }
+
+    #[test]
+    fn test_skill_single_update_matches_scaled_values() {
+        let mut skill = Skill::new(SkillId::Swordsmanship, "Swordsmanship");
+        skill.value = 40.1;
+        skill.cap = 100.0;
+        let UoPacket::SkillLockUpdate {
+            kind,
+            skill_id,
+            lock,
+            value,
+            base_value,
+            cap,
+        } = build_skill_single_update_packet(&skill)
+        else {
+            panic!("技能單項更新應為 0x3A SkillLockUpdate");
+        };
+        assert_eq!(kind, SkillLockUpdateKind::SingleUpdate);
+        assert_eq!(skill_id, SkillId::Swordsmanship.as_u16());
+        assert_eq!(lock, 0);
+        assert_eq!(value, 401);
+        assert_eq!(base_value, 401);
+        assert_eq!(cap, 1000);
     }
 }

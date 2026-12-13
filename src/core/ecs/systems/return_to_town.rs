@@ -602,6 +602,7 @@ mod tests {
                     item_id: ITEM_ID_GOLD,
                     amount: gold,
                     weight: 1,
+                    stackable: true,
                     name: "Gold".to_string(),
                     ..Item::default()
                 },
@@ -615,6 +616,21 @@ mod tests {
             container: bank_container,
             serial: 0x6000_0001,
         });
+    }
+
+    #[test]
+    fn test_return_to_town_bank_gold_stackable() {
+        let mut world = World::new();
+        let player = spawn_player(&mut world, 1_000);
+
+        let bank_container = world.get::<BankBox>(player).map(|bank| bank.container);
+        let gold_entity = bank_container
+            .and_then(|container| world.get::<Container>(container))
+            .and_then(|container| container.items.first().copied());
+        let is_stackable = gold_entity
+            .and_then(|entity| world.get::<Item>(entity))
+            .is_some_and(|item| item.stackable);
+        assert!(is_stackable, "回城流程建立的銀行箱金幣應可堆疊");
     }
 
     #[test]

@@ -12,6 +12,8 @@ export interface GameConfig {
   murder_decay_hours: number;
   /** 世界自動存檔間隔秒數 */
   world_save_interval_secs: number;
+  /** 地上物品自動回收秒數（0 代表停用自動回收） */
+  item_decay_secs: number;
 }
 
 /** 備份 manifest（對齊後端 `BackupManifest`，即 `<backup_id>.manifest.json`）。 */

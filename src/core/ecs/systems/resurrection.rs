@@ -1550,6 +1550,7 @@ mod tests {
                     item_id: ITEM_ID_GOLD,
                     amount: gold,
                     weight: 1,
+                    stackable: true,
                     name: "Gold".to_string(),
                     ..Item::default()
                 },
@@ -1563,6 +1564,26 @@ mod tests {
             container: bank_container,
             serial: 0x6000_0100,
         });
+    }
+
+    #[test]
+    fn test_resurrection_bank_gold_stackable() {
+        use crate::core::ecs::components::Item;
+        use crate::core::ecs::systems::inventory::Container;
+        use crate::core::item_network::BankBox;
+
+        let (mut world, _net_tx) = setup_world();
+        let (player, _sid, _rx) = spawn_player(&mut world, 0x0001_0201, 100.0, 100.0, 100);
+        install_bank_gold(&mut world, player, 250);
+
+        let bank_container = world.get::<BankBox>(player).map(|bank| bank.container);
+        let gold_entity = bank_container
+            .and_then(|container| world.get::<Container>(container))
+            .and_then(|container| container.items.first().copied());
+        let is_stackable = gold_entity
+            .and_then(|entity| world.get::<Item>(entity))
+            .is_some_and(|item| item.stackable);
+        assert!(is_stackable, "復活流程建立的銀行箱金幣應可堆疊");
     }
 
     #[test]

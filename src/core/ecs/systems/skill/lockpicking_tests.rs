@@ -66,7 +66,8 @@ fn spawn_test_player(
         .resource_mut::<EntityMappingManager>()
         .register_entity_with_serial(entity, serial);
 
-    let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 2593);
+    // 測試嚴禁佔用 2593 埠（伺服器正式埠）；此位址僅作為 session 記錄，用 0 讓 OS 決定。
+    let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0);
     let mut bridge = world.resource_mut::<EcsNetworkBridge>();
     bridge.register_session(session_id, addr, tx);
     bridge.bind_player_entity(
@@ -271,7 +272,11 @@ fn test_lockpick_0x06_to_0x6c_roundtrip_unlocks_door() {
         Vec3::new(200.0, 200.0, 0.0),
         100.0,
     );
-    let _lockpick = spawn_lockpick_in_inventory(&mut world, player, 0x4000_0010, 1);
+    // 開鎖器給 8 把：失敗檢定有 25% 機率折斷工具（`consume_lockpick_tool`），
+    // 只給 1 把時「先折斷才成功」的機率 = 0.09375 / (0.625 + 0.09375) ≈ 13%，
+    // 會讓重試迴圈在下一次 `begin_lockpicking` 直接 MissingLockpick 而 panic。
+    // 這是測試資源配置問題，不是遊戲平衡或 RNG 問題。
+    let _lockpick = spawn_lockpick_in_inventory(&mut world, player, 0x4000_0010, 8);
     let door = spawn_locked_door(
         &mut world,
         0x4000_0020,

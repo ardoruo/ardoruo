@@ -362,29 +362,63 @@ pub struct DoorComponent {
     pub auto_close_at: Option<Instant>,
 }
 
-/// 門扇阻擋圖塊索引（關閉中的門扇佔用其所在地磚）
+/// 門扇佔據的垂直區間（供 16 單位身高淨空判定）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DoorBlockerSpan {
+    pub z: i8,
+    pub height: u8,
+}
+
+/// 門扇阻擋圖塊索引（僅關閉中的門扇佔用其所在地磚；開啟的門扇一律不阻擋）
 #[derive(Resource, Debug, Default)]
 pub struct DoorBlockers {
-    blocked: HashSet<(i32, i32, u8)>,
+    blocked: HashMap<(i32, i32, u8), Vec<DoorBlockerSpan>>,
 }
 
 impl DoorBlockers {
-    /// 查詢指定地磚是否被門扇阻擋
+    /// 門扇標準佔用高度（UO 門扇約 20 Z 單位）
+    pub const DOOR_HEIGHT: u8 = 20;
+
+    /// 查詢指定地磚是否被任何門扇阻擋（不考慮 Z 高度，供房屋／船舶等粗粒度查詢）
     pub fn is_blocked(&self, x: i32, y: i32, map_id: u8) -> bool {
-        self.blocked.contains(&(x, y, map_id))
+        self.blocked
+            .get(&(x, y, map_id))
+            .is_some_and(|spans| !spans.is_empty())
     }
 
-    /// 明確登記／清除指定地磚的門扇阻擋（供房屋生成與拆除時同步）
+    /// 查詢指定地磚在角色站立高度 `standing_z` 是否被門扇垂直區間阻擋。
+    ///
+    /// 高樓層門扇（例如 `z >= standing_z + 16`）不會誤擋地面通行。
+    pub fn is_blocked_at(&self, x: i32, y: i32, map_id: u8, standing_z: i8) -> bool {
+        let standing_z = i32::from(standing_z);
+        let head_z = standing_z + crate::core::asset_manager::PLAYER_HEIGHT;
+        self.blocked
+            .get(&(x, y, map_id))
+            .is_some_and(|spans| {
+                spans.iter().any(|span| {
+                    let span_z = i32::from(span.z);
+                    let top_z = span_z + i32::from(span.height).max(1);
+                    span_z < head_z && top_z > standing_z
+                })
+            })
+    }
+
+    /// 明確登記／清除指定地磚的門扇阻擋（供房屋生成與拆除時同步）。
+    ///
+    /// 此粗粒度入口以地面高度 `z = 0` 與標準門高登記；門扇實體同步時會改以實際 `Transform.z` 更新。
     pub fn set_blocked(&mut self, x: i32, y: i32, map_id: u8, blocked: bool) {
-        self.set((x, y, map_id), blocked);
+        if blocked {
+            self.set_span(x, y, map_id, 0, Self::DOOR_HEIGHT);
+        } else {
+            self.blocked.remove(&(x, y, map_id));
+        }
     }
 
-    fn set(&mut self, tile: (i32, i32, u8), blocked: bool) {
-        if blocked {
-            self.blocked.insert(tile);
-        } else {
-            self.blocked.remove(&tile);
-        }
+    /// 以實際 Z 高度登記門扇阻擋區間；同一格僅保留最新門扇區間。
+    pub fn set_span(&mut self, x: i32, y: i32, map_id: u8, z: i8, height: u8) {
+        let spans = self.blocked.entry((x, y, map_id)).or_default();
+        spans.clear();
+        spans.push(DoorBlockerSpan { z, height });
     }
 }
 
@@ -602,16 +636,20 @@ fn player_at(world: &mut World, tile: (i32, i32, u8)) -> bool {
         .any(|transform| tile_of(transform) == tile)
 }
 
-fn update_blockers(world: &mut World, clear: Option<(i32, i32, u8)>, mark: Option<(i32, i32, u8)>) {
+fn update_blockers(
+    world: &mut World,
+    clear: Option<(i32, i32, u8)>,
+    mark: Option<(i32, i32, u8, i8)>,
+) {
     if world.get_resource::<DoorBlockers>().is_none() {
         world.insert_resource(DoorBlockers::default());
     }
     if let Some(mut blockers) = world.get_resource_mut::<DoorBlockers>() {
-        if let Some(tile) = clear {
-            blockers.set(tile, false);
+        if let Some((x, y, map_id)) = clear {
+            blockers.set_blocked(x, y, map_id, false);
         }
-        if let Some(tile) = mark {
-            blockers.set(tile, true);
+        if let Some((x, y, map_id, z)) = mark {
+            blockers.set_span(x, y, map_id, z, DoorBlockers::DOOR_HEIGHT);
         }
     }
 }
@@ -727,12 +765,9 @@ pub fn toggle_door(
             true,
             Some(now + DOOR_AUTO_CLOSE_DELAY),
         )?;
-        let mark_open = if dx != 0 || dy != 0 {
-            Some((new_x, new_y, new_map))
-        } else {
-            None
-        };
-        update_blockers(world, Some((x, y, map_id)), mark_open);
+        // 已開啟的門扇豁免 Impassable 阻擋：解除關閉時佔用的門口格，
+        // 開啟後也不在擺動落點登記阻擋，允許玩家與 NPC 自由通過。
+        update_blockers(world, Some((x, y, map_id)), None);
         broadcast_door_state(world, door, new_x, new_y, new_z, new_map, DOOR_OPEN_SOUND);
         Ok(true)
     } else {
@@ -744,7 +779,11 @@ pub fn toggle_door(
         let (dx, dy) = (-state.open_offset_dx, -state.open_offset_dy);
         let (new_x, new_y, new_z, new_map) =
             apply_state(world, door, state.closed_id, dx, dy, false, None)?;
-        update_blockers(world, Some((x, y, map_id)), Some((new_x, new_y, new_map)));
+        update_blockers(
+            world,
+            Some((x, y, map_id)),
+            Some((new_x, new_y, new_map, new_z)),
+        );
         broadcast_door_state(world, door, new_x, new_y, new_z, new_map, DOOR_CLOSE_SOUND);
         Ok(false)
     }
@@ -764,19 +803,25 @@ pub fn door_blocker_sync_system(
     } else {
         None
     };
-    let target = blockers;
-    if let Some(mut blockers) = target {
+    let register = |blockers: &mut DoorBlockers| {
         for (door, transform) in &query {
-            if !door.is_open || door.open_offset_dx != 0 || door.open_offset_dy != 0 {
-                blockers.set(tile_of(transform), true);
+            // 只有關閉中的門扇佔用門口格；開啟的門扇（含已擺動位移）一律不阻擋。
+            if !door.is_open {
+                let (x, y, map_id) = tile_of(transform);
+                blockers.set_span(
+                    x,
+                    y,
+                    map_id,
+                    z_of(transform),
+                    DoorBlockers::DOOR_HEIGHT,
+                );
             }
         }
+    };
+    if let Some(mut blockers) = blockers {
+        register(&mut blockers);
     } else if let Some(mut blockers) = init.take() {
-        for (door, transform) in &query {
-            if !door.is_open || door.open_offset_dx != 0 || door.open_offset_dy != 0 {
-                blockers.set(tile_of(transform), true);
-            }
-        }
+        register(&mut blockers);
         commands.insert_resource(blockers);
     }
 }
@@ -1694,7 +1739,10 @@ mod tests {
         assert_eq!(world.get::<Item>(door).map(|i| i.item_id), Some(OPEN_ID));
         assert_eq!((transform.position.x, transform.position.y), (99.0, 100.0));
         assert!(world.get::<DoorComponent>(door).is_some_and(|d| d.is_open));
-        assert!(world.resource::<DoorBlockers>().is_blocked(99, 100, 0));
+        assert!(
+            !world.resource::<DoorBlockers>().is_blocked(99, 100, 0),
+            "已開啟的門扇（含擺動位移）不應再登記 Impassable 阻擋"
+        );
 
         assert_eq!(
             toggle_door(&mut world, None, door, now),
@@ -1823,7 +1871,10 @@ mod tests {
                 .is_some_and(|d| d.is_open && d.auto_close_at.is_some())
         );
         assert!(!world.resource::<DoorBlockers>().is_blocked(100, 100, 0));
-        assert!(world.resource::<DoorBlockers>().is_blocked(99, 100, 0));
+        assert!(
+            !world.resource::<DoorBlockers>().is_blocked(99, 100, 0),
+            "開啟的門扇擺動落點不再登記阻擋"
+        );
 
         // 尚未超時前手動提前關閉
         let closed_at = opened_at + Duration::from_secs(3);

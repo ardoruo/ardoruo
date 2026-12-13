@@ -52,6 +52,7 @@ pub mod mysticism;
 pub mod necromancy;
 pub mod notoriety;
 pub mod npc;
+pub mod npc_water_recovery;
 pub mod persistence_resources;
 pub mod persistence_system;
 pub mod quest_completion;

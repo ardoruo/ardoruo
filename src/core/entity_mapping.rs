@@ -100,6 +100,25 @@ impl EntityMappingManager {
         None
     }
 
+    /// 將下一個物品序列號游標推進至至少 `serial + 1`。
+    ///
+    /// 還原持久化物品時會沿用既有序列號；若游標未同步推進，後續自動分配
+    /// 會重新掃到仍在資料庫中的號碼，造成「序列號已經被使用」衝突並被迫改配。
+    pub fn advance_item_serial_past(&mut self, serial: u32) {
+        if !(ITEM_SERIAL_START..=ITEM_SERIAL_END).contains(&serial) {
+            return;
+        }
+        let next = if serial >= ITEM_SERIAL_END {
+            ITEM_SERIAL_START
+        } else {
+            serial.wrapping_add(1)
+        };
+        let current = self.next_item_serial.load(Ordering::Relaxed);
+        if serial >= current {
+            self.next_item_serial.store(next, Ordering::Relaxed);
+        }
+    }
+
     /// 以物品序列號區間註冊實體（供 `Item` 實體使用）。
     pub fn register_item(&mut self, entity: Entity) -> u32 {
         if let Some(&serial) = self.entity_to_serial.get(&entity) {
@@ -138,6 +157,8 @@ impl EntityMappingManager {
         // 註冊映射
         self.serial_to_entity.insert(serial, entity);
         self.entity_to_serial.insert(entity, serial);
+        // 沿用持久化序列號時同步推動物件游標，避免後續自動分配重撞既有號碼。
+        self.advance_item_serial_past(serial);
 
         debug!("使用指定序列號註冊實體 {:?} -> {}", entity, serial);
         true
@@ -191,7 +212,9 @@ impl EntityMappingManager {
                 Ordering::SeqCst,
                 Ordering::Relaxed,
             ) {
-                Ok(_) => return current,
+                // 已被指定序列號（玩家／持久化實體）占用時繼續往下掃描，確保唯一。
+                Ok(_) if !self.serial_to_entity.contains_key(&current) => return current,
+                Ok(_) => current = next,
                 Err(actual) => current = actual,
             }
         }
@@ -410,6 +433,38 @@ mod tests {
         let removed = entity_mapping.cleanup_invalid_entities(&world);
         assert_eq!(removed, 1);
         assert_eq!(entity_mapping.get_entity(serial), None);
+    }
+
+    #[test]
+    fn test_allocate_serial_skips_explicitly_reserved_serials() {
+        let mut world = World::new();
+        let mut entity_mapping = EntityMappingManager::new();
+        let reserved = Entity::from_raw_u32(7).unwrap();
+        // 先以指定序列號（例如玩家）占用游標起點
+        assert!(entity_mapping.register_entity_with_serial(
+            reserved,
+            DYNAMIC_MOBILE_SERIAL_START
+        ));
+
+        let other = world.spawn_empty().id();
+        let serial = entity_mapping.register_entity(other);
+        assert_ne!(serial, DYNAMIC_MOBILE_SERIAL_START);
+        assert_eq!(entity_mapping.get_entity(serial), Some(other));
+    }
+
+    #[test]
+    fn test_advance_item_serial_past_avoids_reusing_restored_serial() {
+        let mut world = World::new();
+        let mut entity_mapping = EntityMappingManager::new();
+        let restored = Entity::from_raw_u32(9).unwrap();
+        let serial = ITEM_SERIAL_START + 2;
+        assert!(entity_mapping.register_entity_with_serial(restored, serial));
+
+        // 游標已推進至還原序列號之後，後續分配不得重撞既有號碼
+        let fresh = entity_mapping.register_item(world.spawn_empty().id());
+        assert_ne!(fresh, serial);
+        assert!(fresh > serial);
+        assert_eq!(entity_mapping.get_entity(serial), Some(restored));
     }
 
     #[test]
