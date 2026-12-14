@@ -2511,16 +2511,44 @@ fn handle_player_speech_in_world(
     keywords: Vec<u16>,
     unicode: bool,
 ) {
-    let speaker_entity = world
-        .get_resource::<EcsNetworkBridge>()
-        .and_then(|bridge| bridge.session_entry(session_id))
-        .filter(|entry| entry.in_world && entry.player_serial == Some(speaker_serial))
-        .and_then(|entry| entry.ecs_entity);
+    let (speaker_entity, entry_present, in_world, expected_serial, ecs_entity) =
+        match world
+            .get_resource::<EcsNetworkBridge>()
+            .and_then(|bridge| bridge.session_entry(session_id))
+        {
+            Some(entry) => {
+                let matched = if entry.in_world && entry.player_serial == Some(speaker_serial) {
+                    entry.ecs_entity
+                } else {
+                    None
+                };
+                (
+                    matched,
+                    true,
+                    Some(entry.in_world),
+                    entry.player_serial,
+                    entry.ecs_entity,
+                )
+            }
+            None => (None, false, None, None, None),
+        };
     let Some(speaker_entity) = speaker_entity else {
         warn!(
-            "⚠️ 忽略未就緒或序列號不符的語音請求: {} serial=0x{:08X}",
-            session_id, speaker_serial
+            session_id = %session_id,
+            speaker_serial = %format_args!("0x{speaker_serial:08X}"),
+            entry_present,
+            in_world = ?in_world,
+            expected_serial = expected_serial.map(|s| format!("0x{s:08X}")).as_deref().unwrap_or("None"),
+            actual_serial = %format_args!("0x{speaker_serial:08X}"),
+            ecs_entity = ?ecs_entity,
+            text = ?text,
+            "⚠️ 語音入口閘門驗證失敗（未就緒、序列號不符或缺少實體），拒絕廣播/指令"
         );
+        // 不可歸屬的語音缺乏可靠的說話者位置與身份，不得 fall through 至一般聊天廣播
+        // （避免 AOI 位置錯誤或跨玩家冒名洩漏）；若會話仍可定址，回送中性系統提示以免靜默吞訊。
+        if entry_present {
+            send_sys_message(world, session_id, "目前無法處理你的語音，請稍後重試。");
+        }
         return;
     };
 
@@ -2882,6 +2910,14 @@ fn handle_vendor_command_in_world(
     (x, y, map_id): (i32, i32, u8),
     command: VendorCommand,
 ) {
+    if world.get_resource::<EntityMappingManager>().is_none() {
+        warn!(
+            "⚠️ 無法處理商人語音指令（缺少 EntityMappingManager 資源）: session={} player={:?} cmd={:?}",
+            session_id, player, command
+        );
+        send_sys_message(world, session_id, "目前無法處理交易，請稍後重試。");
+        return;
+    }
     let best: Option<(Entity, u32)> = {
         let mut vendor_query = world.query::<(Entity, &VendorInventoryComponent, &Transform)>();
         let Some(mapping) = world.get_resource::<EntityMappingManager>() else {
@@ -12502,6 +12538,180 @@ mod tests {
             })
             .expect("應改為下發較遠存活商人的 0x74 OpenBuyWindow");
         assert!(!items.is_empty(), "存活商人的商品清單不應為空");
+    }
+
+    #[test]
+    fn test_parse_vendor_command_whitespace_and_case_variants() {
+        assert_eq!(parse_vendor_command("buy"), Some(VendorCommand::Buy));
+        assert_eq!(parse_vendor_command("  BUY  "), Some(VendorCommand::Buy));
+        assert_eq!(parse_vendor_command("\tSell\n"), Some(VendorCommand::Sell));
+        assert_eq!(
+            parse_vendor_command("  VeNdOr   BuY "),
+            Some(VendorCommand::Buy)
+        );
+        assert_eq!(
+            parse_vendor_command("vendor\tsell"),
+            Some(VendorCommand::Sell)
+        );
+        assert_eq!(parse_vendor_command("[Buy"), Some(VendorCommand::Buy));
+        assert_eq!(parse_vendor_command("vendor"), None);
+        assert_eq!(parse_vendor_command("hello world"), None);
+    }
+
+    #[test]
+    fn test_vendor_voice_command_missing_entity_mapping_manager_notifies_without_duplicate() {
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD3, 1495, 1628);
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xD3)
+            .expect("應有玩家實體");
+        drain(&mut rx);
+
+        world.remove_resource::<EntityMappingManager>();
+
+        handle_vendor_command_in_world(
+            &mut world,
+            sid,
+            player,
+            0xD3,
+            (1495, 1628, 0),
+            VendorCommand::Buy,
+        );
+
+        let evs = drain(&mut rx);
+        let sys_msgs: Vec<&str> = evs
+            .iter()
+            .filter_map(|e| match e {
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. }) => {
+                    Some(text.as_str())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(sys_msgs, vec!["目前無法處理交易，請稍後重試。"]);
+        assert!(
+            !evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(
+                    UoPacket::OpenBuyWindow { .. } | UoPacket::VendorSellList { .. }
+                )
+            )),
+            "缺少 EntityMappingManager 時不應下發買賣視窗"
+        );
+    }
+
+    #[test]
+    fn test_speech_gate_serial_mismatch_notifies_player_and_does_not_broadcast() {
+        let (mut world, sender) = setup_world();
+        let (sid_a, mut rx_a) = join(&mut world, &sender, 0xD3, 1495, 1628);
+        let (_sid_b, mut rx_b) = join(&mut world, &sender, 0xD4, 1496, 1628);
+        drain(&mut rx_a);
+        drain(&mut rx_b);
+
+        handle_player_speech_in_world(
+            &mut world,
+            sid_a,
+            0xD4,
+            0,
+            0,
+            3,
+            "ENU".to_string(),
+            "hello".to_string(),
+            Vec::new(),
+            true,
+        );
+
+        let evs_a = drain(&mut rx_a);
+        let evs_b = drain(&mut rx_b);
+        let sys_msgs: Vec<(u32, &str)> = evs_a
+            .iter()
+            .filter_map(|e| match e {
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { serial, text, .. }) => {
+                    Some((*serial, text.as_str()))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            sys_msgs,
+            vec![(0xFFFF_FFFF, "目前無法處理你的語音，請稍後重試。")]
+        );
+        assert!(
+            evs_b.is_empty(),
+            "序列號不符的語音不得廣播給其他玩家（避免跨玩家冒名或洩漏）"
+        );
+    }
+
+    #[test]
+    fn test_speech_gate_not_in_world_notifies_player_without_duplicate() {
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD3, 1495, 1628);
+        drain(&mut rx);
+
+        world
+            .resource_mut::<EcsNetworkBridge>()
+            .session_entry_mut(sid)
+            .expect("應存在 session_entry")
+            .in_world = false;
+
+        handle_player_speech_in_world(
+            &mut world,
+            sid,
+            0xD3,
+            0,
+            0,
+            3,
+            "ENU".to_string(),
+            "buy".to_string(),
+            Vec::new(),
+            true,
+        );
+
+        let evs = drain(&mut rx);
+        let sys_msgs: Vec<&str> = evs
+            .iter()
+            .filter_map(|e| match e {
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. }) => {
+                    Some(text.as_str())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(sys_msgs, vec!["目前無法處理你的語音，請稍後重試。"]);
+        assert!(
+            !evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(
+                    UoPacket::OpenBuyWindow { .. } | UoPacket::VendorSellList { .. }
+                )
+            )),
+            "in_world=false 時不應進入商人指令"
+        );
+    }
+
+    #[test]
+    fn test_speech_gate_unaddressable_session_does_not_panic_or_send() {
+        let (mut world, sender) = setup_world();
+        let (_sid, mut rx) = join(&mut world, &sender, 0xD3, 1495, 1628);
+        drain(&mut rx);
+
+        let missing_sid = sender.allocate_session_id();
+        handle_player_speech_in_world(
+            &mut world,
+            missing_sid,
+            0xD3,
+            0,
+            0,
+            3,
+            "ENU".to_string(),
+            "hello".to_string(),
+            Vec::new(),
+            true,
+        );
+
+        let evs = drain(&mut rx);
+        assert!(evs.is_empty(), "無效會話不應向其他會話發送任何封包");
     }
 
     #[test]
