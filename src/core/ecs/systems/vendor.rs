@@ -48,6 +48,16 @@ pub enum VendorPreset {
     Cook,
     Barkeeper,
     Waiter,
+    Alchemist,
+    Carpenter,
+    Jeweler,
+    Innkeeper,
+    Baker,
+    Butcher,
+    Herbalist,
+    Scribe,
+    Cartographer,
+    Stablemaster,
 }
 
 impl VendorPreset {
@@ -66,6 +76,16 @@ impl VendorPreset {
             Self::Cook => "Cook",
             Self::Barkeeper => "Barkeeper",
             Self::Waiter => "Waiter",
+            Self::Alchemist => "Alchemist",
+            Self::Carpenter => "Carpenter",
+            Self::Jeweler => "Jeweler",
+            Self::Innkeeper => "Innkeeper",
+            Self::Baker => "Baker",
+            Self::Butcher => "Butcher",
+            Self::Herbalist => "Herbalist",
+            Self::Scribe => "Scribe",
+            Self::Cartographer => "Cartographer",
+            Self::Stablemaster => "Stablemaster",
         }
     }
 
@@ -87,6 +107,16 @@ impl VendorPreset {
             Self::Cook,
             Self::Barkeeper,
             Self::Waiter,
+            Self::Alchemist,
+            Self::Carpenter,
+            Self::Jeweler,
+            Self::Innkeeper,
+            Self::Baker,
+            Self::Butcher,
+            Self::Herbalist,
+            Self::Scribe,
+            Self::Cartographer,
+            Self::Stablemaster,
         ]
         .into_iter()
         .find(|preset| trimmed.eq_ignore_ascii_case(preset.as_str()));
@@ -1074,6 +1104,1058 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                 },
             ],
         },
+        VendorPreset::Alchemist => VendorShopConfig {
+            preset_name: "Alchemist".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0F0B, // Red Potion (Refresh)
+                    weight: 1,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F08, // Blue Potion (Agility)
+                    weight: 1,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F09, // White Potion (Strength)
+                    weight: 1,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F0C, // Yellow Potion (Heal)
+                    weight: 1,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F07, // Orange Potion (Cure)
+                    weight: 1,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F06, // Black Potion (Night Sight)
+                    weight: 1,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F0E, // Empty Bottle
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0E9B, // Mortar and Pestle
+                    weight: 1,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x0F0B,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F08,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F09,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F0C,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F07,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F06,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F0E,
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0E9B,
+                    unit_price: 4,
+                },
+            ],
+        },
+        VendorPreset::Carpenter => VendorShopConfig {
+            preset_name: "Carpenter".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x1034, // Saw
+                    weight: 2,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x102A, // Hammer
+                    weight: 2,
+                    base_price: 21,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1030, // Jointing Plane
+                    weight: 2,
+                    base_price: 11,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1032, // Smoothing Plane
+                    weight: 2,
+                    base_price: 10,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1028, // Dovetail Saw
+                    weight: 2,
+                    base_price: 12,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x102E, // Nails
+                    weight: 2,
+                    base_price: 3,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1BD7, // Board
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 50,
+                    max_stock: 50,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0E7D, // Wooden Box
+                    weight: 2,
+                    base_price: 14,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x1034,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x102A,
+                    unit_price: 10,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1BD7,
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1BDD, // Log
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0E7D,
+                    unit_price: 7,
+                },
+            ],
+        },
+        VendorPreset::Jeweler => VendorShopConfig {
+            preset_name: "Jeweler".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0F16, // Amethyst
+                    weight: 1,
+                    base_price: 100,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F15, // Citrine
+                    weight: 1,
+                    base_price: 50,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F26, // Diamond
+                    weight: 1,
+                    base_price: 200,
+                    initial_stock: 10,
+                    max_stock: 10,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F10, // Emerald
+                    weight: 1,
+                    base_price: 100,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F13, // Ruby
+                    weight: 1,
+                    base_price: 75,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F11, // Sapphire
+                    weight: 1,
+                    base_price: 100,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F18, // Tourmaline
+                    weight: 1,
+                    base_price: 75,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F25, // Amber
+                    weight: 1,
+                    base_price: 50,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F21, // Star Sapphire
+                    weight: 1,
+                    base_price: 125,
+                    initial_stock: 10,
+                    max_stock: 10,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1086, // Bracelet
+                    weight: 1,
+                    base_price: 24,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1087, // Earrings
+                    weight: 1,
+                    base_price: 24,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1088, // Necklace
+                    weight: 1,
+                    base_price: 27,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x108A, // Ring
+                    weight: 1,
+                    base_price: 27,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x0F16,
+                    unit_price: 50,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F15,
+                    unit_price: 25,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F26,
+                    unit_price: 100,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F10,
+                    unit_price: 50,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F13,
+                    unit_price: 37,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F11,
+                    unit_price: 50,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F18,
+                    unit_price: 37,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F25,
+                    unit_price: 25,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F21,
+                    unit_price: 62,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1086,
+                    unit_price: 12,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1087,
+                    unit_price: 12,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1088,
+                    unit_price: 13,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x108A,
+                    unit_price: 13,
+                },
+            ],
+        },
+        VendorPreset::Innkeeper => VendorShopConfig {
+            preset_name: "Innkeeper".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0A28, // Candle
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0A15, // Lantern
+                    weight: 2,
+                    base_price: 15,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0E75, // Backpack
+                    weight: 3,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0E76, // Bag
+                    weight: 2,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09D0, // Apple
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09D2, // Peach
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0994, // Pear
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x097D, // Wedge of Cheese
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F9D, // Pitcher of Water
+                    weight: 2,
+                    base_price: 7,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x0A28,
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0A15,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0E75,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0E76,
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09D0,
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x097D,
+                    unit_price: 2,
+                },
+            ],
+        },
+        VendorPreset::Baker => VendorShopConfig {
+            preset_name: "Baker".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x103B, // Bread Loaf
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 25,
+                    max_stock: 25,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x098C, // French Bread
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 25,
+                    max_stock: 25,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09E9, // Cake
+                    weight: 1,
+                    base_price: 11,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1041, // Baked Pie
+                    weight: 1,
+                    base_price: 7,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x160C, // Plate of Cookies
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09EA, // Muffin
+                    weight: 1,
+                    base_price: 4,
+                    initial_stock: 25,
+                    max_stock: 25,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1040, // Pizza
+                    weight: 1,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x103D, // Dough
+                    weight: 1,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x103A, // Open Sack of Flour
+                    weight: 5,
+                    base_price: 3,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x103B,
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x098C,
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09E9,
+                    unit_price: 5,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1041,
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x160C,
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09EA,
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1040,
+                    unit_price: 4,
+                },
+            ],
+        },
+        VendorPreset::Butcher => VendorShopConfig {
+            preset_name: "Butcher".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x09F1, // Cut of Raw Ribs
+                    weight: 1,
+                    base_price: 16,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09B9, // Raw Bird
+                    weight: 1,
+                    base_price: 9,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1607, // Raw Chicken Leg
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1609, // Raw Leg of Lamb
+                    weight: 2,
+                    base_price: 9,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09C9, // Ham
+                    weight: 1,
+                    base_price: 20,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0977, // Slab of Bacon
+                    weight: 1,
+                    base_price: 7,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09C0, // Sausage
+                    weight: 1,
+                    base_price: 18,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0EC3, // Cleaver
+                    weight: 2,
+                    base_price: 15,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x13F6, // Butcher Knife
+                    weight: 1,
+                    base_price: 14,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0EC4, // Skinning Knife
+                    weight: 1,
+                    base_price: 14,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x09F1,
+                    unit_price: 8,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09B9,
+                    unit_price: 4,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1607,
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1609,
+                    unit_price: 4,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09C9,
+                    unit_price: 10,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0977,
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09C0,
+                    unit_price: 9,
+                },
+            ],
+        },
+        VendorPreset::Herbalist => VendorShopConfig {
+            preset_name: "Herbalist".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0F84, // Garlic
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F85, // Ginseng
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F86, // Mandrake Root
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F88, // Nightshade
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F7B, // Blood Moss
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F0E, // Empty Bottle
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0E9B, // Mortar and Pestle
+                    weight: 1,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0E21, // Clean Bandage
+                    weight: 1,
+                    base_price: 2,
+                    initial_stock: 50,
+                    max_stock: 50,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x0F84,
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F85,
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F86,
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F88,
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F7B,
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F0E,
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0E9B,
+                    unit_price: 4,
+                },
+            ],
+        },
+        VendorPreset::Scribe => VendorShopConfig {
+            preset_name: "Scribe".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0EF3, // Blank Scroll
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 50,
+                    max_stock: 50,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0FBF, // Pen and Ink
+                    weight: 1,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0FF0, // Book
+                    weight: 1,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0FF1, // Book
+                    weight: 1,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F2D, // Reactive Armor Scroll
+                    weight: 1,
+                    base_price: 12,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F2E, // Clumsy Scroll
+                    weight: 1,
+                    base_price: 12,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F31, // Heal Scroll
+                    weight: 1,
+                    base_price: 12,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F32, // Magic Arrow Scroll
+                    weight: 1,
+                    base_price: 12,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F33, // Night Sight Scroll
+                    weight: 1,
+                    base_price: 12,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F34, // Weaken Scroll
+                    weight: 1,
+                    base_price: 12,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x0EF3,
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0FBF,
+                    unit_price: 4,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0FF0,
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1F2D,
+                    unit_price: 6,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1F31,
+                    unit_price: 6,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1F32,
+                    unit_price: 6,
+                },
+            ],
+        },
+        VendorPreset::Cartographer => VendorShopConfig {
+            preset_name: "Cartographer".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x14EC, // Map
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x14ED, // Rolled Map
+                    weight: 1,
+                    base_price: 7,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x14EB, // Map
+                    weight: 1,
+                    base_price: 7,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0FC0, // Pen and Ink
+                    weight: 1,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1057, // Sextant
+                    weight: 2,
+                    base_price: 15,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0EF3, // Blank Scroll
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 40,
+                    max_stock: 40,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x14EC,
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x14ED,
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x14EB,
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0FC0,
+                    unit_price: 4,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1057,
+                    unit_price: 7,
+                },
+            ],
+        },
+        VendorPreset::Stablemaster => VendorShopConfig {
+            preset_name: "Stablemaster".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x09D0, // Apple
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 30,
+                    max_stock: 30,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0C77, // Carrot
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 30,
+                    max_stock: 30,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F36, // Sheaf of Hay
+                    weight: 10,
+                    base_price: 4,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1372, // Brush
+                    weight: 1,
+                    base_price: 9,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0E21, // Clean Bandage
+                    weight: 1,
+                    base_price: 2,
+                    initial_stock: 50,
+                    max_stock: 50,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F9D, // Pitcher of Water
+                    weight: 2,
+                    base_price: 7,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x09D0,
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0C77,
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0F36,
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1372,
+                    unit_price: 4,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0E21,
+                    unit_price: 1,
+                },
+            ],
+        },
     }
 }
 
@@ -1501,6 +2583,171 @@ pub const VENDOR_NAME_RULES: &[VendorNameRule] = &[
         preset: VendorPreset::Waiter,
         tradeable: true,
     },
+    // ── 煉金術師（Alchemist）──
+    VendorNameRule {
+        keyword: "alchemist",
+        preset: VendorPreset::Alchemist,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "煉金術師",
+        preset: VendorPreset::Alchemist,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "煉金",
+        preset: VendorPreset::Alchemist,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "鍊金",
+        preset: VendorPreset::Alchemist,
+        tradeable: true,
+    },
+    // ── 木匠（Carpenter）──
+    VendorNameRule {
+        keyword: "carpenter",
+        preset: VendorPreset::Carpenter,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "木匠",
+        preset: VendorPreset::Carpenter,
+        tradeable: true,
+    },
+    // ── 珠寶商（Jeweler）──
+    VendorNameRule {
+        keyword: "jeweler",
+        preset: VendorPreset::Jeweler,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "jeweller",
+        preset: VendorPreset::Jeweler,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "珠寶商",
+        preset: VendorPreset::Jeweler,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "珠寶匠",
+        preset: VendorPreset::Jeweler,
+        tradeable: true,
+    },
+    // ── 旅店老闆（Innkeeper）──
+    VendorNameRule {
+        keyword: "innkeeper",
+        preset: VendorPreset::Innkeeper,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "旅店老闆",
+        preset: VendorPreset::Innkeeper,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "旅店",
+        preset: VendorPreset::Innkeeper,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "客棧",
+        preset: VendorPreset::Innkeeper,
+        tradeable: true,
+    },
+    // ── 麵包師（Baker）──
+    VendorNameRule {
+        keyword: "baker",
+        preset: VendorPreset::Baker,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "麵包師",
+        preset: VendorPreset::Baker,
+        tradeable: true,
+    },
+    // ── 屠夫（Butcher）──
+    VendorNameRule {
+        keyword: "butcher",
+        preset: VendorPreset::Butcher,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "屠夫",
+        preset: VendorPreset::Butcher,
+        tradeable: true,
+    },
+    // ── 草藥商（Herbalist）──
+    VendorNameRule {
+        keyword: "herbalist",
+        preset: VendorPreset::Herbalist,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "草藥商",
+        preset: VendorPreset::Herbalist,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "藥草商",
+        preset: VendorPreset::Herbalist,
+        tradeable: true,
+    },
+    // ── 抄寫員（Scribe）──
+    VendorNameRule {
+        keyword: "scribe",
+        preset: VendorPreset::Scribe,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "抄寫員",
+        preset: VendorPreset::Scribe,
+        tradeable: true,
+    },
+    // ── 製圖師（Cartographer）：遊戲資料多以 `mapmaker` 命名（22 處）──
+    VendorNameRule {
+        keyword: "cartographer",
+        preset: VendorPreset::Cartographer,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "mapmaker",
+        preset: VendorPreset::Cartographer,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "製圖師",
+        preset: VendorPreset::Cartographer,
+        tradeable: true,
+    },
+    // ── 馴獸師（Stablemaster）：遊戲資料多以 `馴獸師` 命名（31 處）；`gypsyanimaltrainer` 含 `trainer` 由排除清單攔截 ──
+    VendorNameRule {
+        keyword: "stablemaster",
+        preset: VendorPreset::Stablemaster,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "animaltrainer",
+        preset: VendorPreset::Stablemaster,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "animal trainer",
+        preset: VendorPreset::Stablemaster,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "馴獸師",
+        preset: VendorPreset::Stablemaster,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "馬廄",
+        preset: VendorPreset::Stablemaster,
+        tradeable: true,
+    },
 ];
 
 /// 明確不得開店的 NPC 關鍵字：公會長／銀行員／治療師／訓練師。
@@ -1515,6 +2762,8 @@ pub const VENDOR_EXCLUSION_KEYWORDS: &[&str] = &[
     "治療師",
     "訓練師",
     "公會長",
+    "greengoblin",
+    "green goblin",
 ];
 
 /// 名稱是否屬於「明確不得開店」的 NPC（大小寫不敏感；CJK 直接比對）
@@ -3090,6 +4339,27 @@ mod tests {
             ("酒保", VendorPreset::Barkeeper),
             ("waiter", VendorPreset::Waiter),
             ("侍者", VendorPreset::Waiter),
+            ("alchemist", VendorPreset::Alchemist),
+            ("煉金術師", VendorPreset::Alchemist),
+            ("carpenter", VendorPreset::Carpenter),
+            ("木匠", VendorPreset::Carpenter),
+            ("jeweler", VendorPreset::Jeweler),
+            ("珠寶商", VendorPreset::Jeweler),
+            ("innkeeper", VendorPreset::Innkeeper),
+            ("旅店老闆", VendorPreset::Innkeeper),
+            ("baker", VendorPreset::Baker),
+            ("麵包師", VendorPreset::Baker),
+            ("butcher", VendorPreset::Butcher),
+            ("屠夫", VendorPreset::Butcher),
+            ("herbalist", VendorPreset::Herbalist),
+            ("草藥商", VendorPreset::Herbalist),
+            ("scribe", VendorPreset::Scribe),
+            ("抄寫員", VendorPreset::Scribe),
+            ("cartographer", VendorPreset::Cartographer),
+            ("mapmaker", VendorPreset::Cartographer),
+            ("製圖師", VendorPreset::Cartographer),
+            ("stablemaster", VendorPreset::Stablemaster),
+            ("馴獸師", VendorPreset::Stablemaster),
         ] {
             assert_eq!(
                 preset_from_name(name),
@@ -3121,6 +4391,27 @@ mod tests {
             "酒保",
             "waiter",
             "侍者",
+            "alchemist",
+            "煉金術師",
+            "carpenter",
+            "木匠",
+            "jeweler",
+            "珠寶商",
+            "innkeeper",
+            "旅店老闆",
+            "baker",
+            "麵包師",
+            "butcher",
+            "屠夫",
+            "herbalist",
+            "草藥商",
+            "scribe",
+            "抄寫員",
+            "cartographer",
+            "mapmaker",
+            "製圖師",
+            "stablemaster",
+            "馴獸師",
         ] {
             assert!(
                 is_tradeable_vendor_name(name),
@@ -3137,6 +4428,15 @@ mod tests {
             "fisherguildmaster",
             "barkeeperguildmaster",
             "waiterguildmaster",
+            "alchemistguildmaster",
+            "alchemisttrainer",
+            "carpenterbanker",
+            "stablemasterhealer",
+            "gypsyanimaltrainer",
+            "greengoblinalchemist",
+            "Greengoblinalchemist",
+            "greengoblin alchemist",
+            "Green Goblin Alchemist",
             "banker",
             "healer",
             "trainer",
@@ -3167,6 +4467,16 @@ mod tests {
             VendorPreset::Cook,
             VendorPreset::Barkeeper,
             VendorPreset::Waiter,
+            VendorPreset::Alchemist,
+            VendorPreset::Carpenter,
+            VendorPreset::Jeweler,
+            VendorPreset::Innkeeper,
+            VendorPreset::Baker,
+            VendorPreset::Butcher,
+            VendorPreset::Herbalist,
+            VendorPreset::Scribe,
+            VendorPreset::Cartographer,
+            VendorPreset::Stablemaster,
         ] {
             assert_eq!(VendorPreset::from_str_name(preset.as_str()), Some(preset));
         }
@@ -3207,7 +4517,97 @@ mod tests {
             VendorPreset::from_str_name("侍者"),
             Some(VendorPreset::Waiter)
         );
+        assert_eq!(
+            VendorPreset::from_str_name("煉金術師"),
+            Some(VendorPreset::Alchemist)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("木匠"),
+            Some(VendorPreset::Carpenter)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("珠寶商"),
+            Some(VendorPreset::Jeweler)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("旅店老闆"),
+            Some(VendorPreset::Innkeeper)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("麵包師"),
+            Some(VendorPreset::Baker)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("屠夫"),
+            Some(VendorPreset::Butcher)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("草藥商"),
+            Some(VendorPreset::Herbalist)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("抄寫員"),
+            Some(VendorPreset::Scribe)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("mapmaker"),
+            Some(VendorPreset::Cartographer)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("馴獸師"),
+            Some(VendorPreset::Stablemaster)
+        );
         assert_eq!(VendorPreset::from_str_name("nonsense"), None);
+    }
+
+    #[test]
+    fn all_22_presets_have_distinct_non_empty_catalogs() {
+        let all_presets = [
+            VendorPreset::Provisioner,
+            VendorPreset::Blacksmith,
+            VendorPreset::Mage,
+            VendorPreset::Healer,
+            VendorPreset::RealEstateBroker,
+            VendorPreset::Shipwright,
+            VendorPreset::Tailor,
+            VendorPreset::Cobbler,
+            VendorPreset::Fisherman,
+            VendorPreset::Cook,
+            VendorPreset::Barkeeper,
+            VendorPreset::Waiter,
+            VendorPreset::Alchemist,
+            VendorPreset::Carpenter,
+            VendorPreset::Jeweler,
+            VendorPreset::Innkeeper,
+            VendorPreset::Baker,
+            VendorPreset::Butcher,
+            VendorPreset::Herbalist,
+            VendorPreset::Scribe,
+            VendorPreset::Cartographer,
+            VendorPreset::Stablemaster,
+        ];
+        let loaded: Vec<(VendorPreset, VendorInventoryComponent)> = all_presets
+            .iter()
+            .map(|&p| {
+                let inv = VendorInventoryComponent::load_preset(p)
+                    .expect("所有預設皆應可載入");
+                assert!(!inv.for_sale.is_empty(), "{p:?} for_sale 不可為空");
+                assert!(!inv.buy_prices.is_empty(), "{p:?} buy_prices 不可為空");
+                (p, inv)
+            })
+            .collect();
+
+        for i in 0..loaded.len() {
+            for j in (i + 1)..loaded.len() {
+                assert!(
+                    loaded[i].1.for_sale != loaded[j].1.for_sale
+                        || loaded[i].1.buy_prices != loaded[j].1.buy_prices,
+                    "{:?} 與 {:?} 目錄不可完全相同",
+                    loaded[i].0,
+                    loaded[j].0
+                );
+            }
+        }
     }
 
     #[test]
@@ -3228,5 +4628,53 @@ mod tests {
             .get::<VendorInventoryComponent>(id)
             .expect("應已插入 VendorInventoryComponent");
         assert_eq!(inv.for_sale, expected.for_sale);
+    }
+
+    #[test]
+    fn test_vendor_sellout_empties_buy_list_and_restock_repopulates_for_repeated_purchase() {
+        let mut world = make_world();
+        let (player, bp) = player_with_backpack(&mut world);
+        add_gold_to_container(&mut world, bp, player, 10_000);
+
+        let mut inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        inv.for_sale.truncate(1);
+        let item_serial = inv.for_sale[0].item_serial;
+        let initial_stock = inv.for_sale[0].amount;
+        let max_stock = inv.max_stocks[&item_serial];
+        assert!(initial_stock > 0 && max_stock >= initial_stock);
+        inv.restock_interval_secs = 5;
+        inv.restock_timer_secs = 1;
+
+        // 1. 買光所有庫存
+        let buy_all = settle_purchase(&mut world, player, 0, &mut inv, item_serial, initial_stock);
+        assert!(buy_all.is_ok(), "buy_all failed: {buy_all:?}");
+        assert_eq!(inv.for_sale[0].amount, 0);
+        assert!(
+            build_buy_list(&inv).is_empty(),
+            "全數售罄後 build_buy_list 應為空"
+        );
+
+        let vendor_entity = world.spawn(inv).id();
+
+        // 2. 經過 2 次 1 Hz 補貨系統呼叫（timer: 1 -> 0 -> 觸發補貨至 max_stock）
+        vendor_restock_system(&mut world);
+        vendor_restock_system(&mut world);
+
+        let mut restocked = world
+            .get::<VendorInventoryComponent>(vendor_entity)
+            .expect("vendor entity should exist")
+            .clone();
+        assert_eq!(restocked.for_sale[0].amount, max_stock);
+        assert_eq!(restocked.restock_timer_secs, 5);
+
+        let buy_list = build_buy_list(&restocked);
+        assert_eq!(buy_list.len(), 1);
+        assert_eq!(buy_list[0].amount, max_stock);
+
+        // 3. 補貨後重複購買應再次正確扣減庫存
+        let repeat_buy = settle_purchase(&mut world, player, 0, &mut restocked, item_serial, 3);
+        assert!(repeat_buy.is_ok());
+        assert_eq!(restocked.for_sale[0].amount, max_stock - 3);
     }
 }

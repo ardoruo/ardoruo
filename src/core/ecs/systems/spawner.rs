@@ -2264,11 +2264,11 @@ fn spawn_npc(
             .get::<Mobile>(npc)
             .and_then(|mobile| mobile.name_mod.clone())
             .unwrap_or_else(|| entry.name.clone());
-        if !is_excluded_vendor_npc(&entry.name)
-            && !is_excluded_vendor_npc(&display_name)
-            && (is_vendor_npc(&entry.name) || is_vendor_npc(&display_name))
-        {
-            let preset_hint = if is_vendor_npc(&entry.name) {
+        let entry_is_vendor = is_vendor_npc(&entry.name);
+        let display_is_vendor =
+            !is_excluded_vendor_npc(&display_name) && is_vendor_npc(&display_name);
+        if !is_excluded_vendor_npc(&entry.name) && (entry_is_vendor || display_is_vendor) {
+            let preset_hint = if entry_is_vendor {
                 entry.name.as_str()
             } else {
                 display_name.as_str()
@@ -6470,6 +6470,26 @@ resource_kind = "ore"
             ("taiwan_cook_zh_test", "廚師", VendorPreset::Cook),
             ("taiwan_barkeeper_zh_test", "酒保", VendorPreset::Barkeeper),
             ("taiwan_waiter_zh_test", "侍者", VendorPreset::Waiter),
+            ("britain_alchemist_test", "alchemist", VendorPreset::Alchemist),
+            ("taiwan_alchemist_zh_test", "煉金術師", VendorPreset::Alchemist),
+            ("britain_carpenter_test", "carpenter", VendorPreset::Carpenter),
+            ("taiwan_carpenter_zh_test", "木匠", VendorPreset::Carpenter),
+            ("britain_jeweler_test", "jeweler", VendorPreset::Jeweler),
+            ("taiwan_jeweler_zh_test", "珠寶商", VendorPreset::Jeweler),
+            ("britain_innkeeper_test", "innkeeper", VendorPreset::Innkeeper),
+            ("taiwan_innkeeper_zh_test", "旅店老闆", VendorPreset::Innkeeper),
+            ("britain_baker_test", "baker", VendorPreset::Baker),
+            ("taiwan_baker_zh_test", "麵包師", VendorPreset::Baker),
+            ("britain_butcher_test", "butcher", VendorPreset::Butcher),
+            ("taiwan_butcher_zh_test", "屠夫", VendorPreset::Butcher),
+            ("britain_herbalist_test", "herbalist", VendorPreset::Herbalist),
+            ("taiwan_herbalist_zh_test", "草藥商", VendorPreset::Herbalist),
+            ("britain_scribe_test", "scribe", VendorPreset::Scribe),
+            ("taiwan_scribe_zh_test", "抄寫員", VendorPreset::Scribe),
+            ("britain_mapmaker_test", "mapmaker", VendorPreset::Cartographer),
+            ("taiwan_cartographer_zh_test", "製圖師", VendorPreset::Cartographer),
+            ("britain_stablemaster_test", "stablemaster", VendorPreset::Stablemaster),
+            ("taiwan_stablemaster_zh_test", "馴獸師", VendorPreset::Stablemaster),
         ] {
             let mut world = test_world();
             world.spawn((
@@ -6483,7 +6503,11 @@ resource_kind = "ore"
                 .expect("刷怪點應生成工匠 NPC");
             let inv = world
                 .get::<VendorInventoryComponent>(npc)
-                .expect("工匠商人應掛載 VendorInventoryComponent");
+                .unwrap_or_else(|| {
+                    panic!(
+                        "工匠商人應掛載 VendorInventoryComponent: spawn_id={spawn_id}, name={name}"
+                    )
+                });
             let expected = VendorInventoryComponent::load_preset(preset).expect("預設應可載入");
 
             assert!(!inv.for_sale.is_empty());
@@ -6493,6 +6517,131 @@ resource_kind = "ore"
                 is_vendor_tradeable(&world, npc),
                 "存活且具庫存的工匠商人應通過 is_vendor_tradeable"
             );
+        }
+    }
+
+    #[test]
+    fn spawner_excluded_merchant_variants_do_not_get_vendor_inventory() {
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, is_vendor_tradeable};
+
+        for (spawn_id, name) in [
+            ("test_alchemist_gm", "alchemistguildmaster"),
+            ("test_gypsy_trainer", "gypsyanimaltrainer"),
+            ("test_goblin_alch", "greengoblinalchemist"),
+            ("test_goblin_alch_title", "Greengoblinalchemist"),
+            ("test_goblin_alch_spaced", "greengoblin alchemist"),
+            ("test_goblin_alch_spaced_title", "Green Goblin Alchemist"),
+            ("test_carpenter_banker", "carpenterbanker"),
+        ] {
+            let mut world = test_world();
+            world.spawn((
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                SpawnerComponent::new(spawn_id, vec![SpawnEntry::creature(400, name)], 1, 3, 0, 0),
+            ));
+            spawner_tick_system(&mut world);
+
+            let npc = *spawned_entities(&mut world)
+                .first()
+                .expect("刷怪點應生成 NPC");
+            assert!(
+                world.get::<VendorInventoryComponent>(npc).is_none(),
+                "排除詞綴 NPC「{name}」不應掛載 VendorInventoryComponent"
+            );
+            assert!(
+                !is_vendor_tradeable(&world, npc),
+                "排除詞綴 NPC「{name}」不應通過 is_vendor_tradeable"
+            );
+        }
+
+        // 正常煉金術師仍應掛載 VendorInventoryComponent 並可交易
+        let mut world = test_world();
+        world.spawn((
+            Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+            SpawnerComponent::new(
+                "test_normal_alchemist",
+                vec![SpawnEntry::creature(400, "alchemist")],
+                1,
+                3,
+                0,
+                0,
+            ),
+        ));
+        spawner_tick_system(&mut world);
+        let normal_npc = *spawned_entities(&mut world)
+            .first()
+            .expect("刷怪點應生成正常煉金術師 NPC");
+        assert!(
+            world.get::<VendorInventoryComponent>(normal_npc).is_some(),
+            "正常煉金術師應掛載 VendorInventoryComponent"
+        );
+        assert!(
+            is_vendor_tradeable(&world, normal_npc),
+            "正常煉金術師應通過 is_vendor_tradeable"
+        );
+    }
+
+    #[test]
+    fn spawner_stablemaster_label_matches_npc_role_and_keeps_preset() {
+        use crate::core::ecs::systems::npc::FunctionalNpcRole;
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorPreset, is_vendor_tradeable,
+        };
+
+        assert_eq!(
+            FunctionalNpcRole::Stablemaster.profession_label(),
+            "Animal Trainer"
+        );
+
+        for (spawn_id, raw_name) in [
+            ("test_stablemaster_en", "stablemaster"),
+            ("test_animaltrainer_en", "animaltrainer"),
+            ("test_stablemaster_zh", "馴獸師"),
+        ] {
+            let (prof_label, _) = resolve_npc_profession_and_person(spawn_id, raw_name);
+            assert_eq!(
+                prof_label,
+                FunctionalNpcRole::Stablemaster.profession_label(),
+                "spawner 職業標籤應與 FunctionalNpcRole::Stablemaster 一致: {raw_name}"
+            );
+        }
+
+        for (spawn_id, raw_name) in [
+            ("test_stablemaster_spawn", "stablemaster"),
+            ("test_stablemaster_zh_spawn", "馴獸師"),
+        ] {
+            let mut world = test_world();
+            world.spawn((
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                SpawnerComponent::new(
+                    spawn_id,
+                    vec![SpawnEntry::creature(400, raw_name)],
+                    1,
+                    3,
+                    0,
+                    0,
+                ),
+            ));
+            spawner_tick_system(&mut world);
+
+            let npc = *spawned_entities(&mut world)
+                .first()
+                .expect("刷怪點應生成馴獸師 NPC");
+            let mobile = world.get::<Mobile>(npc).expect("NPC 應有 Mobile 組件");
+            let display_name = mobile
+                .name_mod
+                .as_deref()
+                .expect("NPC 應有 Mobile.name_mod");
+            assert!(
+                display_name.ends_with("the Animal Trainer"),
+                "NPC 顯示名稱應統一為 Animal Trainer，實際: {display_name}",
+            );
+            let inv = world
+                .get::<VendorInventoryComponent>(npc)
+                .expect("馴獸師應掛載 VendorInventoryComponent");
+            let expected = VendorInventoryComponent::load_preset(VendorPreset::Stablemaster)
+                .expect("Stablemaster 預設應可載入");
+            assert_eq!(inv.for_sale, expected.for_sale);
+            assert!(is_vendor_tradeable(&world, npc));
         }
     }
 }
