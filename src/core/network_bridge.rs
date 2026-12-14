@@ -56,7 +56,8 @@ use crate::core::ecs::systems::skill::{
 pub use crate::core::ecs::systems::skill::{UO_STANDARD_SKILL_COUNT, uo_skill_name};
 use crate::core::ecs::systems::spellbook::{SpellbookComponent, SpellbookType};
 use crate::core::ecs::systems::vendor::{
-    VendorError, VendorInventoryComponent, VendorOutcome, settle_sale_to_vendor,
+    VendorError, VendorInventoryComponent, VendorOutcome, is_vendor_tradeable,
+    settle_sale_to_vendor,
 };
 use crate::core::ecs::systems::world_objects::{
     MOONGATE_GUMP_ID, MoongateDestination, handle_moongate_gump_response, send_sys_message,
@@ -2889,6 +2890,9 @@ fn handle_vendor_command_in_world(
         let mut best: Option<(Entity, u32)> = None;
         let mut best_dist: u32 = u32::MAX;
         for (entity, _inventory, transform) in vendor_query.iter(world) {
+            if !is_vendor_tradeable(world, entity) {
+                continue;
+            }
             if transform.map_id != map_id {
                 continue;
             }
@@ -12364,6 +12368,140 @@ mod tests {
         assert_eq!(sell_items.len(), 1);
         assert_eq!(sell_items[0].item_serial, sell_item_serial);
         assert_eq!(sell_items[0].price, buyable_price);
+    }
+
+    #[test]
+    fn test_vendor_voice_buy_rejects_dead_vendor_only() {
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, VendorPreset};
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD3, 1495, 1628);
+        drain(&mut rx);
+
+        let inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        let dead_vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1496.0, 1628.0, 0.0), 0, 0),
+                inv,
+                CombatStats {
+                    hit_points: 0,
+                    max_hit_points: 100,
+                    ..Default::default()
+                },
+            ))
+            .id();
+        let dead_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(dead_vendor);
+
+        handle_player_speech_in_world(
+            &mut world,
+            sid,
+            0xD3,
+            0,
+            0,
+            3,
+            "ENU".to_string(),
+            "buy".to_string(),
+            Vec::new(),
+            true,
+        );
+
+        let evs = drain(&mut rx);
+        assert!(
+            !evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial, .. })
+                    if *vendor_serial == dead_serial
+            )),
+            "死亡商人不得觸發 OpenBuyWindow"
+        );
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text == "附近沒有可交易的商人。"
+            )),
+            "僅有死亡商人時應回覆找不到商人訊息"
+        );
+    }
+
+    #[test]
+    fn test_vendor_voice_buy_skips_dead_nearest_picks_alive_farther() {
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, VendorPreset};
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD3, 1495, 1628);
+        drain(&mut rx);
+
+        let dead_inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        let dead_vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1496.0, 1628.0, 0.0), 0, 0),
+                dead_inv,
+                CombatStats {
+                    hit_points: 0,
+                    max_hit_points: 100,
+                    ..Default::default()
+                },
+            ))
+            .id();
+        let dead_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(dead_vendor);
+
+        let alive_inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        let alive_vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1498.0, 1628.0, 0.0), 0, 0),
+                alive_inv,
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    ..Default::default()
+                },
+            ))
+            .id();
+        let alive_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(alive_vendor);
+
+        handle_player_speech_in_world(
+            &mut world,
+            sid,
+            0xD3,
+            0,
+            0,
+            3,
+            "ENU".to_string(),
+            "buy".to_string(),
+            Vec::new(),
+            true,
+        );
+
+        let evs = drain(&mut rx);
+        assert!(
+            !evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial, .. })
+                    if *vendor_serial == dead_serial
+            )),
+            "不應選擇較近的死亡商人"
+        );
+        let items = evs
+            .iter()
+            .find_map(|e| match e {
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow {
+                    vendor_serial,
+                    items,
+                }) if *vendor_serial == alive_serial => Some(items),
+                _ => None,
+            })
+            .expect("應改為下發較遠存活商人的 0x74 OpenBuyWindow");
+        assert!(!items.is_empty(), "存活商人的商品清單不應為空");
     }
 
     #[test]

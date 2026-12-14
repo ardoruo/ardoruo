@@ -10,9 +10,10 @@ use std::fmt;
 
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
-use bevy_ecs::world::World;
+use bevy_ecs::world::{EntityWorldMut, World};
 
 use crate::core::ecs::components::Item;
+use crate::core::ecs::systems::combat::CombatStats;
 use crate::core::ecs::systems::inventory::Container;
 use crate::core::entity_mapping::EntityMappingManager;
 use crate::core::item_network::{
@@ -364,12 +365,15 @@ impl VendorInventoryComponent {
     pub fn for_npc_name(name: &str) -> Self {
         let lower = name.to_ascii_lowercase();
         let preset = if lower.contains("blacksmith")
+            || lower.contains("weaponsmith")
+            || lower.contains("armorer")
             || lower.contains("iron")
             || lower.contains("tool")
             || lower.contains("armor")
+            || lower.contains("鐵匠")
         {
             VendorPreset::Blacksmith
-        } else if lower.contains("mage") {
+        } else if lower.contains("mage") || lower.contains("法師") {
             VendorPreset::Mage
         } else {
             VendorPreset::Provisioner
@@ -447,6 +451,19 @@ impl VendorInventoryComponent {
             };
         }
     }
+}
+
+/// 將商人庫存元件插到實體（NPC 生成／區域還原共用）
+pub fn insert_vendor_inventory(entity_mut: &mut EntityWorldMut, name: &str) {
+    entity_mut.insert(VendorInventoryComponent::for_npc_name(name));
+}
+
+/// 商人是否可交易：必須有 VendorInventoryComponent；若有 CombatStats 則須存活。
+pub fn is_vendor_tradeable(world: &World, entity: Entity) -> bool {
+    if world.get::<VendorInventoryComponent>(entity).is_none() {
+        return false;
+    }
+    world.get::<CombatStats>(entity).map_or(true, |stats| stats.is_alive())
 }
 
 /// 組裝玩家可向商人購買的物品清單（排除已售罄或單價為 0 的品項）
@@ -1801,5 +1818,47 @@ mod tests {
         assert_eq!(inventory.for_sale[0].amount, 3);
         assert_eq!(inventory.for_sale[1].amount, 1);
         assert_eq!(world.get::<Container>(bp).unwrap().items.len(), 3);
+    }
+
+    #[test]
+    fn insert_vendor_inventory_attaches_non_empty_catalog() {
+        let mut world = World::new();
+        let mut entity_mut = world.spawn_empty();
+        insert_vendor_inventory(&mut entity_mut, "Blacksmith Bob");
+        let id = entity_mut.id();
+
+        let inv = world
+            .get::<VendorInventoryComponent>(id)
+            .expect("應已插入 VendorInventoryComponent");
+        assert!(!inv.for_sale.is_empty());
+        assert!(!inv.buy_prices.is_empty());
+    }
+
+    #[test]
+    fn for_npc_name_maps_chinese_blacksmith() {
+        let blacksmith = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith 預設應可載入");
+        let inv = VendorInventoryComponent::for_npc_name("鐵匠");
+        assert_eq!(inv.for_sale, blacksmith.for_sale);
+        assert_eq!(inv.buy_prices, blacksmith.buy_prices);
+    }
+
+    #[test]
+    fn for_npc_name_maps_chinese_mage() {
+        let mage =
+            VendorInventoryComponent::load_preset(VendorPreset::Mage).expect("Mage 預設應可載入");
+        let inv = VendorInventoryComponent::for_npc_name("法師公會供應商");
+        assert_eq!(inv.for_sale, mage.for_sale);
+        assert_eq!(inv.buy_prices, mage.buy_prices);
+    }
+
+    #[test]
+    fn for_npc_name_maps_furtrader_to_provisioner() {
+        let provisioner = VendorInventoryComponent::load_preset(VendorPreset::Provisioner)
+            .expect("Provisioner 預設應可載入");
+        let inv = VendorInventoryComponent::for_npc_name("furtrader");
+        assert!(!inv.for_sale.is_empty());
+        assert_eq!(inv.for_sale, provisioner.for_sale);
+        assert_eq!(inv.buy_prices, provisioner.buy_prices);
     }
 }
