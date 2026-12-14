@@ -40,6 +40,9 @@ pub enum VendorPreset {
     Blacksmith,
     Mage,
     Healer,
+    RealEstateBroker,
+    Shipwright,
+    Tailor,
 }
 
 /// 單一可購買品項配置
@@ -265,6 +268,164 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                 unit_price: 2,
             }],
         },
+        // 房地產仲介：販售房屋地契（0x14F0 / 43800 gp）、物業合約（0x14EF / 600 gp）與筆墨（0x0FBF / 8 gp），
+        // 並按半價收購房屋地契與合約。
+        VendorPreset::RealEstateBroker => VendorShopConfig {
+            preset_name: "RealEstateBroker".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x14F0, // House Deed (Small Stone & Plaster House) - 43800 gp
+                    weight: 1,
+                    base_price: 43_800,
+                    initial_stock: 5,
+                    max_stock: 5,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x14EF, // Property / Vendor Contract Deed - 600 gp
+                    weight: 1,
+                    base_price: 600,
+                    initial_stock: 10,
+                    max_stock: 10,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0FBF, // Pen and Ink - 8 gp
+                    weight: 1,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x14F0, // House Deed - 21900 gp
+                    unit_price: 21_900,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x14EF, // Property / Vendor Contract Deed - 300 gp
+                    unit_price: 300,
+                },
+            ],
+        },
+        // 造船師：販售船隻地契（0x14F2 / 10177 gp）、望遠鏡（0x14F5 / 10 gp）、六分儀（0x1057 / 13 gp）與繩索（0x14F8 / 12 gp），
+        // 並收購船隻地契與航海儀器。
+        VendorPreset::Shipwright => VendorShopConfig {
+            preset_name: "Shipwright".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x14F2, // Ship Deed (Small Ship) - 10177 gp
+                    weight: 1,
+                    base_price: 10_177,
+                    initial_stock: 5,
+                    max_stock: 5,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x14F5, // Spyglass - 10 gp
+                    weight: 1,
+                    base_price: 10,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1057, // Sextant - 13 gp
+                    weight: 2,
+                    base_price: 13,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x14F8, // Coil of Rope - 12 gp
+                    weight: 1,
+                    base_price: 12,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x14F2, // Ship Deed - 5088 gp
+                    unit_price: 5_088,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x14F5, // Spyglass - 5 gp
+                    unit_price: 5,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1057, // Sextant - 6 gp
+                    unit_price: 6,
+                },
+            ],
+        },
+        // 裁縫師：販售縫紉工具（0x0F9D / 3 gp）、剪刀（0x0F9E / 11 gp）、布匹（0x1766 / 2 gp）、長袍（0x1F03 / 68 gp）與披風（0x1515 / 43 gp），
+        // 並收購布匹與成衣。
+        VendorPreset::Tailor => VendorShopConfig {
+            preset_name: "Tailor".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0F9D, // Sewing Kit - 3 gp
+                    weight: 2,
+                    base_price: 3,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0F9E, // Scissors - 11 gp
+                    weight: 1,
+                    base_price: 11,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1766, // Cut Cloth - 2 gp
+                    weight: 1,
+                    base_price: 2,
+                    initial_stock: 50,
+                    max_stock: 50,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F03, // Robe - 68 gp
+                    weight: 3,
+                    base_price: 68,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1515, // Cloak - 43 gp
+                    weight: 5,
+                    base_price: 43,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x1766, // Cut Cloth - 1 gp
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1F03, // Robe - 34 gp
+                    unit_price: 34,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1515, // Cloak - 21 gp
+                    unit_price: 21,
+                },
+            ],
+        },
     }
 }
 
@@ -375,6 +536,16 @@ impl VendorInventoryComponent {
             VendorPreset::Blacksmith
         } else if lower.contains("mage") || lower.contains("法師") {
             VendorPreset::Mage
+        } else if lower.contains("realestatebroker")
+            || lower.contains("real estate broker")
+            || name.contains("房產")
+            || name.contains("地產")
+        {
+            VendorPreset::RealEstateBroker
+        } else if lower.contains("shipwright") || name.contains("造船") {
+            VendorPreset::Shipwright
+        } else if lower.contains("tailor") || name.contains("裁縫") {
+            VendorPreset::Tailor
         } else {
             VendorPreset::Provisioner
         };
@@ -1860,5 +2031,27 @@ mod tests {
         assert!(!inv.for_sale.is_empty());
         assert_eq!(inv.for_sale, provisioner.for_sale);
         assert_eq!(inv.buy_prices, provisioner.buy_prices);
+    }
+
+    #[test]
+    fn craftsman_presets_load_distinct_non_empty_catalogs() {
+        let provisioner = VendorInventoryComponent::load_preset(VendorPreset::Provisioner)
+            .expect("Provisioner 預設應可載入");
+
+        for (preset, npc_name) in [
+            (VendorPreset::RealEstateBroker, "realestatebroker"),
+            (VendorPreset::Shipwright, "shipwright"),
+            (VendorPreset::Tailor, "tailor"),
+        ] {
+            let expected =
+                VendorInventoryComponent::load_preset(preset).expect("工匠預設應可載入");
+            assert!(!expected.for_sale.is_empty());
+            assert!(!expected.buy_prices.is_empty());
+            assert_ne!(expected.for_sale, provisioner.for_sale);
+
+            let mapped = VendorInventoryComponent::for_npc_name(npc_name);
+            assert_eq!(mapped.for_sale, expected.for_sale);
+            assert_eq!(mapped.buy_prices, expected.buy_prices);
+        }
     }
 }
