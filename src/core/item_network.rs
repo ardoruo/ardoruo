@@ -53,7 +53,9 @@ use crate::core::ecs::systems::tailoring::{begin_tailoring, is_usable_sewing_kit
 use crate::core::ecs::systems::treasure_map::{
     TreasureDecodeOutcome, TreasureMapComponent, TreasureMapError, decode_treasure_map,
 };
-use crate::core::ecs::systems::vendor::{VendorInventoryComponent, is_vendor_tradeable};
+use crate::core::ecs::systems::vendor::{
+    VendorInventoryComponent, is_eligible_vendor_entity, is_vendor_tradeable,
+};
 use crate::core::ecs::systems::world_objects::{
     DOOR_MSG_LOCKED, DoorComponent, DoorToggleError, MoongateComponent, MoongateError,
     send_sys_message, toggle_door, use_moongate_double_click,
@@ -5176,7 +5178,13 @@ pub fn handle_use_item(
                 "NPC".to_string()
             });
 
-        if world.get::<Banker>(target_entity).is_some() {
+        let is_banker = world.get::<Banker>(target_entity).is_some()
+            || world
+                .get::<crate::core::ecs::systems::npc::FunctionalNpc>(target_entity)
+                .is_some_and(|npc| {
+                    npc.role() == crate::core::ecs::systems::npc::FunctionalNpcRole::Banker
+                });
+        if is_banker {
             if in_interact_range {
                 open_bank_box(world, player);
             } else {
@@ -5185,7 +5193,9 @@ pub fn handle_use_item(
             return;
         }
 
-        if world.get::<VendorInventoryComponent>(target_entity).is_some() {
+        if world.get::<VendorInventoryComponent>(target_entity).is_some()
+            && is_eligible_vendor_entity(world, target_entity)
+        {
             if !is_vendor_tradeable(world, target_entity) {
                 send_sys_message(world, session_id, "附近沒有可交易的商人。");
                 return;
@@ -13671,6 +13681,134 @@ mod tests {
                     if text == "附近沒有可交易的商人。"
             )),
             "雙擊死亡商人 NPC 應回覆不可交易訊息，實際={evs:?}"
+        );
+    }
+
+    #[test]
+    fn test_double_click_non_vendor_roles_with_inventory_reach_role_interaction_not_vendor() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xE2, 1480, 1618);
+        let _ = drain_packets(&mut rx);
+
+        let mut vendor_inv = VendorInventoryComponent::new();
+        vendor_inv
+            .for_sale
+            .push(crate::core::ecs::systems::vendor::VendorListEntry {
+                item_serial: 0x4000_2234,
+                item_id: 0x0F51,
+                amount: 5,
+                weight: 1,
+                price: 25,
+            });
+
+        // 1. FunctionalNpcRole::Banker（無 Banker 標記元件，但誤掛 VendorInventoryComponent）應開啟銀行箱，不開商店
+        let banker = world
+            .spawn((
+                Transform::new(Vec3::new(1481.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                Tag::new("銀行員"),
+                FunctionalNpc::new(FunctionalNpcRole::Banker, "銀行員"),
+                vendor_inv.clone(),
+            ))
+            .id();
+        let banker_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(banker);
+
+        handle_use_item(&mut world, sid, 0xE2, banker_serial | 0x8000_0000);
+        let evs = drain_packets(&mut rx);
+        assert!(
+            evs.iter()
+                .any(|e| matches!(e, UoPacket::ContainerOpen { .. })),
+            "雙擊 FunctionalNpcRole::Banker 應開啟銀行箱，實際={evs:?}"
+        );
+        assert!(
+            !evs.iter()
+                .any(|e| matches!(e, UoPacket::OpenBuyWindow { .. })),
+            "雙擊 Banker 不得開啟商店視窗"
+        );
+
+        // 2. Healer / Trainer / Stablemaster（即使誤掛 VendorInventoryComponent）應落入角色互動/紙娃娃，不開商店
+        for (idx, (role, name)) in [
+            (FunctionalNpcRole::Healer, "治療師"),
+            (FunctionalNpcRole::Trainer, "訓練師"),
+            (FunctionalNpcRole::Stablemaster, "馴獸師"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let npc = world
+                .spawn((
+                    Transform::new(Vec3::new(1482.0 + idx as f32, 1618.0, 20.0), 0, 0),
+                    Mobile::default(),
+                    Tag::new(name),
+                    FunctionalNpc::new(role, name),
+                    vendor_inv.clone(),
+                ))
+                .id();
+            let npc_serial = world
+                .resource_mut::<EntityMappingManager>()
+                .register_entity(npc);
+
+            handle_use_item(&mut world, sid, 0xE2, npc_serial | 0x8000_0000);
+            let evs = drain_packets(&mut rx);
+            assert!(
+                !evs.iter()
+                    .any(|e| matches!(e, UoPacket::OpenBuyWindow { .. })),
+                "雙擊 {name} 不得開啟商店視窗，實際={evs:?}"
+            );
+            assert!(
+                evs.iter().any(|e| matches!(
+                    e,
+                    UoPacket::OpenPaperdoll { serial, .. } if *serial == npc_serial
+                )),
+                "雙擊 {name} 應回落至紙娃娃／角色互動，實際={evs:?}"
+            );
+        }
+
+        // 3. 排除名稱 NPC（即使誤掛 VendorInventoryComponent）不得開啟商店
+        let excluded = world
+            .spawn((
+                Transform::new(Vec3::new(1485.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                Tag::new("wanderinghealer"),
+                vendor_inv.clone(),
+            ))
+            .id();
+        let excluded_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(excluded);
+        handle_use_item(&mut world, sid, 0xE2, excluded_serial | 0x8000_0000);
+        let evs = drain_packets(&mut rx);
+        assert!(
+            !evs.iter()
+                .any(|e| matches!(e, UoPacket::OpenBuyWindow { .. })),
+            "雙擊排除名稱 NPC 不得開啟商店視窗"
+        );
+
+        // 4. 實際 FunctionalNpcRole::Vendor 仍正常開啟商店
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1486.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                Tag::new("鐵匠"),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "鐵匠"),
+                vendor_inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        handle_use_item(&mut world, sid, 0xE2, vendor_serial | 0x8000_0000);
+        let evs = drain_packets(&mut rx);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                UoPacket::OpenBuyWindow { vendor_serial: vs, .. } if *vs == vendor_serial
+            )),
+            "雙擊實際 Vendor 應開啟商店視窗，實際={evs:?}"
         );
     }
 
