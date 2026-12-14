@@ -43,6 +43,9 @@ pub enum VendorPreset {
     RealEstateBroker,
     Shipwright,
     Tailor,
+    Cobbler,
+    Fisherman,
+    Cook,
 }
 
 impl VendorPreset {
@@ -56,6 +59,9 @@ impl VendorPreset {
             Self::RealEstateBroker => "RealEstateBroker",
             Self::Shipwright => "Shipwright",
             Self::Tailor => "Tailor",
+            Self::Cobbler => "Cobbler",
+            Self::Fisherman => "Fisherman",
+            Self::Cook => "Cook",
         }
     }
 
@@ -72,6 +78,9 @@ impl VendorPreset {
             Self::RealEstateBroker,
             Self::Shipwright,
             Self::Tailor,
+            Self::Cobbler,
+            Self::Fisherman,
+            Self::Cook,
         ]
         .into_iter()
         .find(|preset| trimmed.eq_ignore_ascii_case(preset.as_str()));
@@ -464,6 +473,209 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                 },
             ],
         },
+        // 鞋匠：鞋履圖形 ID 依據 `item_network.rs` `layer::SHOES` 映射（0x170D 涼鞋、0x170F 鞋子、0x170B 長靴、0x1711 及膝靴），
+        // 另收購 `skinning_shearing::ITEM_ID_LEATHER`（0x1081）；收購價為售價約 50%（無條件捨去）。
+        VendorPreset::Cobbler => VendorShopConfig {
+            preset_name: "Cobbler".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x170D, // Sandals - 5 gp
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x170F, // Shoes - 8 gp
+                    weight: 2,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x170B, // Boots - 10 gp
+                    weight: 3,
+                    base_price: 10,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1711, // Thigh Boots - 15 gp
+                    weight: 4,
+                    base_price: 15,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x170D, // Sandals - 2 gp
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x170F, // Shoes - 4 gp
+                    unit_price: 4,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x170B, // Boots - 5 gp
+                    unit_price: 5,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1711, // Thigh Boots - 7 gp
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1081, // Leather (skinning_shearing::ITEM_ID_LEATHER) - 3 gp
+                    unit_price: 3,
+                },
+            ],
+        },
+        // 漁夫：釣竿依據 `skill::fishing::FISHING_POLE_ITEM_IDS`（0x0DBF），魚類依據釣魚系統漁獲 ID（0x09CC..=0x09CF）；
+        // 收購價為售價約 50%（無條件捨去）。
+        VendorPreset::Fisherman => VendorShopConfig {
+            preset_name: "Fisherman".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x0DBF, // Fishing Pole - 15 gp
+                    weight: 8,
+                    base_price: 15,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09CC, // Fish (type 1) - 6 gp
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09CD, // Fish (type 2) - 6 gp
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09CE, // Fish (type 3) - 6 gp
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09CF, // Fish (type 4) - 6 gp
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x0DBF, // Fishing Pole - 7 gp
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09CC, // Fish (type 1) - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09CD, // Fish (type 2) - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09CE, // Fish (type 3) - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09CF, // Fish (type 4) - 3 gp
+                    unit_price: 3,
+                },
+            ],
+        },
+        // 廚師：麵包（0x103B，見 `lore_tests.rs`）、烤魚排（0x097B，見 Provisioner / `cooking.toml`）、
+        // 生肉（0x09F1，見 `skinning_shearing::ITEM_ID_RAW_MEAT`）、烤鳥肉（0x09B7，標準 UO 食譜對應 `cooking.toml`）與蘋果（0x09D0）；
+        // 收購價為售價約 50%（無條件捨去）。
+        VendorPreset::Cook => VendorShopConfig {
+            preset_name: "Cook".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x103B, // Bread Loaf - 5 gp
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x097B, // Cooked Fish Steak - 3 gp
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 25,
+                    max_stock: 25,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09F1, // Raw Meat - 6 gp
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09B7, // Cooked Bird - 7 gp
+                    weight: 1,
+                    base_price: 7,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09D0, // Apple - 3 gp
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x103B, // Bread Loaf - 2 gp
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x097B, // Cooked Fish Steak - 1 gp
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09F1, // Raw Meat - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09B7, // Cooked Bird - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09D0, // Apple - 1 gp
+                    unit_price: 1,
+                },
+            ],
+        },
     }
 }
 
@@ -824,6 +1036,39 @@ pub const VENDOR_NAME_RULES: &[VendorNameRule] = &[
     VendorNameRule {
         keyword: "seamstress",
         preset: VendorPreset::Tailor,
+        tradeable: true,
+    },
+    // ── 鞋匠（Cobbler）──
+    VendorNameRule {
+        keyword: "cobbler",
+        preset: VendorPreset::Cobbler,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "鞋匠",
+        preset: VendorPreset::Cobbler,
+        tradeable: true,
+    },
+    // ── 漁夫（Fisherman）：`fisherguildmaster` 含 `guildmaster` 由排除清單攔截且不匹配 `fisherman` ──
+    VendorNameRule {
+        keyword: "fisherman",
+        preset: VendorPreset::Fisherman,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "漁夫",
+        preset: VendorPreset::Fisherman,
+        tradeable: true,
+    },
+    // ── 廚師（Cook）──
+    VendorNameRule {
+        keyword: "cook",
+        preset: VendorPreset::Cook,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "廚師",
+        preset: VendorPreset::Cook,
         tradeable: true,
     },
 ];
@@ -2309,6 +2554,9 @@ mod tests {
             (VendorPreset::RealEstateBroker, "realestatebroker"),
             (VendorPreset::Shipwright, "shipwright"),
             (VendorPreset::Tailor, "tailor"),
+            (VendorPreset::Cobbler, "cobbler"),
+            (VendorPreset::Fisherman, "fisherman"),
+            (VendorPreset::Cook, "cook"),
         ] {
             let expected = VendorInventoryComponent::load_preset(preset).expect("工匠預設應可載入");
             assert!(!expected.for_sale.is_empty());
@@ -2319,6 +2567,17 @@ mod tests {
             assert_eq!(mapped.for_sale, expected.for_sale);
             assert_eq!(mapped.buy_prices, expected.buy_prices);
         }
+
+        // 新增三個工匠預設的販售與收購目錄必須彼此互異
+        let cobbler = VendorInventoryComponent::load_preset(VendorPreset::Cobbler).unwrap();
+        let fisherman = VendorInventoryComponent::load_preset(VendorPreset::Fisherman).unwrap();
+        let cook = VendorInventoryComponent::load_preset(VendorPreset::Cook).unwrap();
+        assert_ne!(cobbler.for_sale, fisherman.for_sale);
+        assert_ne!(cobbler.for_sale, cook.for_sale);
+        assert_ne!(fisherman.for_sale, cook.for_sale);
+        assert_ne!(cobbler.buy_prices, fisherman.buy_prices);
+        assert_ne!(cobbler.buy_prices, cook.buy_prices);
+        assert_ne!(fisherman.buy_prices, cook.buy_prices);
     }
 
     #[test]
@@ -2333,6 +2592,9 @@ mod tests {
             ("weaver", VendorPreset::Tailor),
             ("造船師", VendorPreset::Shipwright),
             ("房地產仲介", VendorPreset::RealEstateBroker),
+            ("鞋匠", VendorPreset::Cobbler),
+            ("漁夫", VendorPreset::Fisherman),
+            ("廚師", VendorPreset::Cook),
         ] {
             assert_eq!(
                 preset_from_name(name),
@@ -2354,6 +2616,12 @@ mod tests {
             "造船師",
             "房地產仲介",
             "furtrader",
+            "cobbler",
+            "鞋匠",
+            "fisherman",
+            "漁夫",
+            "cook",
+            "廚師",
         ] {
             assert!(
                 is_tradeable_vendor_name(name),
@@ -2365,6 +2633,12 @@ mod tests {
             "hiremage",
             "magic",
             "blacksmithguildmaster",
+            "tailorguildmaster",
+            "merchantguildmaster",
+            "fisherguildmaster",
+            "banker",
+            "healer",
+            "trainer",
             "nonexistent",
         ] {
             assert!(
@@ -2387,6 +2661,9 @@ mod tests {
             VendorPreset::RealEstateBroker,
             VendorPreset::Shipwright,
             VendorPreset::Tailor,
+            VendorPreset::Cobbler,
+            VendorPreset::Fisherman,
+            VendorPreset::Cook,
         ] {
             assert_eq!(VendorPreset::from_str_name(preset.as_str()), Some(preset));
         }
@@ -2402,6 +2679,15 @@ mod tests {
             VendorPreset::from_str_name("法師公會供應商"),
             Some(VendorPreset::Mage)
         );
+        assert_eq!(
+            VendorPreset::from_str_name("cobbler"),
+            Some(VendorPreset::Cobbler)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("漁夫"),
+            Some(VendorPreset::Fisherman)
+        );
+        assert_eq!(VendorPreset::from_str_name("廚師"), Some(VendorPreset::Cook));
         assert_eq!(VendorPreset::from_str_name("nonsense"), None);
     }
 

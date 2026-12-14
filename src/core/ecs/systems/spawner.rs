@@ -6412,8 +6412,10 @@ resource_kind = "ore"
             ),
             ("britain_tailor_guildmaster_test", "tailorguildmaster"),
             ("britain_merchant_guildmaster_test", "merchantguildmaster"),
+            ("britain_fisher_guildmaster_test", "fisherguildmaster"),
             ("britain_banker_test", "銀行員"),
             ("britain_healer_test", "治療師"),
+            ("britain_trainer_test", "trainer"),
         ] {
             world.spawn((
                 Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
@@ -6423,7 +6425,7 @@ resource_kind = "ore"
         spawner_tick_system(&mut world);
 
         let npcs = spawned_entities(&mut world);
-        assert_eq!(npcs.len(), 5, "五個刷怪點各應生成 1 名 NPC");
+        assert_eq!(npcs.len(), 7, "七個刷怪點各應生成 1 名 NPC");
         for npc in npcs {
             assert!(
                 world.get::<VendorInventoryComponent>(npc).is_none(),
@@ -6450,6 +6452,16 @@ resource_kind = "ore"
                 VendorPreset::Shipwright,
             ),
             ("britain_tailor_test", "tailor", VendorPreset::Tailor),
+            ("britain_cobbler_test", "cobbler", VendorPreset::Cobbler),
+            (
+                "britain_fisherman_test",
+                "fisherman",
+                VendorPreset::Fisherman,
+            ),
+            ("britain_cook_test", "cook", VendorPreset::Cook),
+            ("taiwan_cobbler_zh_test", "鞋匠", VendorPreset::Cobbler),
+            ("taiwan_fisherman_zh_test", "漁夫", VendorPreset::Fisherman),
+            ("taiwan_cook_zh_test", "廚師", VendorPreset::Cook),
         ] {
             let mut world = test_world();
             world.spawn((
