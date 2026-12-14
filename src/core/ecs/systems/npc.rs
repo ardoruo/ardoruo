@@ -254,7 +254,7 @@ pub fn spawn_functional_npc(
             entity_mut.insert(GuardEntity);
         }
         FunctionalNpcRole::Vendor => {
-            entity_mut.insert(VendorInventoryComponent::new());
+            entity_mut.insert(VendorInventoryComponent::for_npc_name(&raw_display_name));
         }
         FunctionalNpcRole::Healer => {
             entity_mut.insert(HealerComponent::default());

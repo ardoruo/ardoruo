@@ -360,6 +360,25 @@ impl VendorInventoryComponent {
         Self::from_config(&config)
     }
 
+    /// 依 NPC 顯示名稱推斷商人業別並載入非空預設商店庫存
+    pub fn for_npc_name(name: &str) -> Self {
+        let lower = name.to_ascii_lowercase();
+        let preset = if lower.contains("blacksmith")
+            || lower.contains("iron")
+            || lower.contains("tool")
+            || lower.contains("armor")
+        {
+            VendorPreset::Blacksmith
+        } else if lower.contains("mage") {
+            VendorPreset::Mage
+        } else {
+            VendorPreset::Provisioner
+        };
+        Self::load_preset(preset)
+            .or_else(|_| Self::load_preset(VendorPreset::Provisioner))
+            .unwrap_or_else(|_| Self::new())
+    }
+
     /// 查詢指定 `item_id` 的玩家購買單價（商人販售價）
     pub fn query_buy_price(&self, item_id: u16) -> Option<u32> {
         self.for_sale

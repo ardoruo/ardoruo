@@ -12262,6 +12262,111 @@ mod tests {
     }
 
     #[test]
+    fn test_spawn_functional_npc_vendor_has_catalog_and_responds_to_buy_sell() {
+        use crate::core::ecs::systems::inventory::Container;
+        use crate::core::ecs::systems::npc::{FunctionalNpcRole, spawn_functional_npc};
+        use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+        use crate::core::item_network::{ItemLocation, PlayerEquipment};
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD3, 1495, 1628);
+        drain(&mut rx);
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xD3)
+            .expect("應有玩家實體");
+        let bp = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("應有玩家背包");
+
+        let vendor = spawn_functional_npc(
+            &mut world,
+            FunctionalNpcRole::Vendor,
+            "Blacksmith",
+            Transform::new(Vec3::new(1496.0, 1628.0, 0.0), 0, 0),
+        );
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+
+        let (buyable_id, buyable_price) = {
+            let inv = world
+                .get::<VendorInventoryComponent>(vendor)
+                .expect("spawn_functional_npc(Vendor) 應掛載 VendorInventoryComponent");
+            assert!(!inv.for_sale.is_empty(), "商人販售清單不應為空");
+            assert!(!inv.buy_prices.is_empty(), "商人收購清單不應為空");
+            inv.buy_prices[0]
+        };
+
+        let sell_item = world
+            .spawn((
+                Item {
+                    item_id: buyable_id,
+                    amount: 1,
+                    weight: 2,
+                    name: "Dagger".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let sell_item_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(sell_item);
+        world
+            .get_mut::<Container>(bp)
+            .expect("應有背包容器")
+            .items
+            .push(sell_item);
+
+        handle_vendor_command_in_world(
+            &mut world,
+            sid,
+            player,
+            0xD3,
+            (1495, 1628, 0),
+            VendorCommand::Buy,
+        );
+        let buy_evs = drain(&mut rx);
+        let buy_items = buy_evs
+            .iter()
+            .find_map(|e| match e {
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow {
+                    vendor_serial: vs,
+                    items,
+                }) if *vs == vendor_serial => Some(items),
+                _ => None,
+            })
+            .expect("應下發 0x74 OpenBuyWindow 而非找不到商人");
+        assert!(!buy_items.is_empty());
+
+        handle_vendor_command_in_world(
+            &mut world,
+            sid,
+            player,
+            0xD3,
+            (1495, 1628, 0),
+            VendorCommand::Sell,
+        );
+        let sell_evs = drain(&mut rx);
+        let sell_items = sell_evs
+            .iter()
+            .find_map(|e| match e {
+                EcsToNetEvent::SendPacket(UoPacket::VendorSellList {
+                    vendor_serial: vs,
+                    items,
+                }) if *vs == vendor_serial => Some(items),
+                _ => None,
+            })
+            .expect("應下發 0x9E VendorSellList");
+        assert_eq!(sell_items.len(), 1);
+        assert_eq!(sell_items[0].item_serial, sell_item_serial);
+        assert_eq!(sell_items[0].price, buyable_price);
+    }
+
+    #[test]
     fn test_weapon_special_ability_toggle_unequip_and_mana_auto_clear() {
         use crate::core::ecs::systems::combat_abilities::{
             WEAPON_ABILITY_CRUSHING_BLOW, WEAPON_ABILITY_PARALYZING_BLOW, WeaponAbilitySlot,

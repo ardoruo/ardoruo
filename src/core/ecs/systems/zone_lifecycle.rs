@@ -39,6 +39,7 @@ use crate::core::ecs::systems::spawner::{
     is_water_spawn_tile_clear, resolve_effective_spawner_cap,
 };
 use crate::core::ecs::systems::teleport::EntityTeleportedEvent;
+use crate::core::ecs::systems::vendor::VendorInventoryComponent;
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{Banker, PlayerEquipment, despawn_player_equipment};
@@ -1228,10 +1229,14 @@ fn restore_dormant_entities(
         if let Some(fnpc) = &record.payload.functional_npc
             && let Some(role) = str_to_functional_role(&fnpc.role)
         {
-            world.entity_mut(entity).insert(
+            let mut entity_mut = world.entity_mut(entity);
+            entity_mut.insert(
                 FunctionalNpc::new(role, &fnpc.display_name)
                     .with_invulnerable(fnpc.is_invulnerable),
             );
+            if role == FunctionalNpcRole::Vendor {
+                entity_mut.insert(VendorInventoryComponent::for_npc_name(&fnpc.display_name));
+            }
         }
         if let Some(qg) = &record.payload.quest_giver {
             world.entity_mut(entity).insert(
@@ -1847,10 +1852,39 @@ mod tests {
             },
             hibernated_at: 12345,
         };
+        let vendor_record = DormantEntityRecord {
+            record_id: "legacy_vendor_blacksmith".to_string(),
+            chunk,
+            spawn_id: None,
+            entity_name: "Blacksmith".to_string(),
+            pos_x: 1425.0,
+            pos_y: 1620.0,
+            pos_z: 0.0,
+            facing: 0,
+            body_type: 400,
+            hue: 0x0401,
+            notoriety: 1,
+            hit_points: 100,
+            max_hit_points: 100,
+            payload: DormantEntityPayload {
+                name_mod: Some("Blacksmith".to_string()),
+                functional_npc: Some(DormantFunctionalNpcSnapshot {
+                    role: "vendor".to_string(),
+                    display_name: "Blacksmith".to_string(),
+                    is_invulnerable: true,
+                }),
+                ..DormantEntityPayload::default()
+            },
+            hibernated_at: 12345,
+        };
 
-        let restored =
-            restore_dormant_entities(&mut world, &[missing_name_record, person_only_record], 4, 8);
-        assert_eq!(restored.len(), 2);
+        let restored = restore_dormant_entities(
+            &mut world,
+            &[missing_name_record, person_only_record, vendor_record],
+            4,
+            8,
+        );
+        assert_eq!(restored.len(), 3);
 
         let banker_name = world
             .get::<Mobile>(restored[0])
@@ -1868,5 +1902,17 @@ mod tests {
             .and_then(|m| m.name_mod.as_deref())
             .expect("還原治療師應補齊 name_mod");
         assert_eq!(healer_name, "Elena the Healer");
+
+        let vendor_inv = world
+            .get::<VendorInventoryComponent>(restored[2])
+            .expect("還原 vendor 應掛載 VendorInventoryComponent");
+        assert!(
+            !vendor_inv.for_sale.is_empty(),
+            "還原 vendor 的 for_sale 不應為空"
+        );
+        assert!(
+            !vendor_inv.buy_prices.is_empty(),
+            "還原 vendor 的 buy_prices 不應為空"
+        );
     }
 }
