@@ -56,8 +56,8 @@ use crate::core::ecs::systems::skill::{
 pub use crate::core::ecs::systems::skill::{UO_STANDARD_SKILL_COUNT, uo_skill_name};
 use crate::core::ecs::systems::spellbook::{SpellbookComponent, SpellbookType};
 use crate::core::ecs::systems::vendor::{
-    VendorError, VendorInventoryComponent, VendorOutcome, is_vendor_tradeable,
-    settle_sale_to_vendor,
+    VendorError, VendorInventoryComponent, VendorOutcome, is_eligible_vendor_entity,
+    is_vendor_tradeable, settle_sale_to_vendor,
 };
 use crate::core::ecs::systems::world_objects::{
     MOONGATE_GUMP_ID, MoongateDestination, handle_moongate_gump_response, send_sys_message,
@@ -2926,7 +2926,7 @@ fn handle_vendor_command_in_world(
         let mut best: Option<(Entity, u32)> = None;
         let mut best_dist: u32 = u32::MAX;
         for (entity, _inventory, transform) in vendor_query.iter(world) {
-            if !is_vendor_tradeable(world, entity) {
+            if !is_eligible_vendor_entity(world, entity) || !is_vendor_tradeable(world, entity) {
                 continue;
             }
             if transform.map_id != map_id {
@@ -12460,6 +12460,100 @@ mod tests {
                     if text == "附近沒有可交易的商人。"
             )),
             "僅有死亡商人時應回覆找不到商人訊息"
+        );
+    }
+
+    #[test]
+    fn test_vendor_voice_command_picks_vendor_role_only_and_ignores_other_roles() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, VendorPreset};
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD4, 1495, 1628);
+        drain(&mut rx);
+
+        let inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+
+        // 在玩家旁放更近的非商人功能 NPC（誤掛 VendorInventoryComponent）
+        for (dx, role, name) in [
+            (0.0, FunctionalNpcRole::Banker, "銀行員"),
+            (1.0, FunctionalNpcRole::Healer, "治療師"),
+            (1.0, FunctionalNpcRole::Trainer, "訓練師"),
+            (1.0, FunctionalNpcRole::Stablemaster, "馴獸師"),
+        ] {
+            let npc = world
+                .spawn((
+                    Transform::new(Vec3::new(1495.0 + dx, 1628.0, 0.0), 0, 0),
+                    FunctionalNpc::new(role, name),
+                    inv.clone(),
+                ))
+                .id();
+            world
+                .resource_mut::<EntityMappingManager>()
+                .register_entity(npc);
+        }
+
+        // 無 Vendor 時語音 buy 不得對 Banker/Healer/Trainer/Stablemaster 開商店
+        handle_player_speech_in_world(
+            &mut world,
+            sid,
+            0xD4,
+            0,
+            0,
+            3,
+            "ENU".to_string(),
+            "buy".to_string(),
+            Vec::new(),
+            true,
+        );
+        let evs = drain(&mut rx);
+        assert!(
+            !evs.iter()
+                .any(|e| matches!(e, EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { .. }))),
+            "僅有非 Vendor 角色時不得開啟商店"
+        );
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text == "附近沒有可交易的商人。"
+            )),
+            "僅有非 Vendor 角色時應回覆找不到商人"
+        );
+
+        // 加入稍遠但在範圍內的實際 FunctionalNpcRole::Vendor
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1498.0, 1628.0, 0.0), 0, 0),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+
+        handle_player_speech_in_world(
+            &mut world,
+            sid,
+            0xD4,
+            0,
+            0,
+            3,
+            "ENU".to_string(),
+            "buy".to_string(),
+            Vec::new(),
+            true,
+        );
+        let evs = drain(&mut rx);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial: vs, .. })
+                    if *vs == vendor_serial
+            )),
+            "語音 buy 應跳過更近的非 Vendor 並選擇實際 Vendor，實際={evs:?}"
         );
     }
 

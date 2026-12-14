@@ -12,12 +12,19 @@ use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::world::{EntityWorldMut, World};
 
-use crate::core::ecs::components::Item;
+use crate::core::ecs::components::{Item, Mobile, Player, SummonComponent, Tag, Tamable};
 use crate::core::ecs::systems::combat::CombatStats;
+use crate::core::ecs::systems::guards::GuardEntity;
+use crate::core::ecs::systems::healer::HealerComponent;
 use crate::core::ecs::systems::inventory::Container;
+use crate::core::ecs::systems::npc::{
+    FunctionalNpc, FunctionalNpcRole, QuestGiverComponent,
+};
+use crate::core::ecs::systems::skill::skill_learning::SkillTrainer;
+use crate::core::ecs::systems::stable::StablemasterComponent;
 use crate::core::entity_mapping::EntityMappingManager;
 use crate::core::item_network::{
-    BankBox, ITEM_ID_GOLD, ItemLocation, PlayerEquipment, bank_box_gold,
+    BankBox, Banker, ITEM_ID_GOLD, ItemLocation, PlayerEquipment, bank_box_gold,
 };
 
 /// 商人物品清單條目（共用於 `0x74 OpenBuyWindow` 與 `0x9E VendorSellList` 的線路表單）
@@ -2769,6 +2776,10 @@ pub const VENDOR_EXCLUSION_KEYWORDS: &[&str] = &[
     "公會長",
     "greengoblin",
     "green goblin",
+    "camp",
+    "evil",
+    "escortable",
+    "wandering",
 ];
 
 /// 名稱是否屬於「明確不得開店」的 NPC（大小寫不敏感；CJK 直接比對）
@@ -2836,6 +2847,72 @@ pub fn ensure_vendor_inventory_with_preset(
     }
     insert_vendor_inventory_for_preset(entity_mut, preset);
     true
+}
+
+fn entity_has_excluded_vendor_name(world: &World, entity: Entity) -> bool {
+    let mobile_excluded = world
+        .get::<Mobile>(entity)
+        .and_then(|m| m.name_mod.as_deref())
+        .is_some_and(is_excluded_vendor_name);
+    let tag_excluded = world
+        .get::<Tag>(entity)
+        .map(|t| t.0.as_str())
+        .is_some_and(is_excluded_vendor_name);
+    let fnpc_excluded = world
+        .get::<FunctionalNpc>(entity)
+        .map(|f| f.display_name())
+        .is_some_and(is_excluded_vendor_name);
+    mobile_excluded || tag_excluded || fnpc_excluded
+}
+
+fn entity_has_non_vendor_marker(world: &World, entity: Entity) -> bool {
+    world.get::<Banker>(entity).is_some()
+        || world.get::<HealerComponent>(entity).is_some()
+        || world.get::<SkillTrainer>(entity).is_some()
+        || world.get::<StablemasterComponent>(entity).is_some()
+        || world.get::<QuestGiverComponent>(entity).is_some()
+        || world.get::<GuardEntity>(entity).is_some()
+        || world.get::<Player>(entity).is_some()
+        || world.get::<SummonComponent>(entity).is_some()
+        || world.get::<Tamable>(entity).is_some()
+}
+
+/// 判斷實體是否具備「作為商人開店／語音交易」的角色與名稱資格。
+///
+/// - 具 [`FunctionalNpc`] 時，僅接受 [`FunctionalNpcRole::Vendor`]（且名稱未被排除）。
+/// - 無 [`FunctionalNpc`] 時，排除其他功能性／非商人標記元件，並要求名稱未被排除；
+///   若具 [`VendorPresetHint`] 或無名稱（純測試實體）則視為已配置商人，否則名稱須命中 [`is_tradeable_vendor_name`]。
+pub fn is_eligible_vendor_entity(world: &World, entity: Entity) -> bool {
+    if world.get::<VendorInventoryComponent>(entity).is_none() {
+        return false;
+    }
+    if entity_has_excluded_vendor_name(world, entity) {
+        return false;
+    }
+    if let Some(fnpc) = world.get::<FunctionalNpc>(entity) {
+        return fnpc.role() == FunctionalNpcRole::Vendor;
+    }
+    if entity_has_non_vendor_marker(world, entity) {
+        return false;
+    }
+    if world.get::<VendorPresetHint>(entity).is_some() {
+        return true;
+    }
+    let name_opt = world
+        .get::<Mobile>(entity)
+        .and_then(|m| m.name_mod.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            world
+                .get::<Tag>(entity)
+                .map(|t| t.0.trim())
+                .filter(|s| !s.is_empty())
+        });
+    match name_opt {
+        Some(name) => is_tradeable_vendor_name(name),
+        None => true,
+    }
 }
 
 /// 商人是否可交易：必須有 VendorInventoryComponent；若有 CombatStats 則須存活。
@@ -4457,6 +4534,15 @@ mod tests {
             "Greengoblinalchemist",
             "greengoblin alchemist",
             "Green Goblin Alchemist",
+            "camp",
+            "gypsycamp",
+            "evil",
+            "evilmage",
+            "Evil Mage",
+            "escortable",
+            "wandering",
+            "wanderinghealer",
+            "Wandering Healer",
             "banker",
             "healer",
             "trainer",
@@ -4465,6 +4551,15 @@ mod tests {
             assert!(
                 !is_tradeable_vendor_name(name),
                 "「{name}」不應判定為可交易商人"
+            );
+        }
+        for name in ["banker", "銀行員", "healer", "治療師", "trainer", "訓練師", "stablemaster", "馴獸師"] {
+            assert!(
+                !name.to_ascii_lowercase().contains("camp")
+                    && !name.to_ascii_lowercase().contains("evil")
+                    && !name.to_ascii_lowercase().contains("escortable")
+                    && !name.to_ascii_lowercase().contains("wandering"),
+                "合法職業名稱「{name}」不應受誤判過濾詞影響"
             );
         }
         // 映射用的泛用字仍可推斷業別，只是不足以開店。
@@ -4696,5 +4791,55 @@ mod tests {
         let repeat_buy = settle_purchase(&mut world, player, 0, &mut restocked, item_serial, 3);
         assert!(repeat_buy.is_ok());
         assert_eq!(restocked.for_sale[0].amount, max_stock - 3);
+    }
+
+    #[test]
+    fn is_eligible_vendor_entity_filters_roles_and_excluded_names() {
+        let mut world = make_world();
+        let inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+
+        let vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv.clone(),
+            ))
+            .id();
+        assert!(is_eligible_vendor_entity(&world, vendor));
+
+        for (role, label) in [
+            (FunctionalNpcRole::Banker, "Banker"),
+            (FunctionalNpcRole::Healer, "Healer"),
+            (FunctionalNpcRole::Trainer, "Trainer"),
+            (FunctionalNpcRole::Stablemaster, "Stablemaster"),
+            (FunctionalNpcRole::QuestGiver, "QuestGiver"),
+            (FunctionalNpcRole::Guard, "Guard"),
+        ] {
+            let non_vendor = world
+                .spawn((FunctionalNpc::new(role, label), inv.clone()))
+                .id();
+            assert!(
+                !is_eligible_vendor_entity(&world, non_vendor),
+                "非 Vendor 角色 {label} 不應成為可交易商人"
+            );
+        }
+
+        for excluded in [
+            "evilmage",
+            "gypsycamp",
+            "escortablemage",
+            "wanderinghealer",
+            "greengoblinalchemist",
+            "blacksmithguildmaster",
+        ] {
+            let npc = world.spawn((Tag::new(excluded), inv.clone())).id();
+            assert!(
+                !is_eligible_vendor_entity(&world, npc),
+                "排除名稱「{excluded}」即使掛載庫存也不應成為可交易商人"
+            );
+        }
+
+        let legacy_vendor = world.spawn((Tag::new("鐵匠"), inv)).id();
+        assert!(is_eligible_vendor_entity(&world, legacy_vendor));
     }
 }
