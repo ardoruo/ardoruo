@@ -2414,49 +2414,20 @@ fn is_banker_npc(spawn_id: &str, name: &str) -> bool {
     id_lower.contains("banker") || name.contains("銀行員")
 }
 
+/// 明確不得判為可交易商人的 NPC（公會長／銀行員／治療師／訓練師），
+/// 避免雙擊時被商店分支吃掉訓練或銀行入口。
+/// 排除清單為單一權威來源：`vendor::VENDOR_EXCLUSION_KEYWORDS`。
 fn is_excluded_vendor_npc(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
-    lower.contains("guildmaster")
-        || lower.contains("banker")
-        || lower.contains("healer")
-        || lower.contains("trainer")
+    crate::core::ecs::systems::vendor::is_excluded_vendor_name(name)
 }
 
 /// 商人 NPC 判定（供刷怪點生成時掛載 `VendorInventoryComponent`）。
 ///
-/// 覆蓋雜貨商／鐵匠／法師公會供應商、工匠商（裁縫／造船師／房地產仲介）與通用別名
-/// （`merchant`／`vendor`／`shopkeeper`／`trader`）；
-/// `trader` 覆蓋 `furtrader` 等貿易類 NPC（資料量僅次於四大業別）。
-/// 公會長（`guildmaster`，含 `tailorguildmaster`、`merchantguildmaster`）等訓練師 NPC 一律排除，
-/// 避免搶走雙擊訓練入口。
+/// 關鍵詞表不在本檔維護：一律查 `vendor::VENDOR_NAME_RULES` 這張單一權威規則表，
+/// 確保「生成時判定」「名稱→業別映射」「快照 hint 解析」三處永不漂移。
 fn is_vendor_npc(name: &str) -> bool {
-    if is_excluded_vendor_npc(name) {
-        return false;
-    }
-    let lower = name.to_ascii_lowercase();
-    name.contains("雜貨商")
-        || name.contains("鐵匠")
-        || name.contains("法師公會供應商")
-        || name.contains("裁縫")
-        || name.contains("造船")
-        || name.contains("房產")
-        || name.contains("地產")
-        || [
-            "provisioner",
-            "merchant",
-            "vendor",
-            "shopkeeper",
-            "trader",
-            "blacksmith",
-            "weaponsmith",
-            "armorer",
-            "realestatebroker",
-            "real estate broker",
-            "shipwright",
-            "tailor",
-        ]
-        .iter()
-        .any(|keyword| lower.contains(keyword))
+    !is_excluded_vendor_npc(name)
+        && crate::core::ecs::systems::vendor::is_tradeable_vendor_name(name)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -6473,7 +6444,11 @@ resource_kind = "ore"
                 "realestatebroker",
                 VendorPreset::RealEstateBroker,
             ),
-            ("tokuno_shipwright_test", "shipwright", VendorPreset::Shipwright),
+            (
+                "tokuno_shipwright_test",
+                "shipwright",
+                VendorPreset::Shipwright,
+            ),
             ("britain_tailor_test", "tailor", VendorPreset::Tailor),
         ] {
             let mut world = test_world();
@@ -6489,8 +6464,7 @@ resource_kind = "ore"
             let inv = world
                 .get::<VendorInventoryComponent>(npc)
                 .expect("工匠商人應掛載 VendorInventoryComponent");
-            let expected =
-                VendorInventoryComponent::load_preset(preset).expect("預設應可載入");
+            let expected = VendorInventoryComponent::load_preset(preset).expect("預設應可載入");
 
             assert!(!inv.for_sale.is_empty());
             assert_eq!(inv.for_sale, expected.for_sale);

@@ -59,26 +59,23 @@ impl VendorPreset {
         }
     }
 
-    /// 自標準識別字串解析業別預設（不區分 ASCII 大小寫）
+    /// 自業別識別字串解析預設：先比對標準識別字串（[`Self::as_str`] 的輸出，休眠快照即存此格式），
+    /// 再退而接受任意名稱別名（含中文），避免舊快照或外部 hint 用別名寫入時解析失敗。
+    /// 兩階段皆不區分 ASCII 大小寫。
     pub fn from_str_name(s: &str) -> Option<Self> {
         let trimmed = s.trim();
-        if trimmed.eq_ignore_ascii_case("Provisioner") {
-            Some(Self::Provisioner)
-        } else if trimmed.eq_ignore_ascii_case("Blacksmith") {
-            Some(Self::Blacksmith)
-        } else if trimmed.eq_ignore_ascii_case("Mage") {
-            Some(Self::Mage)
-        } else if trimmed.eq_ignore_ascii_case("Healer") {
-            Some(Self::Healer)
-        } else if trimmed.eq_ignore_ascii_case("RealEstateBroker") {
-            Some(Self::RealEstateBroker)
-        } else if trimmed.eq_ignore_ascii_case("Shipwright") {
-            Some(Self::Shipwright)
-        } else if trimmed.eq_ignore_ascii_case("Tailor") {
-            Some(Self::Tailor)
-        } else {
-            None
-        }
+        let canonical = [
+            Self::Provisioner,
+            Self::Blacksmith,
+            Self::Mage,
+            Self::Healer,
+            Self::RealEstateBroker,
+            Self::Shipwright,
+            Self::Tailor,
+        ]
+        .into_iter()
+        .find(|preset| trimmed.eq_ignore_ascii_case(preset.as_str()));
+        canonical.or_else(|| preset_from_alias(trimmed))
     }
 }
 
@@ -640,33 +637,248 @@ impl VendorInventoryComponent {
     }
 }
 
-/// 依 NPC 名稱或生成提示字串推斷商人業別預設
-pub fn preset_from_name(name: &str) -> VendorPreset {
+/// 商人名稱／生成提示的單一權威規則表（`preset_from_name`、`from_str_name`、
+/// `is_tradeable_vendor_name` 皆由此表推導，新增別名只改這裡一處）。
+///
+/// 比對語意：`keyword` 已預先小寫（ASCII），以 `name.to_ascii_lowercase().contains(keyword)`
+/// 命中；CJK 關鍵字不受 `to_ascii_lowercase` 影響，可直接比對。**先命中者為準**，
+/// 因此較具體的詞（`法師公會供應商`）必須排在較泛的詞（`法師`）之前。
+///
+/// `tradeable = false` 代表該關鍵字只用於「名稱→業別」映射，不足以判定為可交易商人
+/// （例：`mage`／`法師` 也會命中 `escortablemage`／`hiremage` 等受雇 NPC，不應掛商店）。
+#[derive(Debug, Clone, Copy)]
+pub struct VendorNameRule {
+    pub keyword: &'static str,
+    pub preset: VendorPreset,
+    pub tradeable: bool,
+}
+
+/// 商人名稱規則表；出貨前由 `vendor_name_rules_cover_all_attested_merchants` 等測試守門
+pub const VENDOR_NAME_RULES: &[VendorNameRule] = &[
+    VendorNameRule {
+        keyword: "blacksmithguildmaster",
+        preset: VendorPreset::Blacksmith,
+        tradeable: false,
+    },
+    // ── 雜貨商（Provisioner）：中文為遊戲資料中最大宗的商人（377 處）──
+    VendorNameRule {
+        keyword: "雜貨商",
+        preset: VendorPreset::Provisioner,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "雜貨",
+        preset: VendorPreset::Provisioner,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "provisioner",
+        preset: VendorPreset::Provisioner,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "merchant",
+        preset: VendorPreset::Provisioner,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "vendor",
+        preset: VendorPreset::Provisioner,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "shopkeeper",
+        preset: VendorPreset::Provisioner,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "trader",
+        preset: VendorPreset::Provisioner,
+        tradeable: true,
+    },
+    // ── 鐵匠（Blacksmith）──
+    VendorNameRule {
+        keyword: "鐵匠",
+        preset: VendorPreset::Blacksmith,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "blacksmith",
+        preset: VendorPreset::Blacksmith,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "weaponsmith",
+        preset: VendorPreset::Blacksmith,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "armorer",
+        preset: VendorPreset::Blacksmith,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "armourer",
+        preset: VendorPreset::Blacksmith,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "iron",
+        preset: VendorPreset::Blacksmith,
+        tradeable: false,
+    },
+    VendorNameRule {
+        keyword: "tool",
+        preset: VendorPreset::Blacksmith,
+        tradeable: false,
+    },
+    VendorNameRule {
+        keyword: "armor",
+        preset: VendorPreset::Blacksmith,
+        tradeable: false,
+    },
+    // ── 法師公會供應商（Mage）──
+    VendorNameRule {
+        keyword: "法師公會供應商",
+        preset: VendorPreset::Mage,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "魔法公會供應商",
+        preset: VendorPreset::Mage,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "mage",
+        preset: VendorPreset::Mage,
+        tradeable: false,
+    },
+    VendorNameRule {
+        keyword: "法師",
+        preset: VendorPreset::Mage,
+        tradeable: false,
+    },
+    // ── 房地產仲介（RealEstateBroker）──
+    VendorNameRule {
+        keyword: "realestatebroker",
+        preset: VendorPreset::RealEstateBroker,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "real estate broker",
+        preset: VendorPreset::RealEstateBroker,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "房產",
+        preset: VendorPreset::RealEstateBroker,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "房地產",
+        preset: VendorPreset::RealEstateBroker,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "房仲",
+        preset: VendorPreset::RealEstateBroker,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "地產",
+        preset: VendorPreset::RealEstateBroker,
+        tradeable: true,
+    },
+    // ── 造船師（Shipwright）──
+    VendorNameRule {
+        keyword: "shipwright",
+        preset: VendorPreset::Shipwright,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "造船",
+        preset: VendorPreset::Shipwright,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "船匠",
+        preset: VendorPreset::Shipwright,
+        tradeable: true,
+    },
+    // ── 裁縫師（Tailor）：遊戲資料中的裁縫商多以 `weaver` 命名（47 處），沒有一處叫 `tailor`
+    VendorNameRule {
+        keyword: "tailor",
+        preset: VendorPreset::Tailor,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "裁縫",
+        preset: VendorPreset::Tailor,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "weaver",
+        preset: VendorPreset::Tailor,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "seamstress",
+        preset: VendorPreset::Tailor,
+        tradeable: true,
+    },
+];
+
+/// 明確不得開店的 NPC 關鍵字：公會長／銀行員／治療師／訓練師。
+/// 這些名稱常同時含有商人字樣（`blacksmithguildmaster`、`merchantguildmaster`），
+/// 若不先排除，雙擊時商店分支會吃掉訓練與銀行入口。
+pub const VENDOR_EXCLUSION_KEYWORDS: &[&str] = &[
+    "guildmaster",
+    "banker",
+    "healer",
+    "trainer",
+    "銀行員",
+    "治療師",
+    "訓練師",
+    "公會長",
+];
+
+/// 名稱是否屬於「明確不得開店」的 NPC（大小寫不敏感；CJK 直接比對）
+pub fn is_excluded_vendor_name(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
-    if lower.contains("blacksmith")
-        || lower.contains("weaponsmith")
-        || lower.contains("armorer")
-        || lower.contains("iron")
-        || lower.contains("tool")
-        || lower.contains("armor")
-        || lower.contains("鐵匠")
-    {
-        VendorPreset::Blacksmith
-    } else if lower.contains("mage") || lower.contains("法師") {
-        VendorPreset::Mage
-    } else if lower.contains("realestatebroker")
-        || lower.contains("real estate broker")
-        || name.contains("房產")
-        || name.contains("地產")
-    {
-        VendorPreset::RealEstateBroker
-    } else if lower.contains("shipwright") || name.contains("造船") {
-        VendorPreset::Shipwright
-    } else if lower.contains("tailor") || name.contains("裁縫") {
-        VendorPreset::Tailor
-    } else {
-        VendorPreset::Provisioner
+    VENDOR_EXCLUSION_KEYWORDS
+        .iter()
+        .any(|keyword| lower.contains(keyword))
+}
+
+/// 依名稱別名解析商人業別預設（單一權威規則表 [`VENDOR_NAME_RULES`]，先命中者為準）
+///
+/// 只用於「名稱→業別」映射（含受雇 NPC 這類不開店但仍有職業語意的名稱），
+/// 可交易與否請看 [`is_tradeable_vendor_name`]。
+pub fn preset_from_alias(name: &str) -> Option<VendorPreset> {
+    let lower = name.to_ascii_lowercase();
+    VENDOR_NAME_RULES
+        .iter()
+        .find(|rule| lower.contains(rule.keyword))
+        .map(|rule| rule.preset)
+}
+
+/// 名稱是否足以判定為「可交易商人」（供刷怪點生成時掛載商店元件）
+///
+/// 先套 [`is_excluded_vendor_name`]，再要求命中至少一條 `tradeable` 規則；
+/// 因此 `escortablemage`（受雇法師）不會開店，`blacksmithguildmaster` 也被排除。
+pub fn is_tradeable_vendor_name(name: &str) -> bool {
+    if is_excluded_vendor_name(name) {
+        return false;
     }
+    let lower = name.to_ascii_lowercase();
+    VENDOR_NAME_RULES
+        .iter()
+        .any(|rule| rule.tradeable && lower.contains(rule.keyword))
+}
+
+/// 依 NPC 名稱或生成提示字串推斷商人業別預設（未知名稱回退 Provisioner）
+pub fn preset_from_name(name: &str) -> VendorPreset {
+    preset_from_alias(name).unwrap_or(VendorPreset::Provisioner)
 }
 
 /// 依指定業別預設將商人庫存與業別提示元件插到實體
@@ -687,7 +899,9 @@ pub fn is_vendor_tradeable(world: &World, entity: Entity) -> bool {
     if world.get::<VendorInventoryComponent>(entity).is_none() {
         return false;
     }
-    world.get::<CombatStats>(entity).map_or(true, |stats| stats.is_alive())
+    world
+        .get::<CombatStats>(entity)
+        .map_or(true, |stats| stats.is_alive())
 }
 
 /// 組裝玩家可向商人購買的物品清單（排除已售罄或單價為 0 的品項）
@@ -2096,8 +2310,7 @@ mod tests {
             (VendorPreset::Shipwright, "shipwright"),
             (VendorPreset::Tailor, "tailor"),
         ] {
-            let expected =
-                VendorInventoryComponent::load_preset(preset).expect("工匠預設應可載入");
+            let expected = VendorInventoryComponent::load_preset(preset).expect("工匠預設應可載入");
             assert!(!expected.for_sale.is_empty());
             assert!(!expected.buy_prices.is_empty());
             assert_ne!(expected.for_sale, provisioner.for_sale);
@@ -2106,6 +2319,90 @@ mod tests {
             assert_eq!(mapped.for_sale, expected.for_sale);
             assert_eq!(mapped.buy_prices, expected.buy_prices);
         }
+    }
+
+    #[test]
+    fn vendor_name_rules_map_chinese_merchants_to_presets() {
+        // 中文別名覆蓋遊戲資料中實際出現的三種商人名稱，
+        // 且必須先命中較具體的詞（法師公會供應商 → Mage，不可落到鐵匠／法師之前）。
+        for (name, expected) in [
+            ("雜貨商", VendorPreset::Provisioner),
+            ("鐵匠", VendorPreset::Blacksmith),
+            ("法師公會供應商", VendorPreset::Mage),
+            ("裁縫", VendorPreset::Tailor),
+            ("weaver", VendorPreset::Tailor),
+            ("造船師", VendorPreset::Shipwright),
+            ("房地產仲介", VendorPreset::RealEstateBroker),
+        ] {
+            assert_eq!(
+                preset_from_name(name),
+                expected,
+                "名稱「{name}」應映射到 {expected:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn vendor_name_rules_gate_tradeability_on_merchant_aliases_only() {
+        // 只有真正商人別名才可交易；受雇魔法師／法師等泛用字不得讓 NPC 掛上商店。
+        for name in [
+            "雜貨商",
+            "鐵匠",
+            "法師公會供應商",
+            "裁縫",
+            "weaver",
+            "造船師",
+            "房地產仲介",
+            "furtrader",
+        ] {
+            assert!(
+                is_tradeable_vendor_name(name),
+                "「{name}」應判定為可交易商人"
+            );
+        }
+        for name in [
+            "escortablemage",
+            "hiremage",
+            "magic",
+            "blacksmithguildmaster",
+            "nonexistent",
+        ] {
+            assert!(
+                !is_tradeable_vendor_name(name),
+                "「{name}」不應判定為可交易商人"
+            );
+        }
+        // 映射用的泛用字仍可推斷業別，只是不足以開店。
+        assert_eq!(preset_from_name("escortablemage"), VendorPreset::Mage);
+    }
+
+    #[test]
+    fn preset_from_str_name_accepts_canonical_and_alias() {
+        // 休眠快照存的是 as_str() 標準字串；舊快照或外部 hint 可能存別名／中文，兩者都要能解析。
+        for preset in [
+            VendorPreset::Provisioner,
+            VendorPreset::Blacksmith,
+            VendorPreset::Mage,
+            VendorPreset::Healer,
+            VendorPreset::RealEstateBroker,
+            VendorPreset::Shipwright,
+            VendorPreset::Tailor,
+        ] {
+            assert_eq!(VendorPreset::from_str_name(preset.as_str()), Some(preset));
+        }
+        assert_eq!(
+            VendorPreset::from_str_name("realestatebroker"),
+            Some(VendorPreset::RealEstateBroker)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("房地產仲介"),
+            Some(VendorPreset::RealEstateBroker)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("法師公會供應商"),
+            Some(VendorPreset::Mage)
+        );
+        assert_eq!(VendorPreset::from_str_name("nonsense"), None);
     }
 
     #[test]
