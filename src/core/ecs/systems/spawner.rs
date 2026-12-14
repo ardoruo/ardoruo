@@ -40,15 +40,26 @@ use crate::core::asset_manager::{
     AssetManager, MAX_PREFERRED_SPAWN_Z_DRIFT, MoveBody, PLAYER_HEIGHT, SharedAssetManager,
     tile_flags,
 };
-use crate::core::ecs::components::{Item, Mobile, NetworkSync, Player, Tag, Transform};
+use crate::core::ecs::components::{
+    Item, Mobile, NetworkSync, Player, SummonComponent, Tag, Tamable, Transform,
+};
 use crate::core::ecs::systems::combat::{CombatState, CombatStats, Combatant};
 use crate::core::ecs::systems::followers::PetAiState;
+use crate::core::ecs::systems::guards::GuardEntity;
+use crate::core::ecs::systems::healer::HealerComponent;
 use crate::core::ecs::systems::housing::HouseBlockers;
 use crate::core::ecs::systems::monster_ai::{MonsterAiConfig, MonsterAiState};
-use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+use crate::core::ecs::systems::npc::{
+    FunctionalNpc, FunctionalNpcRole, QuestGiverComponent,
+};
 use crate::core::ecs::systems::region_notice::RegionRegistryResource;
 use crate::core::ecs::systems::ship::ShipBlockers;
-use crate::core::ecs::systems::vendor::insert_vendor_inventory;
+use crate::core::ecs::systems::skill::skill_learning::SkillTrainer;
+use crate::core::ecs::systems::stable::StablemasterComponent;
+use crate::core::ecs::systems::vendor::{
+    VendorPreset, VendorPresetHint, ensure_vendor_inventory_with_preset, insert_vendor_inventory,
+    preset_from_alias,
+};
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{
@@ -795,6 +806,14 @@ pub fn force_respawn_spawner(world: &mut World, spawn_id: &str) -> Option<Spawne
     }
 
     spawn_due_slots(world, spawner_entity, &mut component, now);
+    let existing_entities: Vec<Entity> = component
+        .active_entities
+        .iter()
+        .filter_map(|slot| slot.entity)
+        .collect();
+    for entity in existing_entities {
+        ensure_spawner_vendor_inventory(world, Some(&component), entity);
+    }
     let live_count = component.live_count();
     let max_count = component.max_count;
 
@@ -2428,6 +2447,92 @@ fn is_excluded_vendor_npc(name: &str) -> bool {
 fn is_vendor_npc(name: &str) -> bool {
     !is_excluded_vendor_npc(name)
         && crate::core::ecs::systems::vendor::is_tradeable_vendor_name(name)
+}
+
+/// 冪等確保既有的商人 NPC（含舊存檔還原或重綁實體）具備 `FunctionalNpc(Vendor)` 與非空
+/// `VendorInventoryComponent`，絕不誤轉警衛／銀行員／訓練師／治療師等非商人實體，亦不
+/// 覆寫既有非空商店庫存或無關 NPC 狀態。
+pub(crate) fn ensure_spawner_vendor_inventory(
+    world: &mut World,
+    spawner: Option<&SpawnerComponent>,
+    entity: Entity,
+) -> bool {
+    let Ok(entity_ref) = world.get_entity(entity) else {
+        return false;
+    };
+
+    if entity_ref.contains::<Player>()
+        || entity_ref.contains::<SummonComponent>()
+        || entity_ref.contains::<Tamable>()
+        || entity_ref.contains::<Banker>()
+        || entity_ref.contains::<GuardEntity>()
+        || entity_ref.contains::<HealerComponent>()
+        || entity_ref.contains::<SkillTrainer>()
+        || entity_ref.contains::<QuestGiverComponent>()
+        || entity_ref.contains::<StablemasterComponent>()
+    {
+        return false;
+    }
+
+    let existing_fnpc = entity_ref.get::<FunctionalNpc>();
+    if let Some(fnpc) = existing_fnpc
+        && fnpc.role() != FunctionalNpcRole::Vendor
+    {
+        return false;
+    }
+
+    let mobile_name = entity_ref
+        .get::<Mobile>()
+        .and_then(|m| m.name_mod.as_deref())
+        .map(str::to_string);
+    let tag_name = entity_ref.get::<Tag>().map(|t| t.0.clone());
+    let fnpc_display = existing_fnpc.map(|f| f.display_name().to_string());
+    let hint_preset = entity_ref
+        .get::<VendorPresetHint>()
+        .and_then(|h| VendorPreset::from_str_name(&h.0));
+    let is_human = entity_ref
+        .get::<UoAppearance>()
+        .is_some_and(|a| is_humanoid_body(a.body_type));
+    let needs_fnpc = existing_fnpc.is_none();
+
+    let spawner_vendor_entry = spawner.and_then(|s| {
+        (!s.entries.is_empty() && s.entries.iter().all(|e| is_vendor_npc(&e.name)))
+            .then(|| s.entries[0].name.clone())
+    });
+
+    if needs_fnpc {
+        if !is_human {
+            return false;
+        }
+        let excluded_by_own_name = mobile_name.as_deref().is_some_and(is_excluded_vendor_npc)
+            || tag_name.as_deref().is_some_and(is_excluded_vendor_npc);
+        if excluded_by_own_name {
+            return false;
+        }
+        let own_name_is_vendor = mobile_name.as_deref().is_some_and(is_vendor_npc)
+            || tag_name.as_deref().is_some_and(is_vendor_npc);
+        if !own_name_is_vendor && spawner_vendor_entry.is_none() {
+            return false;
+        }
+    }
+
+    let preset = hint_preset
+        .or_else(|| fnpc_display.as_deref().and_then(preset_from_alias))
+        .or_else(|| mobile_name.as_deref().and_then(preset_from_alias))
+        .or_else(|| tag_name.as_deref().and_then(preset_from_alias))
+        .or_else(|| spawner_vendor_entry.as_deref().and_then(preset_from_alias))
+        .unwrap_or(VendorPreset::Provisioner);
+
+    let mut entity_mut = world.entity_mut(entity);
+    let mounted = ensure_vendor_inventory_with_preset(&mut entity_mut, preset);
+    if needs_fnpc {
+        let display_name = mobile_name
+            .or(tag_name)
+            .or(spawner_vendor_entry)
+            .unwrap_or_else(|| preset.as_str().to_string());
+        entity_mut.insert(FunctionalNpc::new(FunctionalNpcRole::Vendor, display_name));
+    }
+    mounted || needs_fnpc
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -6643,5 +6748,139 @@ resource_kind = "ore"
             assert_eq!(inv.for_sale, expected.for_sale);
             assert!(is_vendor_tradeable(&world, npc));
         }
+    }
+
+    #[test]
+    fn test_force_respawn_mounts_missing_vendor_inventory_without_resetting_state() {
+        use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+        let mut world = World::new();
+        let vendor_spawn_id = "britain_blacksmith_rebuild".to_string();
+        let old_vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1420.0, 1620.0, 0.0), 0, 0),
+                Mobile {
+                    name_mod: Some("Aldric the Blacksmith".to_string()),
+                    ..Mobile::default()
+                },
+                CombatStats {
+                    hit_points: 77,
+                    max_hit_points: 100,
+                    ..CombatStats::default()
+                },
+                UoAppearance {
+                    body_type: 400,
+                    ..UoAppearance::default()
+                },
+                Tag::new("blacksmith"),
+                SpawnedNpc {
+                    spawn_id: vendor_spawn_id.clone(),
+                },
+            ))
+            .id();
+
+        let mut vendor_spawner = SpawnerComponent::new(
+            vendor_spawn_id.clone(),
+            vec![SpawnEntry::creature(400, "blacksmith")],
+            1,
+            4,
+            10,
+            20,
+        );
+        vendor_spawner.active_entities.push(ActiveSpawn {
+            entity: Some(old_vendor),
+            respawn_at: Instant::now(),
+        });
+        world.spawn((
+            Transform::new(Vec3::new(1420.0, 1620.0, 0.0), 0, 0),
+            vendor_spawner,
+        ));
+
+        let guard_spawn_id = "britain_guard_rebuild".to_string();
+        let guard = world
+            .spawn((
+                Transform::new(Vec3::new(1430.0, 1620.0, 0.0), 0, 0),
+                Mobile {
+                    name_mod: Some("Britain Guard".to_string()),
+                    ..Mobile::default()
+                },
+                CombatStats::default(),
+                UoAppearance {
+                    body_type: 400,
+                    ..UoAppearance::default()
+                },
+                Tag::new("guard"),
+                GuardEntity,
+                SpawnedNpc {
+                    spawn_id: guard_spawn_id.clone(),
+                },
+            ))
+            .id();
+        let mut guard_spawner = SpawnerComponent::new(
+            guard_spawn_id.clone(),
+            vec![SpawnEntry::creature(400, "guard")],
+            1,
+            4,
+            10,
+            20,
+        );
+        guard_spawner.active_entities.push(ActiveSpawn {
+            entity: Some(guard),
+            respawn_at: Instant::now(),
+        });
+        world.spawn((
+            Transform::new(Vec3::new(1430.0, 1620.0, 0.0), 0, 0),
+            guard_spawner,
+        ));
+
+        let report = force_respawn_spawner(&mut world, &vendor_spawn_id)
+            .expect("應找到對應商人刷怪點");
+        assert_eq!(report.live_count, 1);
+
+        let inv = world
+            .get::<VendorInventoryComponent>(old_vendor)
+            .expect("既有舊存檔商人經重建後應掛載 VendorInventoryComponent");
+        let blacksmith = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith 預設應可載入");
+        assert_eq!(inv.for_sale, blacksmith.for_sale);
+        assert!(!inv.for_sale.is_empty());
+        assert_eq!(
+            world
+                .get::<FunctionalNpc>(old_vendor)
+                .map(FunctionalNpc::role),
+            Some(FunctionalNpcRole::Vendor)
+        );
+        assert_eq!(
+            world.get::<CombatStats>(old_vendor).map(|s| s.hit_points),
+            Some(77),
+            "補掛商店庫存不得重設 NPC 既有生命值"
+        );
+        assert_eq!(
+            world
+                .get::<Mobile>(old_vendor)
+                .and_then(|m| m.name_mod.as_deref()),
+            Some("Aldric the Blacksmith"),
+            "補掛商店庫存不得覆寫既有顯示名稱"
+        );
+
+        // 冪等驗證：修改庫存數量後再次重建，不應覆寫既有非空庫存
+        world
+            .get_mut::<VendorInventoryComponent>(old_vendor)
+            .expect("應有庫存")
+            .for_sale[0]
+            .amount = 1;
+        let _ = force_respawn_spawner(&mut world, &vendor_spawn_id);
+        assert_eq!(
+            world
+                .get::<VendorInventoryComponent>(old_vendor)
+                .expect("應有庫存")
+                .for_sale[0]
+                .amount,
+            1
+        );
+
+        // 非商人守衛不應被轉換為商人
+        let _ = force_respawn_spawner(&mut world, &guard_spawn_id);
+        assert!(world.get::<VendorInventoryComponent>(guard).is_none());
+        assert!(world.get::<FunctionalNpc>(guard).is_none());
     }
 }
