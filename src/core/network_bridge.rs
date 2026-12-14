@@ -64,8 +64,10 @@ use crate::core::ecs::systems::world_objects::{
 };
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{
-    BANKER_RANGE, BankCheckError, Banker, ItemLocation, PlayerEquipment, bank_box_gold,
-    bank_box_withdraw_gold, issue_bank_check, open_bank_box_for_session, send_player_backpack,
+    BankCheckError, Banker, ItemLocation, PlayerEquipment, VENDOR_RANGE, bank_box_gold,
+    bank_box_withdraw_gold, build_vendor_buy_packet_with_status,
+    build_vendor_sell_packet_with_status, issue_bank_check, open_bank_box_for_session,
+    send_player_backpack,
 };
 use crate::core::map::MapFacet;
 use crate::core::script_host_bridge::{PendingInteractions, ScriptCallbackInvocation};
@@ -2907,9 +2909,35 @@ fn handle_vendor_command_in_world(
     session_id: SessionId,
     player: Entity,
     _player_serial: u32,
-    (x, y, map_id): (i32, i32, u8),
+    pos: (i32, i32, u8),
     command: VendorCommand,
 ) {
+    handle_vendor_command_in_world_with(
+        world,
+        session_id,
+        player,
+        pos,
+        command,
+        |world, sid, packet| {
+            let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>() else {
+                return Ok(());
+            };
+            bridge.send_event(sid, EcsToNetEvent::SendPacket(packet))
+        },
+    );
+}
+
+/// 執行商人語音指令的可注入測試版本，允許替換視窗封包下發邏輯以驗證失敗提示。
+fn handle_vendor_command_in_world_with<F>(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    (x, y, map_id): (i32, i32, u8),
+    command: VendorCommand,
+    mut send_window: F,
+) where
+    F: FnMut(&mut World, SessionId, UoPacket) -> Result<(), BridgeError>,
+{
     if world.get_resource::<EntityMappingManager>().is_none() {
         warn!(
             "⚠️ 無法處理商人語音指令（缺少 EntityMappingManager 資源）: session={} player={:?} cmd={:?}",
@@ -2937,7 +2965,7 @@ fn handle_vendor_command_in_world(
                 y,
                 transform.position.x.round() as i32,
                 transform.position.y.round() as i32,
-                BANKER_RANGE,
+                VENDOR_RANGE,
             ) {
                 continue;
             }
@@ -2959,21 +2987,24 @@ fn handle_vendor_command_in_world(
     let Some(inventory) = world.get::<VendorInventoryComponent>(vendor_entity) else {
         return;
     };
-    let packet = match command {
+    let (packet, empty_prompt) = match command {
         VendorCommand::Buy => {
-            crate::core::item_network::build_vendor_buy_packet(vendor_serial, inventory)
+            let (packet, is_empty) =
+                build_vendor_buy_packet_with_status(vendor_serial, inventory);
+            (packet, is_empty.then_some("本店暫無商品，無法購買。"))
         }
-        VendorCommand::Sell => crate::core::item_network::build_vendor_sell_packet(
-            world,
-            player,
-            vendor_serial,
-            inventory,
-        ),
+        VendorCommand::Sell => {
+            let (packet, is_empty) =
+                build_vendor_sell_packet_with_status(world, player, vendor_serial, inventory);
+            (packet, is_empty.then_some("你沒有可販售物品。"))
+        }
     };
-    if let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>() {
-        if let Err(e) = bridge.send_event(session_id, EcsToNetEvent::SendPacket(packet)) {
-            warn!("⚠️ 下發商人視窗失敗 ({}): {}", session_id, e);
-        }
+    if let Err(e) = send_window(world, session_id, packet) {
+        warn!("⚠️ 下發商人視窗失敗 ({}): {}", session_id, e);
+        send_sys_message(world, session_id, "目前無法開啟商人視窗，請稍後重試。");
+    }
+    if let Some(msg) = empty_prompt {
+        send_sys_message(world, session_id, msg);
     }
 }
 
@@ -3461,7 +3492,7 @@ fn handle_player_sell_in_world(
                 pt.position.y.round() as i32,
                 vt.position.x.round() as i32,
                 vt.position.y.round() as i32,
-                BANKER_RANGE,
+                VENDOR_RANGE,
             )
         {
             send_sys_message(world, session_id, "距離商人太遠，無法交易。");
@@ -12692,6 +12723,330 @@ mod tests {
                 )
             )),
             "缺少 EntityMappingManager 時不應下發買賣視窗"
+        );
+    }
+
+    #[test]
+    fn test_vendor_voice_buy_and_sell_empty_lists_still_open_window_with_prompts() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD5, 1495, 1628);
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xD5)
+            .expect("應有玩家實體");
+        drain(&mut rx);
+
+        // 移除玩家背包（0 金幣且無背包）也不得阻止買賣視窗開啟
+        if let Some(mut eq) = world.get_mut::<PlayerEquipment>(player) {
+            eq.backpack_entity = None;
+        }
+
+        // 超出 VENDOR_RANGE 1 格的商人不得被語音命中的同時驗證提示訊息
+        let far_vendor = world
+            .spawn((
+                Transform::new(
+                    Vec3::new((1495 + VENDOR_RANGE + 1) as f32, 1628.0, 0.0),
+                    0,
+                    0,
+                ),
+                Mobile::default(),
+                Tag::new("遠處商人"),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "遠處商人"),
+                VendorInventoryComponent::new(),
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(far_vendor);
+
+        handle_vendor_command_in_world(
+            &mut world,
+            sid,
+            player,
+            0xD5,
+            (1495, 1628, 0),
+            VendorCommand::Buy,
+        );
+        let far_evs = drain(&mut rx);
+        assert!(
+            far_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text == "附近沒有可交易的商人。"
+            )),
+            "超出 VENDOR_RANGE 時應提示附近沒有可交易的商人，實際={far_evs:?}"
+        );
+
+        // VENDOR_RANGE 邊界內的空庫存商人：Buy 與 Sell 均應開啟視窗並附帶明確提示
+        let mut empty_inv = VendorInventoryComponent::new();
+        empty_inv
+            .for_sale
+            .push(crate::core::ecs::systems::vendor::VendorListEntry {
+                item_serial: 0x4000_3001,
+                item_id: 0x0F51,
+                amount: 0,
+                weight: 1,
+                price: 20,
+            });
+        empty_inv.buy_prices.push((0x0F51, 10));
+
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new((1495 + VENDOR_RANGE) as f32, 1628.0, 0.0), 0, 0),
+                Mobile::default(),
+                Tag::new("鐵匠"),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "鐵匠"),
+                empty_inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+
+        handle_vendor_command_in_world(
+            &mut world,
+            sid,
+            player,
+            0xD5,
+            (1495, 1628, 0),
+            VendorCommand::Buy,
+        );
+        let buy_evs = drain(&mut rx);
+        assert!(
+            buy_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial: vs, items })
+                    if *vs == vendor_serial && items.is_empty()
+            )),
+            "空庫存商人語音 buy 應仍下發 0x74 OpenBuyWindow，實際={buy_evs:?}"
+        );
+        assert!(
+            buy_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text == "本店暫無商品，無法購買。"
+            )),
+            "空庫存商人語音 buy 應提示暫無商品，實際={buy_evs:?}"
+        );
+
+        handle_vendor_command_in_world(
+            &mut world,
+            sid,
+            player,
+            0xD5,
+            (1495, 1628, 0),
+            VendorCommand::Sell,
+        );
+        let sell_evs = drain(&mut rx);
+        assert!(
+            sell_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::VendorSellList { vendor_serial: vs, items })
+                    if *vs == vendor_serial && items.is_empty()
+            )),
+            "無可販售物品時語音 sell 應仍下發 0x9E VendorSellList，實際={sell_evs:?}"
+        );
+        assert!(
+            sell_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text == "你沒有可販售物品。"
+            )),
+            "無可販售物品時語音 sell 應提示沒有可販售物品，實際={sell_evs:?}"
+        );
+    }
+
+    #[test]
+    fn test_vendor_voice_buy_includes_merchant_capable_banker_only_with_gate() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, VendorPresetHint};
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD6, 1495, 1628);
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xD6)
+            .expect("應有玩家實體");
+        drain(&mut rx);
+
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale
+            .push(crate::core::ecs::systems::vendor::VendorListEntry {
+                item_serial: 0x4000_3002,
+                item_id: 0x0F51,
+                amount: 4,
+                weight: 1,
+                price: 25,
+            });
+
+        // 1. 不具商人資格的銀行員（缺少 VendorPresetHint）不得被語音 buy 視為可交易商人
+        let bank_only = world
+            .spawn((
+                Transform::new(Vec3::new(1496.0, 1628.0, 0.0), 0, 0),
+                Mobile::default(),
+                Tag::new("銀行員"),
+                FunctionalNpc::new(FunctionalNpcRole::Banker, "銀行員"),
+                Banker,
+                inv.clone(),
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(bank_only);
+
+        handle_vendor_command_in_world(
+            &mut world,
+            sid,
+            player,
+            0xD6,
+            (1495, 1628, 0),
+            VendorCommand::Buy,
+        );
+        let bank_only_evs = drain(&mut rx);
+        assert!(
+            !bank_only_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { .. })
+            )),
+            "不具商人資格的銀行員不得開啟購買視窗，實際={bank_only_evs:?}"
+        );
+        assert!(
+            bank_only_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text == "附近沒有可交易的商人。"
+            )),
+            "不具商人資格的銀行員語音 buy 應提示找不到可交易商人，實際={bank_only_evs:?}"
+        );
+
+        // 2. 具備商人資格的銀行員（Banker + VendorPresetHint + VendorInventoryComponent）應開啟購買視窗
+        let merchant_banker = world
+            .spawn((
+                Transform::new(Vec3::new(1497.0, 1628.0, 0.0), 0, 0),
+                Mobile::default(),
+                Tag::new("銀行員"),
+                FunctionalNpc::new(FunctionalNpcRole::Banker, "銀行員"),
+                Banker,
+                VendorPresetHint("Banker".to_string()),
+                inv,
+            ))
+            .id();
+        let merchant_banker_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(merchant_banker);
+
+        handle_vendor_command_in_world(
+            &mut world,
+            sid,
+            player,
+            0xD6,
+            (1495, 1628, 0),
+            VendorCommand::Buy,
+        );
+        let merchant_evs = drain(&mut rx);
+        assert!(
+            merchant_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial: vs, items })
+                    if *vs == merchant_banker_serial && items.len() == 1
+            )),
+            "具備商人資格的銀行員語音 buy 應下發 0x74 OpenBuyWindow，實際={merchant_evs:?}"
+        );
+    }
+
+    #[test]
+    fn test_vendor_voice_send_event_failure_sends_system_message() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, VendorListEntry};
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD7, 1495, 1628);
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xD7)
+            .expect("應有玩家實體");
+        drain(&mut rx);
+
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_3101,
+            item_id: 0x0F51,
+            amount: 5,
+            weight: 1,
+            price: 20,
+        });
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1497.0, 1628.0, 0.0), 0, 0),
+                Mobile::default(),
+                Tag::new("武器商"),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "武器商"),
+                inv,
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+
+        handle_vendor_command_in_world_with(
+            &mut world,
+            sid,
+            player,
+            (1495, 1628, 0),
+            VendorCommand::Buy,
+            |_world, target_sid, _packet| Err(BridgeError::OutboundFull(target_sid)),
+        );
+
+        let buy_evs = drain(&mut rx);
+        let buy_sys_msgs: Vec<&str> = buy_evs
+            .iter()
+            .filter_map(|e| match e {
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. }) => {
+                    Some(text.as_str())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(buy_sys_msgs, vec!["目前無法開啟商人視窗，請稍後重試。"]);
+        assert!(
+            !buy_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(
+                    UoPacket::OpenBuyWindow { .. } | UoPacket::VendorSellList { .. }
+                )
+            )),
+            "模擬 send_event 失敗時不應出現視窗封包，實際={buy_evs:?}"
+        );
+
+        // 玩家沒有可販售物品時，send_event 失敗提示仍不得被空清單提示抑制，且不應重複
+        handle_vendor_command_in_world_with(
+            &mut world,
+            sid,
+            player,
+            (1495, 1628, 0),
+            VendorCommand::Sell,
+            |_world, target_sid, _packet| Err(BridgeError::OutboundClosed(target_sid)),
+        );
+
+        let sell_evs = drain(&mut rx);
+        let sell_sys_msgs: Vec<&str> = sell_evs
+            .iter()
+            .filter_map(|e| match e {
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. }) => {
+                    Some(text.as_str())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            sell_sys_msgs,
+            vec![
+                "目前無法開啟商人視窗，請稍後重試。",
+                "你沒有可販售物品。",
+            ]
         );
     }
 
