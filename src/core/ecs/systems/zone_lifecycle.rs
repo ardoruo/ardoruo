@@ -39,7 +39,9 @@ use crate::core::ecs::systems::spawner::{
     is_water_spawn_tile_clear, resolve_effective_spawner_cap,
 };
 use crate::core::ecs::systems::teleport::EntityTeleportedEvent;
-use crate::core::ecs::systems::vendor::insert_vendor_inventory;
+use crate::core::ecs::systems::vendor::{
+    VendorPreset, VendorPresetHint, insert_vendor_inventory, insert_vendor_inventory_for_preset,
+};
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{Banker, PlayerEquipment, despawn_player_equipment};
@@ -855,6 +857,9 @@ fn snapshot_entity_to_dormant_record(
             behavior_cooldown: ctrl.behavior_cooldown,
         });
 
+    let vendor_preset = world
+        .get::<VendorPresetHint>(entity)
+        .map(|hint| hint.0.clone());
     let functional_npc =
         world
             .get::<FunctionalNpc>(entity)
@@ -862,6 +867,9 @@ fn snapshot_entity_to_dormant_record(
                 role: npc.role().as_str().to_string(),
                 display_name: npc.display_name().to_string(),
                 is_invulnerable: npc.is_invulnerable(),
+                vendor_preset: (npc.role() == FunctionalNpcRole::Vendor)
+                    .then_some(vendor_preset)
+                    .flatten(),
             });
 
     let quest_giver =
@@ -1235,7 +1243,15 @@ fn restore_dormant_entities(
                     .with_invulnerable(fnpc.is_invulnerable),
             );
             if role == FunctionalNpcRole::Vendor {
-                insert_vendor_inventory(&mut entity_mut, &fnpc.display_name);
+                if let Some(preset) = fnpc
+                    .vendor_preset
+                    .as_deref()
+                    .and_then(VendorPreset::from_str_name)
+                {
+                    insert_vendor_inventory_for_preset(&mut entity_mut, preset);
+                } else {
+                    insert_vendor_inventory(&mut entity_mut, &fnpc.display_name);
+                }
             }
         }
         if let Some(qg) = &record.payload.quest_giver {
@@ -1848,6 +1864,7 @@ mod tests {
                     role: "healer".to_string(),
                     display_name: "Elena".to_string(),
                     is_invulnerable: true,
+                    vendor_preset: None,
                 }),
                 ..DormantEntityPayload::default()
             },
@@ -1873,6 +1890,7 @@ mod tests {
                     role: "vendor".to_string(),
                     display_name: "Blacksmith".to_string(),
                     is_invulnerable: true,
+                    vendor_preset: None,
                 }),
                 ..DormantEntityPayload::default()
             },
@@ -1915,5 +1933,101 @@ mod tests {
             !vendor_inv.buy_prices.is_empty(),
             "還原 vendor 的 buy_prices 不應為空"
         );
+    }
+
+    #[test]
+    fn dormant_vendor_round_trip_preserves_preset_hint_over_display_name() {
+        use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+
+        let chunk = DormantChunkKey::from_world_pos(0, 1420.0, 1620.0, DEFAULT_ZONE_CHUNK_SIZE);
+        let mut entity_mut = world.spawn((
+            Transform::new(Vec3::new(1420.0, 1620.0, 0.0), 0, 0),
+            Mobile::default(),
+            FunctionalNpc::new(FunctionalNpcRole::Vendor, "Noble").with_invulnerable(true),
+        ));
+        insert_vendor_inventory(&mut entity_mut, "realestatebroker");
+        let original = entity_mut.id();
+
+        let record = snapshot_entity_to_dormant_record(
+            &world,
+            original,
+            chunk,
+            "vendor_broker_round_trip".to_string(),
+            12345,
+        )
+        .expect("應成功擷取休眠快照");
+        assert_eq!(
+            record
+                .payload
+                .functional_npc
+                .as_ref()
+                .and_then(|f| f.vendor_preset.as_deref()),
+            Some("RealEstateBroker")
+        );
+
+        let restored = restore_dormant_entities(&mut world, &[record], 4, 8);
+        assert_eq!(restored.len(), 1);
+
+        let expected = VendorInventoryComponent::load_preset(VendorPreset::RealEstateBroker)
+            .expect("RealEstateBroker 預設應可載入");
+        let provisioner = VendorInventoryComponent::load_preset(VendorPreset::Provisioner)
+            .expect("Provisioner 預設應可載入");
+        let inv = world
+            .get::<VendorInventoryComponent>(restored[0])
+            .expect("還原後應掛載 VendorInventoryComponent");
+        assert_eq!(inv.for_sale, expected.for_sale);
+        assert_eq!(inv.buy_prices, expected.buy_prices);
+        assert_ne!(inv.for_sale, provisioner.for_sale);
+        assert_eq!(
+            world.get::<VendorPresetHint>(restored[0]),
+            Some(&VendorPresetHint("RealEstateBroker".to_string()))
+        );
+    }
+
+    #[test]
+    fn legacy_dormant_functional_npc_json_without_vendor_preset_deserializes_and_restores() {
+        use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+
+        let legacy_json = r#"{"role":"vendor","display_name":"Blacksmith","is_invulnerable":true}"#;
+        let snapshot: DormantFunctionalNpcSnapshot =
+            serde_json::from_str(legacy_json).expect("舊版不含 vendor_preset 的 JSON 應可反序列化");
+        assert_eq!(snapshot.vendor_preset, None);
+
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+        let chunk = DormantChunkKey::from_world_pos(0, 1420.0, 1620.0, DEFAULT_ZONE_CHUNK_SIZE);
+        let record = DormantEntityRecord {
+            record_id: "legacy_vendor_json".to_string(),
+            chunk,
+            spawn_id: None,
+            entity_name: "Blacksmith".to_string(),
+            pos_x: 1420.0,
+            pos_y: 1620.0,
+            pos_z: 0.0,
+            facing: 0,
+            body_type: 400,
+            hue: 0x0401,
+            notoriety: 1,
+            hit_points: 100,
+            max_hit_points: 100,
+            payload: DormantEntityPayload {
+                name_mod: Some("Blacksmith".to_string()),
+                functional_npc: Some(snapshot),
+                ..DormantEntityPayload::default()
+            },
+            hibernated_at: 12345,
+        };
+
+        let restored = restore_dormant_entities(&mut world, &[record], 4, 8);
+        assert_eq!(restored.len(), 1);
+        let blacksmith = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith 預設應可載入");
+        let inv = world
+            .get::<VendorInventoryComponent>(restored[0])
+            .expect("舊版快照應依 display_name 還原 VendorInventoryComponent");
+        assert_eq!(inv.for_sale, blacksmith.for_sale);
     }
 }
