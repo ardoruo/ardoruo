@@ -336,7 +336,7 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                     markup_percent: 0,
                 },
                 VendorForSaleConfig {
-                    item_id: 0x14EF, // Property / Vendor Contract Deed - 600 gp
+                    item_id: 0x14EF, // Deed (Property / Vendor Contract) - 600 gp
                     weight: 1,
                     base_price: 600,
                     initial_stock: 10,
@@ -358,7 +358,7 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                     unit_price: 21_900,
                 },
                 VendorBuyBackConfig {
-                    item_id: 0x14EF, // Property / Vendor Contract Deed - 300 gp
+                    item_id: 0x14EF, // Deed (Property / Vendor Contract) - 300 gp
                     unit_price: 300,
                 },
             ],
@@ -683,8 +683,8 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
             ],
         },
         // 酒保：酒館飲品與下酒輕食。
-        // 麥酒瓶（0x099F，見 `statics.cfg`）、葡萄酒（0x09C7，見 `statics.cfg`）、烈酒（0x0977，見 `statics.cfg`）、
-        // 水壺（0x0FF6，見 `statics.cfg` / `cooking.toml` `pitcher_of_water`）、起司（0x097D，見 `statics.cfg`）、
+        // 麥酒瓶（0x099F，見 `statics.cfg`）、葡萄酒（0x09C7，見 `statics.cfg`）、培根（0x0977，Cliloc: slab of bacon；見 `statics.cfg`）、
+        // 玻璃水壺（0x0FF6，Cliloc: glass pitcher；見 `statics.cfg` / `cooking.toml` `pitcher_of_water`）、起司（0x097D，見 `statics.cfg`）、
         // 麵包（0x103B，見 `lore_tests.rs` / Cook）；收購價為售價約 50%（無條件捨去）。
         VendorPreset::Barkeeper => VendorShopConfig {
             preset_name: "Barkeeper".to_string(),
@@ -707,7 +707,7 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                     markup_percent: 0,
                 },
                 VendorForSaleConfig {
-                    item_id: 0x0977, // Bottle of Liquor - 12 gp
+                    item_id: 0x0977, // Slab of Bacon - 12 gp
                     weight: 1,
                     base_price: 12,
                     initial_stock: 15,
@@ -715,7 +715,7 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                     markup_percent: 0,
                 },
                 VendorForSaleConfig {
-                    item_id: 0x0FF6, // Pitcher of Water - 6 gp
+                    item_id: 0x0FF6, // Glass Pitcher - 6 gp
                     weight: 2,
                     base_price: 6,
                     initial_stock: 20,
@@ -749,11 +749,11 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                     unit_price: 5,
                 },
                 VendorBuyBackConfig {
-                    item_id: 0x0977, // Bottle of Liquor - 6 gp
+                    item_id: 0x0977, // Slab of Bacon - 6 gp
                     unit_price: 6,
                 },
                 VendorBuyBackConfig {
-                    item_id: 0x0FF6, // Pitcher of Water - 3 gp
+                    item_id: 0x0FF6, // Glass Pitcher - 3 gp
                     unit_price: 3,
                 },
                 VendorBuyBackConfig {
@@ -767,7 +767,7 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
             ],
         },
         // 侍者：桌邊熟食餐點、烘焙點心與佐餐酒水。
-        // 烤肋排（0x09F2，見 `bulk_orders.toml` / `cooking.toml`）、烤羊腿（0x160A，見 `bulk_orders.toml` / `cooking.toml`）、
+        // 切塊肋排（0x09F2，Cliloc: cut of ribs；見 `bulk_orders.toml` / `cooking.toml`）、烤羊腿（0x160A，見 `bulk_orders.toml` / `cooking.toml`）、
         // 香腸（0x09C0，見 `statics.cfg`）、瑪芬（0x09EB，見 `bulk_orders.toml`）、
         // 派（0x1041，見 `bulk_orders.toml`）、葡萄酒（0x09C7，見 `statics.cfg`）；收購價為售價 50%。
         VendorPreset::Waiter => VendorShopConfig {
@@ -775,7 +775,7 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
             restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
             for_sale: vec![
                 VendorForSaleConfig {
-                    item_id: 0x09F2, // Cooked Ribs - 12 gp
+                    item_id: 0x09F2, // Cut of Ribs - 12 gp
                     weight: 1,
                     base_price: 12,
                     initial_stock: 20,
@@ -825,7 +825,7 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
             ],
             buy_back: vec![
                 VendorBuyBackConfig {
-                    item_id: 0x09F2, // Cooked Ribs - 6 gp
+                    item_id: 0x09F2, // Cut of Ribs - 6 gp
                     unit_price: 6,
                 },
                 VendorBuyBackConfig {
