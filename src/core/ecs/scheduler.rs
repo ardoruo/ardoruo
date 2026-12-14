@@ -528,6 +528,9 @@ impl GameScheduler {
             // 2. 團隊管理系統
             crate::core::ecs::systems::advanced_ai::team_management_system,
         ));
+
+        // 第3組：商人庫存補貨系統（1 Hz 節流：固定步長 50ms / 20 FPS 下每 20 次執行一次）
+        schedule.add_systems(vendor_restock_1hz_system);
     }
 
     /// 更新調度器
@@ -686,5 +689,87 @@ impl GameScheduler {
             "ECS幀更新: 幀時間={}ms, 主更新={}ms, 固定更新={}ms, 實體={}",
             frame_time_ms, main_update_ms, fixed_update_ms, entity_count
         );
+    }
+}
+
+/// `fixed_schedule` 預設為 50ms（20 FPS），每 20 次固定步進對應 1 秒（1 Hz）
+const VENDOR_RESTOCK_TICKS_PER_SEC: u8 = 20;
+
+/// 商人補貨系統的 1 Hz 節流包裝：
+/// `vendor_restock_system` 的語意為「每次呼叫代表經過 1 秒」，
+/// 若直接掛載於 20 FPS 固定排程會以 20 倍速倒數，故以 `Local<u8>` 計數器節流為 1 Hz。
+fn vendor_restock_1hz_system(world: &mut World, mut tick_counter: Local<u8>) {
+    *tick_counter = tick_counter.saturating_add(1);
+    if *tick_counter < VENDOR_RESTOCK_TICKS_PER_SEC {
+        return;
+    }
+    *tick_counter = 0;
+    crate::core::ecs::systems::vendor::vendor_restock_system(world);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::ecs::systems::vendor::{
+        VendorInventoryComponent, VendorPreset, build_buy_list,
+    };
+
+    #[test]
+    fn test_vendor_restock_throttled_to_1hz_in_fixed_schedule() {
+        let mut scheduler = GameScheduler::new();
+        assert_eq!(scheduler.fixed_timestep(), Duration::from_millis(50));
+
+        let mut world = World::new();
+        let mut inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        // 僅保留單一品項並將庫存歸零，模擬已售罄狀態
+        inv.for_sale.truncate(1);
+        inv.for_sale[0].amount = 0;
+        let expected_max = inv.max_stocks[&inv.for_sale[0].item_serial];
+        inv.restock_interval_secs = 2;
+        inv.restock_timer_secs = 1;
+
+        assert!(build_buy_list(&inv).is_empty(), "售罄後可買清單應為空");
+        let vendor_entity = world.spawn(inv).id();
+
+        // 前 19 次固定步進（950ms @ 20 FPS）不應觸發 1 Hz 補貨系統，計時器維持 1
+        for _ in 0..19 {
+            scheduler.fixed_schedule.run(&mut world);
+        }
+        let after_19 = world
+            .get::<VendorInventoryComponent>(vendor_entity)
+            .expect("vendor entity should exist");
+        assert_eq!(
+            after_19.restock_timer_secs, 1,
+            "19 ticks (< 1s) 不應遞減 restock_timer_secs"
+        );
+        assert_eq!(after_19.for_sale[0].amount, 0);
+
+        // 第 20 次固定步進（滿 1 秒）：timer 1 -> 0（尚未補貨）
+        scheduler.fixed_schedule.run(&mut world);
+        let after_1s = world
+            .get::<VendorInventoryComponent>(vendor_entity)
+            .expect("vendor entity should exist");
+        assert_eq!(after_1s.restock_timer_secs, 0);
+        assert_eq!(after_1s.for_sale[0].amount, 0);
+
+        // 第 21..39 次固定步進（1.95s）：仍不應補貨
+        for _ in 0..19 {
+            scheduler.fixed_schedule.run(&mut world);
+        }
+        let after_39 = world
+            .get::<VendorInventoryComponent>(vendor_entity)
+            .expect("vendor entity should exist");
+        assert_eq!(after_39.restock_timer_secs, 0);
+        assert_eq!(after_39.for_sale[0].amount, 0);
+
+        // 第 40 次固定步進（滿 2 秒）：timer == 0，觸發補貨並重設 timer=2
+        scheduler.fixed_schedule.run(&mut world);
+        let after_2s = world
+            .get::<VendorInventoryComponent>(vendor_entity)
+            .expect("vendor entity should exist");
+        assert_eq!(after_2s.for_sale[0].amount, expected_max);
+        assert_eq!(after_2s.restock_timer_secs, 2);
+        assert_eq!(build_buy_list(after_2s).len(), 1);
     }
 }
