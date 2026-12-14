@@ -45,6 +45,47 @@ pub enum VendorPreset {
     Tailor,
 }
 
+impl VendorPreset {
+    /// 回傳業別預設的標準識別字串
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Provisioner => "Provisioner",
+            Self::Blacksmith => "Blacksmith",
+            Self::Mage => "Mage",
+            Self::Healer => "Healer",
+            Self::RealEstateBroker => "RealEstateBroker",
+            Self::Shipwright => "Shipwright",
+            Self::Tailor => "Tailor",
+        }
+    }
+
+    /// 自標準識別字串解析業別預設（不區分 ASCII 大小寫）
+    pub fn from_str_name(s: &str) -> Option<Self> {
+        let trimmed = s.trim();
+        if trimmed.eq_ignore_ascii_case("Provisioner") {
+            Some(Self::Provisioner)
+        } else if trimmed.eq_ignore_ascii_case("Blacksmith") {
+            Some(Self::Blacksmith)
+        } else if trimmed.eq_ignore_ascii_case("Mage") {
+            Some(Self::Mage)
+        } else if trimmed.eq_ignore_ascii_case("Healer") {
+            Some(Self::Healer)
+        } else if trimmed.eq_ignore_ascii_case("RealEstateBroker") {
+            Some(Self::RealEstateBroker)
+        } else if trimmed.eq_ignore_ascii_case("Shipwright") {
+            Some(Self::Shipwright)
+        } else if trimmed.eq_ignore_ascii_case("Tailor") {
+            Some(Self::Tailor)
+        } else {
+            None
+        }
+    }
+}
+
+/// 記錄實體生成時推斷的商人業別提示，供休眠快照還原使用
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct VendorPresetHint(pub String);
+
 /// 單一可購買品項配置
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VendorForSaleConfig {
@@ -524,32 +565,7 @@ impl VendorInventoryComponent {
 
     /// 依 NPC 顯示名稱推斷商人業別並載入非空預設商店庫存
     pub fn for_npc_name(name: &str) -> Self {
-        let lower = name.to_ascii_lowercase();
-        let preset = if lower.contains("blacksmith")
-            || lower.contains("weaponsmith")
-            || lower.contains("armorer")
-            || lower.contains("iron")
-            || lower.contains("tool")
-            || lower.contains("armor")
-            || lower.contains("鐵匠")
-        {
-            VendorPreset::Blacksmith
-        } else if lower.contains("mage") || lower.contains("法師") {
-            VendorPreset::Mage
-        } else if lower.contains("realestatebroker")
-            || lower.contains("real estate broker")
-            || name.contains("房產")
-            || name.contains("地產")
-        {
-            VendorPreset::RealEstateBroker
-        } else if lower.contains("shipwright") || name.contains("造船") {
-            VendorPreset::Shipwright
-        } else if lower.contains("tailor") || name.contains("裁縫") {
-            VendorPreset::Tailor
-        } else {
-            VendorPreset::Provisioner
-        };
-        Self::load_preset(preset)
+        Self::load_preset(preset_from_name(name))
             .or_else(|_| Self::load_preset(VendorPreset::Provisioner))
             .unwrap_or_else(|_| Self::new())
     }
@@ -624,9 +640,46 @@ impl VendorInventoryComponent {
     }
 }
 
+/// 依 NPC 名稱或生成提示字串推斷商人業別預設
+pub fn preset_from_name(name: &str) -> VendorPreset {
+    let lower = name.to_ascii_lowercase();
+    if lower.contains("blacksmith")
+        || lower.contains("weaponsmith")
+        || lower.contains("armorer")
+        || lower.contains("iron")
+        || lower.contains("tool")
+        || lower.contains("armor")
+        || lower.contains("鐵匠")
+    {
+        VendorPreset::Blacksmith
+    } else if lower.contains("mage") || lower.contains("法師") {
+        VendorPreset::Mage
+    } else if lower.contains("realestatebroker")
+        || lower.contains("real estate broker")
+        || name.contains("房產")
+        || name.contains("地產")
+    {
+        VendorPreset::RealEstateBroker
+    } else if lower.contains("shipwright") || name.contains("造船") {
+        VendorPreset::Shipwright
+    } else if lower.contains("tailor") || name.contains("裁縫") {
+        VendorPreset::Tailor
+    } else {
+        VendorPreset::Provisioner
+    }
+}
+
+/// 依指定業別預設將商人庫存與業別提示元件插到實體
+pub fn insert_vendor_inventory_for_preset(entity_mut: &mut EntityWorldMut, preset: VendorPreset) {
+    let inventory = VendorInventoryComponent::load_preset(preset)
+        .or_else(|_| VendorInventoryComponent::load_preset(VendorPreset::Provisioner))
+        .unwrap_or_else(|_| VendorInventoryComponent::new());
+    entity_mut.insert((inventory, VendorPresetHint(preset.as_str().to_string())));
+}
+
 /// 將商人庫存元件插到實體（NPC 生成／區域還原共用）
 pub fn insert_vendor_inventory(entity_mut: &mut EntityWorldMut, name: &str) {
-    entity_mut.insert(VendorInventoryComponent::for_npc_name(name));
+    insert_vendor_inventory_for_preset(entity_mut, preset_from_name(name));
 }
 
 /// 商人是否可交易：必須有 VendorInventoryComponent；若有 CombatStats 則須存活。
@@ -2053,5 +2106,25 @@ mod tests {
             assert_eq!(mapped.for_sale, expected.for_sale);
             assert_eq!(mapped.buy_prices, expected.buy_prices);
         }
+    }
+
+    #[test]
+    fn insert_vendor_inventory_attaches_preset_hint() {
+        let mut world = World::new();
+        let mut entity_mut = world.spawn_empty();
+        insert_vendor_inventory(&mut entity_mut, "realestatebroker");
+        let id = entity_mut.id();
+
+        let hint = world
+            .get::<VendorPresetHint>(id)
+            .expect("應已插入 VendorPresetHint");
+        assert_eq!(hint.0, "RealEstateBroker");
+
+        let expected = VendorInventoryComponent::load_preset(VendorPreset::RealEstateBroker)
+            .expect("RealEstateBroker 預設應可載入");
+        let inv = world
+            .get::<VendorInventoryComponent>(id)
+            .expect("應已插入 VendorInventoryComponent");
+        assert_eq!(inv.for_sale, expected.for_sale);
     }
 }

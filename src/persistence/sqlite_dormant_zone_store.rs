@@ -118,6 +118,8 @@ pub struct DormantFunctionalNpcSnapshot {
     pub role: String,
     pub display_name: String,
     pub is_invulnerable: bool,
+    #[serde(default)]
+    pub vendor_preset: Option<String>,
 }
 
 /// 靜默實體之任務派發組件快照
