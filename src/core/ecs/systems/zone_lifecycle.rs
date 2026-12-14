@@ -39,7 +39,7 @@ use crate::core::ecs::systems::spawner::{
     is_water_spawn_tile_clear, resolve_effective_spawner_cap,
 };
 use crate::core::ecs::systems::teleport::EntityTeleportedEvent;
-use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+use crate::core::ecs::systems::vendor::insert_vendor_inventory;
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{Banker, PlayerEquipment, despawn_player_equipment};
@@ -1235,7 +1235,7 @@ fn restore_dormant_entities(
                     .with_invulnerable(fnpc.is_invulnerable),
             );
             if role == FunctionalNpcRole::Vendor {
-                entity_mut.insert(VendorInventoryComponent::for_npc_name(&fnpc.display_name));
+                insert_vendor_inventory(&mut entity_mut, &fnpc.display_name);
             }
         }
         if let Some(qg) = &record.payload.quest_giver {
@@ -1587,6 +1587,7 @@ fn str_to_functional_role(s: &str) -> Option<FunctionalNpcRole> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::ecs::systems::vendor::VendorInventoryComponent;
     use crate::core::item_network::equipped_items_for;
 
     #[test]

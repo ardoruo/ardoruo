@@ -53,7 +53,7 @@ use crate::core::ecs::systems::tailoring::{begin_tailoring, is_usable_sewing_kit
 use crate::core::ecs::systems::treasure_map::{
     TreasureDecodeOutcome, TreasureMapComponent, TreasureMapError, decode_treasure_map,
 };
-use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+use crate::core::ecs::systems::vendor::{VendorInventoryComponent, is_vendor_tradeable};
 use crate::core::ecs::systems::world_objects::{
     DOOR_MSG_LOCKED, DoorComponent, DoorToggleError, MoongateComponent, MoongateError,
     send_sys_message, toggle_door, use_moongate_double_click,
@@ -5185,10 +5185,16 @@ pub fn handle_use_item(
             return;
         }
 
-        if let Some(inventory) = world.get::<VendorInventoryComponent>(target_entity) {
+        if world.get::<VendorInventoryComponent>(target_entity).is_some() {
+            if !is_vendor_tradeable(world, target_entity) {
+                send_sys_message(world, session_id, "附近沒有可交易的商人。");
+                return;
+            }
             if in_interact_range {
-                let packet = build_vendor_buy_packet(target_serial, inventory);
-                send_packet(world, session_id, packet);
+                if let Some(inventory) = world.get::<VendorInventoryComponent>(target_entity) {
+                    let packet = build_vendor_buy_packet(target_serial, inventory);
+                    send_packet(world, session_id, packet);
+                }
             } else {
                 send_sys_message(world, session_id, "你必須靠近商人才能進行交易。");
             }
@@ -13613,6 +13619,59 @@ mod tests {
                 "雙擊非人形生物 {label} (body={body_id}) 不應開啟人類紙娃娃，實際={evs:?}"
             );
         }
+    }
+
+    #[test]
+    fn test_double_click_dead_vendor_does_not_open_buy_window() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xE1, 1480, 1618);
+        let _ = drain_packets(&mut rx);
+
+        let mut vendor_inv = VendorInventoryComponent::new();
+        vendor_inv
+            .for_sale
+            .push(crate::core::ecs::systems::vendor::VendorListEntry {
+                item_serial: 0x4000_1234,
+                item_id: 0x0F51,
+                amount: 10,
+                weight: 1,
+                price: 25,
+            });
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                Tag::new("鐵匠"),
+                vendor_inv,
+                CombatStats {
+                    hit_points: 0,
+                    max_hit_points: 100,
+                    ..Default::default()
+                },
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+
+        handle_use_item(&mut world, sid, 0xE1, vendor_serial | 0x8000_0000);
+        let evs = drain_packets(&mut rx);
+        assert!(
+            !evs.iter().any(|e| matches!(
+                e,
+                UoPacket::OpenBuyWindow { vendor_serial: vs, .. }
+                    if *vs == vendor_serial
+            )),
+            "雙擊死亡商人 NPC 不得下發 0x74 OpenBuyWindow"
+        );
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                UoPacket::MessageUnicode { text, .. }
+                    if text == "附近沒有可交易的商人。"
+            )),
+            "雙擊死亡商人 NPC 應回覆不可交易訊息，實際={evs:?}"
+        );
     }
 
     #[test]

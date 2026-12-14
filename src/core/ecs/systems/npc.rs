@@ -22,7 +22,7 @@ use crate::core::ecs::systems::guards::GuardEntity;
 use crate::core::ecs::systems::healer::HealerComponent;
 use crate::core::ecs::systems::skill::skill_learning::{SkillTrainer, TRAIN_SKILL_CAP};
 use crate::core::ecs::systems::stable::StablemasterComponent;
-use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+use crate::core::ecs::systems::vendor::insert_vendor_inventory;
 
 // ---------------------------------------------------------------------------
 // 角色分類與基礎實體標記
@@ -254,7 +254,7 @@ pub fn spawn_functional_npc(
             entity_mut.insert(GuardEntity);
         }
         FunctionalNpcRole::Vendor => {
-            entity_mut.insert(VendorInventoryComponent::for_npc_name(&raw_display_name));
+            insert_vendor_inventory(&mut entity_mut, &raw_display_name);
         }
         FunctionalNpcRole::Healer => {
             entity_mut.insert(HealerComponent::default());
@@ -796,6 +796,7 @@ pub fn npc_interaction_dispatch_system(world: &mut World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::ecs::systems::vendor::VendorInventoryComponent;
     use glam::Vec3;
 
     fn spawn_dummy_player(world: &mut World) -> Entity {

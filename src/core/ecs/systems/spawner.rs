@@ -45,8 +45,10 @@ use crate::core::ecs::systems::combat::{CombatState, CombatStats, Combatant};
 use crate::core::ecs::systems::followers::PetAiState;
 use crate::core::ecs::systems::housing::HouseBlockers;
 use crate::core::ecs::systems::monster_ai::{MonsterAiConfig, MonsterAiState};
+use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
 use crate::core::ecs::systems::region_notice::RegionRegistryResource;
 use crate::core::ecs::systems::ship::ShipBlockers;
+use crate::core::ecs::systems::vendor::insert_vendor_inventory;
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{
@@ -2253,6 +2255,22 @@ fn spawn_npc(
         world.entity_mut(npc).insert(Banker);
     }
 
+    // 城鎮商人：刷怪點生成的商人過去完全沒有 `VendorInventoryComponent`，導致玩家在
+    // 商人面前輸入 buy／sell 或雙擊時永遠得到「附近沒有可交易的商人」。此處補掛庫存
+    // 元件與 `FunctionalNpc(Vendor)`，讓語音／雙擊買賣與休眠還原（依 functional_npc
+    // 快照重建庫存）都能生效。
+    if is_human {
+        let display_name = world
+            .get::<Mobile>(npc)
+            .and_then(|mobile| mobile.name_mod.clone())
+            .unwrap_or_else(|| entry.name.clone());
+        if is_vendor_npc(&entry.name) || is_vendor_npc(&display_name) {
+            let mut entity_mut = world.entity_mut(npc);
+            insert_vendor_inventory(&mut entity_mut, &display_name);
+            entity_mut.insert(FunctionalNpc::new(FunctionalNpcRole::Vendor, display_name));
+        }
+    }
+
     // 城鎮與野外治療師需掛載 HealerComponent，才能被治療師感知系統納入復活詢問掃描。
     if let Some(healer) = crate::core::ecs::systems::healer::HealerComponent::from_spawn_hint(
         &component.spawn_id,
@@ -2386,6 +2404,40 @@ fn spawn_resource_node(
 fn is_banker_npc(spawn_id: &str, name: &str) -> bool {
     let id_lower = spawn_id.to_ascii_lowercase();
     id_lower.contains("banker") || name.contains("銀行員")
+}
+
+/// 商人 NPC 判定（供刷怪點生成時掛載 `VendorInventoryComponent`）。
+///
+/// 內建價目表目前只有雜貨商／鐵匠／法師公會供應商三種業別，因此只把這三類
+/// 與通用別名（`merchant`／`vendor`／`shopkeeper`／`trader`）視為可交易商人；
+/// `trader` 覆蓋 `furtrader` 等貿易類 NPC（資料量僅次於四大業別）。
+/// 其餘工匠類 NPC（裁縫、製弓師、造船師、房產仲介等）尚無專屬價目表，待另卡
+/// 補齊後再納入——現階段若以 Provisioner 頂替會賣出錯誤商品。
+/// 公會長（`guildmaster`）等訓練師 NPC 一律排除，避免搶走雙擊訓練入口。
+fn is_vendor_npc(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    if lower.contains("guildmaster")
+        || lower.contains("banker")
+        || lower.contains("healer")
+        || lower.contains("trainer")
+    {
+        return false;
+    }
+    name.contains("雜貨商")
+        || name.contains("鐵匠")
+        || name.contains("法師公會供應商")
+        || [
+            "provisioner",
+            "merchant",
+            "vendor",
+            "shopkeeper",
+            "trader",
+            "blacksmith",
+            "weaponsmith",
+            "armorer",
+        ]
+        .iter()
+        .any(|keyword| lower.contains(keyword))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -6288,5 +6340,103 @@ resource_kind = "ore"
         );
         assert_eq!(format_functional_npc_display_name("", "Healer"), "Healer");
         assert_eq!(format_functional_npc_display_name("", ""), "Townsfolk");
+    }
+
+    #[test]
+    fn spawner_merchants_get_vendor_inventory_and_functional_role() {
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, is_vendor_tradeable};
+
+        let mut world = test_world();
+        world.spawn((
+            Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+            SpawnerComponent::new(
+                "britain_provisioner_test",
+                vec![SpawnEntry::creature(400, "雜貨商")],
+                1,
+                3,
+                0,
+                0,
+            ),
+        ));
+        spawner_tick_system(&mut world);
+
+        let npc = *spawned_entities(&mut world)
+            .first()
+            .expect("刷怪點應生成商人 NPC");
+        let inventory = world
+            .get::<VendorInventoryComponent>(npc)
+            .expect("刷怪點生成的商人必須掛 VendorInventoryComponent");
+        assert!(
+            !inventory.for_sale.is_empty(),
+            "商人預設價目表不得為空，否則買賣視窗會是空的"
+        );
+        assert!(
+            is_vendor_tradeable(&world, npc),
+            "刷怪點生成的商人必須通過可交易判定"
+        );
+        assert_eq!(
+            world
+                .get::<FunctionalNpc>(npc)
+                .expect("商人須掛 FunctionalNpc 以便休眠還原")
+                .role(),
+            FunctionalNpcRole::Vendor
+        );
+    }
+
+    #[test]
+    fn spawner_trade_npcs_are_vendors() {
+        use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+
+        let mut world = test_world();
+        world.spawn((
+            Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+            SpawnerComponent::new(
+                "britain_furtrader_test",
+                vec![SpawnEntry::creature(400, "furtrader")],
+                1,
+                3,
+                0,
+                0,
+            ),
+        ));
+        spawner_tick_system(&mut world);
+
+        let npc = *spawned_entities(&mut world)
+            .first()
+            .expect("刷怪點應生成 furtrader NPC");
+        assert!(
+            world.get::<VendorInventoryComponent>(npc).is_some(),
+            "trader 類 NPC 應視為可交易商人並掛載庫存元件"
+        );
+    }
+
+    #[test]
+    fn spawner_trainers_and_bankers_are_not_vendors() {
+        use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+
+        let mut world = test_world();
+        for (spawn_id, name) in [
+            (
+                "britain_blacksmith_guildmaster_test",
+                "blacksmithguildmaster",
+            ),
+            ("britain_banker_test", "銀行員"),
+            ("britain_healer_test", "治療師"),
+        ] {
+            world.spawn((
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                SpawnerComponent::new(spawn_id, vec![SpawnEntry::creature(400, name)], 1, 3, 0, 0),
+            ));
+        }
+        spawner_tick_system(&mut world);
+
+        let npcs = spawned_entities(&mut world);
+        assert_eq!(npcs.len(), 3, "三個刷怪點各應生成 1 名 NPC");
+        for npc in npcs {
+            assert!(
+                world.get::<VendorInventoryComponent>(npc).is_none(),
+                "訓練師／銀行員／治療師不得被視為可交易商人"
+            );
+        }
     }
 }
