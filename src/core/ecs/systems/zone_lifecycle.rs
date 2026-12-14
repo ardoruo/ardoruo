@@ -35,12 +35,14 @@ use crate::core::ecs::systems::ship::{ShipComponent, TillermanComponent};
 use crate::core::ecs::systems::spawner::{
     ActiveSpawn, CreatureHabitat, SpawnEquipmentEntry, SpawnedEntityLink, SpawnedNpc,
     SpawnerComponent, attach_npc_equipment, build_varied_humanoid_appearance,
-    check_local_species_cap, classify_creature_habitat, is_humanoid_body, is_spawn_tile_clear,
-    is_water_spawn_tile_clear, resolve_effective_spawner_cap,
+    check_local_species_cap, classify_creature_habitat, ensure_spawner_vendor_inventory,
+    is_humanoid_body, is_spawn_tile_clear, is_water_spawn_tile_clear,
+    resolve_effective_spawner_cap,
 };
 use crate::core::ecs::systems::teleport::EntityTeleportedEvent;
 use crate::core::ecs::systems::vendor::{
     VendorPreset, VendorPresetHint, insert_vendor_inventory, insert_vendor_inventory_for_preset,
+    preset_from_alias,
 };
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
@@ -1243,15 +1245,19 @@ fn restore_dormant_entities(
                     .with_invulnerable(fnpc.is_invulnerable),
             );
             if role == FunctionalNpcRole::Vendor {
-                if let Some(preset) = fnpc
+                let mobile_name_preset = entity_mut
+                    .get::<Mobile>()
+                    .and_then(|m| m.name_mod.as_deref())
+                    .and_then(preset_from_alias);
+                let preset = fnpc
                     .vendor_preset
                     .as_deref()
                     .and_then(VendorPreset::from_str_name)
-                {
-                    insert_vendor_inventory_for_preset(&mut entity_mut, preset);
-                } else {
-                    insert_vendor_inventory(&mut entity_mut, &fnpc.display_name);
-                }
+                    .or_else(|| preset_from_alias(&fnpc.display_name))
+                    .or(mobile_name_preset)
+                    .or_else(|| preset_from_alias(&record.entity_name))
+                    .unwrap_or(VendorPreset::Provisioner);
+                insert_vendor_inventory_for_preset(&mut entity_mut, preset);
             }
         }
         if let Some(qg) = &record.payload.quest_giver {
@@ -1266,6 +1272,9 @@ fn restore_dormant_entities(
                 control_slots: t.control_slots.max(1),
             });
         }
+
+        // 舊存檔安全網：無 functional_npc 快照的類人城鎮商人亦須補齊商人身分與非空庫存
+        ensure_spawner_vendor_inventory(world, None, entity);
 
         // 還原與刷怪器之關聯並回填槽位，防止激活後重複刷怪
         if let Some(spawn_id) = &record.spawn_id {
@@ -1376,8 +1385,10 @@ fn rebind_restored_entity_to_spawner(
     }
 
     if let Some(mut target) = world.get_mut::<SpawnerComponent>(spawner_entity) {
-        *target = spawner;
+        *target = spawner.clone();
     }
+
+    ensure_spawner_vendor_inventory(world, Some(&spawner), restored);
 }
 
 /// 校正還原實體的 `(x, y, z)` 座標，確保落在合法可站立表面且不卡牆、不掛樹、不沉入地底
@@ -2029,5 +2040,132 @@ mod tests {
             .get::<VendorInventoryComponent>(restored[0])
             .expect("舊版快照應依 display_name 還原 VendorInventoryComponent");
         assert_eq!(inv.for_sale, blacksmith.for_sale);
+    }
+
+    #[test]
+    fn old_save_vendor_without_functional_npc_restores_and_rebinds_with_inventory() {
+        use crate::core::ecs::systems::spawner::SpawnEntry;
+        use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+
+        let chunk = DormantChunkKey::from_world_pos(0, 1420.0, 1620.0, DEFAULT_ZONE_CHUNK_SIZE);
+        let spawner_entity = world
+            .spawn((
+                Transform::new(Vec3::new(1420.0, 1620.0, 0.0), 0, 0),
+                SpawnerComponent::new(
+                    "britain_blacksmith_old_save".to_string(),
+                    vec![SpawnEntry::creature(400, "blacksmith")],
+                    1,
+                    4,
+                    10,
+                    20,
+                ),
+            ))
+            .id();
+
+        let old_vendor_record = DormantEntityRecord {
+            record_id: "old_vendor_no_fnpc".to_string(),
+            chunk,
+            spawn_id: Some("britain_blacksmith_old_save".to_string()),
+            entity_name: "blacksmith".to_string(),
+            pos_x: 1420.0,
+            pos_y: 1620.0,
+            pos_z: 0.0,
+            facing: 0,
+            body_type: 400,
+            hue: 0x0401,
+            notoriety: 1,
+            hit_points: 100,
+            max_hit_points: 100,
+            payload: DormantEntityPayload {
+                name_mod: Some("Aldric the Blacksmith".to_string()),
+                functional_npc: None,
+                ..DormantEntityPayload::default()
+            },
+            hibernated_at: 12345,
+        };
+
+        let guard_record = DormantEntityRecord {
+            record_id: "old_guard_no_fnpc".to_string(),
+            chunk,
+            spawn_id: None,
+            entity_name: "guard".to_string(),
+            pos_x: 1422.0,
+            pos_y: 1620.0,
+            pos_z: 0.0,
+            facing: 0,
+            body_type: 400,
+            hue: 0x0401,
+            notoriety: 1,
+            hit_points: 100,
+            max_hit_points: 100,
+            payload: DormantEntityPayload {
+                name_mod: Some("Britain Guard".to_string()),
+                functional_npc: None,
+                ..DormantEntityPayload::default()
+            },
+            hibernated_at: 12345,
+        };
+
+        let restored = restore_dormant_entities(
+            &mut world,
+            &[old_vendor_record, guard_record],
+            4,
+            8,
+        );
+        assert_eq!(restored.len(), 2);
+
+        let vendor_inv = world
+            .get::<VendorInventoryComponent>(restored[0])
+            .expect("無 functional_npc 的舊版商人還原後應補齊 VendorInventoryComponent");
+        let blacksmith = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith 預設應可載入");
+        assert_eq!(vendor_inv.for_sale, blacksmith.for_sale);
+        assert!(!vendor_inv.for_sale.is_empty());
+        assert_eq!(
+            world
+                .get::<FunctionalNpc>(restored[0])
+                .map(FunctionalNpc::role),
+            Some(FunctionalNpcRole::Vendor)
+        );
+
+        assert!(world.get::<VendorInventoryComponent>(restored[1]).is_none());
+        assert!(world.get::<FunctionalNpc>(restored[1]).is_none());
+
+        // 模擬直接重綁既有缺庫存（或空庫存）商人實體至刷怪點
+        let empty_vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1420.0, 1620.0, 0.0), 0, 0),
+                Mobile {
+                    name_mod: Some("Aldric".to_string()),
+                    ..Mobile::default()
+                },
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Aldric"),
+                VendorInventoryComponent::new(),
+            ))
+            .id();
+        rebind_restored_entity_to_spawner(&mut world, spawner_entity, empty_vendor, Instant::now());
+        let rebound_inv = world
+            .get::<VendorInventoryComponent>(empty_vendor)
+            .expect("重綁空庫存商人應補齊非空庫存");
+        assert_eq!(rebound_inv.for_sale, blacksmith.for_sale);
+
+        // 冪等驗證：再次重綁不覆寫既有修改後庫存
+        world
+            .get_mut::<VendorInventoryComponent>(empty_vendor)
+            .expect("應有庫存")
+            .for_sale[0]
+            .amount = 2;
+        rebind_restored_entity_to_spawner(&mut world, spawner_entity, empty_vendor, Instant::now());
+        assert_eq!(
+            world
+                .get::<VendorInventoryComponent>(empty_vendor)
+                .expect("應有庫存")
+                .for_sale[0]
+                .amount,
+            2
+        );
     }
 }

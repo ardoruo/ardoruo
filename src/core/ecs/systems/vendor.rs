@@ -2179,6 +2179,11 @@ impl VendorInventoryComponent {
         Self::default()
     }
 
+    /// 商店目錄是否為空（無任何可售或可收購條目）
+    pub fn is_catalog_empty(&self) -> bool {
+        self.for_sale.is_empty() && self.buy_prices.is_empty()
+    }
+
     /// 依商店配置建構並驗證庫存元件
     pub fn from_config(config: &VendorShopConfig) -> Result<Self, VendorConfigError> {
         if config.for_sale.is_empty() && config.buy_back.is_empty() {
@@ -2816,6 +2821,21 @@ pub fn insert_vendor_inventory_for_preset(entity_mut: &mut EntityWorldMut, prese
 /// 將商人庫存元件插到實體（NPC 生成／區域還原共用）
 pub fn insert_vendor_inventory(entity_mut: &mut EntityWorldMut, name: &str) {
     insert_vendor_inventory_for_preset(entity_mut, preset_from_name(name));
+}
+
+/// 冪等確保實體具備非空商人庫存（僅於缺少元件或目錄為空時掛載，不重複覆寫既有庫存）
+pub fn ensure_vendor_inventory_with_preset(
+    entity_mut: &mut EntityWorldMut,
+    preset: VendorPreset,
+) -> bool {
+    let needs_mount = entity_mut
+        .get::<VendorInventoryComponent>()
+        .is_none_or(VendorInventoryComponent::is_catalog_empty);
+    if !needs_mount {
+        return false;
+    }
+    insert_vendor_inventory_for_preset(entity_mut, preset);
+    true
 }
 
 /// 商人是否可交易：必須有 VendorInventoryComponent；若有 CombatStats 則須存活。
