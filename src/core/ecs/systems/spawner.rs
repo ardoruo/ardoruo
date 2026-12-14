@@ -6459,9 +6459,17 @@ resource_kind = "ore"
                 VendorPreset::Fisherman,
             ),
             ("britain_cook_test", "cook", VendorPreset::Cook),
+            (
+                "britain_barkeeper_test",
+                "barkeeper",
+                VendorPreset::Barkeeper,
+            ),
+            ("britain_waiter_test", "waiter", VendorPreset::Waiter),
             ("taiwan_cobbler_zh_test", "鞋匠", VendorPreset::Cobbler),
             ("taiwan_fisherman_zh_test", "漁夫", VendorPreset::Fisherman),
             ("taiwan_cook_zh_test", "廚師", VendorPreset::Cook),
+            ("taiwan_barkeeper_zh_test", "酒保", VendorPreset::Barkeeper),
+            ("taiwan_waiter_zh_test", "侍者", VendorPreset::Waiter),
         ] {
             let mut world = test_world();
             world.spawn((

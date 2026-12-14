@@ -46,6 +46,8 @@ pub enum VendorPreset {
     Cobbler,
     Fisherman,
     Cook,
+    Barkeeper,
+    Waiter,
 }
 
 impl VendorPreset {
@@ -62,6 +64,8 @@ impl VendorPreset {
             Self::Cobbler => "Cobbler",
             Self::Fisherman => "Fisherman",
             Self::Cook => "Cook",
+            Self::Barkeeper => "Barkeeper",
+            Self::Waiter => "Waiter",
         }
     }
 
@@ -81,6 +85,8 @@ impl VendorPreset {
             Self::Cobbler,
             Self::Fisherman,
             Self::Cook,
+            Self::Barkeeper,
+            Self::Waiter,
         ]
         .into_iter()
         .find(|preset| trimmed.eq_ignore_ascii_case(preset.as_str()));
@@ -676,6 +682,174 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                 },
             ],
         },
+        // 酒保：酒館飲品與下酒輕食。
+        // 麥酒瓶（0x099F，見 `statics.cfg`）、葡萄酒（0x09C7，見 `statics.cfg`）、烈酒（0x0977，見 `statics.cfg`）、
+        // 水壺（0x0FF6，見 `statics.cfg` / `cooking.toml` `pitcher_of_water`）、起司（0x097D，見 `statics.cfg`）、
+        // 麵包（0x103B，見 `lore_tests.rs` / Cook）；收購價為售價約 50%（無條件捨去）。
+        VendorPreset::Barkeeper => VendorShopConfig {
+            preset_name: "Barkeeper".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x099F, // Bottle of Ale - 7 gp
+                    weight: 1,
+                    base_price: 7,
+                    initial_stock: 25,
+                    max_stock: 25,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09C7, // Bottle of Wine - 10 gp
+                    weight: 1,
+                    base_price: 10,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0977, // Bottle of Liquor - 12 gp
+                    weight: 1,
+                    base_price: 12,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x0FF6, // Pitcher of Water - 6 gp
+                    weight: 2,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x097D, // Wedge of Cheese - 4 gp
+                    weight: 1,
+                    base_price: 4,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x103B, // Bread Loaf - 5 gp
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x099F, // Bottle of Ale - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09C7, // Bottle of Wine - 5 gp
+                    unit_price: 5,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0977, // Bottle of Liquor - 6 gp
+                    unit_price: 6,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x0FF6, // Pitcher of Water - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x097D, // Wedge of Cheese - 2 gp
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x103B, // Bread Loaf - 2 gp
+                    unit_price: 2,
+                },
+            ],
+        },
+        // 侍者：桌邊熟食餐點、烘焙點心與佐餐酒水。
+        // 烤肋排（0x09F2，見 `bulk_orders.toml` / `cooking.toml`）、烤羊腿（0x160A，見 `bulk_orders.toml` / `cooking.toml`）、
+        // 香腸（0x09C0，見 `statics.cfg`）、瑪芬（0x09EB，見 `bulk_orders.toml`）、
+        // 派（0x1041，見 `bulk_orders.toml`）、葡萄酒（0x09C7，見 `statics.cfg`）；收購價為售價 50%。
+        VendorPreset::Waiter => VendorShopConfig {
+            preset_name: "Waiter".to_string(),
+            restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
+            for_sale: vec![
+                VendorForSaleConfig {
+                    item_id: 0x09F2, // Cooked Ribs - 12 gp
+                    weight: 1,
+                    base_price: 12,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x160A, // Cooked Lamb Leg - 10 gp
+                    weight: 1,
+                    base_price: 10,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09C0, // Sausage - 8 gp
+                    weight: 1,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09EB, // Muffins - 4 gp
+                    weight: 1,
+                    base_price: 4,
+                    initial_stock: 25,
+                    max_stock: 25,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1041, // Baked Pie - 8 gp
+                    weight: 1,
+                    base_price: 8,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09C7, // Bottle of Wine - 10 gp
+                    weight: 1,
+                    base_price: 10,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+            ],
+            buy_back: vec![
+                VendorBuyBackConfig {
+                    item_id: 0x09F2, // Cooked Ribs - 6 gp
+                    unit_price: 6,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x160A, // Cooked Lamb Leg - 5 gp
+                    unit_price: 5,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09C0, // Sausage - 4 gp
+                    unit_price: 4,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09EB, // Muffins - 2 gp
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1041, // Baked Pie - 4 gp
+                    unit_price: 4,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09C7, // Bottle of Wine - 5 gp
+                    unit_price: 5,
+                },
+            ],
+        },
     }
 }
 
@@ -1069,6 +1243,38 @@ pub const VENDOR_NAME_RULES: &[VendorNameRule] = &[
     VendorNameRule {
         keyword: "廚師",
         preset: VendorPreset::Cook,
+        tradeable: true,
+    },
+    // ── 酒保（Barkeeper）──
+    VendorNameRule {
+        keyword: "barkeeper",
+        preset: VendorPreset::Barkeeper,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "bartender",
+        preset: VendorPreset::Barkeeper,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "酒保",
+        preset: VendorPreset::Barkeeper,
+        tradeable: true,
+    },
+    // ── 侍者（Waiter）──
+    VendorNameRule {
+        keyword: "waiter",
+        preset: VendorPreset::Waiter,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "waitress",
+        preset: VendorPreset::Waiter,
+        tradeable: true,
+    },
+    VendorNameRule {
+        keyword: "侍者",
+        preset: VendorPreset::Waiter,
         tradeable: true,
     },
 ];
@@ -2557,6 +2763,8 @@ mod tests {
             (VendorPreset::Cobbler, "cobbler"),
             (VendorPreset::Fisherman, "fisherman"),
             (VendorPreset::Cook, "cook"),
+            (VendorPreset::Barkeeper, "barkeeper"),
+            (VendorPreset::Waiter, "waiter"),
         ] {
             let expected = VendorInventoryComponent::load_preset(preset).expect("工匠預設應可載入");
             assert!(!expected.for_sale.is_empty());
@@ -2578,6 +2786,16 @@ mod tests {
         assert_ne!(cobbler.buy_prices, fisherman.buy_prices);
         assert_ne!(cobbler.buy_prices, cook.buy_prices);
         assert_ne!(fisherman.buy_prices, cook.buy_prices);
+
+        // 酒保與侍者的販售與收購目錄必須彼此互異，且與 Cook / Provisioner 互異
+        let barkeeper = VendorInventoryComponent::load_preset(VendorPreset::Barkeeper).unwrap();
+        let waiter = VendorInventoryComponent::load_preset(VendorPreset::Waiter).unwrap();
+        assert_ne!(barkeeper.for_sale, waiter.for_sale);
+        assert_ne!(barkeeper.buy_prices, waiter.buy_prices);
+        assert_ne!(barkeeper.for_sale, cook.for_sale);
+        assert_ne!(waiter.for_sale, cook.for_sale);
+        assert_ne!(barkeeper.for_sale, provisioner.for_sale);
+        assert_ne!(waiter.for_sale, provisioner.for_sale);
     }
 
     #[test]
@@ -2595,6 +2813,10 @@ mod tests {
             ("鞋匠", VendorPreset::Cobbler),
             ("漁夫", VendorPreset::Fisherman),
             ("廚師", VendorPreset::Cook),
+            ("barkeeper", VendorPreset::Barkeeper),
+            ("酒保", VendorPreset::Barkeeper),
+            ("waiter", VendorPreset::Waiter),
+            ("侍者", VendorPreset::Waiter),
         ] {
             assert_eq!(
                 preset_from_name(name),
@@ -2622,6 +2844,10 @@ mod tests {
             "漁夫",
             "cook",
             "廚師",
+            "barkeeper",
+            "酒保",
+            "waiter",
+            "侍者",
         ] {
             assert!(
                 is_tradeable_vendor_name(name),
@@ -2636,6 +2862,8 @@ mod tests {
             "tailorguildmaster",
             "merchantguildmaster",
             "fisherguildmaster",
+            "barkeeperguildmaster",
+            "waiterguildmaster",
             "banker",
             "healer",
             "trainer",
@@ -2664,6 +2892,8 @@ mod tests {
             VendorPreset::Cobbler,
             VendorPreset::Fisherman,
             VendorPreset::Cook,
+            VendorPreset::Barkeeper,
+            VendorPreset::Waiter,
         ] {
             assert_eq!(VendorPreset::from_str_name(preset.as_str()), Some(preset));
         }
@@ -2688,6 +2918,22 @@ mod tests {
             Some(VendorPreset::Fisherman)
         );
         assert_eq!(VendorPreset::from_str_name("廚師"), Some(VendorPreset::Cook));
+        assert_eq!(
+            VendorPreset::from_str_name("barkeeper"),
+            Some(VendorPreset::Barkeeper)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("酒保"),
+            Some(VendorPreset::Barkeeper)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("waiter"),
+            Some(VendorPreset::Waiter)
+        );
+        assert_eq!(
+            VendorPreset::from_str_name("侍者"),
+            Some(VendorPreset::Waiter)
+        );
         assert_eq!(VendorPreset::from_str_name("nonsense"), None);
     }
 
