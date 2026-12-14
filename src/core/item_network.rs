@@ -89,8 +89,10 @@ pub const BANK_BOX_MAX_ITEMS: u16 = 125;
 pub const BANK_BOX_MAX_WEIGHT: u16 = 1600;
 /// 告示牌／墓碑 Gump 編號
 pub const SIGN_GUMP_ID: u32 = 0x0045;
-/// 銀行員 NPC 的語音服務範圍（Chebyshev 格數）
+/// 銀行員 NPC 的語音與互動服務範圍（Chebyshev 格數）
 pub const BANKER_RANGE: i32 = 8;
+/// 商人 NPC 的語音與互動服務範圍（Chebyshev 格數）
+pub const VENDOR_RANGE: i32 = 8;
 /// 銀行支票物品圖形（卷軸外觀 `0x14F0`）
 pub const ITEM_ID_BANK_CHECK: u16 = 0x14F0;
 /// 銀行支票色調（金色 `0x0034`）
@@ -1357,16 +1359,42 @@ pub(crate) fn to_codec_vendor_entries(
         .collect()
 }
 
+/// 組裝 `0x74 OpenBuyWindow` 封包並回傳可購買清單是否為空，避免重複計算清單（`[待確認規格]`：買方清單封包結構）
+pub fn build_vendor_buy_packet_with_status(
+    vendor_serial: u32,
+    inventory: &VendorInventoryComponent,
+) -> (UoPacket, bool) {
+    let entries = crate::core::ecs::systems::vendor::build_buy_list(inventory);
+    let is_empty = entries.is_empty();
+    let packet = UoPacket::OpenBuyWindow {
+        vendor_serial,
+        items: to_codec_vendor_entries(&entries),
+    };
+    (packet, is_empty)
+}
+
 /// 組裝 `0x74 OpenBuyWindow` 封包（`[待確認規格]`：買方清單封包結構）
 pub fn build_vendor_buy_packet(
     vendor_serial: u32,
     inventory: &VendorInventoryComponent,
 ) -> UoPacket {
-    let entries = crate::core::ecs::systems::vendor::build_buy_list(inventory);
-    UoPacket::OpenBuyWindow {
+    build_vendor_buy_packet_with_status(vendor_serial, inventory).0
+}
+
+/// 組裝 `0x9E VendorSellList` 封包並回傳可販售清單是否為空，避免重複計算清單（`[待確認規格]`：賣方清單封包結構）
+pub fn build_vendor_sell_packet_with_status(
+    world: &World,
+    player: Entity,
+    vendor_serial: u32,
+    inventory: &VendorInventoryComponent,
+) -> (UoPacket, bool) {
+    let entries = crate::core::ecs::systems::vendor::build_sell_list(world, player, inventory);
+    let is_empty = entries.is_empty();
+    let packet = UoPacket::VendorSellList {
         vendor_serial,
         items: to_codec_vendor_entries(&entries),
-    }
+    };
+    (packet, is_empty)
 }
 
 /// 組裝 `0x9E VendorSellList` 封包（`[待確認規格]`：賣方清單封包結構）
@@ -1376,11 +1404,7 @@ pub fn build_vendor_sell_packet(
     vendor_serial: u32,
     inventory: &VendorInventoryComponent,
 ) -> UoPacket {
-    let entries = crate::core::ecs::systems::vendor::build_sell_list(world, player, inventory);
-    UoPacket::VendorSellList {
-        vendor_serial,
-        items: to_codec_vendor_entries(&entries),
-    }
+    build_vendor_sell_packet_with_status(world, player, vendor_serial, inventory).0
 }
 
 fn send_container_view(world: &mut World, session_id: SessionId, serial: u32, items: Vec<Entity>) {
@@ -5134,7 +5158,7 @@ pub fn handle_use_item(
     }
 
     if let Some(mobile) = world.get::<Mobile>(target_entity) {
-        let (in_view, in_interact_range) = match (
+        let (in_view, in_interact_range, in_vendor_range) = match (
             world.get::<Transform>(player),
             world.get::<Transform>(target_entity),
         ) {
@@ -5144,6 +5168,7 @@ pub fn handle_use_item(
                 (
                     pmap == nmap && is_within_aoi(px, py, nx, ny, DEFAULT_AOI_VIEW_RADIUS),
                     pmap == nmap && is_within_aoi(px, py, nx, ny, BANKER_RANGE),
+                    pmap == nmap && is_within_aoi(px, py, nx, ny, VENDOR_RANGE),
                 )
             }
             _ => {
@@ -5178,13 +5203,15 @@ pub fn handle_use_item(
                 "NPC".to_string()
             });
 
+        let is_eligible_vendor = world.get::<VendorInventoryComponent>(target_entity).is_some()
+            && is_eligible_vendor_entity(world, target_entity);
         let is_banker = world.get::<Banker>(target_entity).is_some()
             || world
                 .get::<crate::core::ecs::systems::npc::FunctionalNpc>(target_entity)
                 .is_some_and(|npc| {
                     npc.role() == crate::core::ecs::systems::npc::FunctionalNpcRole::Banker
                 });
-        if is_banker {
+        if is_banker && !is_eligible_vendor {
             if in_interact_range {
                 open_bank_box(world, player);
             } else {
@@ -5193,17 +5220,19 @@ pub fn handle_use_item(
             return;
         }
 
-        if world.get::<VendorInventoryComponent>(target_entity).is_some()
-            && is_eligible_vendor_entity(world, target_entity)
-        {
+        if is_eligible_vendor {
             if !is_vendor_tradeable(world, target_entity) {
                 send_sys_message(world, session_id, "附近沒有可交易的商人。");
                 return;
             }
-            if in_interact_range {
+            if in_vendor_range {
                 if let Some(inventory) = world.get::<VendorInventoryComponent>(target_entity) {
-                    let packet = build_vendor_buy_packet(target_serial, inventory);
+                    let (packet, is_empty) =
+                        build_vendor_buy_packet_with_status(target_serial, inventory);
                     send_packet(world, session_id, packet);
+                    if is_empty {
+                        send_sys_message(world, session_id, "本店暫無商品，無法購買。");
+                    }
                 }
             } else {
                 send_sys_message(world, session_id, "你必須靠近商人才能進行交易。");
@@ -13809,6 +13838,119 @@ mod tests {
                 UoPacket::OpenBuyWindow { vendor_serial: vs, .. } if *vs == vendor_serial
             )),
             "雙擊實際 Vendor 應開啟商店視窗，實際={evs:?}"
+        );
+    }
+
+    #[test]
+    fn test_double_click_empty_stock_vendor_opens_buy_window_with_prompt() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xE3, 1480, 1618);
+        let _ = drain_packets(&mut rx);
+
+        // 模擬玩家無背包與 0 金幣：仍應開啟購買視窗並提示暫無商品
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xE3)
+            .expect("應有玩家實體");
+        if let Some(mut eq) = world.get_mut::<PlayerEquipment>(player) {
+            eq.backpack_entity = None;
+        }
+
+        let mut sold_out_inv = VendorInventoryComponent::new();
+        sold_out_inv
+            .for_sale
+            .push(crate::core::ecs::systems::vendor::VendorListEntry {
+                item_serial: 0x4000_2235,
+                item_id: 0x0F51,
+                amount: 0,
+                weight: 1,
+                price: 25,
+            });
+
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1481.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                Tag::new("雜貨商"),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "雜貨商"),
+                sold_out_inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+
+        handle_use_item(&mut world, sid, 0xE3, vendor_serial | 0x8000_0000);
+        let evs = drain_packets(&mut rx);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                UoPacket::OpenBuyWindow { vendor_serial: vs, items }
+                    if *vs == vendor_serial && items.is_empty()
+            )),
+            "空庫存商人仍應下發 0x74 OpenBuyWindow，實際={evs:?}"
+        );
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                UoPacket::MessageUnicode { text, .. }
+                    if text == "本店暫無商品，無法購買。"
+            )),
+            "空庫存商人應附加系統提示訊息，實際={evs:?}"
+        );
+    }
+
+    #[test]
+    fn test_double_click_merchant_capable_banker_opens_buy_window_instead_of_bank_box() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::VendorPresetHint;
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xE4, 1480, 1618);
+        let _ = drain_packets(&mut rx);
+
+        let mut vendor_inv = VendorInventoryComponent::new();
+        vendor_inv
+            .for_sale
+            .push(crate::core::ecs::systems::vendor::VendorListEntry {
+                item_serial: 0x4000_2236,
+                item_id: 0x0F51,
+                amount: 3,
+                weight: 1,
+                price: 30,
+            });
+
+        let banker_merchant = world
+            .spawn((
+                Transform::new(Vec3::new(1481.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                Tag::new("銀行員"),
+                FunctionalNpc::new(FunctionalNpcRole::Banker, "銀行員"),
+                Banker,
+                VendorPresetHint("Banker".to_string()),
+                vendor_inv,
+            ))
+            .id();
+        let banker_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(banker_merchant);
+
+        handle_use_item(&mut world, sid, 0xE4, banker_serial | 0x8000_0000);
+        let evs = drain_packets(&mut rx);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                UoPacket::OpenBuyWindow { vendor_serial: vs, items }
+                    if *vs == banker_serial && items.len() == 1
+            )),
+            "具備商人資格的銀行員雙擊應開啟 0x74 OpenBuyWindow，實際={evs:?}"
+        );
+        assert!(
+            !evs.iter()
+                .any(|e| matches!(e, UoPacket::ContainerOpen { .. })),
+            "具備商人資格的銀行員雙擊優先開啟商店，不應同次開啟銀行箱，實際={evs:?}"
         );
     }
 

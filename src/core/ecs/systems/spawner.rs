@@ -41,7 +41,7 @@ use crate::core::asset_manager::{
     tile_flags,
 };
 use crate::core::ecs::components::{
-    Item, Mobile, NetworkSync, Player, SummonComponent, Tag, Tamable, Transform,
+    Item, Mobile, NetworkSync, Player, Tag, Transform,
 };
 use crate::core::ecs::systems::combat::{CombatState, CombatStats, Combatant};
 use crate::core::ecs::systems::followers::PetAiState;
@@ -49,16 +49,14 @@ use crate::core::ecs::systems::guards::GuardEntity;
 use crate::core::ecs::systems::healer::HealerComponent;
 use crate::core::ecs::systems::housing::HouseBlockers;
 use crate::core::ecs::systems::monster_ai::{MonsterAiConfig, MonsterAiState};
-use crate::core::ecs::systems::npc::{
-    FunctionalNpc, FunctionalNpcRole, QuestGiverComponent,
-};
+use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
 use crate::core::ecs::systems::region_notice::RegionRegistryResource;
 use crate::core::ecs::systems::ship::ShipBlockers;
-use crate::core::ecs::systems::skill::skill_learning::SkillTrainer;
+use crate::core::ecs::systems::skill::skill_learning::{SkillTrainer, TRAIN_SKILL_CAP};
 use crate::core::ecs::systems::stable::StablemasterComponent;
 use crate::core::ecs::systems::vendor::{
-    VendorPreset, VendorPresetHint, ensure_vendor_inventory_with_preset, insert_vendor_inventory,
-    preset_from_alias,
+    VendorPreset, VendorPresetHint, can_mount_vendor_inventory, ensure_vendor_inventory_with_preset,
+    is_guard_npc_name, is_humanoid_body_type, preset_from_alias,
 };
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
@@ -2026,7 +2024,7 @@ pub fn prune_excess_spawned_entities(world: &mut World) -> usize {
 }
 
 pub(crate) fn is_humanoid_body(body_id: u16) -> bool {
-    matches!(body_id, 400 | 401 | 605 | 606 | 666 | 667)
+    is_humanoid_body_type(body_id)
 }
 
 fn is_hostile_monster_spawn(spawn_id: &str, entry: &SpawnEntry) -> bool {
@@ -2270,41 +2268,50 @@ fn spawn_npc(
         ))
         .id();
 
-    if is_banker_npc(&component.spawn_id, &entry.name) {
+    let display_name = world
+        .get::<Mobile>(npc)
+        .and_then(|mobile| mobile.name_mod.clone())
+        .unwrap_or_else(|| entry.name.clone());
+    let is_guard = is_guard_npc(&component.spawn_id, &entry.name);
+    let is_banker = !is_guard && is_banker_npc(&component.spawn_id, &entry.name);
+    let healer_comp = (!is_guard)
+        .then(|| HealerComponent::from_spawn_hint(&component.spawn_id, &entry.name))
+        .flatten();
+    let is_stablemaster = !is_guard
+        && !is_banker
+        && healer_comp.is_none()
+        && is_stablemaster_npc(&component.spawn_id, &entry.name);
+    let is_trainer = !is_guard
+        && !is_banker
+        && healer_comp.is_none()
+        && !is_stablemaster
+        && is_trainer_npc(&component.spawn_id, &entry.name);
+
+    if is_guard {
+        world.entity_mut(npc).insert((
+            GuardEntity,
+            FunctionalNpc::new(FunctionalNpcRole::Guard, display_name),
+        ));
+    }
+    if is_banker {
         world.entity_mut(npc).insert(Banker);
     }
-
-    // 城鎮商人：刷怪點生成的商人過去完全沒有 `VendorInventoryComponent`，導致玩家在
-    // 商人面前輸入 buy／sell 或雙擊時永遠得到「附近沒有可交易的商人」。此處補掛庫存
-    // 元件與 `FunctionalNpc(Vendor)`，讓語音／雙擊買賣與休眠還原（依 functional_npc
-    // 快照重建庫存）都能生效。
-    if is_human {
-        let display_name = world
-            .get::<Mobile>(npc)
-            .and_then(|mobile| mobile.name_mod.clone())
-            .unwrap_or_else(|| entry.name.clone());
-        let entry_is_vendor = is_vendor_npc(&entry.name);
-        let display_is_vendor =
-            !is_excluded_vendor_npc(&display_name) && is_vendor_npc(&display_name);
-        if !is_excluded_vendor_npc(&entry.name) && (entry_is_vendor || display_is_vendor) {
-            let preset_hint = if entry_is_vendor {
-                entry.name.as_str()
-            } else {
-                display_name.as_str()
-            };
-            let mut entity_mut = world.entity_mut(npc);
-            insert_vendor_inventory(&mut entity_mut, preset_hint);
-            entity_mut.insert(FunctionalNpc::new(FunctionalNpcRole::Vendor, display_name));
-        }
-    }
-
-    // 城鎮與野外治療師需掛載 HealerComponent，才能被治療師感知系統納入復活詢問掃描。
-    if let Some(healer) = crate::core::ecs::systems::healer::HealerComponent::from_spawn_hint(
-        &component.spawn_id,
-        &entry.name,
-    ) {
+    if let Some(healer) = healer_comp {
         world.entity_mut(npc).insert(healer);
     }
+    if is_human && is_stablemaster {
+        world.entity_mut(npc).insert(StablemasterComponent);
+    } else if is_human && is_trainer {
+        world.entity_mut(npc).insert(SkillTrainer {
+            max_skill_level: TRAIN_SKILL_CAP,
+            ..SkillTrainer::default()
+        });
+    }
+
+    // 城鎮商人與專業 NPC（Banker / Healer / Trainer / Stablemaster）：由單一權威
+    // `ensure_spawner_vendor_inventory` 統一判定並掛載 `FunctionalNpc`、非空庫存與
+    // `VendorPresetHint`；守衛／任務 NPC／排除名稱／非類人怪物與動物一律略過。
+    ensure_spawner_vendor_inventory(world, Some(component), npc);
 
     // [T-01-20] 為 Spawner 生成的生物掛載基礎 AI 巡邏／索敵／回歸狀態機
     // `[待確認規格]`：暫以「非人類且非 Banker NPC」預設開啟主動索敵
@@ -2430,56 +2437,58 @@ fn spawn_resource_node(
 
 fn is_banker_npc(spawn_id: &str, name: &str) -> bool {
     let id_lower = spawn_id.to_ascii_lowercase();
-    id_lower.contains("banker") || name.contains("銀行員")
+    let name_lower = name.to_ascii_lowercase();
+    id_lower.contains("banker") || name_lower.contains("banker") || name.contains("銀行員")
 }
 
-/// 明確不得判為可交易商人的 NPC（公會長／銀行員／治療師／訓練師），
-/// 避免雙擊時被商店分支吃掉訓練或銀行入口。
-/// 排除清單為單一權威來源：`vendor::VENDOR_EXCLUSION_KEYWORDS`。
-fn is_excluded_vendor_npc(name: &str) -> bool {
-    crate::core::ecs::systems::vendor::is_excluded_vendor_name(name)
+fn is_guard_npc(spawn_id: &str, name: &str) -> bool {
+    spawn_id.to_ascii_lowercase().contains("guard") || is_guard_npc_name(name)
 }
 
-/// 商人 NPC 判定（供刷怪點生成時掛載 `VendorInventoryComponent`）。
-///
-/// 關鍵詞表不在本檔維護：一律查 `vendor::VENDOR_NAME_RULES` 這張單一權威規則表，
-/// 確保「生成時判定」「名稱→業別映射」「快照 hint 解析」三處永不漂移。
-fn is_vendor_npc(name: &str) -> bool {
-    !is_excluded_vendor_npc(name)
-        && crate::core::ecs::systems::vendor::is_tradeable_vendor_name(name)
+fn is_stablemaster_npc(spawn_id: &str, name: &str) -> bool {
+    let id_lower = spawn_id.to_ascii_lowercase();
+    let name_lower = name.to_ascii_lowercase();
+    id_lower.contains("stablemaster")
+        || id_lower.contains("animaltrainer")
+        || name_lower.contains("stablemaster")
+        || name_lower.contains("animaltrainer")
+        || name_lower.contains("animal trainer")
+        || name.contains("馴獸師")
+        || name.contains("馬廄")
 }
 
-/// 冪等確保既有的商人 NPC（含舊存檔還原或重綁實體）具備 `FunctionalNpc(Vendor)` 與非空
-/// `VendorInventoryComponent`，絕不誤轉警衛／銀行員／訓練師／治療師等非商人實體，亦不
-/// 覆寫既有非空商店庫存或無關 NPC 狀態。
+fn is_trainer_npc(spawn_id: &str, name: &str) -> bool {
+    if is_stablemaster_npc(spawn_id, name) {
+        return false;
+    }
+    let id_lower = spawn_id.to_ascii_lowercase();
+    let name_lower = name.to_ascii_lowercase();
+    id_lower.contains("trainer") || name_lower.contains("trainer") || name.contains("訓練師")
+}
+
+/// 冪等確保合資格 NPC（含 `Vendor`、`Banker`、`Healer`、`Trainer`、`Stablemaster` 與類人城鎮 NPC）
+/// 具備對應 [`FunctionalNpc`]、非空 [`VendorInventoryComponent`] 與 [`VendorPresetHint`]。
+/// 透過 [`vendor::can_mount_vendor_inventory`] 單一權威嚴格排除守衛／任務／玩家／召喚／可馴服／
+/// 排除名稱與非類人怪物或動物，且絕不覆寫既有非空商店庫存。
 pub(crate) fn ensure_spawner_vendor_inventory(
     world: &mut World,
     spawner: Option<&SpawnerComponent>,
     entity: Entity,
 ) -> bool {
+    if !can_mount_vendor_inventory(world, entity) {
+        return false;
+    }
+
     let Ok(entity_ref) = world.get_entity(entity) else {
         return false;
     };
 
-    if entity_ref.contains::<Player>()
-        || entity_ref.contains::<SummonComponent>()
-        || entity_ref.contains::<Tamable>()
-        || entity_ref.contains::<Banker>()
-        || entity_ref.contains::<GuardEntity>()
-        || entity_ref.contains::<HealerComponent>()
-        || entity_ref.contains::<SkillTrainer>()
-        || entity_ref.contains::<QuestGiverComponent>()
-        || entity_ref.contains::<StablemasterComponent>()
-    {
-        return false;
-    }
-
     let existing_fnpc = entity_ref.get::<FunctionalNpc>();
-    if let Some(fnpc) = existing_fnpc
-        && fnpc.role() != FunctionalNpcRole::Vendor
-    {
-        return false;
-    }
+    let existing_role = existing_fnpc.map(FunctionalNpc::role);
+    let has_banker = entity_ref.contains::<Banker>();
+    let has_healer = entity_ref.contains::<HealerComponent>();
+    let has_trainer = entity_ref.contains::<SkillTrainer>();
+    let has_stable = entity_ref.contains::<StablemasterComponent>();
 
     let mobile_name = entity_ref
         .get::<Mobile>()
@@ -2490,47 +2499,47 @@ pub(crate) fn ensure_spawner_vendor_inventory(
     let hint_preset = entity_ref
         .get::<VendorPresetHint>()
         .and_then(|h| VendorPreset::from_str_name(&h.0));
-    let is_human = entity_ref
-        .get::<UoAppearance>()
-        .is_some_and(|a| is_humanoid_body(a.body_type));
-    let needs_fnpc = existing_fnpc.is_none();
-
-    let spawner_vendor_entry = spawner.and_then(|s| {
-        (!s.entries.is_empty() && s.entries.iter().all(|e| is_vendor_npc(&e.name)))
-            .then(|| s.entries[0].name.clone())
+    let spawner_entry_name = spawner.and_then(|s| {
+        (s.entries.len() == 1).then(|| s.entries[0].name.clone())
     });
 
-    if needs_fnpc {
-        if !is_human {
-            return false;
+    let target_role = existing_role.unwrap_or_else(|| {
+        if has_banker {
+            FunctionalNpcRole::Banker
+        } else if has_healer {
+            FunctionalNpcRole::Healer
+        } else if has_trainer {
+            FunctionalNpcRole::Trainer
+        } else if has_stable {
+            FunctionalNpcRole::Stablemaster
+        } else {
+            FunctionalNpcRole::Vendor
         }
-        let excluded_by_own_name = mobile_name.as_deref().is_some_and(is_excluded_vendor_npc)
-            || tag_name.as_deref().is_some_and(is_excluded_vendor_npc);
-        if excluded_by_own_name {
-            return false;
-        }
-        let own_name_is_vendor = mobile_name.as_deref().is_some_and(is_vendor_npc)
-            || tag_name.as_deref().is_some_and(is_vendor_npc);
-        if !own_name_is_vendor && spawner_vendor_entry.is_none() {
-            return false;
-        }
-    }
+    });
 
-    let preset = hint_preset
-        .or_else(|| fnpc_display.as_deref().and_then(preset_from_alias))
-        .or_else(|| mobile_name.as_deref().and_then(preset_from_alias))
-        .or_else(|| tag_name.as_deref().and_then(preset_from_alias))
-        .or_else(|| spawner_vendor_entry.as_deref().and_then(preset_from_alias))
-        .unwrap_or(VendorPreset::Provisioner);
+    let preset = match target_role {
+        FunctionalNpcRole::Banker => hint_preset.unwrap_or(VendorPreset::Banker),
+        FunctionalNpcRole::Healer => hint_preset.unwrap_or(VendorPreset::Healer),
+        FunctionalNpcRole::Trainer => hint_preset.unwrap_or(VendorPreset::Trainer),
+        FunctionalNpcRole::Stablemaster => hint_preset.unwrap_or(VendorPreset::Stablemaster),
+        FunctionalNpcRole::Vendor => hint_preset
+            .or_else(|| fnpc_display.as_deref().and_then(preset_from_alias))
+            .or_else(|| tag_name.as_deref().and_then(preset_from_alias))
+            .or_else(|| spawner_entry_name.as_deref().and_then(preset_from_alias))
+            .or_else(|| mobile_name.as_deref().and_then(preset_from_alias))
+            .unwrap_or(VendorPreset::Provisioner),
+        FunctionalNpcRole::QuestGiver | FunctionalNpcRole::Guard => return false,
+    };
 
+    let needs_fnpc = existing_role.is_none();
     let mut entity_mut = world.entity_mut(entity);
     let mounted = ensure_vendor_inventory_with_preset(&mut entity_mut, preset);
     if needs_fnpc {
         let display_name = mobile_name
             .or(tag_name)
-            .or(spawner_vendor_entry)
+            .or(spawner_entry_name)
             .unwrap_or_else(|| preset.as_str().to_string());
-        entity_mut.insert(FunctionalNpc::new(FunctionalNpcRole::Vendor, display_name));
+        entity_mut.insert(FunctionalNpc::new(target_role, display_name));
     }
     mounted || needs_fnpc
 }
@@ -4258,6 +4267,8 @@ fn random_spawn_delay(component: &SpawnerComponent, rng: &mut impl Rng) -> Durat
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::ecs::components::{SummonComponent, Tamable};
+    use crate::core::ecs::systems::npc::QuestGiverComponent;
 
     #[test]
     fn test_spawn_tile_clear_boundary_contact_top_equals_iz_not_blocked() {
@@ -6506,21 +6517,20 @@ resource_kind = "ore"
     }
 
     #[test]
-    fn spawner_trainers_and_bankers_are_not_vendors() {
-        use crate::core::ecs::systems::vendor::VendorInventoryComponent;
+    fn spawner_professional_npcs_and_unknown_humans_mount_vendor_inventory() {
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorPreset, VendorPresetHint, is_eligible_vendor_entity,
+            is_vendor_tradeable,
+        };
+        use crate::core::item_network::{ITEM_ID_BANK_BOX, ITEM_ID_BANK_CHECK};
 
         let mut world = test_world();
         for (spawn_id, name) in [
-            (
-                "britain_blacksmith_guildmaster_test",
-                "blacksmithguildmaster",
-            ),
-            ("britain_tailor_guildmaster_test", "tailorguildmaster"),
-            ("britain_merchant_guildmaster_test", "merchantguildmaster"),
-            ("britain_fisher_guildmaster_test", "fisherguildmaster"),
             ("britain_banker_test", "銀行員"),
             ("britain_healer_test", "治療師"),
             ("britain_trainer_test", "trainer"),
+            ("britain_stablemaster_test", "stablemaster"),
+            ("britain_unknown_human_test", "Aldric"),
         ] {
             world.spawn((
                 Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
@@ -6530,12 +6540,60 @@ resource_kind = "ore"
         spawner_tick_system(&mut world);
 
         let npcs = spawned_entities(&mut world);
-        assert_eq!(npcs.len(), 7, "七個刷怪點各應生成 1 名 NPC");
+        assert_eq!(npcs.len(), 5, "五個刷怪點各應生成 1 名合格人類 NPC");
+
         for npc in npcs {
+            let tag = world.get::<Tag>(npc).expect("NPC 應有 Tag").0.clone();
+            let fnpc = world
+                .get::<FunctionalNpc>(npc)
+                .expect("合格人類 NPC 應掛載 FunctionalNpc");
+            let inv = world
+                .get::<VendorInventoryComponent>(npc)
+                .unwrap_or_else(|| panic!("NPC「{tag}」應掛載 VendorInventoryComponent"));
+            let hint = world
+                .get::<VendorPresetHint>(npc)
+                .unwrap_or_else(|| panic!("NPC「{tag}」應掛載 VendorPresetHint"));
+            assert!(!inv.for_sale.is_empty(), "NPC「{tag}」商店庫存不可為空");
             assert!(
-                world.get::<VendorInventoryComponent>(npc).is_none(),
-                "訓練師／公會長／銀行員／治療師不得被視為可交易商人"
+                is_eligible_vendor_entity(&world, npc),
+                "NPC「{tag}」應通過 is_eligible_vendor_entity"
             );
+            assert!(
+                is_vendor_tradeable(&world, npc),
+                "NPC「{tag}」應通過 is_vendor_tradeable"
+            );
+
+            match tag.as_str() {
+                "銀行員" => {
+                    assert_eq!(fnpc.role(), FunctionalNpcRole::Banker);
+                    assert!(world.get::<Banker>(npc).is_some());
+                    assert_eq!(hint.0, VendorPreset::Banker.as_str());
+                    assert!(inv.for_sale.iter().any(|e| e.item_id == ITEM_ID_BANK_CHECK));
+                    assert!(inv.for_sale.iter().any(|e| e.item_id == ITEM_ID_BANK_BOX));
+                }
+                "治療師" => {
+                    assert_eq!(fnpc.role(), FunctionalNpcRole::Healer);
+                    assert!(world.get::<HealerComponent>(npc).is_some());
+                    assert_eq!(hint.0, VendorPreset::Healer.as_str());
+                    assert!(inv.for_sale.iter().any(|e| e.item_id == 0x0E21));
+                    assert!(inv.for_sale.iter().any(|e| e.item_id == 0x0F0C));
+                }
+                "trainer" => {
+                    assert_eq!(fnpc.role(), FunctionalNpcRole::Trainer);
+                    assert!(world.get::<SkillTrainer>(npc).is_some());
+                    assert_eq!(hint.0, VendorPreset::Trainer.as_str());
+                }
+                "stablemaster" => {
+                    assert_eq!(fnpc.role(), FunctionalNpcRole::Stablemaster);
+                    assert!(world.get::<StablemasterComponent>(npc).is_some());
+                    assert_eq!(hint.0, VendorPreset::Stablemaster.as_str());
+                }
+                "Aldric" => {
+                    assert_eq!(fnpc.role(), FunctionalNpcRole::Vendor);
+                    assert_eq!(hint.0, VendorPreset::Provisioner.as_str());
+                }
+                other => unreachable!("未預期的測試標籤: {other}"),
+            }
         }
     }
 
@@ -6627,21 +6685,41 @@ resource_kind = "ore"
 
     #[test]
     fn spawner_excluded_merchant_variants_do_not_get_vendor_inventory() {
-        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, is_vendor_tradeable};
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, is_eligible_vendor_entity, is_vendor_tradeable,
+        };
 
-        for (spawn_id, name) in [
-            ("test_alchemist_gm", "alchemistguildmaster"),
-            ("test_gypsy_trainer", "gypsyanimaltrainer"),
-            ("test_goblin_alch", "greengoblinalchemist"),
-            ("test_goblin_alch_title", "Greengoblinalchemist"),
-            ("test_goblin_alch_spaced", "greengoblin alchemist"),
-            ("test_goblin_alch_spaced_title", "Green Goblin Alchemist"),
-            ("test_carpenter_banker", "carpenterbanker"),
+        for (spawn_id, body_id, name) in [
+            ("test_goblin_alch", 400, "greengoblinalchemist"),
+            ("test_goblin_alch_title", 400, "Greengoblinalchemist"),
+            ("test_goblin_alch_spaced", 400, "greengoblin alchemist"),
+            (
+                "test_goblin_alch_spaced_title",
+                400,
+                "Green Goblin Alchemist",
+            ),
+            ("test_evil_mage", 400, "evilmage"),
+            ("test_gypsy_camp", 400, "gypsycamp"),
+            ("test_escortable_mage", 400, "escortablemage"),
+            ("test_wandering_healer", 400, "wanderinghealer"),
+            ("test_blacksmith_guildmaster", 400, "blacksmithguildmaster"),
+            ("test_guildmaster_zh", 400, "公會長"),
+            ("test_guard_en", 400, "guard"),
+            ("test_guard_zh", 400, "城鎮守衛"),
+            ("test_monster_orc", 17, "orc"),
+            ("test_animal_horse", 200, "horse"),
         ] {
             let mut world = test_world();
             world.spawn((
                 Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
-                SpawnerComponent::new(spawn_id, vec![SpawnEntry::creature(400, name)], 1, 3, 0, 0),
+                SpawnerComponent::new(
+                    spawn_id,
+                    vec![SpawnEntry::creature(body_id, name)],
+                    1,
+                    3,
+                    0,
+                    0,
+                ),
             ));
             spawner_tick_system(&mut world);
 
@@ -6650,39 +6728,74 @@ resource_kind = "ore"
                 .expect("刷怪點應生成 NPC");
             assert!(
                 world.get::<VendorInventoryComponent>(npc).is_none(),
-                "排除詞綴 NPC「{name}」不應掛載 VendorInventoryComponent"
+                "排除詞綴／守衛／怪物／動物「{name}」不應掛載 VendorInventoryComponent"
+            );
+            assert!(
+                !is_eligible_vendor_entity(&world, npc),
+                "排除詞綴／守衛／怪物／動物「{name}」不應通過 is_eligible_vendor_entity"
             );
             assert!(
                 !is_vendor_tradeable(&world, npc),
-                "排除詞綴 NPC「{name}」不應通過 is_vendor_tradeable"
+                "排除詞綴／守衛／怪物／動物「{name}」不應通過 is_vendor_tradeable"
             );
         }
 
-        // 正常煉金術師仍應掛載 VendorInventoryComponent 並可交易
+        // Player / Summon / Tamable / QuestGiver / GuardEntity 經 ensure_spawner_vendor_inventory 亦不得掛載
         let mut world = test_world();
-        world.spawn((
-            Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
-            SpawnerComponent::new(
-                "test_normal_alchemist",
-                vec![SpawnEntry::creature(400, "alchemist")],
-                1,
-                3,
-                0,
-                0,
-            ),
-        ));
-        spawner_tick_system(&mut world);
-        let normal_npc = *spawned_entities(&mut world)
-            .first()
-            .expect("刷怪點應生成正常煉金術師 NPC");
-        assert!(
-            world.get::<VendorInventoryComponent>(normal_npc).is_some(),
-            "正常煉金術師應掛載 VendorInventoryComponent"
-        );
-        assert!(
-            is_vendor_tradeable(&world, normal_npc),
-            "正常煉金術師應通過 is_vendor_tradeable"
-        );
+        let owner = world.spawn((Player::default(), UoAppearance { body_type: 400, ..UoAppearance::default() })).id();
+        let summon = world.spawn((SummonComponent::new(1, 1, None, false), UoAppearance { body_type: 400, ..UoAppearance::default() })).id();
+        let tamable = world.spawn((
+            Tamable { tamable: true, min_taming_skill: 50.0, control_slots: 1 },
+            UoAppearance { body_type: 400, ..UoAppearance::default() },
+        )).id();
+        let quest_npc = world.spawn((
+            QuestGiverComponent::new(1),
+            FunctionalNpc::new(FunctionalNpcRole::QuestGiver, "Questor"),
+            UoAppearance { body_type: 400, ..UoAppearance::default() },
+        )).id();
+        let guard = world.spawn((
+            GuardEntity,
+            UoAppearance { body_type: 400, ..UoAppearance::default() },
+        )).id();
+        for blocked in [owner, summon, tamable, quest_npc, guard] {
+            assert!(!ensure_spawner_vendor_inventory(&mut world, None, blocked));
+            assert!(world.get::<VendorInventoryComponent>(blocked).is_none());
+        }
+
+        // 正常煉金術師與鐵匠（不含 guildmaster）仍應掛載 VendorInventoryComponent 並可開店交易
+        for (spawn_id, name) in [
+            ("test_normal_alchemist", "alchemist"),
+            ("test_normal_blacksmith", "blacksmith"),
+        ] {
+            let mut world = test_world();
+            world.spawn((
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                SpawnerComponent::new(
+                    spawn_id,
+                    vec![SpawnEntry::creature(400, name)],
+                    1,
+                    3,
+                    0,
+                    0,
+                ),
+            ));
+            spawner_tick_system(&mut world);
+            let normal_npc = *spawned_entities(&mut world)
+                .first()
+                .unwrap_or_else(|| panic!("刷怪點應生成正常商人 NPC「{name}」"));
+            assert!(
+                world.get::<VendorInventoryComponent>(normal_npc).is_some(),
+                "正常商人「{name}」應掛載 VendorInventoryComponent"
+            );
+            assert!(
+                is_eligible_vendor_entity(&world, normal_npc),
+                "正常商人「{name}」應通過 is_eligible_vendor_entity"
+            );
+            assert!(
+                is_vendor_tradeable(&world, normal_npc),
+                "正常商人「{name}」應通過 is_vendor_tradeable"
+            );
+        }
     }
 
     #[test]

@@ -23,6 +23,7 @@ use crate::core::ecs::components::{
 use crate::core::ecs::systems::ai::{AIController, AIType, Behavior};
 use crate::core::ecs::systems::combat::{CombatState, CombatStats, Combatant};
 use crate::core::ecs::systems::followers::PetAiState;
+use crate::core::ecs::systems::guards::GuardEntity;
 use crate::core::ecs::systems::healer::HealerComponent;
 use crate::core::ecs::systems::housing::HouseBlockers;
 use crate::core::ecs::systems::housing_multi::{HouseComponent, HouseSignComponent};
@@ -32,6 +33,7 @@ use crate::core::ecs::systems::npc::{
     FunctionalNpc, FunctionalNpcRole, NpcEntity, QuestGiverComponent,
 };
 use crate::core::ecs::systems::ship::{ShipComponent, TillermanComponent};
+use crate::core::ecs::systems::skill::skill_learning::{SkillTrainer, TRAIN_SKILL_CAP};
 use crate::core::ecs::systems::spawner::{
     ActiveSpawn, CreatureHabitat, SpawnEquipmentEntry, SpawnedEntityLink, SpawnedNpc,
     SpawnerComponent, attach_npc_equipment, build_varied_humanoid_appearance,
@@ -39,10 +41,11 @@ use crate::core::ecs::systems::spawner::{
     is_humanoid_body, is_spawn_tile_clear, is_water_spawn_tile_clear,
     resolve_effective_spawner_cap,
 };
+use crate::core::ecs::systems::stable::StablemasterComponent;
 use crate::core::ecs::systems::teleport::EntityTeleportedEvent;
 use crate::core::ecs::systems::vendor::{
-    VendorPreset, VendorPresetHint, insert_vendor_inventory, insert_vendor_inventory_for_preset,
-    preset_from_alias,
+    VendorPreset, VendorPresetHint, can_mount_vendor_inventory, insert_vendor_inventory,
+    insert_vendor_inventory_for_preset, preset_from_alias,
 };
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
@@ -869,9 +872,16 @@ fn snapshot_entity_to_dormant_record(
                 role: npc.role().as_str().to_string(),
                 display_name: npc.display_name().to_string(),
                 is_invulnerable: npc.is_invulnerable(),
-                vendor_preset: (npc.role() == FunctionalNpcRole::Vendor)
-                    .then_some(vendor_preset)
-                    .flatten(),
+                vendor_preset: matches!(
+                    npc.role(),
+                    FunctionalNpcRole::Vendor
+                        | FunctionalNpcRole::Banker
+                        | FunctionalNpcRole::Healer
+                        | FunctionalNpcRole::Trainer
+                        | FunctionalNpcRole::Stablemaster
+                )
+                .then_some(vendor_preset)
+                .flatten(),
             });
 
     let quest_giver =
@@ -1218,47 +1228,35 @@ fn restore_dormant_entities(
         if record.payload.is_npc_entity {
             world.entity_mut(entity).insert(NpcEntity);
         }
-        if record.payload.is_banker {
+        let restored_role = record
+            .payload
+            .functional_npc
+            .as_ref()
+            .and_then(|f| str_to_functional_role(&f.role));
+
+        if record.payload.is_banker || restored_role == Some(FunctionalNpcRole::Banker) {
             world.entity_mut(entity).insert(Banker);
         }
         let spawn_hint = record.spawn_id.as_deref().unwrap_or("");
         let mut healer_component =
             HealerComponent::from_spawn_hint(spawn_hint, &record.entity_name);
-        if healer_component.is_none()
-            && record
-                .payload
-                .functional_npc
-                .as_ref()
-                .is_some_and(|f| f.role == "healer")
-        {
+        if healer_component.is_none() && restored_role == Some(FunctionalNpcRole::Healer) {
             healer_component = Some(HealerComponent::default());
         }
         if let Some(healer) = healer_component {
             world.entity_mut(entity).insert(healer);
         }
-        if let Some(fnpc) = &record.payload.functional_npc
-            && let Some(role) = str_to_functional_role(&fnpc.role)
-        {
-            let mut entity_mut = world.entity_mut(entity);
-            entity_mut.insert(
-                FunctionalNpc::new(role, &fnpc.display_name)
-                    .with_invulnerable(fnpc.is_invulnerable),
-            );
-            if role == FunctionalNpcRole::Vendor {
-                let mobile_name_preset = entity_mut
-                    .get::<Mobile>()
-                    .and_then(|m| m.name_mod.as_deref())
-                    .and_then(preset_from_alias);
-                let preset = fnpc
-                    .vendor_preset
-                    .as_deref()
-                    .and_then(VendorPreset::from_str_name)
-                    .or_else(|| preset_from_alias(&fnpc.display_name))
-                    .or(mobile_name_preset)
-                    .or_else(|| preset_from_alias(&record.entity_name))
-                    .unwrap_or(VendorPreset::Provisioner);
-                insert_vendor_inventory_for_preset(&mut entity_mut, preset);
-            }
+        if restored_role == Some(FunctionalNpcRole::Trainer) {
+            world.entity_mut(entity).insert(SkillTrainer {
+                max_skill_level: TRAIN_SKILL_CAP,
+                ..SkillTrainer::default()
+            });
+        }
+        if restored_role == Some(FunctionalNpcRole::Stablemaster) {
+            world.entity_mut(entity).insert(StablemasterComponent);
+        }
+        if restored_role == Some(FunctionalNpcRole::Guard) {
+            world.entity_mut(entity).insert(GuardEntity);
         }
         if let Some(qg) = &record.payload.quest_giver {
             world.entity_mut(entity).insert(
@@ -1272,8 +1270,64 @@ fn restore_dormant_entities(
                 control_slots: t.control_slots.max(1),
             });
         }
+        if let Some(fnpc) = &record.payload.functional_npc
+            && let Some(role) = restored_role
+        {
+            world.entity_mut(entity).insert(
+                FunctionalNpc::new(role, &fnpc.display_name)
+                    .with_invulnerable(fnpc.is_invulnerable),
+            );
+            let preset_opt = match role {
+                FunctionalNpcRole::Banker => Some(
+                    fnpc.vendor_preset
+                        .as_deref()
+                        .and_then(VendorPreset::from_str_name)
+                        .unwrap_or(VendorPreset::Banker),
+                ),
+                FunctionalNpcRole::Healer => Some(
+                    fnpc.vendor_preset
+                        .as_deref()
+                        .and_then(VendorPreset::from_str_name)
+                        .unwrap_or(VendorPreset::Healer),
+                ),
+                FunctionalNpcRole::Trainer => Some(
+                    fnpc.vendor_preset
+                        .as_deref()
+                        .and_then(VendorPreset::from_str_name)
+                        .unwrap_or(VendorPreset::Trainer),
+                ),
+                FunctionalNpcRole::Stablemaster => Some(
+                    fnpc.vendor_preset
+                        .as_deref()
+                        .and_then(VendorPreset::from_str_name)
+                        .unwrap_or(VendorPreset::Stablemaster),
+                ),
+                FunctionalNpcRole::Vendor => {
+                    let mobile_name_preset = world
+                        .get::<Mobile>(entity)
+                        .and_then(|m| m.name_mod.as_deref())
+                        .and_then(preset_from_alias);
+                    Some(
+                        fnpc.vendor_preset
+                            .as_deref()
+                            .and_then(VendorPreset::from_str_name)
+                            .or_else(|| preset_from_alias(&fnpc.display_name))
+                            .or_else(|| preset_from_alias(&record.entity_name))
+                            .or(mobile_name_preset)
+                            .unwrap_or(VendorPreset::Provisioner),
+                    )
+                }
+                FunctionalNpcRole::QuestGiver | FunctionalNpcRole::Guard => None,
+            };
+            if let Some(preset) = preset_opt
+                && can_mount_vendor_inventory(world, entity)
+            {
+                let mut entity_mut = world.entity_mut(entity);
+                insert_vendor_inventory_for_preset(&mut entity_mut, preset);
+            }
+        }
 
-        // 舊存檔安全網：無 functional_npc 快照的類人城鎮商人亦須補齊商人身分與非空庫存
+        // 舊存檔安全網：無 functional_npc 快照的類人城鎮商人／專業 NPC 亦須補齊身分與非空庫存
         ensure_spawner_vendor_inventory(world, None, entity);
 
         // 還原與刷怪器之關聯並回填槽位，防止激活後重複刷怪
@@ -2167,5 +2221,246 @@ mod tests {
                 .amount,
             2
         );
+    }
+
+    #[test]
+    fn restore_mounts_professional_npcs_and_unknown_human_while_blocking_excluded_entities() {
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, is_eligible_vendor_entity, is_vendor_tradeable,
+        };
+        use crate::core::item_network::{ITEM_ID_BANK_BOX, ITEM_ID_BANK_CHECK};
+
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+        let chunk = DormantChunkKey::from_world_pos(0, 1420.0, 1620.0, DEFAULT_ZONE_CHUNK_SIZE);
+
+        let make_record = |id: &str,
+                           name: &str,
+                           body_type: u16,
+                           x: f32,
+                           payload: DormantEntityPayload| {
+            DormantEntityRecord {
+                record_id: id.to_string(),
+                chunk,
+                spawn_id: None,
+                entity_name: name.to_string(),
+                pos_x: x,
+                pos_y: 1620.0,
+                pos_z: 0.0,
+                facing: 0,
+                body_type,
+                hue: 0x0401,
+                notoriety: 1,
+                hit_points: 100,
+                max_hit_points: 100,
+                payload,
+                hibernated_at: 12345,
+            }
+        };
+
+        let records = vec![
+            make_record(
+                "restore_banker",
+                "銀行員",
+                400,
+                1420.0,
+                DormantEntityPayload {
+                    name_mod: Some("Garrick the Banker".to_string()),
+                    is_banker: true,
+                    functional_npc: Some(DormantFunctionalNpcSnapshot {
+                        role: "banker".to_string(),
+                        display_name: "Garrick the Banker".to_string(),
+                        is_invulnerable: true,
+                        vendor_preset: None,
+                    }),
+                    ..DormantEntityPayload::default()
+                },
+            ),
+            make_record(
+                "restore_healer",
+                "治療師",
+                401,
+                1421.0,
+                DormantEntityPayload {
+                    name_mod: Some("Lyra the Healer".to_string()),
+                    functional_npc: Some(DormantFunctionalNpcSnapshot {
+                        role: "healer".to_string(),
+                        display_name: "Lyra the Healer".to_string(),
+                        is_invulnerable: true,
+                        vendor_preset: None,
+                    }),
+                    ..DormantEntityPayload::default()
+                },
+            ),
+            make_record(
+                "restore_trainer",
+                "訓練師",
+                400,
+                1422.0,
+                DormantEntityPayload {
+                    name_mod: Some("Aldric the Trainer".to_string()),
+                    functional_npc: Some(DormantFunctionalNpcSnapshot {
+                        role: "trainer".to_string(),
+                        display_name: "Aldric the Trainer".to_string(),
+                        is_invulnerable: true,
+                        vendor_preset: None,
+                    }),
+                    ..DormantEntityPayload::default()
+                },
+            ),
+            make_record(
+                "restore_stablemaster",
+                "馴獸師",
+                400,
+                1423.0,
+                DormantEntityPayload {
+                    name_mod: Some("Barnaby the Animal Trainer".to_string()),
+                    functional_npc: Some(DormantFunctionalNpcSnapshot {
+                        role: "stablemaster".to_string(),
+                        display_name: "Barnaby the Animal Trainer".to_string(),
+                        is_invulnerable: true,
+                        vendor_preset: None,
+                    }),
+                    ..DormantEntityPayload::default()
+                },
+            ),
+            make_record(
+                "restore_unknown_human",
+                "townsfolk",
+                400,
+                1424.0,
+                DormantEntityPayload {
+                    name_mod: Some("Clara".to_string()),
+                    functional_npc: None,
+                    ..DormantEntityPayload::default()
+                },
+            ),
+            make_record(
+                "restore_wandering_healer",
+                "wanderinghealer",
+                400,
+                1425.0,
+                DormantEntityPayload {
+                    name_mod: Some("wanderinghealer".to_string()),
+                    functional_npc: Some(DormantFunctionalNpcSnapshot {
+                        role: "healer".to_string(),
+                        display_name: "wanderinghealer".to_string(),
+                        is_invulnerable: false,
+                        vendor_preset: None,
+                    }),
+                    ..DormantEntityPayload::default()
+                },
+            ),
+            make_record(
+                "restore_quest_giver",
+                "Questor",
+                400,
+                1426.0,
+                DormantEntityPayload {
+                    name_mod: Some("Questor".to_string()),
+                    functional_npc: Some(DormantFunctionalNpcSnapshot {
+                        role: "quest_giver".to_string(),
+                        display_name: "Questor".to_string(),
+                        is_invulnerable: true,
+                        vendor_preset: None,
+                    }),
+                    quest_giver: Some(DormantQuestGiverSnapshot {
+                        npc_id: 77,
+                        offered_quests: vec!["q1".to_string()],
+                    }),
+                    ..DormantEntityPayload::default()
+                },
+            ),
+            make_record(
+                "restore_guard",
+                "guard",
+                400,
+                1427.0,
+                DormantEntityPayload {
+                    name_mod: Some("Britain Guard".to_string()),
+                    functional_npc: Some(DormantFunctionalNpcSnapshot {
+                        role: "guard".to_string(),
+                        display_name: "Britain Guard".to_string(),
+                        is_invulnerable: true,
+                        vendor_preset: None,
+                    }),
+                    ..DormantEntityPayload::default()
+                },
+            ),
+            make_record(
+                "restore_monster",
+                "orc",
+                17,
+                1428.0,
+                DormantEntityPayload::default(),
+            ),
+            make_record(
+                "restore_tamable",
+                "horse",
+                200,
+                1429.0,
+                DormantEntityPayload {
+                    tamable: Some(DormantTamableSnapshot {
+                        tamable: true,
+                        min_taming_skill: 29.1,
+                        control_slots: 1,
+                    }),
+                    ..DormantEntityPayload::default()
+                },
+            ),
+        ];
+
+        let restored = restore_dormant_entities(&mut world, &records, 4, 8);
+        assert_eq!(restored.len(), 10);
+
+        for (idx, expected_hint, expected_role) in [
+            (0, "Banker", FunctionalNpcRole::Banker),
+            (1, "Healer", FunctionalNpcRole::Healer),
+            (2, "Trainer", FunctionalNpcRole::Trainer),
+            (3, "Stablemaster", FunctionalNpcRole::Stablemaster),
+            (4, "Provisioner", FunctionalNpcRole::Vendor),
+        ] {
+            let ent = restored[idx];
+            let inv = world
+                .get::<VendorInventoryComponent>(ent)
+                .unwrap_or_else(|| panic!("idx={idx} 應掛載商店庫存"));
+            assert!(!inv.for_sale.is_empty(), "idx={idx} 庫存不得為空");
+            assert_eq!(
+                world.get::<VendorPresetHint>(ent).map(|h| h.0.as_str()),
+                Some(expected_hint)
+            );
+            assert_eq!(
+                world.get::<FunctionalNpc>(ent).map(FunctionalNpc::role),
+                Some(expected_role)
+            );
+            assert!(is_eligible_vendor_entity(&world, ent));
+            assert!(is_vendor_tradeable(&world, ent));
+        }
+
+        let banker_inv = world
+            .get::<VendorInventoryComponent>(restored[0])
+            .expect("Banker 應具庫存");
+        assert!(banker_inv.for_sale.iter().any(|e| e.item_id == ITEM_ID_BANK_CHECK));
+        assert!(banker_inv.for_sale.iter().any(|e| e.item_id == ITEM_ID_BANK_BOX));
+        assert!(world.get::<Banker>(restored[0]).is_some());
+
+        let healer_inv = world
+            .get::<VendorInventoryComponent>(restored[1])
+            .expect("Healer 應具庫存");
+        assert!(healer_inv.for_sale.iter().any(|e| e.item_id == 0x0E21));
+        assert!(healer_inv.for_sale.iter().any(|e| e.item_id == 0x0F0C));
+        assert!(world.get::<HealerComponent>(restored[1]).is_some());
+        assert!(world.get::<SkillTrainer>(restored[2]).is_some());
+        assert!(world.get::<StablemasterComponent>(restored[3]).is_some());
+
+        assert!(world.get::<HealerComponent>(restored[5]).is_some());
+        for idx in 5..=9 {
+            let ent = restored[idx];
+            assert!(
+                world.get::<VendorInventoryComponent>(ent).is_none(),
+                "idx={idx} 不得掛載商店庫存"
+            );
+            assert!(!is_vendor_tradeable(&world, ent));
+        }
     }
 }

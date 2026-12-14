@@ -22,7 +22,10 @@ use crate::core::ecs::systems::guards::GuardEntity;
 use crate::core::ecs::systems::healer::HealerComponent;
 use crate::core::ecs::systems::skill::skill_learning::{SkillTrainer, TRAIN_SKILL_CAP};
 use crate::core::ecs::systems::stable::StablemasterComponent;
-use crate::core::ecs::systems::vendor::insert_vendor_inventory;
+use crate::core::ecs::systems::vendor::{
+    VendorPreset, insert_vendor_inventory, insert_vendor_inventory_for_preset,
+};
+use crate::core::item_network::Banker;
 
 // ---------------------------------------------------------------------------
 // 角色分類與基礎實體標記
@@ -258,16 +261,22 @@ pub fn spawn_functional_npc(
         }
         FunctionalNpcRole::Healer => {
             entity_mut.insert(HealerComponent::default());
+            insert_vendor_inventory_for_preset(&mut entity_mut, VendorPreset::Healer);
         }
         FunctionalNpcRole::Trainer => {
             entity_mut.insert(SkillTrainer {
                 max_skill_level: TRAIN_SKILL_CAP,
                 ..SkillTrainer::default()
             });
+            insert_vendor_inventory_for_preset(&mut entity_mut, VendorPreset::Trainer);
         }
-        FunctionalNpcRole::Banker => {}
+        FunctionalNpcRole::Banker => {
+            entity_mut.insert(Banker);
+            insert_vendor_inventory_for_preset(&mut entity_mut, VendorPreset::Banker);
+        }
         FunctionalNpcRole::Stablemaster => {
             entity_mut.insert(StablemasterComponent);
+            insert_vendor_inventory_for_preset(&mut entity_mut, VendorPreset::Stablemaster);
         }
         FunctionalNpcRole::QuestGiver => {
             let npc_id = entity_mut.id().to_bits() as u32;
@@ -846,9 +855,83 @@ mod tests {
             assert!(npc.is_invulnerable());
         }
 
-        // Guard 與 Vendor 應自動掛載既有領域組件
+        // Guard 應掛載守衛標記；Vendor 與 Banker/Healer/Trainer/Stablemaster 應同時掛載專業組件與商店庫存
         assert!(world.entity(guard).contains::<GuardEntity>());
+        assert!(!world.entity(guard).contains::<VendorInventoryComponent>());
         assert!(world.entity(vendor).contains::<VendorInventoryComponent>());
+
+        assert!(world.entity(banker).contains::<Banker>());
+        assert!(world.entity(banker).contains::<VendorInventoryComponent>());
+        assert_eq!(
+            world
+                .entity(banker)
+                .get::<crate::core::ecs::systems::vendor::VendorPresetHint>(),
+            Some(&crate::core::ecs::systems::vendor::VendorPresetHint(
+                "Banker".to_string()
+            ))
+        );
+        assert!(
+            crate::core::ecs::systems::vendor::is_eligible_vendor_entity(&world, banker),
+            "spawn_functional_npc(Banker) 應可開啟商店"
+        );
+        let banker_inv = world
+            .entity(banker)
+            .get::<VendorInventoryComponent>()
+            .expect("Banker 應具備 VendorInventoryComponent");
+        assert!(
+            banker_inv
+                .for_sale
+                .iter()
+                .any(|e| e.item_id == crate::core::item_network::ITEM_ID_BANK_CHECK),
+            "Banker 商店應販售空白支票"
+        );
+        assert!(
+            banker_inv
+                .for_sale
+                .iter()
+                .any(|e| e.item_id == crate::core::item_network::ITEM_ID_BANK_BOX),
+            "Banker 商店應販售銀行箱"
+        );
+
+        assert!(world.entity(trainer).contains::<SkillTrainer>());
+        assert!(world.entity(trainer).contains::<VendorInventoryComponent>());
+        assert!(
+            crate::core::ecs::systems::vendor::is_eligible_vendor_entity(&world, trainer),
+            "spawn_functional_npc(Trainer) 應可開啟商店"
+        );
+
+        assert!(world.entity(healer).contains::<HealerComponent>());
+        assert!(world.entity(healer).contains::<VendorInventoryComponent>());
+        assert!(
+            crate::core::ecs::systems::vendor::is_eligible_vendor_entity(&world, healer),
+            "spawn_functional_npc(Healer) 應可開啟商店"
+        );
+
+        let stablemaster = spawn_functional_npc(
+            &mut world,
+            FunctionalNpcRole::Stablemaster,
+            "Barnaby",
+            Transform::default(),
+        );
+        assert!(world.entity(stablemaster).contains::<StablemasterComponent>());
+        assert!(world.entity(stablemaster).contains::<VendorInventoryComponent>());
+        assert!(
+            crate::core::ecs::systems::vendor::is_eligible_vendor_entity(&world, stablemaster),
+            "spawn_functional_npc(Stablemaster) 應可開啟商店"
+        );
+
+        let quest_giver = spawn_functional_npc(
+            &mut world,
+            FunctionalNpcRole::QuestGiver,
+            "Questor",
+            Transform::default(),
+        );
+        assert!(world.entity(quest_giver).contains::<QuestGiverComponent>());
+        assert!(!world.entity(quest_giver).contains::<VendorInventoryComponent>());
+        assert!(!crate::core::ecs::systems::vendor::is_eligible_vendor_entity(
+            &world,
+            quest_giver
+        ));
     }
 
     #[test]
