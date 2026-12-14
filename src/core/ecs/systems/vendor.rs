@@ -682,10 +682,13 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                 },
             ],
         },
-        // 酒保：酒館飲品與下酒輕食。
-        // 麥酒瓶（0x099F，見 `statics.cfg`）、葡萄酒（0x09C7，見 `statics.cfg`）、培根（0x0977，Cliloc: slab of bacon；見 `statics.cfg`）、
-        // 玻璃水壺（0x0FF6，Cliloc: glass pitcher；見 `statics.cfg` / `cooking.toml` `pitcher_of_water`）、起司（0x097D，見 `statics.cfg`）、
-        // 麵包（0x103B，見 `lore_tests.rs` / Cook）；收購價為售價約 50%（無條件捨去）。
+        // 酒保：酒館飲品與下酒輕食（擴充酒館酒水與輕食貯藏）。
+        // 原有：麥酒瓶（0x099F）、葡萄酒（0x09C7）、培根（0x0977，Cliloc: slab of bacon）、
+        // 玻璃水壺（0x0FF6，Cliloc: glass pitcher）、起司（0x097D，Cliloc: wedge of cheese）、麵包（0x103B，Cliloc: bread loaf）；
+        // 新增（皆經 Cliloc.enu 驗證）：烈酒瓶（0x099B，bottle of liquor）、蘋果酒壺（0x09C8，jug of cider）、
+        // 單杯麥酒（0x09EE，mug of ale）、水壺（0x1F9D，pitcher of water）、麥酒壺（0x1F95，pitcher of ale）、
+        // 葡萄酒壺（0x1F9B，pitcher of wine）、整輪起司（0x097E，wheel of cheese）、蘋果（0x09D0，apple）；
+        // 收購價為售價約 50%（無條件捨去）。
         VendorPreset::Barkeeper => VendorShopConfig {
             preset_name: "Barkeeper".to_string(),
             restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
@@ -738,6 +741,70 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                     max_stock: 20,
                     markup_percent: 0,
                 },
+                VendorForSaleConfig {
+                    item_id: 0x099B, // Bottle of Liquor - 12 gp
+                    weight: 1,
+                    base_price: 12,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09C8, // Jug of Cider - 8 gp
+                    weight: 2,
+                    base_price: 8,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09EE, // Mug of Ale - 5 gp
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 25,
+                    max_stock: 25,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F9D, // Pitcher of Water - 7 gp
+                    weight: 2,
+                    base_price: 7,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F95, // Pitcher of Ale - 11 gp
+                    weight: 2,
+                    base_price: 11,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F9B, // Pitcher of Wine - 15 gp
+                    weight: 2,
+                    base_price: 15,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x097E, // Wheel of Cheese - 10 gp
+                    weight: 2,
+                    base_price: 10,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09D0, // Apple - 3 gp
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 25,
+                    max_stock: 25,
+                    markup_percent: 0,
+                },
             ],
             buy_back: vec![
                 VendorBuyBackConfig {
@@ -764,12 +831,49 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                     item_id: 0x103B, // Bread Loaf - 2 gp
                     unit_price: 2,
                 },
+                VendorBuyBackConfig {
+                    item_id: 0x099B, // Bottle of Liquor - 6 gp
+                    unit_price: 6,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09C8, // Jug of Cider - 4 gp
+                    unit_price: 4,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09EE, // Mug of Ale - 2 gp
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1F9D, // Pitcher of Water - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1F95, // Pitcher of Ale - 5 gp
+                    unit_price: 5,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1F9B, // Pitcher of Wine - 7 gp
+                    unit_price: 7,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x097E, // Wheel of Cheese - 5 gp
+                    unit_price: 5,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09D0, // Apple - 1 gp
+                    unit_price: 1,
+                },
             ],
         },
-        // 侍者：桌邊熟食餐點、烘焙點心與佐餐酒水。
-        // 切塊肋排（0x09F2，Cliloc: cut of ribs；見 `bulk_orders.toml` / `cooking.toml`）、烤羊腿（0x160A，見 `bulk_orders.toml` / `cooking.toml`）、
-        // 香腸（0x09C0，見 `statics.cfg`）、瑪芬（0x09EB，見 `bulk_orders.toml`）、
-        // 派（0x1041，見 `bulk_orders.toml`）、葡萄酒（0x09C7，見 `statics.cfg`）；收購價為售價 50%。
+        // 侍者：桌邊熟食餐點、配菜甜點與佐餐酒水（擴充酒館完整餐點菜單）。
+        // 原有：切塊肋排（0x09F2，Cliloc: cut of ribs）、烤羊腿（0x160A，Cliloc: leg of lamb）、
+        // 香腸（0x09C0，Cliloc: sausage）、瑪芬（0x09EB，Cliloc: muffins）、
+        // 派（0x1041，Cliloc: baked pie）、葡萄酒（0x09C7，Cliloc: bottle of wine）；
+        // 新增（皆經 Cliloc.enu 驗證）：烤鳥肉（0x09B7，cooked bird）、魚排（0x097B，fish steak）、
+        // 煎蛋（0x09B6，fried eggs）、火腿（0x09C9，ham）、烤雞腿（0x1608，chicken leg）、
+        // 燉湯碗（0x1604，bowl of stew）、法式麵包（0x098C，French bread）、蛋糕（0x09E9，cake）、
+        // 餅乾盤（0x160C，plate of cookies）、葡萄酒壺（0x1F9B，pitcher of wine）；
+        // 收購價為售價約 50%（無條件捨去）。
         VendorPreset::Waiter => VendorShopConfig {
             preset_name: "Waiter".to_string(),
             restock_interval_secs: DEFAULT_RESTOCK_INTERVAL_SECS,
@@ -822,6 +926,86 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                     max_stock: 15,
                     markup_percent: 0,
                 },
+                VendorForSaleConfig {
+                    item_id: 0x09B7, // Cooked Bird - 7 gp
+                    weight: 1,
+                    base_price: 7,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x097B, // Fish Steak - 3 gp
+                    weight: 1,
+                    base_price: 3,
+                    initial_stock: 25,
+                    max_stock: 25,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09B6, // Fried Eggs - 5 gp
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09C9, // Ham - 11 gp
+                    weight: 1,
+                    base_price: 11,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1608, // Chicken Leg - 6 gp
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1604, // Bowl of Stew - 9 gp
+                    weight: 1,
+                    base_price: 9,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x098C, // French Bread - 5 gp
+                    weight: 1,
+                    base_price: 5,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x09E9, // Cake - 11 gp
+                    weight: 1,
+                    base_price: 11,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x160C, // Plate of Cookies - 6 gp
+                    weight: 1,
+                    base_price: 6,
+                    initial_stock: 20,
+                    max_stock: 20,
+                    markup_percent: 0,
+                },
+                VendorForSaleConfig {
+                    item_id: 0x1F9B, // Pitcher of Wine - 15 gp
+                    weight: 2,
+                    base_price: 15,
+                    initial_stock: 15,
+                    max_stock: 15,
+                    markup_percent: 0,
+                },
             ],
             buy_back: vec![
                 VendorBuyBackConfig {
@@ -847,6 +1031,46 @@ pub fn default_vendor_config(preset: VendorPreset) -> VendorShopConfig {
                 VendorBuyBackConfig {
                     item_id: 0x09C7, // Bottle of Wine - 5 gp
                     unit_price: 5,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09B7, // Cooked Bird - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x097B, // Fish Steak - 1 gp
+                    unit_price: 1,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09B6, // Fried Eggs - 2 gp
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09C9, // Ham - 5 gp
+                    unit_price: 5,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1608, // Chicken Leg - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1604, // Bowl of Stew - 4 gp
+                    unit_price: 4,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x098C, // French Bread - 2 gp
+                    unit_price: 2,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x09E9, // Cake - 5 gp
+                    unit_price: 5,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x160C, // Plate of Cookies - 3 gp
+                    unit_price: 3,
+                },
+                VendorBuyBackConfig {
+                    item_id: 0x1F9B, // Pitcher of Wine - 7 gp
+                    unit_price: 7,
                 },
             ],
         },
@@ -2796,6 +3020,55 @@ mod tests {
         assert_ne!(waiter.for_sale, cook.for_sale);
         assert_ne!(barkeeper.for_sale, provisioner.for_sale);
         assert_ne!(waiter.for_sale, provisioner.for_sale);
+
+        // 驗證擴充後的酒館菜單數量與關鍵條目（含售價與約 50% 收購價）
+        assert_eq!(barkeeper.for_sale.len(), 14);
+        assert_eq!(barkeeper.buy_prices.len(), 14);
+        assert_eq!(waiter.for_sale.len(), 16);
+        assert_eq!(waiter.buy_prices.len(), 16);
+
+        for (id, price, buy_back) in [
+            (0x099F_u16, 7_u32, 3_u32),
+            (0x099B, 12, 6),
+            (0x09C8, 8, 4),
+            (0x09EE, 5, 2),
+            (0x1F9D, 7, 3),
+            (0x097E, 10, 5),
+        ] {
+            assert!(
+                barkeeper
+                    .for_sale
+                    .iter()
+                    .any(|e| e.item_id == id && e.price == price),
+                "Barkeeper 應販售 0x{id:04X} ({price} gp)"
+            );
+            assert!(
+                barkeeper.buy_prices.contains(&(id, buy_back)),
+                "Barkeeper 應收購 0x{id:04X} ({buy_back} gp)"
+            );
+        }
+
+        for (id, price, buy_back) in [
+            (0x09F2_u16, 12_u32, 6_u32),
+            (0x09B7, 7, 3),
+            (0x097B, 3, 1),
+            (0x09B6, 5, 2),
+            (0x09C9, 11, 5),
+            (0x1604, 9, 4),
+            (0x160C, 6, 3),
+        ] {
+            assert!(
+                waiter
+                    .for_sale
+                    .iter()
+                    .any(|e| e.item_id == id && e.price == price),
+                "Waiter 應販售 0x{id:04X} ({price} gp)"
+            );
+            assert!(
+                waiter.buy_prices.contains(&(id, buy_back)),
+                "Waiter 應收購 0x{id:04X} ({buy_back} gp)"
+            );
+        }
     }
 
     #[test]
