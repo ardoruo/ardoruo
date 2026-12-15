@@ -1581,12 +1581,21 @@ fn sync_single_vendor_shop_layer(
     (input.snapshots.to_vec(), equip_sent, item_sent)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum VendorShopLayerSyncMode {
+    /// 完整同步 `0x1A` 與 `0x1B` 兩層容器與子商品（供 AOI／存檔還原路徑使用）
+    FullLayers,
+    /// 購買視窗前準備：保留 `0x1B` 層容器 `0x2E` 同步，清除客戶端殘留子商品並禁止對 `0x1B` 發送 `0x25`
+    BuyWindowPrepare,
+}
+
 fn sync_validated_vendor_shop_layers_to_session(
     world: &mut World,
     session_id: SessionId,
     player: Entity,
     vendor: Entity,
     links: VendorShopContainers,
+    mode: VendorShopLayerSyncMode,
 ) -> Option<VendorShopSyncOutcome> {
     let Some(vendor_serial) = serial_of(world, vendor).filter(|&s| s != 0) else {
         send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
@@ -1607,12 +1616,16 @@ fn sync_validated_vendor_shop_layers_to_session(
         send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
         return None;
     };
+    let target_restock_snapshots: &[SyncedVendorShopItemSnapshot] = match mode {
+        VendorShopLayerSyncMode::FullLayers => &restock_snapshots,
+        VendorShopLayerSyncMode::BuyWindowPrepare => &[],
+    };
 
     let mut protected_serials =
-        Vec::with_capacity(buy_snapshots.len() + restock_snapshots.len() + 2);
+        Vec::with_capacity(buy_snapshots.len() + target_restock_snapshots.len() + 2);
     protected_serials.push(links.shop_buy_serial);
     protected_serials.push(links.shop_buy_restock_serial);
-    for snap in buy_snapshots.iter().chain(restock_snapshots.iter()) {
+    for snap in buy_snapshots.iter().chain(target_restock_snapshots.iter()) {
         protected_serials.push(snap.serial);
     }
 
@@ -1639,34 +1652,41 @@ fn sync_validated_vendor_shop_layers_to_session(
             None => (None, &[][..], None, &[][..]),
         };
 
-    let (buy_items, buy_equip_sent, buy_item_sent) = sync_single_vendor_shop_layer(
-        world,
-        session_id,
-        ShopLayerSyncInput {
-            vendor_serial,
-            equip_layer: layer::SHOP_BUY,
-            container_entity: links.shop_buy_container,
-            container_serial: links.shop_buy_serial,
-            prev_container_serial: prev_buy_serial,
-            prev_items: prev_buy_items,
-            snapshots: &buy_snapshots,
-            protected_serials: &protected_serials,
-        },
-    );
-    let (restock_items, restock_equip_sent, restock_item_sent) = sync_single_vendor_shop_layer(
-        world,
-        session_id,
-        ShopLayerSyncInput {
-            vendor_serial,
-            equip_layer: layer::SHOP_BUY_RESTOCK,
-            container_entity: links.shop_buy_restock_container,
-            container_serial: links.shop_buy_restock_serial,
-            prev_container_serial: prev_restock_serial,
-            prev_items: prev_restock_items,
-            snapshots: &restock_snapshots,
-            protected_serials: &protected_serials,
-        },
-    );
+    let buy_input = ShopLayerSyncInput {
+        vendor_serial,
+        equip_layer: layer::SHOP_BUY,
+        container_entity: links.shop_buy_container,
+        container_serial: links.shop_buy_serial,
+        prev_container_serial: prev_buy_serial,
+        prev_items: prev_buy_items,
+        snapshots: &buy_snapshots,
+        protected_serials: &protected_serials,
+    };
+    let restock_input = ShopLayerSyncInput {
+        vendor_serial,
+        equip_layer: layer::SHOP_BUY_RESTOCK,
+        container_entity: links.shop_buy_restock_container,
+        container_serial: links.shop_buy_restock_serial,
+        prev_container_serial: prev_restock_serial,
+        prev_items: prev_restock_items,
+        snapshots: target_restock_snapshots,
+        protected_serials: &protected_serials,
+    };
+    let (
+        (buy_items, buy_equip_sent, buy_item_sent),
+        (restock_items, restock_equip_sent, restock_item_sent),
+    ) = match mode {
+        VendorShopLayerSyncMode::FullLayers => (
+            sync_single_vendor_shop_layer(world, session_id, buy_input),
+            sync_single_vendor_shop_layer(world, session_id, restock_input),
+        ),
+        // 先完成 0x1B 的 0x2E／0x1D 清空，再下發 0x1A 的 0x2E／0x25，確保封包類型序為 0x2E -> 0x25 -> 0x3C -> 0x74 -> 0x24
+        VendorShopLayerSyncMode::BuyWindowPrepare => {
+            let restock_res = sync_single_vendor_shop_layer(world, session_id, restock_input);
+            let buy_res = sync_single_vendor_shop_layer(world, session_id, buy_input);
+            (buy_res, restock_res)
+        }
+    };
 
     let new_entry = SyncedVendorShopEntry {
         session_id: session_id.0,
@@ -1737,11 +1757,19 @@ pub fn sync_vendor_shop_containers_to_session(
         send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
         return None;
     };
-    sync_validated_vendor_shop_layers_to_session(world, session_id, player, vendor, links)
+    sync_validated_vendor_shop_layers_to_session(
+        world,
+        session_id,
+        player,
+        vendor,
+        links,
+        VendorShopLayerSyncMode::FullLayers,
+    )
 }
 
 /// 購買前驗證現有層級容器與商品（不自動重建缺失容器）並同步增量；
 /// 若層級容器／商品缺失或不完整，抑制 `0x24`/`0x74`/`0x1D` 並下發回退系統訊息（E3A2b）。
+/// 同時確保 `0x1B` 保留 `0x2E` 容器且客戶端無殘留子商品（以 `0x1D` 清除既有 `0x1B` 子項，不下發 `0x25`）。
 pub fn prepare_vendor_buy_layers_or_fallback(
     world: &mut World,
     session_id: SessionId,
@@ -1759,7 +1787,14 @@ pub fn prepare_vendor_buy_layers_or_fallback(
         send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
         return None;
     }
-    sync_validated_vendor_shop_layers_to_session(world, session_id, player, vendor, links)
+    sync_validated_vendor_shop_layers_to_session(
+        world,
+        session_id,
+        player,
+        vendor,
+        links,
+        VendorShopLayerSyncMode::BuyWindowPrepare,
+    )
 }
 
 /// 依玩家當前會話驗證現有商人購買層級容器與商品；缺失或不完整時下發回退系統訊息（不下發 `0x24`/`0x74`/`0x1D`）。
@@ -1902,7 +1937,7 @@ pub fn try_open_vendor_buy_window_with_options<F, E>(
     }
 }
 
-/// 依 E3A/E3B 規範驗證層容器並下發商人購買視窗（含可選 `0x24` 置於最後）。
+/// 依 E3A/E3B 規範驗證層容器並下發商人購買視窗（預設附加 `0x24` `gump_id=0x0030` 置於最後）。
 pub fn try_open_vendor_buy_window_with<F, E>(
     world: &mut World,
     session_id: SessionId,
@@ -1920,12 +1955,12 @@ pub fn try_open_vendor_buy_window_with<F, E>(
         player,
         vendor,
         vendor_serial,
-        false,
+        true,
         send_pkt,
     );
 }
 
-/// 雙擊商人或直接由 ECS 觸發開啟購買視窗的統一入口。
+/// 雙擊商人或直接由 ECS 觸發開啟購買視窗的統一入口（最後附加 `0x24` `gump_id=0x0030`）。
 pub fn open_vendor_buy_window(
     world: &mut World,
     session_id: SessionId,
@@ -1933,12 +1968,13 @@ pub fn open_vendor_buy_window(
     vendor: Entity,
     vendor_serial: u32,
 ) {
-    try_open_vendor_buy_window_with(
+    try_open_vendor_buy_window_with_options(
         world,
         session_id,
         player,
         vendor,
         vendor_serial,
+        true,
         |w, sid, pkt| {
             send_packet(w, sid, pkt);
             Ok::<(), std::convert::Infallible>(())

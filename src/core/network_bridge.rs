@@ -12354,16 +12354,17 @@ mod tests {
                 )
             })
             .expect("應下發 0x74 OpenBuyWindow");
-        assert!(
-            !buy_evs.iter().any(|e| {
+        let display_pos = buy_evs
+            .iter()
+            .position(|e| {
                 matches!(
                     e,
                     EcsToNetEvent::SendPacket(UoPacket::ContainerOpen { serial, gump_id })
                         if *serial == vendor_serial && *gump_id == VENDOR_BUY_GUMP_ID
                 )
-            }),
-            "v1 預設不應發 0x24（0x74 即可自建 ShopGump）"
-        );
+            })
+            .expect("R1: 語音 buy 預設應發 0x24");
+        assert!(buy_pos < display_pos, "0x24 應在 0x74 之後");
 
         let buy_items = match &buy_evs[buy_pos] {
             EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { items, .. }) => items,
