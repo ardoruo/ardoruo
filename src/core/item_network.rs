@@ -140,7 +140,9 @@ pub mod layer {
     pub const OUTER_TORSO: u8 = 0x16;
     pub const OUTER_LEGS: u8 = 0x17;
     pub const INNER_LEGS: u8 = 0x18;
+    /// 對應 client `ShopBuyRestock` 層（`0x1A`）；僅補註解、保留識別名 `SHOP_BUY` 與原值不變
     pub const SHOP_BUY: u8 = 0x1A;
+    /// 對應 client `ShopBuy` 層（`0x1B`）；僅補註解、保留識別名 `SHOP_BUY_RESTOCK` 與原值不變
     pub const SHOP_BUY_RESTOCK: u8 = 0x1B;
     pub const BANK_BOX: u8 = 0x1D;
 }
