@@ -1102,3 +1102,352 @@ fn test_cardg_voice_buy_clears_0x1b_and_sends_0x24_last() {
         "語音 buy 0x24 應只產出 3 欄正確價格且無 NRE"
     );
 }
+
+fn spawn_cardh_sample_vendor(world: &mut World) -> (Entity, u32, VendorShopContainers, Vec<u32>) {
+    use ardor_uo::core::ecs::systems::vendor::collect_active_shop_layer_items;
+
+    let samples = [
+        (7431u32, 7028u16, 123u32),
+        (7432u32, 5049u16, 55u32),
+        (7433u32, 3921u16, 21u32),
+    ];
+    let mut inv = VendorInventoryComponent::new();
+    for (serial, item_id, price) in samples {
+        inv.for_sale.push(VendorListEntry {
+            item_serial: serial,
+            item_id,
+            amount: 5,
+            weight: 1,
+            price,
+        });
+        inv.max_stocks.insert(serial, 10);
+    }
+
+    let vendor = world
+        .spawn((
+            Transform::new(Vec3::new(1496.0, 1628.0, 0.0), 0, 0),
+            Mobile::default(),
+            UoAppearance {
+                body_type: 400,
+                ..Default::default()
+            },
+            Tag::new("Blacksmith"),
+            inv,
+        ))
+        .id();
+    let vendor_serial = world
+        .resource_mut::<EntityMappingManager>()
+        .register_entity(vendor);
+    let links = ensure_vendor_shop_containers(world, vendor)
+        .expect("應建立商人 0x1A/0x1B 層容器");
+    let restock_serials: Vec<u32> = {
+        let restock_entities =
+            collect_active_shop_layer_items(world, vendor, layer::SHOP_BUY_RESTOCK);
+        let mapping = world.resource::<EntityMappingManager>();
+        restock_entities
+            .into_iter()
+            .map(|ent| mapping.get_serial(ent).expect("0x1B 子商品應有序號"))
+            .collect()
+    };
+    assert_eq!(restock_serials.len(), 3);
+    (vendor, vendor_serial, links, restock_serials)
+}
+
+fn collect_send_packets(rx: &mut mpsc::Receiver<EcsToNetEvent>) -> Vec<UoPacket> {
+    drain_events(rx)
+        .into_iter()
+        .filter_map(|e| match e {
+            EcsToNetEvent::SendPacket(pkt) => Some(pkt),
+            _ => None,
+        })
+        .collect()
+}
+
+fn collect_deleted_serials_sorted(pkts: &[UoPacket]) -> Vec<u32> {
+    let mut deleted: Vec<u32> = pkts
+        .iter()
+        .filter_map(|p| match p {
+            UoPacket::DeleteObject { serial } => Some(*serial),
+            _ => None,
+        })
+        .collect();
+    deleted.sort_unstable();
+    deleted
+}
+
+fn assert_buy_window_packets_and_0x1d_order(
+    pkts: &[UoPacket],
+    vendor_serial: u32,
+    links: &VendorShopContainers,
+    expected_restock_deletes: &[u32],
+) {
+    assert!(
+        !pkts.iter().any(|p| matches!(
+            p,
+            UoPacket::AddToContainer(info) if info.container == links.shop_buy_restock_serial
+        )),
+        "0x1B 永不得接收 0x25 AddToContainer"
+    );
+
+    let raw_deletes: Vec<u32> = pkts
+        .iter()
+        .filter_map(|p| match p {
+            UoPacket::DeleteObject { serial } => Some(*serial),
+            _ => None,
+        })
+        .collect();
+    let mut expected_sorted = expected_restock_deletes.to_vec();
+    expected_sorted.sort_unstable();
+    let mut actual_sorted = raw_deletes.clone();
+    actual_sorted.sort_unstable();
+    assert_eq!(
+        actual_sorted, expected_sorted,
+        "必須精確對當前 ECS 0x1B 子商品下發去重後的 0x1D"
+    );
+    assert_eq!(
+        raw_deletes.len(),
+        expected_sorted.len(),
+        "0x1D 不得出現重複序號"
+    );
+
+    let max_del_idx = pkts
+        .iter()
+        .rposition(|p| matches!(p, UoPacket::DeleteObject { .. }))
+        .expect("應下發 0x1D");
+    let content_idx = pkts
+        .iter()
+        .position(|p| matches!(p, UoPacket::ContainerContent { .. }))
+        .expect("應下發 0x3C");
+    let buy_idx = pkts
+        .iter()
+        .position(|p| matches!(p, UoPacket::OpenBuyWindow { .. }))
+        .expect("應下發 0x74");
+    let display_idx = pkts
+        .iter()
+        .position(|p| {
+            matches!(
+                p,
+                UoPacket::ContainerOpen { serial, gump_id }
+                    if *serial == vendor_serial && *gump_id == VENDOR_BUY_GUMP_ID
+            )
+        })
+        .expect("應下發 0x24");
+
+    assert!(
+        max_del_idx < content_idx && content_idx < buy_idx && buy_idx < display_idx,
+        "0x1D 必須嚴格早於 0x3C -> 0x74 -> 0x24"
+    );
+    assert_eq!(display_idx, pkts.len() - 1, "0x24 必須置於最後");
+    assert_eq!(
+        pkts.iter()
+            .filter(|p| matches!(p, UoPacket::ContainerOpen { .. }))
+            .count(),
+        1,
+        "不得重複下發 0x24（no double gump）"
+    );
+    match &pkts[buy_idx] {
+        UoPacket::OpenBuyWindow {
+            container_serial,
+            items,
+        } => {
+            assert_eq!(*container_serial, links.shop_buy_serial);
+            assert_eq!(
+                items.iter().map(|e| e.price).collect::<Vec<_>>(),
+                vec![21, 55, 123]
+            );
+        }
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn test_cardh_no_sync_state_emits_0x1d_for_ecs_0x1b_children_and_keeps_0x1a_sync() {
+    use ardor_uo::core::ecs::components::VendorShopSyncState;
+
+    let (mut world, sender) = setup_world();
+    let (sid, player, _bp, mut rx) =
+        spawn_player_with_backpack(&mut world, &sender, 0xFB, 1495, 1628);
+    drain_events(&mut rx);
+
+    let (vendor, vendor_serial, links, restock_serials) = spawn_cardh_sample_vendor(&mut world);
+    assert!(
+        world.get::<VendorShopSyncState>(player).is_none(),
+        "登入無 AOI 進入前不應存在 VendorShopSyncState"
+    );
+
+    // 1. 無 VendorShopSyncState 直接雙擊購買：仍須對 ECS 0x1B 子商品下發 0x1D，並首次同步 0x1A 0x25
+    handle_use_item(&mut world, sid, 0xFB, vendor_serial | 0x8000_0000);
+    let pkts = collect_send_packets(&mut rx);
+    assert_buy_window_packets_and_0x1d_order(&pkts, vendor_serial, &links, &restock_serials);
+    assert_eq!(
+        pkts.iter()
+            .filter(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info) if info.container == links.shop_buy_serial
+            ))
+            .count(),
+        3,
+        "首次同步 0x1A 仍必須發送 3 筆 0x25"
+    );
+
+    // 即使客戶端先前已殘留 0x1B 容器與這 3 筆子商品，無 VendorShopSyncState 的伺服器封包亦能清空 0x1B 並開出 3 欄
+    let mut stale_client = SimulatedClientBuyState::default();
+    stale_client.apply(&UoPacket::EquipUpdate {
+        item_serial: links.shop_buy_restock_serial,
+        item_id: ITEM_ID_VENDOR_SHOP_CONTAINER,
+        layer: layer::SHOP_BUY_RESTOCK,
+        parent_serial: vendor_serial,
+        hue: 0,
+    });
+    for &r_serial in &restock_serials {
+        stale_client.apply(&UoPacket::AddToContainer(
+            ardor_uo::network::codec::ContainerItemInfo {
+                serial: r_serial,
+                item_id: 7028,
+                amount: 10,
+                x: 1,
+                y: 20,
+                container: links.shop_buy_restock_serial,
+                hue: 0,
+            },
+        ));
+    }
+    let mut fresh_client = SimulatedClientBuyState::default();
+    for pkt in &pkts {
+        stale_client.apply(pkt);
+        fresh_client.apply(pkt);
+    }
+    for client in [&stale_client, &fresh_client] {
+        assert_eq!(
+            client
+                .container_items
+                .get(&links.shop_buy_restock_serial)
+                .map(Vec::len),
+            Some(0),
+            "0x1B 必須為空"
+        );
+        assert_eq!(
+            client.gump_opens,
+            vec![Ok(vec![(7028, 123), (5049, 55), (3921, 21)])],
+            "應僅產出 3 欄正確價格且無 NRE"
+        );
+    }
+
+    // 2. 移除 VendorShopSyncState 後改用語音 buy：同樣發射 0x1D、補齊 0x1A 0x25 且 0x1B 保持空
+    world.entity_mut(player).remove::<VendorShopSyncState>();
+    sender
+        .try_send(NetToEcsCommand::PlayerSpeech {
+            session_id: sid,
+            speaker_serial: 0xFB,
+            speech_type: 0,
+            hue: 0x34,
+            font: 3,
+            language: String::new(),
+            text: "buy".to_string(),
+            keywords: Vec::new(),
+            unicode: false,
+        })
+        .expect("發送 voice buy 失敗");
+    process_network_commands_in_world(&mut world);
+    let voice_pkts = collect_send_packets(&mut rx);
+    assert_buy_window_packets_and_0x1d_order(&voice_pkts, vendor_serial, &links, &restock_serials);
+    assert_eq!(
+        voice_pkts
+            .iter()
+            .filter(|p| matches!(
+                p,
+                UoPacket::AddToContainer(info) if info.container == links.shop_buy_serial
+            ))
+            .count(),
+        3
+    );
+    let _ = vendor;
+}
+
+#[test]
+fn test_cardh_consecutive_buys_emit_idempotent_0x1d_and_keep_0x1b_empty() {
+    use ardor_uo::core::item_network::sync_vendor_shop_containers_to_player;
+
+    let (mut world, sender) = setup_world();
+    let (sid, player, _bp, mut rx) =
+        spawn_player_with_backpack(&mut world, &sender, 0xFC, 1495, 1628);
+    drain_events(&mut rx);
+
+    let (vendor, vendor_serial, links, restock_serials) = spawn_cardh_sample_vendor(&mut world);
+
+    // 先以 FullLayers 完整同步（模擬 AOI 進入，使客戶端 0x1B 持有 3 筆子商品）
+    let pre_sync = sync_vendor_shop_containers_to_player(&mut world, player, vendor)
+        .expect("FullLayers 同步應成功");
+    assert_eq!(pre_sync.item_packets_sent, 6);
+    let pre_pkts = collect_send_packets(&mut rx);
+    let mut client = SimulatedClientBuyState::default();
+    for pkt in &pre_pkts {
+        client.apply(pkt);
+    }
+    assert_eq!(
+        client
+            .container_items
+            .get(&links.shop_buy_restock_serial)
+            .map(Vec::len),
+        Some(3)
+    );
+
+    // 第一次購買（雙擊）：發出 0x1D 清空 0x1B
+    handle_use_item(&mut world, sid, 0xFC, vendor_serial | 0x8000_0000);
+    let first_pkts = collect_send_packets(&mut rx);
+    assert_buy_window_packets_and_0x1d_order(&first_pkts, vendor_serial, &links, &restock_serials);
+    let first_deletes = collect_deleted_serials_sorted(&first_pkts);
+    for pkt in &first_pkts {
+        client.apply(pkt);
+    }
+    assert_eq!(
+        client
+            .container_items
+            .get(&links.shop_buy_restock_serial)
+            .map(Vec::len),
+        Some(0),
+        "第一次購買後 0x1B 必須為空"
+    );
+
+    // 第二次購買（連續語音 buy）：VendorShopSyncState.restock_items 已空，仍須發出等冪 0x1D 集合且 0x1B 維持空
+    sender
+        .try_send(NetToEcsCommand::PlayerSpeech {
+            session_id: sid,
+            speaker_serial: 0xFC,
+            speech_type: 0,
+            hue: 0x34,
+            font: 3,
+            language: String::new(),
+            text: "buy".to_string(),
+            keywords: Vec::new(),
+            unicode: false,
+        })
+        .expect("發送 voice buy 失敗");
+    process_network_commands_in_world(&mut world);
+    let second_pkts = collect_send_packets(&mut rx);
+    assert_buy_window_packets_and_0x1d_order(&second_pkts, vendor_serial, &links, &restock_serials);
+    let second_deletes = collect_deleted_serials_sorted(&second_pkts);
+    assert_eq!(
+        second_deletes, first_deletes,
+        "連續購買發出的 0x1D 序號集合必須相等（冪等）"
+    );
+    for pkt in &second_pkts {
+        client.apply(pkt);
+    }
+    assert_eq!(
+        client
+            .container_items
+            .get(&links.shop_buy_restock_serial)
+            .map(Vec::len),
+        Some(0),
+        "第二次購買後 0x1B 亦必須維持空"
+    );
+    assert_eq!(
+        client.gump_opens,
+        vec![
+            Ok(vec![(7028, 123), (5049, 55), (3921, 21)]),
+            Ok(vec![(7028, 123), (5049, 55), (3921, 21)]),
+        ],
+        "連續購買兩次皆應只產出 3 欄正確價格且無 NRE"
+    );
+}
