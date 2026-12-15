@@ -16630,7 +16630,7 @@ mod tests {
             _ => unreachable!(),
         }
 
-        // 0x74 與 0x25 逆序鏡像 + 編碼位元組（container_serial + price + descLen+1 incl NUL）驗證
+        // 0x74 與 0x25 逆序鏡像 + 編碼位元組（container_serial + price + nameLen=len(desc)，無 NUL）驗證
         match &pkts[buy_list_idx] {
             UoPacket::OpenBuyWindow {
                 container_serial,
@@ -16662,13 +16662,12 @@ mod tests {
                 assert_eq!(wire[0], 0x74);
                 assert_eq!(&wire[3..7], &links.shop_buy_serial.to_be_bytes());
                 assert_eq!(wire[7], 3);
-                // 每筆固定為 price(4) + nameLen(1 == 0+1) + NUL(0x00) = 6 bytes
-                assert_eq!(wire.len(), 8 + 3 * 6);
+                // 每筆固定為 price(4) + nameLen(1 == len(desc) = 0，無 NUL) = 5 bytes
+                assert_eq!(wire.len(), 8 + 3 * 5);
                 for (i, sample) in samples.iter().rev().enumerate() {
-                    let off = 8 + i * 6;
+                    let off = 8 + i * 5;
                     assert_eq!(&wire[off..off + 4], &(sample.3 as i32).to_be_bytes());
-                    assert_eq!(wire[off + 4], 1, "nameLen 必須含 NUL 終止符 (desc.len()+1)");
-                    assert_eq!(wire[off + 5], 0x00);
+                    assert_eq!(wire[off + 4], 0, "nameLen 必須等於 desc.len()（無 NUL 終止符）");
                 }
             }
             _ => unreachable!(),
