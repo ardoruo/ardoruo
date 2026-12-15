@@ -648,11 +648,11 @@ impl SimulatedClientBuyState {
                 self.container_items.entry(*item_serial).or_default();
             }
             UoPacket::AddToContainer(info) => {
-                // ClassicUO 對非 0x2AF8 容器（含 0x0E75）以頭插建置串列
+                // ClassicUO 對非 0x2AF8 容器（含 0x0E75）以尾插 PushToBack 建置串列
                 self.container_items
                     .entry(info.container)
                     .or_default()
-                    .insert(0, info.clone());
+                    .push(info.clone());
             }
             UoPacket::ContainerContent { items } => {
                 // 0x3C 只有在 items 非空時才能辨識 items[0].container；空 0x3C 無 container_serial
@@ -812,9 +812,9 @@ fn test_cardg_0x1b_restock_cleared_before_0x24_yields_exact_3_columns_and_prices
             (7028, 123),
             (5049, 55),
             (3921, 21),
-            (7028, 0),
-            (5049, 0),
             (3921, 0),
+            (5049, 0),
+            (7028, 0),
         ])],
         "未清空 0x1B 且空 0x3C 無法清特定容器時，0x24 會產出 6 欄（含 3 筆 0 元 restock）"
     );
