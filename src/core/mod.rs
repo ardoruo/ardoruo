@@ -1,6 +1,7 @@
 pub mod ai_download;
 pub mod ai_model_runtime;
 pub mod asset_manager;
+pub mod context_menu;
 pub mod crafting;
 pub mod crafting_ecs;
 pub mod ecs;

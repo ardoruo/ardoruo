@@ -47,6 +47,9 @@ use crate::core::ecs::systems::movement::{Direction, Movement};
 use crate::core::ecs::systems::npc::FunctionalNpc;
 use crate::core::ecs::systems::persistence_system::PersistenceSystem;
 use crate::core::ecs::systems::resurrection_fee::ResurrectionQuota;
+use crate::core::context_menu::{
+    self, ContextMenuAction, EXTENDED_CMD_CONTEXT_MENU_REQUEST, EXTENDED_CMD_CONTEXT_MENU_SELECT,
+};
 use crate::core::ecs::systems::skill::skill_learning::{
     PendingTrainRequest, TrainRequest, parse_train_command,
 };
@@ -7276,6 +7279,24 @@ fn handle_player_extended_command_in_world(
             // 0xBF 0x0006：組隊邀請、接受／拒絕、退出／踢除與成員表同步。
             party::handle_party_command(world, session_id, player_serial, payload);
         }
+        EXTENDED_CMD_CONTEXT_MENU_REQUEST => {
+            handle_context_menu_request_in_world(
+                world,
+                session_id,
+                player_serial,
+                player_entity,
+                payload,
+            );
+        }
+        EXTENDED_CMD_CONTEXT_MENU_SELECT => {
+            handle_context_menu_select_in_world(
+                world,
+                session_id,
+                player_serial,
+                player_entity,
+                payload,
+            );
+        }
         EXTENDED_CMD_STAT_LOCK_CHANGE => {
             // 0xBF 0x001A：客戶端調整三圍鎖定（stat: 0=Str, 1=Dex, 2=Int；lock: 0=Up, 1=Down, 2=Locked）。
             if payload.len() < 2 {
@@ -7322,6 +7343,140 @@ fn handle_player_extended_command_in_world(
             debug!(
                 "🔇 忽略未處理的 0xBF ExtendedCommand subcommand=0x{:04X}",
                 other
+            );
+        }
+    }
+}
+
+fn resolve_context_menu_target(
+    world: &World,
+    player_entity: Entity,
+    target_serial: u32,
+) -> Option<Entity> {
+    let target_entity = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|mapping| mapping.get_entity(target_serial))?;
+    if !context_menu::is_eligible_context_menu_npc(world, player_entity, target_entity) {
+        return None;
+    }
+    if !is_entity_visible_to_player(world, player_entity, target_entity) {
+        return None;
+    }
+    Some(target_entity)
+}
+
+fn handle_context_menu_request_in_world(
+    world: &mut World,
+    session_id: SessionId,
+    player_serial: u32,
+    player_entity: Entity,
+    payload: &[u8],
+) {
+    let Some(target_serial) = context_menu::parse_context_menu_request_payload(payload) else {
+        warn!(
+            "⚠️ 丟棄過短的 0xBF 0x0013 ContextMenuRequest（會話 {} serial=0x{:08X}）",
+            session_id, player_serial
+        );
+        return;
+    };
+    let Some(target_entity) = resolve_context_menu_target(world, player_entity, target_serial)
+    else {
+        return;
+    };
+    let entries = context_menu::build_context_menu_entries(world, player_entity, target_entity);
+    let packet = context_menu::build_context_menu_packet(target_serial, &entries);
+    send_packet_to_session(world, session_id, packet);
+}
+
+fn handle_context_menu_select_in_world(
+    world: &mut World,
+    session_id: SessionId,
+    player_serial: u32,
+    player_entity: Entity,
+    payload: &[u8],
+) {
+    let Some((target_serial, index)) = context_menu::parse_context_menu_select_payload(payload)
+    else {
+        warn!(
+            "⚠️ 丟棄過短的 0xBF 0x0015 ContextMenuSelect（會話 {} serial=0x{:08X}）",
+            session_id, player_serial
+        );
+        return;
+    };
+    let Some(target_entity) = resolve_context_menu_target(world, player_entity, target_serial)
+    else {
+        return;
+    };
+    let entries = context_menu::build_context_menu_entries(world, player_entity, target_entity);
+    let Some(entry) = entries.get(usize::from(index)) else {
+        debug!(
+            "⚠️ 忽略越界的 0xBF 0x0015 選單索引 {}（target=0x{:08X}）",
+            index, target_serial
+        );
+        return;
+    };
+    if !entry.is_enabled() {
+        send_sys_message(world, session_id, "目前無法使用該選項。");
+        return;
+    }
+    if !entry.is_in_range() {
+        send_sys_message(world, session_id, "距離太遠，無法使用該選項。");
+        return;
+    }
+
+    match entry.action() {
+        ContextMenuAction::Talk => {
+            crate::core::item_network::handle_use_item(
+                world,
+                session_id,
+                player_serial,
+                target_serial,
+            );
+        }
+        ContextMenuAction::Buy | ContextMenuAction::Sell => {
+            let Some(pos) = world.get::<Transform>(player_entity).map(|t| {
+                (
+                    t.position.x.round() as i32,
+                    t.position.y.round() as i32,
+                    t.map_id,
+                )
+            }) else {
+                send_sys_message(world, session_id, "無法取得角色位置。");
+                return;
+            };
+            let cmd = if entry.action() == ContextMenuAction::Buy {
+                VendorCommand::Buy
+            } else {
+                VendorCommand::Sell
+            };
+            handle_vendor_command_in_world(world, session_id, player_entity, player_serial, pos, cmd);
+        }
+        ContextMenuAction::OpenBank => {
+            open_bank_box_for_session(world, session_id, player_entity, player_serial);
+        }
+        ContextMenuAction::Quest => {
+            let _ = crate::core::ecs::systems::quest_gump::open_quest_giver_gump(
+                world,
+                session_id,
+                player_entity,
+                target_entity,
+            );
+        }
+        ContextMenuAction::Train => {
+            context_menu::trigger_trainer_context_action(
+                world,
+                session_id,
+                player_entity,
+                player_serial,
+                target_entity,
+            );
+        }
+        ContextMenuAction::Heal => {
+            context_menu::trigger_healer_context_action(
+                world,
+                session_id,
+                player_entity,
+                target_entity,
             );
         }
     }
