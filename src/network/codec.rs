@@ -584,11 +584,11 @@ pub enum UoPacket {
     },
     /// 伺服器：開啟商人買入視窗／販售清單 (`0x74`，變長)
     ///
-    /// 版面：`id(1) + vendor_serial(4) + item_count(2)`，每筆條目 `serial(4) + item_id(2) +
-    /// amount(2) + weight(2) + price(4)` = 14 bytes。
+    /// 版面：`id(1) + len(2) + container_serial(4) + item_count(1)`，
+    /// 每筆條目 `price(4, i32) + desc_len_plus_1(1) + ascii_desc + nul(1)`。
     OpenBuyWindow {
-        vendor_serial: u32,
-        items: Vec<VendorListEntry>,
+        container_serial: u32,
+        items: Vec<VendorBuyEntry>,
     },
     /// 伺服器：商人出售（收購）清單 (`0x9E`，變長；版面與 `0x74` 相同)
     VendorSellList {
@@ -735,7 +735,7 @@ impl ContainerItemInfo {
     }
 }
 
-/// 商人物品清單條目（`0x74 OpenBuyWindow` 與 `0x9E VendorSellList` 共用）
+/// 商人物品清單條目（`0x9E VendorSellList` 使用）
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VendorListEntry {
     pub item_serial: u32,
@@ -743,6 +743,13 @@ pub struct VendorListEntry {
     pub amount: u16,
     pub weight: u16,
     pub price: u32,
+}
+
+/// 商人買入視窗清單條目（`0x74 OpenBuyWindow` 專用）
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VendorBuyEntry {
+    pub price: i32,
+    pub desc: String,
 }
 
 /// 買入請求條目（`0x3B BuyItems`）
@@ -3314,32 +3321,56 @@ impl Encoder<UoPacket> for UoCodec {
                 }
             },
             UoPacket::OpenBuyWindow {
-                vendor_serial,
+                container_serial,
                 items,
             } => {
-                // 0x74 OpenBuyWindow：id(1)+len(2)+vendor_serial(4)+count(2)
-                //           + 每筆 item_serial(4)+item_id(2)+amount(2)+weight(2)+price(4) = 14
-                let entry_count = items.len();
-                let payload_len = entry_count.checked_mul(14).ok_or(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "0x74 物品數過多",
-                ))?;
-                let total_len = 9usize
-                    .checked_add(payload_len)
-                    .ok_or(io::Error::new(io::ErrorKind::InvalidInput, "0x74 長度溢位"))?;
-                let total_len = u16::try_from(total_len).map_err(|_| {
-                    io::Error::new(io::ErrorKind::InvalidInput, "0x74 長度超過 u16")
+                // 0x74 VendorBuyList：id(1)+len(2)+container_serial(4)+count(1)
+                //   + 每筆 price(4, i32) + desc_len_plus_1(1) + ascii_desc + nul(1)
+                let item_count = u8::try_from(items.len()).map_err(|_| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "0x74 物品數超過 u8")
                 })?;
+                let mut payload_len = 0usize;
+                for it in &items {
+                    if !it.desc.is_ascii() || it.desc.as_bytes().contains(&0) {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidInput,
+                            "0x74 商品描述須為無 NUL ASCII 字串",
+                        ));
+                    }
+                    let desc_wire_len = it
+                        .desc
+                        .len()
+                        .checked_add(1)
+                        .and_then(|n| u8::try_from(n).ok())
+                        .ok_or_else(|| {
+                            io::Error::new(
+                                io::ErrorKind::InvalidInput,
+                                "0x74 商品描述長度超過 u8",
+                            )
+                        })?;
+                    let entry_len = 5usize
+                        .checked_add(usize::from(desc_wire_len))
+                        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "0x74 條目長度溢位"))?;
+                    payload_len = payload_len
+                        .checked_add(entry_len)
+                        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "0x74 長度溢位"))?;
+                }
+                let total_len = 8usize
+                    .checked_add(payload_len)
+                    .and_then(|n| u16::try_from(n).ok())
+                    .ok_or_else(|| {
+                        io::Error::new(io::ErrorKind::InvalidInput, "0x74 長度超過 u16")
+                    })?;
                 dst.put_u8(0x74);
                 dst.put_u16(total_len);
-                dst.put_u32(vendor_serial);
-                dst.put_u16(items.len() as u16);
+                dst.put_u32(container_serial);
+                dst.put_u8(item_count);
                 for it in items {
-                    dst.put_u32(it.item_serial);
-                    dst.put_u16(it.item_id);
-                    dst.put_u16(it.amount);
-                    dst.put_u16(it.weight);
-                    dst.put_u32(it.price);
+                    let desc_wire_len = (it.desc.len() + 1) as u8;
+                    dst.put_i32(it.price);
+                    dst.put_u8(desc_wire_len);
+                    dst.put_slice(it.desc.as_bytes());
+                    dst.put_u8(0);
                 }
             }
             UoPacket::VendorSellList {
@@ -6876,26 +6907,37 @@ mod logout_disconnect_codec_tests {
     #[test]
     fn test_encode_decode_open_buy_window_0x74() {
         let packet = UoPacket::OpenBuyWindow {
-            vendor_serial: 0x00_01_02_03,
-            items: vec![VendorListEntry {
-                item_serial: 0x04_05_06_07,
-                item_id: 0x12_34,
-                amount: 5,
-                weight: 10,
-                price: 100,
-            }],
+            container_serial: 0x40_01_02_03,
+            items: vec![
+                VendorBuyEntry {
+                    price: 100,
+                    desc: String::new(),
+                },
+                VendorBuyEntry {
+                    price: 25,
+                    desc: "Bread".to_string(),
+                },
+            ],
         };
         let mut dst = BytesMut::new();
         let mut encoder = UoCodec::new();
         encoder
-            .encode(packet.clone(), &mut dst)
+            .encode(packet, &mut dst)
             .expect("編碼應成功");
-        // 0x74：opcode(1)+len(2)+vendor_serial(4)+count(2)+entry(14) = 23
+        // 0x74：header(8) + entry0(4+1+1=6) + entry1(4+1+6=11) = 25
         assert_eq!(dst[0], 0x74);
-        assert_eq!(&dst[1..3], &[0x00, 0x17]);
-        assert_eq!(&dst[3..7], &[0x00, 0x01, 0x02, 0x03]);
-        assert_eq!(&dst[7..9], &[0x00, 0x01]);
-        assert_eq!(dst.len(), 23);
+        assert_eq!(&dst[1..3], &[0x00, 0x19]);
+        assert_eq!(&dst[3..7], &[0x40, 0x01, 0x02, 0x03]);
+        assert_eq!(dst[7], 2);
+        // entry 0: price=100, descLen+1=1, NUL
+        assert_eq!(&dst[8..12], &[0x00, 0x00, 0x00, 0x64]);
+        assert_eq!(dst[12], 1);
+        assert_eq!(dst[13], 0x00);
+        // entry 1: price=25, descLen+1=6, "Bread\0"
+        assert_eq!(&dst[14..18], &[0x00, 0x00, 0x00, 0x19]);
+        assert_eq!(dst[18], 6);
+        assert_eq!(&dst[19..25], b"Bread\0");
+        assert_eq!(dst.len(), 25);
     }
 
     #[test]

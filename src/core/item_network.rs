@@ -19,7 +19,9 @@ use tracing::{debug, warn};
 
 use crate::core::ecs::components::{
     CharacterAppearance, Item, LootType, Mobile, PersistedBackpackItem, PersistedEquippedItem,
-    PersistedPlayerItems, Player, Tag, Transform, profession, world_item_light,
+    PersistedPlayerItems, Player, SyncedVendorShopEntry, SyncedVendorShopItemSnapshot, Tag,
+    Transform, VendorBuyItem, VendorShopContainers, VendorShopSyncState, profession,
+    world_item_light,
 };
 use crate::core::ecs::events::{
     DetailedItemPickedUpEvent, EntityDiedEvent, ItemPickedUpEvent, ItemUsedEvent,
@@ -54,7 +56,9 @@ use crate::core::ecs::systems::treasure_map::{
     TreasureDecodeOutcome, TreasureMapComponent, TreasureMapError, decode_treasure_map,
 };
 use crate::core::ecs::systems::vendor::{
-    VendorInventoryComponent, is_eligible_vendor_entity, is_vendor_tradeable,
+    VendorInventoryComponent, VendorShopCleanupReport, cleanup_vendor_shop_containers,
+    collect_active_shop_layer_items, ensure_vendor_shop_containers, is_eligible_vendor_entity,
+    is_vendor_shop_layers_complete, is_vendor_tradeable,
 };
 use crate::core::ecs::systems::world_objects::{
     DOOR_MSG_LOCKED, DoorComponent, DoorToggleError, MoongateComponent, MoongateError,
@@ -70,7 +74,9 @@ use crate::core::target_cursor::{
     TargetCursorCallback, TargetCursorFlag, TargetCursorType, TargetSelection,
     send_target_cursor_in_world,
 };
-use crate::network::codec::{ContainerItemInfo, DROP_TO_GROUND, EquippedItemInfo, UoPacket};
+use crate::network::codec::{
+    ContainerItemInfo, DROP_TO_GROUND, EquippedItemInfo, UoPacket, VendorBuyEntry,
+};
 use crate::network::packets::server::CorpseClothingPacket;
 
 /// 玩家可互動（拾取／放下／使用）的最大 Chebyshev 距離
@@ -81,6 +87,8 @@ pub const BACKPACK_GUMP_ID: u16 = 0x003C;
 pub const CORPSE_GUMP_ID: u16 = 0x0009;
 /// `[待確認規格]` 銀行箱容器 gump 編號（ServUO / ClassicUO `7.0.102.3` 常見為 `0x0049` 或 `0x004A`）
 pub const BANK_BOX_GUMP_ID: u16 = 0x0049;
+/// 商人購買視窗 gump 編號（ServUO / ClassicUO `0x24 DisplayBuyList` 標準值 `0x0030`）
+pub const VENDOR_BUY_GUMP_ID: u16 = 0x0030;
 /// `[待確認規格]` 銀行箱物品圖形編號（`0x0E7C` 銀色寶箱）
 pub const ITEM_ID_BANK_BOX: u16 = 0x0E7C;
 /// `[待確認規格]` 銀行箱預設最大件數上限
@@ -129,10 +137,12 @@ pub mod layer {
     pub const ARMS: u8 = 0x13;
     pub const CLOAK: u8 = 0x14;
     pub const BACKPACK: u8 = 0x15;
-    pub const BANK_BOX: u8 = 0x1D;
     pub const OUTER_TORSO: u8 = 0x16;
     pub const OUTER_LEGS: u8 = 0x17;
     pub const INNER_LEGS: u8 = 0x18;
+    pub const SHOP_BUY: u8 = 0x1A;
+    pub const SHOP_BUY_RESTOCK: u8 = 0x1B;
+    pub const BANK_BOX: u8 = 0x1D;
 }
 
 /// 判斷層位是否為死亡時永不掉落的基礎保留層位（背包、頭髮、鬍鬚、銀行箱）
@@ -175,6 +185,11 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
 
 /// 預設背包圖形編號
 pub const ITEM_ID_BACKPACK: u16 = 0x0E75;
+/// 商人購買層容器（Layer `0x1A`／`0x1B`）固定圖形編號（`0x0E75` Backpack）。
+///
+/// 依 ClassicUO 硬不變量不得使用 `0x2AF8`（避免觸發 `SortContents(x)`），
+/// 改以 `0x0E75` 搭配 `0x25 AddToContainer` 逆序插入與 `0x74` 價格陣列鏡像配對。
+pub const ITEM_ID_VENDOR_SHOP_CONTAINER: u16 = 0x0E75;
 /// 初始襯衫圖形編號
 pub const ITEM_ID_SHIRT: u16 = 0x1517;
 /// 初始長袍圖形編號
@@ -1359,26 +1374,37 @@ pub(crate) fn to_codec_vendor_entries(
         .collect()
 }
 
-/// 組裝 `0x74 OpenBuyWindow` 封包並回傳可購買清單是否為空，避免重複計算清單（`[待確認規格]`：買方清單封包結構）
+/// 組裝 `0x74 OpenBuyWindow` 封包並回傳可購買清單是否為空，避免重複計算清單。
+///
+/// - `container_serial` 須為商人 Layer `0x1A` 購買容器序列號（不可填 `vendor_serial`）。
+/// - 固定回退：`desc` 一律設為 `""`（ArdorUO 商店條目目前無權威名稱表映射，禁止偽造描述或使用 `vendor_serial`）。
 pub fn build_vendor_buy_packet_with_status(
-    vendor_serial: u32,
+    container_serial: u32,
     inventory: &VendorInventoryComponent,
 ) -> (UoPacket, bool) {
     let entries = crate::core::ecs::systems::vendor::build_buy_list(inventory);
     let is_empty = entries.is_empty();
+    let buy_entries = entries
+        .iter()
+        .map(|e| VendorBuyEntry {
+            price: i32::try_from(e.price).unwrap_or(i32::MAX),
+            // 固定回退：ArdorUO 尚無權威名稱表映射，維持空字串不偽造描述。
+            desc: String::new(),
+        })
+        .collect();
     let packet = UoPacket::OpenBuyWindow {
-        vendor_serial,
-        items: to_codec_vendor_entries(&entries),
+        container_serial,
+        items: buy_entries,
     };
     (packet, is_empty)
 }
 
-/// 組裝 `0x74 OpenBuyWindow` 封包（`[待確認規格]`：買方清單封包結構）
+/// 組裝 `0x74 OpenBuyWindow` 封包（首欄位為 Layer `0x1A` 容器序列號，`desc=""` 固定回退）
 pub fn build_vendor_buy_packet(
-    vendor_serial: u32,
+    container_serial: u32,
     inventory: &VendorInventoryComponent,
 ) -> UoPacket {
-    build_vendor_buy_packet_with_status(vendor_serial, inventory).0
+    build_vendor_buy_packet_with_status(container_serial, inventory).0
 }
 
 /// 組裝 `0x9E VendorSellList` 封包並回傳可販售清單是否為空，避免重複計算清單（`[待確認規格]`：賣方清單封包結構）
@@ -1405,6 +1431,545 @@ pub fn build_vendor_sell_packet(
     inventory: &VendorInventoryComponent,
 ) -> UoPacket {
     build_vendor_sell_packet_with_status(world, player, vendor_serial, inventory).0
+}
+
+/// 商人購買層級資料缺失或不完整時下發的系統回退提示（E3A2b：不下發 `0x24`/`0x74`/`0x1D`）
+pub const VENDOR_BUY_FALLBACK_MSG: &str = "目前無法開啟商人視窗，請稍後重試。";
+
+/// 商人購買層級容器（Layer `0x1A` / `0x1B`）對單一玩家會話的 `0x2E` / `0x25` 同步結果（E3A2a/E3A2b）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VendorShopSyncOutcome {
+    pub vendor_serial: u32,
+    pub shop_buy_serial: u32,
+    pub shop_buy_restock_serial: u32,
+    pub equip_packets_sent: usize,
+    pub item_packets_sent: usize,
+}
+
+struct ShopLayerSyncInput<'a> {
+    vendor_serial: u32,
+    equip_layer: u8,
+    container_entity: Entity,
+    container_serial: u32,
+    prev_container_serial: Option<u32>,
+    prev_items: &'a [SyncedVendorShopItemSnapshot],
+    snapshots: &'a [SyncedVendorShopItemSnapshot],
+    protected_serials: &'a [u32],
+}
+
+fn collect_shop_layer_item_snapshots(
+    world: &World,
+    items: &[Entity],
+) -> Option<Vec<SyncedVendorShopItemSnapshot>> {
+    let mut snapshots = Vec::with_capacity(items.len());
+    for (idx, &entity) in items.iter().enumerate() {
+        let serial = serial_of(world, entity).filter(|&s| s != 0)?;
+        let item = world.get::<Item>(entity)?;
+        let (x, y) = world
+            .get::<ContainerPosition>(entity)
+            .map(|p| (p.x, p.y))
+            .unwrap_or_else(|| crate::core::ecs::systems::vendor::vendor_shop_item_coords(idx));
+        snapshots.push(SyncedVendorShopItemSnapshot {
+            serial,
+            item_id: item.item_id,
+            amount: item.amount,
+            x,
+            y,
+            hue: item.color,
+        });
+    }
+    Some(snapshots)
+}
+
+fn emit_stale_vendor_shop_deletes(
+    world: &mut World,
+    session_id: SessionId,
+    stale_serials: &[u32],
+    protected_serials: &[u32],
+) {
+    let mut sent = Vec::new();
+    for &serial in stale_serials {
+        if serial == 0 || protected_serials.contains(&serial) || sent.contains(&serial) {
+            continue;
+        }
+        send_packet(world, session_id, UoPacket::DeleteObject { serial });
+        sent.push(serial);
+    }
+}
+
+fn sync_single_vendor_shop_layer(
+    world: &mut World,
+    session_id: SessionId,
+    input: ShopLayerSyncInput<'_>,
+) -> (Vec<SyncedVendorShopItemSnapshot>, usize, usize) {
+    let container_hue = world
+        .get::<Item>(input.container_entity)
+        .map(|item| item.color)
+        .unwrap_or(0);
+    // ClassicUO 硬不變量：0x2E 必須使用 0x0E75（不可使用 0x2AF8，避免觸發 SortContents(x)）。
+    let container_graphic = ITEM_ID_VENDOR_SHOP_CONTAINER;
+
+    let need_equip = input.prev_container_serial != Some(input.container_serial);
+    if need_equip {
+        let mut stale = Vec::with_capacity(input.prev_items.len() + 1);
+        for prev in input.prev_items {
+            stale.push(prev.serial);
+        }
+        if let Some(prev_container) = input.prev_container_serial {
+            stale.push(prev_container);
+        }
+        emit_stale_vendor_shop_deletes(world, session_id, &stale, input.protected_serials);
+    } else {
+        let removed_item_serials: Vec<u32> = input
+            .prev_items
+            .iter()
+            .filter_map(|prev| {
+                input
+                    .snapshots
+                    .iter()
+                    .all(|curr| curr.serial != prev.serial)
+                    .then_some(prev.serial)
+            })
+            .collect();
+        emit_stale_vendor_shop_deletes(
+            world,
+            session_id,
+            &removed_item_serials,
+            input.protected_serials,
+        );
+    }
+
+    let mut equip_sent = 0usize;
+    if need_equip {
+        send_packet(
+            world,
+            session_id,
+            UoPacket::EquipUpdate {
+                item_serial: input.container_serial,
+                item_id: container_graphic,
+                layer: input.equip_layer,
+                parent_serial: input.vendor_serial,
+                hue: container_hue,
+            },
+        );
+        equip_sent = 1;
+    }
+
+    let mut item_sent = 0usize;
+    // ClassicUO 硬不變量：當容器圖形非 0x2AF8（即 0x0E75）時，0x25 插入順序必須為 0x74 價格陣列之逆序。
+    for &snap in input.snapshots.iter().rev() {
+        let already_synced = !need_equip && input.prev_items.contains(&snap);
+        if already_synced {
+            continue;
+        }
+        send_packet(
+            world,
+            session_id,
+            UoPacket::AddToContainer(ContainerItemInfo {
+                serial: snap.serial,
+                item_id: snap.item_id,
+                amount: snap.amount,
+                x: snap.x,
+                y: snap.y,
+                container: input.container_serial,
+                hue: snap.hue,
+            }),
+        );
+        item_sent += 1;
+    }
+
+    (input.snapshots.to_vec(), equip_sent, item_sent)
+}
+
+fn sync_validated_vendor_shop_layers_to_session(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    vendor: Entity,
+    links: VendorShopContainers,
+) -> Option<VendorShopSyncOutcome> {
+    let Some(vendor_serial) = serial_of(world, vendor).filter(|&s| s != 0) else {
+        send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+        return None;
+    };
+    if !is_vendor_shop_layers_complete(world, vendor) {
+        send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+        return None;
+    }
+
+    let buy_active = collect_active_shop_layer_items(world, vendor, layer::SHOP_BUY);
+    let restock_active = collect_active_shop_layer_items(world, vendor, layer::SHOP_BUY_RESTOCK);
+    let Some(buy_snapshots) = collect_shop_layer_item_snapshots(world, &buy_active) else {
+        send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+        return None;
+    };
+    let Some(restock_snapshots) = collect_shop_layer_item_snapshots(world, &restock_active) else {
+        send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+        return None;
+    };
+
+    let mut protected_serials =
+        Vec::with_capacity(buy_snapshots.len() + restock_snapshots.len() + 2);
+    protected_serials.push(links.shop_buy_serial);
+    protected_serials.push(links.shop_buy_restock_serial);
+    for snap in buy_snapshots.iter().chain(restock_snapshots.iter()) {
+        protected_serials.push(snap.serial);
+    }
+
+    let prev_same_session = world
+        .get::<VendorShopSyncState>(player)
+        .and_then(|state| state.vendors.get(&vendor))
+        .filter(|entry| entry.session_id == session_id.0)
+        .cloned();
+
+    let (prev_buy_serial, prev_buy_items, prev_restock_serial, prev_restock_items) =
+        match &prev_same_session {
+            Some(entry) if entry.vendor_serial == vendor_serial => (
+                Some(entry.shop_buy_serial),
+                entry.buy_items.as_slice(),
+                Some(entry.shop_buy_restock_serial),
+                entry.restock_items.as_slice(),
+            ),
+            Some(entry) => {
+                // 同 Entity ID 遭新 serial 商人重用時，僅針對原同會話清理舊殘留物件
+                let stale = entry.all_synced_serials();
+                emit_stale_vendor_shop_deletes(world, session_id, &stale, &protected_serials);
+                (None, &[][..], None, &[][..])
+            }
+            None => (None, &[][..], None, &[][..]),
+        };
+
+    let (buy_items, buy_equip_sent, buy_item_sent) = sync_single_vendor_shop_layer(
+        world,
+        session_id,
+        ShopLayerSyncInput {
+            vendor_serial,
+            equip_layer: layer::SHOP_BUY,
+            container_entity: links.shop_buy_container,
+            container_serial: links.shop_buy_serial,
+            prev_container_serial: prev_buy_serial,
+            prev_items: prev_buy_items,
+            snapshots: &buy_snapshots,
+            protected_serials: &protected_serials,
+        },
+    );
+    let (restock_items, restock_equip_sent, restock_item_sent) = sync_single_vendor_shop_layer(
+        world,
+        session_id,
+        ShopLayerSyncInput {
+            vendor_serial,
+            equip_layer: layer::SHOP_BUY_RESTOCK,
+            container_entity: links.shop_buy_restock_container,
+            container_serial: links.shop_buy_restock_serial,
+            prev_container_serial: prev_restock_serial,
+            prev_items: prev_restock_items,
+            snapshots: &restock_snapshots,
+            protected_serials: &protected_serials,
+        },
+    );
+
+    let new_entry = SyncedVendorShopEntry {
+        session_id: session_id.0,
+        vendor_serial,
+        shop_buy_serial: links.shop_buy_serial,
+        shop_buy_restock_serial: links.shop_buy_restock_serial,
+        buy_items,
+        restock_items,
+    };
+    let dead_vendors: Vec<Entity> = world
+        .get::<VendorShopSyncState>(player)
+        .map(|state| {
+            state
+                .vendors
+                .keys()
+                .copied()
+                .filter(|&v| v != vendor && !world.entities().contains(v))
+                .collect()
+        })
+        .unwrap_or_default();
+    if let Some(mut state) = world.get_mut::<VendorShopSyncState>(player) {
+        for dead in dead_vendors {
+            state.vendors.remove(&dead);
+        }
+        state.vendors.insert(vendor, new_entry);
+    } else {
+        let mut state = VendorShopSyncState::default();
+        state.vendors.insert(vendor, new_entry);
+        world.entity_mut(player).insert(state);
+    }
+
+    Some(VendorShopSyncOutcome {
+        vendor_serial,
+        shop_buy_serial: links.shop_buy_serial,
+        shop_buy_restock_serial: links.shop_buy_restock_serial,
+        equip_packets_sent: buy_equip_sent + restock_equip_sent,
+        item_packets_sent: buy_item_sent + restock_item_sent,
+    })
+}
+
+/// 同步指定商人的 Layer `0x1A`／`0x1B` 購買容器（`0x2E EquipUpdate`）與購買商品（`0x25 AddToContainer`）
+/// 至玩家當前連線會話（E3A2a/E3A2b：不下發 `0x24`/`0x74`；層級資料缺失或不完整時下發系統回退提示）。
+pub fn sync_vendor_shop_containers_to_player(
+    world: &mut World,
+    player: Entity,
+    vendor: Entity,
+) -> Option<VendorShopSyncOutcome> {
+    let session_id = world.get::<SessionLink>(player)?.session_id;
+    sync_vendor_shop_containers_to_session(world, session_id, player, vendor)
+}
+
+/// 同步指定商人的 Layer `0x1A`／`0x1B` 購買容器（`0x2E EquipUpdate`）與購買商品（`0x25 AddToContainer`）
+/// 至指定會話（E3A2a/E3A2b：不下發 `0x24`/`0x74`；層級資料缺失或不完整時下發系統回退提示且不發 `0x1D`）。
+pub fn sync_vendor_shop_containers_to_session(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    vendor: Entity,
+) -> Option<VendorShopSyncOutcome> {
+    if world.get_entity(player).is_err() {
+        return None;
+    }
+    if world.get_entity(vendor).is_err() || serial_of(world, vendor).filter(|&s| s != 0).is_none() {
+        send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+        return None;
+    }
+    let Some(links) = ensure_vendor_shop_containers(world, vendor) else {
+        send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+        return None;
+    };
+    sync_validated_vendor_shop_layers_to_session(world, session_id, player, vendor, links)
+}
+
+/// 購買前驗證現有層級容器與商品（不自動重建缺失容器）並同步增量；
+/// 若層級容器／商品缺失或不完整，抑制 `0x24`/`0x74`/`0x1D` 並下發回退系統訊息（E3A2b）。
+pub fn prepare_vendor_buy_layers_or_fallback(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    vendor: Entity,
+) -> Option<VendorShopSyncOutcome> {
+    if world.get_entity(player).is_err() {
+        return None;
+    }
+    let Some(links) = world.get::<VendorShopContainers>(vendor).copied() else {
+        send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+        return None;
+    };
+    if !is_vendor_shop_layers_complete(world, vendor) {
+        send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+        return None;
+    }
+    sync_validated_vendor_shop_layers_to_session(world, session_id, player, vendor, links)
+}
+
+/// 依玩家當前會話驗證現有商人購買層級容器與商品；缺失或不完整時下發回退系統訊息（不下發 `0x24`/`0x74`/`0x1D`）。
+pub fn prepare_vendor_buy_layers_to_player(
+    world: &mut World,
+    player: Entity,
+    vendor: Entity,
+) -> Option<VendorShopSyncOutcome> {
+    let session_id = world.get::<SessionLink>(player)?.session_id;
+    prepare_vendor_buy_layers_or_fallback(world, session_id, player, vendor)
+}
+
+/// 商人購買視窗封包序列（`0x3C` -> `0x74` -> 可選 `0x24` 最後；省略 `0x24` 時 `0x74` 仍可建構 ShopGump）。
+#[derive(Debug, Clone)]
+pub struct VendorBuyWindowPackets {
+    pub buy_content: UoPacket,
+    pub buy_list: UoPacket,
+    pub display_buy_list: Option<UoPacket>,
+}
+
+/// 自商人 Layer `0x1A` 活躍商品實體組裝 `0x3C` -> `0x74` -> 可選 `0x24` 封包序列。
+///
+/// - `0x3C`: 依 `collect_active_shop_layer_items(..., SHOP_BUY)` 順序建立，
+///   每筆 `x = i + 1, y = 1, container = shop_buy_serial`
+/// - `0x74`: `container_serial = shop_buy_serial`，items 為 `0x3C` 容器序的反序
+///   （ClassicUO 非 `0x2AF8` 圖形時從串列尾反讀 price，故 price 陣列需反序），`desc = ""` 固定回退
+///   （ArdorUO 商店條目目前無權威名稱表映射，禁止偽造描述或使用 `vendor_serial`）。
+/// - `0x24`（可選、最後）：僅在 `include_display_buy_list == true` 時產生 `vendor_serial` + `gump_id = 0x0030`。
+/// - 任一欄位缺失、無可購商品或超過 `u8::MAX` 筆數時回傳 `None`。
+pub fn build_vendor_buy_window_packets_with_options(
+    world: &World,
+    vendor: Entity,
+    vendor_serial: u32,
+    shop_buy_serial: u32,
+    include_display_buy_list: bool,
+) -> Option<VendorBuyWindowPackets> {
+    if vendor_serial == 0 || shop_buy_serial == 0 {
+        return None;
+    }
+    let buy_active = collect_active_shop_layer_items(world, vendor, layer::SHOP_BUY);
+    if buy_active.is_empty() || buy_active.len() > usize::from(u8::MAX) {
+        return None;
+    }
+
+    let mut content_items = Vec::with_capacity(buy_active.len());
+    let mut buy_entries = Vec::with_capacity(buy_active.len());
+    for (idx, &item_entity) in buy_active.iter().enumerate() {
+        let item_serial = serial_of(world, item_entity).filter(|&s| s != 0)?;
+        let item = world.get::<Item>(item_entity)?;
+        let buy_item = world.get::<VendorBuyItem>(item_entity)?;
+        if buy_item.vendor != vendor || buy_item.layer != layer::SHOP_BUY {
+            return None;
+        }
+        let x = u16::try_from(idx).unwrap_or(u16::MAX - 1).saturating_add(1);
+        content_items.push(ContainerItemInfo {
+            serial: item_serial,
+            item_id: item.item_id,
+            amount: item.amount,
+            x,
+            y: 1,
+            container: shop_buy_serial,
+            hue: item.color,
+        });
+        buy_entries.push(VendorBuyEntry {
+            price: i32::try_from(buy_item.price).unwrap_or(i32::MAX),
+            // 固定回退：ArdorUO 商店條目目前無權威名稱表映射，依規範固定送出空字串。
+            desc: String::new(),
+        });
+    }
+
+    // 0x74 的 price 陣列須為 0x3C 容器序的反序：ClassicUO 非 0x2AF8 圖形時
+    // 從容器串列尾端反讀 price（PacketHandlers.cs:2724-2741），故 price[0] 對應最後一項。
+    buy_entries.reverse();
+
+    Some(VendorBuyWindowPackets {
+        buy_content: UoPacket::ContainerContent {
+            items: content_items,
+        },
+        buy_list: UoPacket::OpenBuyWindow {
+            container_serial: shop_buy_serial,
+            items: buy_entries,
+        },
+        display_buy_list: include_display_buy_list.then_some(UoPacket::ContainerOpen {
+            serial: vendor_serial,
+            gump_id: VENDOR_BUY_GUMP_ID,
+        }),
+    })
+}
+
+/// 依 E3A/E3B 規範驗證層容器並下發商人購買視窗：
+/// 先確保 `0x1A`/`0x1B` 層容器完整且已透過 `0x2E`（圖形 `0x0E75`）與逆序 `0x25` 同步至會話，
+/// 空庫存僅回傳提示不開破窗；非空時依 `0x3C` -> `0x74` -> 可選 `0x24`（最後）順序發送。
+pub fn try_open_vendor_buy_window_with_options<F, E>(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    vendor: Entity,
+    vendor_serial: u32,
+    include_display_buy_list: bool,
+    mut send_pkt: F,
+) where
+    F: FnMut(&mut World, SessionId, UoPacket) -> Result<(), E>,
+    E: std::fmt::Display,
+{
+    if world.get::<VendorInventoryComponent>(vendor).is_none() {
+        send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+        return;
+    }
+    let Some(outcome) = prepare_vendor_buy_layers_or_fallback(world, session_id, player, vendor)
+    else {
+        return;
+    };
+    if collect_active_shop_layer_items(world, vendor, layer::SHOP_BUY).is_empty() {
+        send_sys_message(world, session_id, "本店暫無商品，無法購買。");
+        return;
+    }
+    let Some(pkts) = build_vendor_buy_window_packets_with_options(
+        world,
+        vendor,
+        vendor_serial,
+        outcome.shop_buy_serial,
+        include_display_buy_list,
+    ) else {
+        send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+        return;
+    };
+
+    let mut seq = Vec::with_capacity(3);
+    seq.push(pkts.buy_content);
+    seq.push(pkts.buy_list);
+    if let Some(display_buy_list) = pkts.display_buy_list {
+        seq.push(display_buy_list);
+    }
+    for pkt in seq {
+        if let Err(e) = send_pkt(world, session_id, pkt) {
+            warn!("⚠️ 下發商人視窗失敗 ({}): {}", session_id, e);
+            send_sys_message(world, session_id, VENDOR_BUY_FALLBACK_MSG);
+            return;
+        }
+    }
+}
+
+/// 依 E3A/E3B 規範驗證層容器並下發商人購買視窗（含可選 `0x24` 置於最後）。
+pub fn try_open_vendor_buy_window_with<F, E>(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    vendor: Entity,
+    vendor_serial: u32,
+    send_pkt: F,
+) where
+    F: FnMut(&mut World, SessionId, UoPacket) -> Result<(), E>,
+    E: std::fmt::Display,
+{
+    try_open_vendor_buy_window_with_options(
+        world,
+        session_id,
+        player,
+        vendor,
+        vendor_serial,
+        false,
+        send_pkt,
+    );
+}
+
+/// 雙擊商人或直接由 ECS 觸發開啟購買視窗的統一入口。
+pub fn open_vendor_buy_window(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    vendor: Entity,
+    vendor_serial: u32,
+) {
+    try_open_vendor_buy_window_with(
+        world,
+        session_id,
+        player,
+        vendor,
+        vendor_serial,
+        |w, sid, pkt| {
+            send_packet(w, sid, pkt);
+            Ok::<(), std::convert::Infallible>(())
+        },
+    );
+}
+
+/// 清理指定商人的層級容器、商品實體、序列號映射及各玩家會話同步狀態（E3A2b）。
+///
+/// 清理前會通知仍在線且曾同步過該商人的玩家會話移除舊商品與容器物件，避免客戶端殘留過期物品。
+pub fn cleanup_vendor_shop_sync_and_containers(
+    world: &mut World,
+    vendor: Entity,
+) -> VendorShopCleanupReport {
+    let pending_clears: Vec<(SessionId, Vec<u32>)> = {
+        let mut query = world.query::<(&VendorShopSyncState, &SessionLink)>();
+        query
+            .iter(world)
+            .filter_map(|(state, link)| {
+                let entry = state.vendors.get(&vendor)?;
+                (entry.session_id == link.session_id.0)
+                    .then(|| (link.session_id, entry.all_synced_serials()))
+            })
+            .collect()
+    };
+    if world.get_resource::<EcsNetworkBridge>().is_some() {
+        for (sid, serials) in pending_clears {
+            emit_stale_vendor_shop_deletes(world, sid, &serials, &[]);
+        }
+    }
+    cleanup_vendor_shop_containers(world, vendor)
 }
 
 fn send_container_view(world: &mut World, session_id: SessionId, serial: u32, items: Vec<Entity>) {
@@ -4827,8 +5392,14 @@ pub fn equipped_items_for(world: &World, player: Entity) -> Vec<EquippedItemInfo
 /// 玩家離線／銷毀時釋放預設背包、初始衣物及背包內物品實體與序列號映射
 pub fn despawn_player_equipment(world: &mut World, player: Entity) {
     if !world.entities().contains(player) {
+        let _ = cleanup_vendor_shop_sync_and_containers(world, player);
         return;
     }
+
+    if let Ok(mut entity_mut) = world.get_entity_mut(player) {
+        entity_mut.remove::<VendorShopSyncState>();
+    }
+    let _ = cleanup_vendor_shop_sync_and_containers(world, player);
 
     let mut to_despawn: Vec<Entity> = Vec::new();
     if let Ok(mut entity_mut) = world.get_entity_mut(player)
@@ -5226,14 +5797,7 @@ pub fn handle_use_item(
                 return;
             }
             if in_vendor_range {
-                if let Some(inventory) = world.get::<VendorInventoryComponent>(target_entity) {
-                    let (packet, is_empty) =
-                        build_vendor_buy_packet_with_status(target_serial, inventory);
-                    send_packet(world, session_id, packet);
-                    if is_empty {
-                        send_sys_message(world, session_id, "本店暫無商品，無法購買。");
-                    }
-                }
+                open_vendor_buy_window(world, session_id, player, target_entity, target_serial);
             } else {
                 send_sys_message(world, session_id, "你必須靠近商人才能進行交易。");
             }
@@ -13587,20 +14151,26 @@ mod tests {
                 Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
                 Mobile::default(),
                 Tag::new("鐵匠"),
+                crate::core::network_bridge::UoAppearance {
+                    body_type: 400,
+                    ..Default::default()
+                },
                 vendor_inv,
             ))
             .id();
         let vendor_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(vendor);
+        let vendor_links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("應建立商人購買層容器");
 
         handle_use_item(&mut world, sid, 0xE1, vendor_serial | 0x8000_0000);
         let evs = drain_packets(&mut rx);
         assert!(
             evs.iter().any(|e| matches!(
                 e,
-                UoPacket::OpenBuyWindow { vendor_serial: vs, items }
-                    if *vs == vendor_serial && items.len() == 1
+                UoPacket::OpenBuyWindow { container_serial, items }
+                    if *container_serial == vendor_links.shop_buy_serial && items.len() == 1
             )),
             "雙擊商人 NPC 應下發 0x74 OpenBuyWindow"
         );
@@ -13698,8 +14268,7 @@ mod tests {
         assert!(
             !evs.iter().any(|e| matches!(
                 e,
-                UoPacket::OpenBuyWindow { vendor_serial: vs, .. }
-                    if *vs == vendor_serial
+                UoPacket::OpenBuyWindow { .. }
             )),
             "雙擊死亡商人 NPC 不得下發 0x74 OpenBuyWindow"
         );
@@ -13830,12 +14399,15 @@ mod tests {
         let vendor_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(vendor);
+        let vendor_links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("應建立商人購買層容器");
         handle_use_item(&mut world, sid, 0xE2, vendor_serial | 0x8000_0000);
         let evs = drain_packets(&mut rx);
         assert!(
             evs.iter().any(|e| matches!(
                 e,
-                UoPacket::OpenBuyWindow { vendor_serial: vs, .. } if *vs == vendor_serial
+                UoPacket::OpenBuyWindow { container_serial, .. }
+                    if *container_serial == vendor_links.shop_buy_serial
             )),
             "雙擊實際 Vendor 應開啟商店視窗，實際={evs:?}"
         );
@@ -13881,16 +14453,16 @@ mod tests {
         let vendor_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(vendor);
+        ensure_vendor_shop_containers(&mut world, vendor).expect("應建立空庫存商人購買層容器");
 
         handle_use_item(&mut world, sid, 0xE3, vendor_serial | 0x8000_0000);
         let evs = drain_packets(&mut rx);
         assert!(
-            evs.iter().any(|e| matches!(
+            !evs.iter().any(|e| matches!(
                 e,
-                UoPacket::OpenBuyWindow { vendor_serial: vs, items }
-                    if *vs == vendor_serial && items.is_empty()
+                UoPacket::OpenBuyWindow { .. } | UoPacket::ContainerOpen { .. }
             )),
-            "空庫存商人仍應下發 0x74 OpenBuyWindow，實際={evs:?}"
+            "空庫存商人不得下發 0x24/0x74 破窗，實際={evs:?}"
         );
         assert!(
             evs.iter().any(|e| matches!(
@@ -13936,22 +14508,35 @@ mod tests {
         let banker_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(banker_merchant);
+        let banker_links = ensure_vendor_shop_containers(&mut world, banker_merchant)
+            .expect("應建立具備商人資格銀行員之購買層容器");
 
         handle_use_item(&mut world, sid, 0xE4, banker_serial | 0x8000_0000);
         let evs = drain_packets(&mut rx);
-        assert!(
-            evs.iter().any(|e| matches!(
+        let buy_pos = evs
+            .iter()
+            .position(|e| matches!(
                 e,
-                UoPacket::OpenBuyWindow { vendor_serial: vs, items }
-                    if *vs == banker_serial && items.len() == 1
-            )),
-            "具備商人資格的銀行員雙擊應開啟 0x74 OpenBuyWindow，實際={evs:?}"
-        );
+                UoPacket::OpenBuyWindow { container_serial, items }
+                    if *container_serial == banker_links.shop_buy_serial && items.len() == 1
+            ))
+            .expect("具備商人資格的銀行員雙擊應開啟 0x74 OpenBuyWindow");
         assert!(
-            !evs.iter()
-                .any(|e| matches!(e, UoPacket::ContainerOpen { .. })),
+            !evs.iter().any(|e| matches!(
+                e,
+                UoPacket::ContainerOpen { gump_id, .. } if *gump_id == BANK_BOX_GUMP_ID
+            )),
             "具備商人資格的銀行員雙擊優先開啟商店，不應同次開啟銀行箱，實際={evs:?}"
         );
+        if let Some(open_pos) = evs.iter().position(|e| {
+            matches!(
+                e,
+                UoPacket::ContainerOpen { serial, gump_id }
+                    if *serial == banker_serial && *gump_id == VENDOR_BUY_GUMP_ID
+            )
+        }) {
+            assert!(open_pos > buy_pos, "可選 0x24 必須置於 0x74 之後");
+        }
     }
 
     #[test]
@@ -15069,6 +15654,1009 @@ mod tests {
                 .any(|packet| matches!(packet, UoPacket::DeleteObject { serial } if *serial == check_serial)),
             "兌現應同步 0x1D 刪除支票"
         );
+    }
+
+    #[test]
+    fn test_shop_buy_layer_constants_and_no_sync_packets_emitted() {
+        use crate::core::ecs::components::{VendorBuyItem, VendorShopContainer, VendorShopContainers};
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorPreset, ensure_all_vendor_shop_containers,
+            ensure_vendor_shop_containers,
+        };
+
+        assert_eq!(layer::SHOP_BUY, 0x1A);
+        assert_eq!(layer::SHOP_BUY_RESTOCK, 0x1B);
+        assert!(!is_equippable_layer(layer::SHOP_BUY));
+        assert!(!is_equippable_layer(layer::SHOP_BUY_RESTOCK));
+
+        let (mut world, sender) = setup();
+        let (_sid, mut rx) = join(&mut world, &sender, 0xE8, 1480, 1618);
+        let _ = drain_events(&mut rx);
+
+        let inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        let expected_item_count = inv.for_sale.len();
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        world
+            .entity_mut(vendor)
+            .insert(NetworkSerial::new(vendor_serial));
+
+        let containers = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("eligible vendor should get shop buy containers");
+        assert_eq!(
+            ensure_all_vendor_shop_containers(&mut world),
+            1,
+            "idempotent pass should reuse existing containers"
+        );
+
+        let events = drain_events(&mut rx);
+        assert!(
+            !events.iter().any(|ev| match ev {
+                EcsToNetEvent::SendPacket(pkt) => matches!(
+                    pkt,
+                    UoPacket::EquipUpdate { .. }
+                        | UoPacket::AddToContainer(_)
+                        | UoPacket::ContainerOpen { .. }
+                        | UoPacket::OpenBuyWindow { .. }
+                ),
+                EcsToNetEvent::SendRawPacket(raw) => {
+                    matches!(raw.first().copied(), Some(0x2E | 0x25 | 0x24 | 0x74))
+                }
+                _ => false,
+            }),
+            "E3A1 容器建立不得下發 0x2E/0x25/0x24/0x74 封包，實際={events:?}"
+        );
+
+        assert_eq!(
+            world.get::<VendorShopContainers>(vendor).copied(),
+            Some(containers)
+        );
+        assert_eq!(
+            world.get::<VendorShopContainer>(containers.shop_buy_container),
+            Some(&VendorShopContainer {
+                vendor,
+                layer: layer::SHOP_BUY,
+            })
+        );
+        assert_eq!(
+            world.get::<VendorShopContainer>(containers.shop_buy_restock_container),
+            Some(&VendorShopContainer {
+                vendor,
+                layer: layer::SHOP_BUY_RESTOCK,
+            })
+        );
+        assert_eq!(
+            world
+                .get::<Container>(containers.shop_buy_container)
+                .expect("0x1A container")
+                .items
+                .len(),
+            expected_item_count
+        );
+        assert_eq!(
+            world
+                .get::<Container>(containers.shop_buy_restock_container)
+                .expect("0x1B container")
+                .items
+                .len(),
+            expected_item_count
+        );
+        let buy_item_entities: usize = world.query::<&VendorBuyItem>().iter(&world).count();
+        assert_eq!(buy_item_entities, expected_item_count * 2);
+    }
+
+    #[test]
+    fn test_sync_vendor_shop_containers_emits_0x2e_and_0x25_without_0x24_or_0x74() {
+        use crate::core::ecs::components::VendorShopSyncState;
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, VendorListEntry};
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xEA, 1480, 1618);
+        let player = resolve_player(&world, sid, 0xEA).expect("player entity");
+        let _ = drain_events(&mut rx);
+
+        let mut inv = VendorInventoryComponent::new();
+        for idx in 0..10u16 {
+            inv.for_sale.push(VendorListEntry {
+                item_serial: 0x4000_A000 + u32::from(idx),
+                item_id: 0x0F51 + idx,
+                amount: if idx == 3 { 0 } else { idx + 2 },
+                weight: 1,
+                price: u32::from(idx + 1) * 5,
+            });
+            inv.max_stocks
+                .insert(0x4000_A000 + u32::from(idx), idx + 10);
+        }
+
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        world
+            .entity_mut(vendor)
+            .insert(NetworkSerial::new(vendor_serial));
+
+        let outcome = sync_vendor_shop_containers_to_player(&mut world, player, vendor)
+            .expect("eligible vendor should sync 0x2E/0x25");
+        assert_eq!(outcome.vendor_serial, vendor_serial);
+        assert_eq!(outcome.equip_packets_sent, 2);
+        assert_eq!(outcome.item_packets_sent, 9 + 10);
+
+        let events = drain_events(&mut rx);
+        assert!(
+            !events.iter().any(|ev| match ev {
+                EcsToNetEvent::SendPacket(pkt) => matches!(
+                    pkt,
+                    UoPacket::ContainerOpen { .. }
+                        | UoPacket::OpenBuyWindow { .. }
+                        | UoPacket::VendorSellList { .. }
+                        | UoPacket::DeleteObject { .. }
+                        | UoPacket::MessageUnicode { .. }
+                        | UoPacket::MessageAscii { .. }
+                ),
+                EcsToNetEvent::SendRawPacket(raw) => {
+                    matches!(raw.first().copied(), Some(0x24 | 0x74 | 0x9E | 0x1D))
+                }
+                _ => false,
+            }),
+            "E3A2a 同步不得下發 0x24/0x74/0x9E/0x1D 或回退提示，實際={events:?}"
+        );
+
+        let packets: Vec<UoPacket> = events
+            .into_iter()
+            .filter_map(|ev| match ev {
+                EcsToNetEvent::SendPacket(pkt) => Some(pkt),
+                _ => None,
+            })
+            .collect();
+
+        let buy_equip_idx = packets
+            .iter()
+            .position(|pkt| {
+                matches!(
+                    pkt,
+                    UoPacket::EquipUpdate {
+                        item_serial,
+                        item_id,
+                        layer: layer::SHOP_BUY,
+                        parent_serial,
+                        hue: 0,
+                    } if *item_serial == outcome.shop_buy_serial && *item_id == ITEM_ID_VENDOR_SHOP_CONTAINER && *parent_serial == vendor_serial
+                )
+            })
+            .expect("應下發 Layer 0x1A EquipUpdate(0x2E)");
+        let restock_equip_idx = packets
+            .iter()
+            .position(|pkt| {
+                matches!(
+                    pkt,
+                    UoPacket::EquipUpdate {
+                        item_serial,
+                        item_id,
+                        layer: layer::SHOP_BUY_RESTOCK,
+                        parent_serial,
+                        hue: 0,
+                    } if *item_serial == outcome.shop_buy_restock_serial && *item_id == ITEM_ID_VENDOR_SHOP_CONTAINER && *parent_serial == vendor_serial
+                )
+            })
+            .expect("應下發 Layer 0x1B EquipUpdate(0x2E)");
+
+        let buy_item_indices: Vec<usize> = packets
+            .iter()
+            .enumerate()
+            .filter_map(|(i, pkt)| match pkt {
+                UoPacket::AddToContainer(info) if info.container == outcome.shop_buy_serial => {
+                    Some(i)
+                }
+                _ => None,
+            })
+            .collect();
+        let restock_item_indices: Vec<usize> = packets
+            .iter()
+            .enumerate()
+            .filter_map(|(i, pkt)| match pkt {
+                UoPacket::AddToContainer(info)
+                    if info.container == outcome.shop_buy_restock_serial =>
+                {
+                    Some(i)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(buy_item_indices.len(), 9);
+        assert_eq!(restock_item_indices.len(), 10);
+        assert!(buy_item_indices.iter().all(|&i| i > buy_equip_idx));
+        assert!(restock_item_indices.iter().all(|&i| i > restock_equip_idx));
+
+        let sync_state = world
+            .get::<VendorShopSyncState>(player)
+            .expect("player should track VendorShopSyncState");
+        let entry = sync_state
+            .vendors
+            .get(&vendor)
+            .expect("vendor entry should exist");
+        assert_eq!(entry.session_id, sid.0);
+        assert_eq!(entry.vendor_serial, vendor_serial);
+        assert_eq!(entry.shop_buy_serial, outcome.shop_buy_serial);
+        assert_eq!(entry.shop_buy_restock_serial, outcome.shop_buy_restock_serial);
+        assert_eq!(entry.buy_items.len(), 9);
+        assert_eq!(entry.restock_items.len(), 10);
+    }
+
+    #[test]
+    fn test_sync_vendor_shop_0x25_order_and_x_sort_invariant_mirror_0x74_list() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorPreset, build_buy_list,
+        };
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xEB, 1480, 1618);
+        let player = resolve_player(&world, sid, 0xEB).expect("player entity");
+        let _ = drain_events(&mut rx);
+
+        let mut inv = VendorInventoryComponent::load_preset(VendorPreset::Barkeeper)
+            .expect("Barkeeper preset should load");
+        assert!(
+            inv.for_sale.len() > 8,
+            "測試應涵蓋超過 8 項商品以驗證不回繞的 X 座標單調遞增不變量"
+        );
+        // 標記其中一項為售罄，驗證 0x25 與未來 E3B 0x74 清單同步排除且順序不偏位
+        inv.for_sale[2].amount = 0;
+
+        let expected_buy = build_buy_list(&inv);
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Barkeeper"),
+                inv.clone(),
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        world
+            .entity_mut(vendor)
+            .insert(NetworkSerial::new(vendor_serial));
+
+        let outcome = sync_vendor_shop_containers_to_player(&mut world, player, vendor)
+            .expect("eligible vendor should sync");
+        let future_0x74_items = match build_vendor_buy_packet(outcome.shop_buy_serial, &inv) {
+            UoPacket::OpenBuyWindow {
+                container_serial,
+                items,
+            } => {
+                assert_eq!(container_serial, outcome.shop_buy_serial);
+                items
+            }
+            other => panic!("預期組裝 OpenBuyWindow 作為參考基準，實際={other:?}"),
+        };
+        let packets = drain_packets(&mut rx);
+        assert!(
+            !packets.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerOpen { .. } | UoPacket::OpenBuyWindow { .. }
+            )),
+            "E3A2a 同步不得實際下發 0x24 或 0x74"
+        );
+
+        let buy_infos: Vec<ContainerItemInfo> = packets
+            .iter()
+            .filter_map(|pkt| match pkt {
+                UoPacket::AddToContainer(info) if info.container == outcome.shop_buy_serial => {
+                    Some(info.clone())
+                }
+                _ => None,
+            })
+            .collect();
+        let restock_infos: Vec<ContainerItemInfo> = packets
+            .iter()
+            .filter_map(|pkt| match pkt {
+                UoPacket::AddToContainer(info)
+                    if info.container == outcome.shop_buy_restock_serial =>
+                {
+                    Some(info.clone())
+                }
+                _ => None,
+            })
+            .collect();
+
+        assert_eq!(buy_infos.len(), expected_buy.len());
+        assert_eq!(buy_infos.len(), future_0x74_items.len());
+        assert!(
+            buy_infos.windows(2).all(|w| w[0].x > w[1].x),
+            "0x0E75 容器內 0x25 必須以逆序（X 嚴格遞減）鏡像 0x74 清單，實際={:?}",
+            buy_infos.iter().map(|i| i.x).collect::<Vec<_>>()
+        );
+        assert!(
+            restock_infos.windows(2).all(|w| w[0].x > w[1].x),
+            "0x1B 容器內 0x25 必須以逆序發送"
+        );
+
+        // 依 ClassicUO 0x0E75 硬不變量：0x25 逆序應精確鏡像 0x74 價格陣列（固定 desc=""）
+        for ((sent, expected), buy_entry) in buy_infos
+            .iter()
+            .rev()
+            .zip(expected_buy.iter())
+            .zip(future_0x74_items.iter())
+        {
+            assert_eq!(sent.item_id, expected.item_id);
+            assert_eq!(sent.amount, expected.amount);
+            assert_eq!(
+                buy_entry.price,
+                i32::try_from(expected.price).unwrap_or(i32::MAX)
+            );
+            assert_eq!(buy_entry.desc, "");
+        }
+    }
+
+    #[test]
+    fn test_sync_vendor_shop_idempotent_within_session_and_resyncs_on_stock_or_session_change() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, VendorListEntry};
+
+        let (mut world, sender) = setup();
+        let (sid1, mut rx1) = join(&mut world, &sender, 0xEC, 1480, 1618);
+        let player = resolve_player(&world, sid1, 0xEC).expect("player entity");
+        let _ = drain_events(&mut rx1);
+
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_B001,
+            item_id: 0x0F51,
+            amount: 5,
+            weight: 1,
+            price: 15,
+        });
+        inv.max_stocks.insert(0x4000_B001, 10);
+
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        world
+            .entity_mut(vendor)
+            .insert(NetworkSerial::new(vendor_serial));
+
+        let first = sync_vendor_shop_containers_to_player(&mut world, player, vendor)
+            .expect("first sync should succeed");
+        assert_eq!(first.equip_packets_sent, 2);
+        assert_eq!(first.item_packets_sent, 2);
+        let _ = drain_events(&mut rx1);
+
+        // 同會話庫存未變再次同步應冪等（不重複下發 0x2E/0x25）
+        let second = sync_vendor_shop_containers_to_player(&mut world, player, vendor)
+            .expect("idempotent sync should succeed");
+        assert_eq!(second.equip_packets_sent, 0);
+        assert_eq!(second.item_packets_sent, 0);
+        assert!(drain_events(&mut rx1).is_empty());
+
+        // 庫存數量變更時，僅重發變更項 0x25（不發 0x1D 清除或 0x24/0x74）
+        if let Some(mut v_inv) = world.get_mut::<VendorInventoryComponent>(vendor) {
+            v_inv.for_sale[0].amount = 3;
+        }
+        let updated = sync_vendor_shop_containers_to_player(&mut world, player, vendor)
+            .expect("updated stock sync should succeed");
+        assert_eq!(updated.equip_packets_sent, 0);
+        assert_eq!(updated.item_packets_sent, 1);
+        let update_packets = drain_packets(&mut rx1);
+        assert_eq!(update_packets.len(), 1);
+        assert!(matches!(
+            &update_packets[0],
+            UoPacket::AddToContainer(info)
+                if info.container == updated.shop_buy_serial && info.amount == 3
+        ));
+
+        // 切換會話時應為新會話完整補發 0x2E 與 0x25
+        let (sid2, mut rx2) = join(&mut world, &sender, 0xED, 1480, 1618);
+        let _ = drain_events(&mut rx2);
+        let resynced = sync_vendor_shop_containers_to_session(&mut world, sid2, player, vendor)
+            .expect("new session should resync");
+        assert_eq!(resynced.equip_packets_sent, 2);
+        assert_eq!(resynced.item_packets_sent, 2);
+        let resync_packets = drain_packets(&mut rx2);
+        assert_eq!(resync_packets.len(), 4);
+    }
+
+    #[test]
+    fn test_vendor_shop_cleanup_on_despawn_and_respawn_avoids_orphans_stale_items_and_duplicate_sync() {
+        use crate::core::ecs::components::{VendorBuyItem, VendorShopContainer, VendorShopContainers, VendorShopSyncState};
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, VendorListEntry};
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xEE, 1480, 1618);
+        let player = resolve_player(&world, sid, 0xEE).expect("player entity");
+        let _ = drain_events(&mut rx);
+
+        let mut inv = VendorInventoryComponent::new();
+        for idx in 0..3u16 {
+            inv.for_sale.push(VendorListEntry {
+                item_serial: 0x4000_C000 + u32::from(idx),
+                item_id: 0x0F51 + idx,
+                amount: 4,
+                weight: 1,
+                price: 10 + u32::from(idx) * 5,
+            });
+            inv.max_stocks
+                .insert(0x4000_C000 + u32::from(idx), 8);
+        }
+
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv.clone(),
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        world
+            .entity_mut(vendor)
+            .insert(NetworkSerial::new(vendor_serial));
+
+        let first = sync_vendor_shop_containers_to_player(&mut world, player, vendor)
+            .expect("first sync should succeed");
+        assert_eq!(first.equip_packets_sent, 2);
+        assert_eq!(first.item_packets_sent, 6);
+        let _ = drain_events(&mut rx);
+
+        // 1) 單項商品售罄時，伺服器清理該商品實體與 serial，並向同會話下發 0x1D 移除客戶端殘留（無重複 0x2E/0x25 與 0x24/0x74）
+        let old_sold_out_serial = world
+            .get::<VendorShopSyncState>(player)
+            .and_then(|s| s.vendors.get(&vendor))
+            .expect("sync entry")
+            .buy_items[1]
+            .serial;
+        if let Some(mut v_inv) = world.get_mut::<VendorInventoryComponent>(vendor) {
+            v_inv.for_sale[1].amount = 0;
+        }
+        let after_sold_out = sync_vendor_shop_containers_to_player(&mut world, player, vendor)
+            .expect("resync after sold out should succeed");
+        assert_eq!(after_sold_out.equip_packets_sent, 0);
+        assert_eq!(after_sold_out.item_packets_sent, 1);
+        let packets = drain_packets(&mut rx);
+        assert!(
+            !packets.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerOpen { .. }
+                    | UoPacket::OpenBuyWindow { .. }
+                    | UoPacket::EquipUpdate { .. }
+            )),
+            "售罄重同步不得下發 0x24/0x74 或重複 0x2E，實際={packets:?}"
+        );
+        assert!(
+            packets.iter().any(|p| matches!(
+                p,
+                UoPacket::DeleteObject { serial } if *serial == old_sold_out_serial
+            )),
+            "售罄下架商品應下發 0x1D 清除客戶端殘留，實際={packets:?}"
+        );
+        assert!(
+            world
+                .resource::<EntityMappingManager>()
+                .get_entity(old_sold_out_serial)
+                .is_none(),
+            "售罄清理後不得保留該商品序列號映射"
+        );
+        assert_eq!(
+            world.query::<&VendorBuyItem>().iter(&world).count(),
+            2 + 3
+        );
+
+        // 2) 商人被 despawn／卸載：清理層級容器、商品、序號映射與會話同步狀態，並通知在線客戶端移除舊物件
+        let tracked_serials: Vec<u32> = world
+            .get::<VendorShopSyncState>(player)
+            .and_then(|s| s.vendors.get(&vendor))
+            .expect("sync entry before despawn")
+            .all_synced_serials();
+        despawn_player_equipment(&mut world, vendor);
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(vendor);
+        }
+        world.despawn(vendor);
+
+        let despawn_packets = drain_packets(&mut rx);
+        for old_serial in &tracked_serials {
+            assert!(
+                despawn_packets.iter().any(|p| matches!(
+                    p,
+                    UoPacket::DeleteObject { serial } if serial == old_serial
+                )),
+                "商人銷毀後應清除客戶端殘留 serial=0x{old_serial:08X}，實際={despawn_packets:?}"
+            );
+            assert!(
+                world
+                    .resource::<EntityMappingManager>()
+                    .get_entity(*old_serial)
+                    .is_none(),
+                "商人銷毀後不得洩漏 serial=0x{old_serial:08X}"
+            );
+        }
+        assert!(
+            !despawn_packets.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerOpen { .. } | UoPacket::OpenBuyWindow { .. }
+            )),
+            "清理不得下發 0x24/0x74"
+        );
+        assert_eq!(world.query::<&VendorShopContainer>().iter(&world).count(), 0);
+        assert_eq!(world.query::<&VendorBuyItem>().iter(&world).count(), 0);
+        assert!(
+            world
+                .get::<VendorShopSyncState>(player)
+                .is_none_or(|s| !s.vendors.contains_key(&vendor)),
+            "商人銷毀後應移除玩家 VendorShopSyncState 紀錄"
+        );
+
+        // 3) 重生新商人後重新同步：分配全新無衝突序號，僅下發一次 0x2E/0x25 且再次呼叫維持冪等
+        let respawned = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+        let respawned_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(respawned);
+        world
+            .entity_mut(respawned)
+            .insert(NetworkSerial::new(respawned_serial));
+
+        let resync = sync_vendor_shop_containers_to_player(&mut world, player, respawned)
+            .expect("respawned vendor should sync cleanly");
+        assert_eq!(resync.equip_packets_sent, 2);
+        assert_eq!(resync.item_packets_sent, 6);
+        assert!(!tracked_serials.contains(&resync.shop_buy_serial));
+        assert!(!tracked_serials.contains(&resync.shop_buy_restock_serial));
+
+        let resync_packets = drain_packets(&mut rx);
+        let equip_count = resync_packets
+            .iter()
+            .filter(|p| matches!(p, UoPacket::EquipUpdate { .. }))
+            .count();
+        let item_count = resync_packets
+            .iter()
+            .filter(|p| matches!(p, UoPacket::AddToContainer(_)))
+            .count();
+        assert_eq!(equip_count, 2);
+        assert_eq!(item_count, 6);
+        assert!(
+            !resync_packets.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerOpen { .. } | UoPacket::OpenBuyWindow { .. }
+            )),
+            "E3A2b 重生同步不得下發 0x24/0x74"
+        );
+
+        // 再次同步應完全冪等（0 封包）
+        let idempotent = sync_vendor_shop_containers_to_player(&mut world, player, respawned)
+            .expect("idempotent check should succeed");
+        assert_eq!(idempotent.equip_packets_sent, 0);
+        assert_eq!(idempotent.item_packets_sent, 0);
+        assert!(drain_events(&mut rx).is_empty());
+        assert!(world.get::<VendorShopContainers>(respawned).is_some());
+    }
+
+    #[test]
+    fn test_vendor_buy_missing_or_incomplete_layer_data_suppresses_0x24_0x74_and_0x1d_with_fallback() {
+        use crate::core::ecs::components::VendorShopContainers;
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorListEntry, collect_active_shop_layer_items,
+        };
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xEF, 1480, 1618);
+        let player = resolve_player(&world, sid, 0xEF).expect("player entity");
+        let _ = drain_events(&mut rx);
+
+        // A) 缺少 VendorInventoryComponent 時，sync_vendor_shop_containers_to_player 回傳 None 並發系統訊息，無 0x24/0x74/0x1D
+        let incomplete_vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+            ))
+            .id();
+        let incomplete_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(incomplete_vendor);
+        world
+            .entity_mut(incomplete_vendor)
+            .insert(NetworkSerial::new(incomplete_serial));
+
+        assert_eq!(
+            sync_vendor_shop_containers_to_player(&mut world, player, incomplete_vendor),
+            None
+        );
+        let events_a = drain_events(&mut rx);
+        assert!(
+            !events_a.iter().any(|ev| match ev {
+                EcsToNetEvent::SendPacket(pkt) => matches!(
+                    pkt,
+                    UoPacket::ContainerOpen { .. }
+                        | UoPacket::OpenBuyWindow { .. }
+                        | UoPacket::DeleteObject { .. }
+                        | UoPacket::EquipUpdate { .. }
+                        | UoPacket::AddToContainer(_)
+                ),
+                EcsToNetEvent::SendRawPacket(raw) => {
+                    matches!(raw.first().copied(), Some(0x24 | 0x74 | 0x1D | 0x2E | 0x25))
+                }
+                _ => false,
+            }),
+            "缺失資料時不得下發 0x24/0x74/0x1D 或殘缺 0x2E/0x25，實際={events_a:?}"
+        );
+        assert!(
+            events_a.iter().any(|ev| matches!(
+                ev,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text == VENDOR_BUY_FALLBACK_MSG
+            )),
+            "缺失資料時應下發系統回退訊息，實際={events_a:?}"
+        );
+
+        // B) 建立完整商人後，模擬層級商品遺失（不完整狀態）呼叫購買層級預檢：不發 0x24/0x74/0x1D 並發系統訊息
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_D001,
+            item_id: 0x0F51,
+            amount: 5,
+            weight: 1,
+            price: 20,
+        });
+        inv.max_stocks.insert(0x4000_D001, 10);
+        world.entity_mut(incomplete_vendor).insert(inv);
+
+        let initial_sync =
+            sync_vendor_shop_containers_to_player(&mut world, player, incomplete_vendor)
+                .expect("complete vendor should sync");
+        assert_eq!(initial_sync.equip_packets_sent, 2);
+        let _ = drain_events(&mut rx);
+
+        // 故意銷毀其中一個 0x1A 商品實體造成層級資料不完整
+        let active_item =
+            collect_active_shop_layer_items(&world, incomplete_vendor, layer::SHOP_BUY)[0];
+        if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+            mapping.unregister_entity(active_item);
+        }
+        world.despawn(active_item);
+
+        assert_eq!(
+            prepare_vendor_buy_layers_to_player(&mut world, player, incomplete_vendor),
+            None
+        );
+        let events_b = drain_events(&mut rx);
+        assert!(
+            !events_b.iter().any(|ev| match ev {
+                EcsToNetEvent::SendPacket(pkt) => matches!(
+                    pkt,
+                    UoPacket::ContainerOpen { .. }
+                        | UoPacket::OpenBuyWindow { .. }
+                        | UoPacket::DeleteObject { .. }
+                        | UoPacket::EquipUpdate { .. }
+                        | UoPacket::AddToContainer(_)
+                ),
+                EcsToNetEvent::SendRawPacket(raw) => {
+                    matches!(raw.first().copied(), Some(0x24 | 0x74 | 0x1D | 0x2E | 0x25))
+                }
+                _ => false,
+            }),
+            "層級不完整時不得下發 0x24/0x74/0x1D 或半套視窗，實際={events_b:?}"
+        );
+        assert!(
+            events_b.iter().any(|ev| matches!(
+                ev,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text == VENDOR_BUY_FALLBACK_MSG
+            )),
+            "層級不完整時應下發系統回退訊息，實際={events_b:?}"
+        );
+
+        // 移除整個 VendorShopContainers 亦應抑制 0x24/0x74/0x1D 並回退
+        world
+            .entity_mut(incomplete_vendor)
+            .remove::<VendorShopContainers>();
+        assert_eq!(
+            prepare_vendor_buy_layers_to_player(&mut world, player, incomplete_vendor),
+            None
+        );
+        let events_c = drain_events(&mut rx);
+        assert!(
+            events_c.iter().any(|ev| matches!(
+                ev,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text == VENDOR_BUY_FALLBACK_MSG
+            )) && !events_c.iter().any(|ev| matches!(
+                ev,
+                EcsToNetEvent::SendPacket(
+                    UoPacket::ContainerOpen { .. }
+                        | UoPacket::OpenBuyWindow { .. }
+                        | UoPacket::DeleteObject { .. }
+                )
+            ))
+        );
+
+        // 修復補齊後可恢復正常同步（不發 0x24/0x74 且不重複發送未變更之 0x2E）
+        let recovered =
+            sync_vendor_shop_containers_to_player(&mut world, player, incomplete_vendor)
+                .expect("recovered sync should succeed");
+        assert_eq!(recovered.equip_packets_sent, 0);
+        assert_eq!(recovered.item_packets_sent, 1);
+        let recovered_packets = drain_packets(&mut rx);
+        assert!(!recovered_packets.iter().any(|p| matches!(
+            p,
+            UoPacket::ContainerOpen { .. } | UoPacket::OpenBuyWindow { .. }
+        )));
+    }
+
+    #[test]
+    fn test_e3b_buy_window_fixed_sample_order_invariants_optional_0x24_and_fallback() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorListEntry, ensure_vendor_shop_containers,
+        };
+        use crate::network::codec::UoCodec;
+        use bytes::BytesMut;
+        use tokio_util::codec::Encoder;
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xF1, 1480, 1618);
+        let player = resolve_player(&world, sid, 0xF1).expect("player entity");
+        let _ = drain_events(&mut rx);
+
+        // 固定樣本：3 項異價異圖形商品，確保 0x25 逆序與 0x74 正序嚴格鏡像可辨識
+        let mut inv = VendorInventoryComponent::new();
+        let samples = [
+            (0x4000_F101u32, 0x0F51u16, 4u16, 12u32, 0u16),
+            (0x4000_F102u32, 0x13E3u16, 2u16, 45u32, 0x0480u16),
+            (0x4000_F103u32, 0x1BF2u16, 7u16, 99u32, 0u16),
+        ];
+        for (serial, item_id, amount, price, _hue) in samples {
+            inv.for_sale.push(VendorListEntry {
+                item_serial: serial,
+                item_id,
+                amount,
+                weight: 1,
+                price,
+            });
+            inv.max_stocks.insert(serial, amount + 5);
+        }
+
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        world
+            .entity_mut(vendor)
+            .insert(NetworkSerial::new(vendor_serial));
+
+        let links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("eligible vendor should create 0x1A/0x1B layer containers");
+
+        // 1) 完整購買流程（含可選 0x24 置於最後）：0x2E(0x0E75) -> 0x25(逆序) -> 0x3C -> 0x74 -> 0x24
+        try_open_vendor_buy_window_with_options(
+            &mut world,
+            sid,
+            player,
+            vendor,
+            vendor_serial,
+            true,
+            |w, s, pkt| {
+                send_packet(w, s, pkt);
+                Ok::<(), std::convert::Infallible>(())
+            },
+        );
+        let pkts = drain_packets(&mut rx);
+
+        let equip_0x1a_idx = pkts
+            .iter()
+            .position(|p| {
+                matches!(
+                    p,
+                    UoPacket::EquipUpdate {
+                        item_serial,
+                        item_id: 0x0E75,
+                        layer: layer::SHOP_BUY,
+                        parent_serial,
+                        ..
+                    } if *item_serial == links.shop_buy_serial && *parent_serial == vendor_serial
+                )
+            })
+            .expect("應先下發 0x2E Layer 0x1A 容器且圖形固定為 0x0E75（不可為 0x2AF8）");
+
+        let add_buy_positions: Vec<(usize, ContainerItemInfo)> = pkts
+            .iter()
+            .enumerate()
+            .filter_map(|(i, p)| match p {
+                UoPacket::AddToContainer(info) if info.container == links.shop_buy_serial => {
+                    Some((i, info.clone()))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(add_buy_positions.len(), 3);
+        assert!(
+            add_buy_positions
+                .iter()
+                .all(|(idx, _)| *idx > equip_0x1a_idx),
+            "0x2E 必須嚴格先於 0x25"
+        );
+
+        let content_idx = pkts
+            .iter()
+            .position(|p| matches!(p, UoPacket::ContainerContent { .. }))
+            .expect("應下發 0x3C ContainerContent");
+        let buy_list_idx = pkts
+            .iter()
+            .position(|p| matches!(p, UoPacket::OpenBuyWindow { .. }))
+            .expect("應下發 0x74 OpenBuyWindow");
+        let display_idx = pkts
+            .iter()
+            .position(|p| {
+                matches!(
+                    p,
+                    UoPacket::ContainerOpen { serial, gump_id }
+                        if *serial == vendor_serial && *gump_id == VENDOR_BUY_GUMP_ID
+                )
+            })
+            .expect("包含可選 0x24 時應下發 vendor_serial + gump 0x0030");
+
+        let max_add_idx = add_buy_positions
+            .iter()
+            .map(|(idx, _)| *idx)
+            .max()
+            .expect("non-empty");
+        assert!(max_add_idx < content_idx);
+        assert!(content_idx < buy_list_idx);
+        assert!(buy_list_idx < display_idx);
+        assert_eq!(display_idx, pkts.len() - 1, "可選 0x24 必須置於最後");
+
+        // 0x3C 內容驗證：container=shop_buy_serial, x=i+1, y=1
+        match &pkts[content_idx] {
+            UoPacket::ContainerContent { items } => {
+                assert_eq!(items.len(), 3);
+                for (i, item) in items.iter().enumerate() {
+                    assert_eq!(item.container, links.shop_buy_serial);
+                    assert_eq!(item.x, (i as u16) + 1);
+                    assert_eq!(item.y, 1);
+                    assert_eq!(item.item_id, samples[i].1);
+                    assert_eq!(item.amount, samples[i].2);
+                }
+            }
+            _ => unreachable!(),
+        }
+
+        // 0x74 與 0x25 逆序鏡像 + 編碼位元組（container_serial + price + descLen+1 incl NUL）驗證
+        match &pkts[buy_list_idx] {
+            UoPacket::OpenBuyWindow {
+                container_serial,
+                items,
+            } => {
+                assert_eq!(*container_serial, links.shop_buy_serial);
+                assert_ne!(*container_serial, vendor_serial);
+                assert_eq!(items.len(), 3);
+
+                // 0x25 插入順序必須為 0x74 價格陣列的嚴格逆序鏡像
+                let add_item_ids: Vec<u16> = add_buy_positions
+                    .iter()
+                    .map(|(_, info)| info.item_id)
+                    .collect();
+                assert_eq!(add_item_ids, vec![0x1BF2, 0x13E3, 0x0F51]);
+
+                // 0x74 為 0x3C 容器序（samples 順）的反序；0x25 最終順序由 0x3C 重建覆蓋。
+                for (idx, entry) in items.iter().enumerate() {
+                    let sample = &samples[samples.len() - 1 - idx];
+                    assert_eq!(entry.price, sample.3 as i32);
+                    // 固定回退：ArdorUO 無權威名稱表映射時 desc=""
+                    assert_eq!(entry.desc, "");
+                }
+
+                let mut wire = BytesMut::new();
+                UoCodec::new()
+                    .encode(pkts[buy_list_idx].clone(), &mut wire)
+                    .expect("0x74 encode");
+                assert_eq!(wire[0], 0x74);
+                assert_eq!(&wire[3..7], &links.shop_buy_serial.to_be_bytes());
+                assert_eq!(wire[7], 3);
+                // 每筆固定為 price(4) + nameLen(1 == 0+1) + NUL(0x00) = 6 bytes
+                assert_eq!(wire.len(), 8 + 3 * 6);
+                for (i, sample) in samples.iter().rev().enumerate() {
+                    let off = 8 + i * 6;
+                    assert_eq!(&wire[off..off + 4], &(sample.3 as i32).to_be_bytes());
+                    assert_eq!(wire[off + 4], 1, "nameLen 必須含 NUL 終止符 (desc.len()+1)");
+                    assert_eq!(wire[off + 5], 0x00);
+                }
+            }
+            _ => unreachable!(),
+        }
+
+        // 2) 可選省略 0x24 模式：仍下發 0x3C -> 0x74，不得下發 0x24
+        try_open_vendor_buy_window_with_options(
+            &mut world,
+            sid,
+            player,
+            vendor,
+            vendor_serial,
+            false,
+            |w, s, pkt| {
+                send_packet(w, s, pkt);
+                Ok::<(), std::convert::Infallible>(())
+            },
+        );
+        let omitted_pkts = drain_packets(&mut rx);
+        assert!(
+            !omitted_pkts
+                .iter()
+                .any(|p| matches!(p, UoPacket::ContainerOpen { .. })),
+            "省略 0x24 模式不得下發 0x24"
+        );
+        let c_idx = omitted_pkts
+            .iter()
+            .position(|p| matches!(p, UoPacket::ContainerContent { .. }))
+            .expect("應下發 0x3C");
+        let b_idx = omitted_pkts
+            .iter()
+            .position(|p| matches!(p, UoPacket::OpenBuyWindow { .. }))
+            .expect("應下發 0x74");
+        assert!(c_idx < b_idx);
+
+        // 3) 缺失層容器回退：不得下發 0x24/0x74，且須下發 VENDOR_BUY_FALLBACK_MSG
+        world.entity_mut(vendor).remove::<VendorShopContainers>();
+        open_vendor_buy_window(&mut world, sid, player, vendor, vendor_serial);
+        let fallback_pkts = drain_packets(&mut rx);
+        assert!(
+            !fallback_pkts.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerOpen { .. }
+                    | UoPacket::OpenBuyWindow { .. }
+                    | UoPacket::ContainerContent { .. }
+            )),
+            "缺失層容器時不得下發 0x24/0x74/0x3C"
+        );
+        assert!(fallback_pkts.iter().any(|p| matches!(
+            p,
+            UoPacket::MessageUnicode { text, .. } if text == VENDOR_BUY_FALLBACK_MSG
+        )));
     }
 }
 

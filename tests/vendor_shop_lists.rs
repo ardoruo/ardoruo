@@ -8,14 +8,15 @@ use tokio::sync::mpsc;
 
 use ardor_uo::core::ecs::components::{Item, Mobile, Tag, Transform};
 use ardor_uo::core::ecs::systems::inventory::Container;
+use ardor_uo::core::ecs::components::VendorShopContainers;
 use ardor_uo::core::ecs::systems::vendor::{
     VendorInventoryComponent, VendorListEntry, VendorPreset, build_buy_list, build_sell_list,
-    player_carried_gold,
+    ensure_vendor_shop_containers, player_carried_gold,
 };
 use ardor_uo::core::entity_mapping::EntityMappingManager;
 use ardor_uo::core::item_network::{
-    ItemLocation, PlayerEquipment, build_vendor_buy_packet, build_vendor_sell_packet,
-    handle_use_item,
+    ITEM_ID_VENDOR_SHOP_CONTAINER, ItemLocation, PlayerEquipment, VENDOR_BUY_FALLBACK_MSG,
+    VENDOR_BUY_GUMP_ID, build_vendor_buy_packet, build_vendor_sell_packet, handle_use_item, layer,
 };
 use ardor_uo::core::network_bridge::{
     EcsToNetEvent, NetToEcsCommand, NetToEcsSender, SessionId, create_network_bridge,
@@ -109,17 +110,17 @@ fn test_buy_list_excludes_sold_out_and_matches_vendor_stock() {
     let packet = build_vendor_buy_packet(0x0000_1234, &inv);
     match packet {
         UoPacket::OpenBuyWindow {
-            vendor_serial,
+            container_serial,
             items,
         } => {
-            assert_eq!(vendor_serial, 0x0000_1234);
+            assert_eq!(container_serial, 0x0000_1234);
             assert_eq!(items.len(), expected.len());
             for (pkt_entry, exp_entry) in items.iter().zip(expected.iter()) {
-                assert_eq!(pkt_entry.item_serial, exp_entry.item_serial);
-                assert_eq!(pkt_entry.item_id, exp_entry.item_id);
-                assert_eq!(pkt_entry.amount, exp_entry.amount);
-                assert_eq!(pkt_entry.weight, exp_entry.weight);
-                assert_eq!(pkt_entry.price, exp_entry.price);
+                assert_eq!(
+                    pkt_entry.price,
+                    i32::try_from(exp_entry.price).unwrap_or(i32::MAX)
+                );
+                assert_eq!(pkt_entry.desc, "");
             }
         }
         other => panic!("預期 OpenBuyWindow，實際收到 {other:?}"),
@@ -263,19 +264,91 @@ fn test_vendor_speech_and_double_click_dispatch_consistent_lists() {
     let vendor_serial = world
         .resource_mut::<EntityMappingManager>()
         .register_entity(vendor);
+    let links = ensure_vendor_shop_containers(&mut world, vendor)
+        .expect("應建立商人 0x1A/0x1B 購買層容器");
 
-    // 1. 雙擊商人 -> 下發 0x74 OpenBuyWindow
+    // 1. 雙擊商人 -> 0x2E(0x0E75) -> 0x25(逆序) -> 0x3C -> 0x74 -> 可選 0x24(最後)
     handle_use_item(&mut world, sid, 0xD4, vendor_serial | 0x8000_0000);
     let dbl_evs = drain_events(&mut rx);
-    assert!(dbl_evs.iter().any(|e| matches!(
-        e,
-        EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial: vs, items })
-            if *vs == vendor_serial
-                && items.len() == expected_buy.len()
-                && items.iter().all(|i| i.item_serial != sold_out_serial)
-    )));
+    let equip_idx = dbl_evs
+        .iter()
+        .position(|e| {
+            matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::EquipUpdate {
+                    item_serial,
+                    item_id,
+                    layer: layer::SHOP_BUY,
+                    parent_serial,
+                    ..
+                }) if *item_serial == links.shop_buy_serial
+                    && *item_id == ITEM_ID_VENDOR_SHOP_CONTAINER
+                    && *parent_serial == vendor_serial
+            )
+        })
+        .expect("雙擊應先下發 0x2E 0x1A 容器");
+    let add_items: Vec<(usize, u16)> = dbl_evs
+        .iter()
+        .enumerate()
+        .filter_map(|(i, e)| match e {
+            EcsToNetEvent::SendPacket(UoPacket::AddToContainer(info))
+                if info.container == links.shop_buy_serial =>
+            {
+                Some((i, info.item_id))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(add_items.len(), expected_buy.len());
+    assert!(add_items.iter().all(|(i, _)| *i > equip_idx));
+    assert_eq!(
+        add_items.iter().map(|(_, id)| *id).collect::<Vec<_>>(),
+        expected_buy.iter().rev().map(|e| e.item_id).collect::<Vec<_>>()
+    );
+    let content_idx = dbl_evs
+        .iter()
+        .position(|e| {
+            matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::ContainerContent { items })
+                    if items.len() == expected_buy.len()
+                        && items.iter().enumerate().all(|(idx, it)| {
+                            it.container == links.shop_buy_serial
+                                && it.x == (idx as u16) + 1
+                                && it.y == 1
+                        })
+            )
+        })
+        .expect("應下發 0x3C ContainerContent 且 container=layer container");
+    let buy_idx = dbl_evs
+        .iter()
+        .position(|e| {
+            matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow {
+                    container_serial,
+                    items,
+                }) if *container_serial == links.shop_buy_serial
+                    && items.len() == expected_buy.len()
+                    && items.iter().zip(expected_buy.iter().rev()).all(|(p, exp)| {
+                        p.price == i32::try_from(exp.price).unwrap_or(i32::MAX) && p.desc.is_empty()
+                    })
+            )
+        })
+        .expect("應下發 0x74 OpenBuyWindow");
+    let display_idx = dbl_evs
+        .iter()
+        .position(|e| {
+            matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::ContainerOpen { serial, gump_id })
+                    if *serial == vendor_serial && *gump_id == VENDOR_BUY_GUMP_ID
+            )
+        })
+        .expect("可選 0x24 應於 0x74 之後發送");
+    assert!(content_idx < buy_idx && buy_idx < display_idx);
 
-    // 2. 語音 "vendor buy" -> 下發 0x74 OpenBuyWindow
+    // 2. 語音 "vendor buy" -> 下發 0x3C -> 0x74 -> 可選 0x24
     sender
         .try_send(NetToEcsCommand::PlayerSpeech {
             session_id: sid,
@@ -293,8 +366,12 @@ fn test_vendor_speech_and_double_click_dispatch_consistent_lists() {
     let buy_evs = drain_events(&mut rx);
     assert!(buy_evs.iter().any(|e| matches!(
         e,
-        EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial: vs, items })
-            if *vs == vendor_serial && items.len() == expected_buy.len()
+        EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow {
+            container_serial,
+            items,
+        }) if *container_serial == links.shop_buy_serial
+            && items.len() == expected_buy.len()
+            && expected_buy.iter().all(|exp| exp.item_serial != sold_out_serial)
     )));
 
     // 3. 語音 "vendor sell" -> 下發 0x9E VendorSellList（僅含背包可售物品）
@@ -462,4 +539,49 @@ fn test_player_sell_settlement_updates_gold_backpack_and_vendor_stock() {
             .contains(&foreign_dagger)
     );
     let _ = drain_events(&mut rx);
+}
+
+#[test]
+fn test_missing_layer_containers_suppress_0x24_and_0x74_and_emit_fallback() {
+    let (mut world, sender) = setup_world();
+    let (sid, _player, _bp, mut rx) =
+        spawn_player_with_backpack(&mut world, &sender, 0xE9, 1495, 1628);
+    drain_events(&mut rx);
+
+    let inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+        .expect("Blacksmith preset should load");
+    let vendor = world
+        .spawn((
+            Transform::new(Vec3::new(1496.0, 1628.0, 0.0), 0, 0),
+            Mobile::default(),
+            Tag::new("Blacksmith"),
+            inv,
+        ))
+        .id();
+    let vendor_serial = world
+        .resource_mut::<EntityMappingManager>()
+        .register_entity(vendor);
+    assert!(world.get::<VendorShopContainers>(vendor).is_none());
+
+    handle_use_item(&mut world, sid, 0xE9, vendor_serial | 0x8000_0000);
+    let evs = drain_events(&mut rx);
+    assert!(
+        !evs.iter().any(|e| matches!(
+            e,
+            EcsToNetEvent::SendPacket(
+                UoPacket::ContainerOpen { .. }
+                    | UoPacket::OpenBuyWindow { .. }
+                    | UoPacket::ContainerContent { .. }
+            )
+        )),
+        "缺失層容器不得下發 0x24/0x74/0x3C"
+    );
+    assert!(
+        evs.iter().any(|e| matches!(
+            e,
+            EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                if text == VENDOR_BUY_FALLBACK_MSG
+        )),
+        "缺失層容器應下發 E3A 回退提示訊息"
+    );
 }
