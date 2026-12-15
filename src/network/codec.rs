@@ -585,7 +585,7 @@ pub enum UoPacket {
     /// 伺服器：開啟商人買入視窗／販售清單 (`0x74`，變長)
     ///
     /// 版面：`id(1) + len(2) + container_serial(4) + item_count(1)`，
-    /// 每筆條目 `price(4, i32) + desc_len_plus_1(1) + ascii_desc + nul(1)`。
+    /// 每筆條目 `price(4, i32) + name_len(1) + ascii_desc`（無 NUL，`desc=""` 時 `name_len=0`）。
     OpenBuyWindow {
         container_serial: u32,
         items: Vec<VendorBuyEntry>,
@@ -3329,10 +3329,11 @@ impl Encoder<UoPacket> for UoCodec {
                 items,
             } => {
                 // 0x74 VendorBuyList：id(1)+len(2)+container_serial(4)+count(1)
-                //   + 每筆 price(4, i32) + desc_len_plus_1(1) + ascii_desc + nul(1)
+                //   + 每筆 price(4, i32) + name_len(1) + ascii_desc（無 NUL）
                 let item_count = u8::try_from(items.len()).map_err(|_| {
                     io::Error::new(io::ErrorKind::InvalidInput, "0x74 物品數超過 u8")
                 })?;
+                let mut entries: Vec<(i32, u8, &[u8])> = Vec::with_capacity(items.len());
                 let mut payload_len = 0usize;
                 for it in &items {
                     if !it.desc.is_ascii() || it.desc.as_bytes().contains(&0) {
@@ -3341,23 +3342,27 @@ impl Encoder<UoPacket> for UoCodec {
                             "0x74 商品描述須為無 NUL ASCII 字串",
                         ));
                     }
-                    let desc_wire_len = it
-                        .desc
-                        .len()
-                        .checked_add(1)
-                        .and_then(|n| u8::try_from(n).ok())
-                        .ok_or_else(|| {
-                            io::Error::new(
-                                io::ErrorKind::InvalidInput,
-                                "0x74 商品描述長度超過 u8",
-                            )
-                        })?;
+                    let raw_bytes = it.desc.as_bytes();
+                    let desc_bytes = if raw_bytes.len() > usize::from(u8::MAX) {
+                        warn!(
+                            original_len = raw_bytes.len(),
+                            "0x74 商品描述長度超過 u8 上限 (255)，截斷至 255 bytes（orig_len={}）",
+                            raw_bytes.len()
+                        );
+                        &raw_bytes[..usize::from(u8::MAX)]
+                    } else {
+                        raw_bytes
+                    };
+                    let name_len = u8::try_from(desc_bytes.len()).map_err(|_| {
+                        io::Error::new(io::ErrorKind::InvalidInput, "0x74 商品描述長度超過 u8")
+                    })?;
                     let entry_len = 5usize
-                        .checked_add(usize::from(desc_wire_len))
+                        .checked_add(desc_bytes.len())
                         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "0x74 條目長度溢位"))?;
                     payload_len = payload_len
                         .checked_add(entry_len)
                         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "0x74 長度溢位"))?;
+                    entries.push((it.price, name_len, desc_bytes));
                 }
                 let total_len = 8usize
                     .checked_add(payload_len)
@@ -3369,12 +3374,10 @@ impl Encoder<UoPacket> for UoCodec {
                 dst.put_u16(total_len);
                 dst.put_u32(container_serial);
                 dst.put_u8(item_count);
-                for it in items {
-                    let desc_wire_len = (it.desc.len() + 1) as u8;
-                    dst.put_i32(it.price);
-                    dst.put_u8(desc_wire_len);
-                    dst.put_slice(it.desc.as_bytes());
-                    dst.put_u8(0);
+                for (price, name_len, desc_bytes) in entries {
+                    dst.put_i32(price);
+                    dst.put_u8(name_len);
+                    dst.put_slice(desc_bytes);
                 }
             }
             UoPacket::VendorSellList {
@@ -6947,20 +6950,55 @@ mod logout_disconnect_codec_tests {
         encoder
             .encode(packet, &mut dst)
             .expect("編碼應成功");
-        // 0x74：header(8) + entry0(4+1+1=6) + entry1(4+1+6=11) = 25
+        // 0x74：header(8) + entry0(4+1+0=5) + entry1(4+1+5=10) = 23（無 NUL）
         assert_eq!(dst[0], 0x74);
-        assert_eq!(&dst[1..3], &[0x00, 0x19]);
+        assert_eq!(&dst[1..3], &[0x00, 0x17]);
         assert_eq!(&dst[3..7], &[0x40, 0x01, 0x02, 0x03]);
         assert_eq!(dst[7], 2);
-        // entry 0: price=100, descLen+1=1, NUL
+        // entry 0: price=100, nameLen=0（無 NUL）
         assert_eq!(&dst[8..12], &[0x00, 0x00, 0x00, 0x64]);
-        assert_eq!(dst[12], 1);
-        assert_eq!(dst[13], 0x00);
-        // entry 1: price=25, descLen+1=6, "Bread\0"
-        assert_eq!(&dst[14..18], &[0x00, 0x00, 0x00, 0x19]);
-        assert_eq!(dst[18], 6);
-        assert_eq!(&dst[19..25], b"Bread\0");
-        assert_eq!(dst.len(), 25);
+        assert_eq!(dst[12], 0);
+        // entry 1: price=25, nameLen=5, b"Bread"（無 NUL）
+        assert_eq!(&dst[13..17], &[0x00, 0x00, 0x00, 0x19]);
+        assert_eq!(dst[17], 5);
+        assert_eq!(&dst[18..23], b"Bread");
+        assert_eq!(dst.len(), 23);
+    }
+
+    #[test]
+    fn test_encode_open_buy_window_0x74_truncates_overlong_desc() {
+        let overlong = "A".repeat(260);
+        let packet = UoPacket::OpenBuyWindow {
+            container_serial: 0x40_00_00_10,
+            items: vec![
+                VendorBuyEntry {
+                    price: 123,
+                    desc: overlong,
+                },
+                VendorBuyEntry {
+                    price: 55,
+                    desc: "Shield".to_string(),
+                },
+            ],
+        };
+        let mut dst = BytesMut::new();
+        let mut encoder = UoCodec::new();
+        encoder
+            .encode(packet, &mut dst)
+            .expect("超長 ASCII 描述應截斷至 255 而不 panic");
+        // header(8) + entry0(4+1+255=260) + entry1(4+1+6=11) = 279
+        assert_eq!(dst[0], 0x74);
+        assert_eq!(u16::from_be_bytes([dst[1], dst[2]]) as usize, dst.len());
+        assert_eq!(dst.len(), 279);
+        assert_eq!(dst[7], 2);
+        // entry 0: 順序與 price 保持不變，nameLen=255
+        assert_eq!(&dst[8..12], &123i32.to_be_bytes());
+        assert_eq!(dst[12], 255);
+        assert_eq!(&dst[13..268], vec![b'A'; 255].as_slice());
+        // entry 1: 順序與 price 保持不變，nameLen=6, b"Shield"
+        assert_eq!(&dst[268..272], &55i32.to_be_bytes());
+        assert_eq!(dst[272], 6);
+        assert_eq!(&dst[273..279], b"Shield");
     }
 
     #[test]
