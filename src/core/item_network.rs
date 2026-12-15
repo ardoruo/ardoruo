@@ -1455,6 +1455,31 @@ struct ShopLayerSyncInput<'a> {
     prev_items: &'a [SyncedVendorShopItemSnapshot],
     snapshots: &'a [SyncedVendorShopItemSnapshot],
     protected_serials: &'a [u32],
+    extra_stale_serials: &'a [u32],
+}
+
+/// 擷取商店層容器在 ECS 中現存的所有非零子商品序列號（去重，供 `BuyWindowPrepare` 強制清除殘留）
+fn collect_shop_container_child_serials(
+    world: &World,
+    container_entity: Entity,
+    snapshots: &[SyncedVendorShopItemSnapshot],
+) -> Vec<u32> {
+    let mut serials = Vec::with_capacity(snapshots.len());
+    for snap in snapshots {
+        if snap.serial != 0 && !serials.contains(&snap.serial) {
+            serials.push(snap.serial);
+        }
+    }
+    if let Some(container) = world.get::<Container>(container_entity) {
+        for &item_ent in &container.items {
+            if let Some(serial) = serial_of(world, item_ent).filter(|&s| s != 0)
+                && !serials.contains(&serial)
+            {
+                serials.push(serial);
+            }
+        }
+    }
+    serials
 }
 
 fn collect_shop_layer_item_snapshots(
@@ -1510,34 +1535,25 @@ fn sync_single_vendor_shop_layer(
     let container_graphic = ITEM_ID_VENDOR_SHOP_CONTAINER;
 
     let need_equip = input.prev_container_serial != Some(input.container_serial);
+    let mut stale = Vec::with_capacity(
+        input.prev_items.len() + input.extra_stale_serials.len() + usize::from(need_equip),
+    );
     if need_equip {
-        let mut stale = Vec::with_capacity(input.prev_items.len() + 1);
         for prev in input.prev_items {
             stale.push(prev.serial);
         }
         if let Some(prev_container) = input.prev_container_serial {
             stale.push(prev_container);
         }
-        emit_stale_vendor_shop_deletes(world, session_id, &stale, input.protected_serials);
     } else {
-        let removed_item_serials: Vec<u32> = input
-            .prev_items
-            .iter()
-            .filter_map(|prev| {
-                input
-                    .snapshots
-                    .iter()
-                    .all(|curr| curr.serial != prev.serial)
-                    .then_some(prev.serial)
-            })
-            .collect();
-        emit_stale_vendor_shop_deletes(
-            world,
-            session_id,
-            &removed_item_serials,
-            input.protected_serials,
-        );
+        for prev in input.prev_items {
+            if input.snapshots.iter().all(|curr| curr.serial != prev.serial) {
+                stale.push(prev.serial);
+            }
+        }
     }
+    stale.extend_from_slice(input.extra_stale_serials);
+    emit_stale_vendor_shop_deletes(world, session_id, &stale, input.protected_serials);
 
     let mut equip_sent = 0usize;
     if need_equip {
@@ -1620,6 +1636,14 @@ fn sync_validated_vendor_shop_layers_to_session(
         VendorShopLayerSyncMode::FullLayers => &restock_snapshots,
         VendorShopLayerSyncMode::BuyWindowPrepare => &[],
     };
+    let restock_extra_stale = match mode {
+        VendorShopLayerSyncMode::FullLayers => Vec::new(),
+        VendorShopLayerSyncMode::BuyWindowPrepare => collect_shop_container_child_serials(
+            world,
+            links.shop_buy_restock_container,
+            &restock_snapshots,
+        ),
+    };
 
     let mut protected_serials =
         Vec::with_capacity(buy_snapshots.len() + target_restock_snapshots.len() + 2);
@@ -1661,6 +1685,7 @@ fn sync_validated_vendor_shop_layers_to_session(
         prev_items: prev_buy_items,
         snapshots: &buy_snapshots,
         protected_serials: &protected_serials,
+        extra_stale_serials: &[],
     };
     let restock_input = ShopLayerSyncInput {
         vendor_serial,
@@ -1671,6 +1696,7 @@ fn sync_validated_vendor_shop_layers_to_session(
         prev_items: prev_restock_items,
         snapshots: target_restock_snapshots,
         protected_serials: &protected_serials,
+        extra_stale_serials: &restock_extra_stale,
     };
     let (
         (buy_items, buy_equip_sent, buy_item_sent),
