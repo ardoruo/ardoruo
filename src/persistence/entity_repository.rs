@@ -13,8 +13,13 @@ use crate::persistence::PersistenceResult;
 use crate::core::ecs::components::{
     ABSOLUTE_STAT_MAX, AccessControl, AccessLevel, CharacterAppearance, DEFAULT_STAT_CAP,
     DEFAULT_STAT_MAX, Item, Mobile, NetworkSync, PersistedPlayerItems, Player, StatLockState, Tag,
-    Transform, decode_persisted_player_items,
+    Transform, VendorBuyItem, VendorShopContainer, VendorShopContainers, VendorShopSyncState,
+    decode_persisted_player_items,
 };
+use crate::core::ecs::systems::inventory::Container;
+use crate::core::ecs::systems::vendor::vendor_shop_item_coords;
+use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
+use crate::core::item_network::{ContainerPosition, ItemLocation};
 use crate::core::ecs::systems::combat::{CombatState, CombatStats};
 use crate::core::ecs::systems::inventory::{EquipSlot, Equipment, Inventory};
 use crate::core::ecs::systems::resurrection_fee::ResurrectionQuota;
@@ -69,6 +74,16 @@ pub(crate) fn default_component_serializers() -> HashMap<&'static str, Arc<dyn C
     serializers.insert("PlayerVirtues", Arc::new(PlayerVirtuesSerializer));
     serializers.insert("ResurrectionQuota", Arc::new(ResurrectionQuotaSerializer));
     serializers.insert("ReturnToTownQuota", Arc::new(ReturnToTownQuotaSerializer));
+    serializers.insert(
+        "VendorShopContainers",
+        Arc::new(VendorShopContainersSerializer),
+    );
+    serializers.insert(
+        "VendorShopContainer",
+        Arc::new(VendorShopContainerSerializer),
+    );
+    serializers.insert("VendorBuyItem", Arc::new(VendorBuyItemSerializer));
+    serializers.insert("VendorShopSyncState", Arc::new(VendorShopSyncStateSerializer));
     serializers
 }
 
@@ -1100,6 +1115,323 @@ impl ComponentSerializer for ReturnToTownQuotaSerializer {
     }
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+struct VersionedVendorComponentPayload<T> {
+    #[serde(default = "default_vendor_persist_version")]
+    version: u32,
+    data: T,
+}
+
+fn default_vendor_persist_version() -> u32 {
+    1
+}
+
+fn serialize_vendor_json_component<T: Serialize>(component: &T) -> Option<Vec<u8>> {
+    let payload = VersionedVendorComponentPayload {
+        version: 1,
+        data: component,
+    };
+    serde_json::to_vec(&payload).ok()
+}
+
+fn deserialize_vendor_component<T>(data: &[u8]) -> PersistenceResult<T>
+where
+    T: serde::de::DeserializeOwned,
+{
+    if let Ok(payload) = serde_json::from_slice::<VersionedVendorComponentPayload<T>>(data) {
+        return Ok(payload.data);
+    }
+    if let Ok(component) = serde_json::from_slice::<T>(data) {
+        return Ok(component);
+    }
+    Ok(bincode::deserialize::<T>(data)?)
+}
+
+macro_rules! impl_vendor_json_serializer {
+    ($struct_name:ident, $comp_ty:ty, $comp_name:literal) => {
+        struct $struct_name;
+
+        impl ComponentSerializer for $struct_name {
+            fn component_name(&self) -> &'static str {
+                $comp_name
+            }
+
+            fn serialize(&self, entity: Entity, world: &World) -> Option<Vec<u8>> {
+                world
+                    .get::<$comp_ty>(entity)
+                    .and_then(serialize_vendor_json_component)
+            }
+
+            fn deserialize(
+                &self,
+                data: &[u8],
+                entity: Entity,
+                world: &mut World,
+            ) -> PersistenceResult<()> {
+                let component: $comp_ty = deserialize_vendor_component(data)?;
+                world.entity_mut(entity).insert(component);
+                Ok(())
+            }
+        }
+    };
+}
+
+impl_vendor_json_serializer!(
+    VendorShopContainersSerializer,
+    VendorShopContainers,
+    "VendorShopContainers"
+);
+impl_vendor_json_serializer!(
+    VendorShopContainerSerializer,
+    VendorShopContainer,
+    "VendorShopContainer"
+);
+impl_vendor_json_serializer!(VendorBuyItemSerializer, VendorBuyItem, "VendorBuyItem");
+impl_vendor_json_serializer!(
+    VendorShopSyncStateSerializer,
+    VendorShopSyncState,
+    "VendorShopSyncState"
+);
+
+fn resolve_remapped_entity(
+    world: &World,
+    old_entity: Entity,
+    entity_remap: &HashMap<u64, Entity>,
+) -> Option<Entity> {
+    if let Some(&mapped) = entity_remap.get(&old_entity.to_bits())
+        && world.entities().contains(mapped)
+    {
+        return Some(mapped);
+    }
+    None
+}
+
+fn ensure_restored_item_serial_preserved(
+    world: &mut World,
+    entity: Entity,
+    preferred_serial: Option<u32>,
+) -> Option<u32> {
+    let existing = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|mapping| mapping.get_serial(entity))
+        .filter(|&serial| serial >= 0x4000_0000);
+    if let Some(serial) = existing {
+        world.entity_mut(entity).insert(NetworkSerial::new(serial));
+        return Some(serial);
+    }
+
+    let mut mapping = world.get_resource_mut::<EntityMappingManager>()?;
+    if mapping.has_entity(entity) {
+        mapping.unregister_entity(entity);
+    }
+    if let Some(pref) = preferred_serial
+        && pref >= 0x4000_0000
+        && mapping.get_entity(pref).is_none()
+        && mapping.register_entity_with_serial(entity, pref)
+    {
+        drop(mapping);
+        world.entity_mut(entity).insert(NetworkSerial::new(pref));
+        return Some(pref);
+    }
+
+    let serial = mapping.allocate_item_serial()?;
+    if mapping.register_entity_with_serial(entity, serial) {
+        drop(mapping);
+        world.entity_mut(entity).insert(NetworkSerial::new(serial));
+        return Some(serial);
+    }
+    None
+}
+
+/// 實體自持久化還原至新 `World` 後，重映射商人商店購買層容器、子商品與玩家同步狀態中的 `Entity` 引用。
+///
+/// 同時補齊還原容器／商品所缺的結構組件（`Container`、`ItemLocation`、`ContainerPosition`、`NetworkSerial`），
+/// 並在不覆蓋既有實體的前提下優先保留原序列號，清除無效過期同步條目以防撞號或洩漏。
+pub fn remap_restored_vendor_shop_entities(
+    world: &mut World,
+    entity_remap: &HashMap<u64, Entity>,
+) -> usize {
+    let mut remapped_count = 0usize;
+
+    let vendor_links: Vec<(Entity, VendorShopContainers)> = {
+        let mut query = world.query::<(Entity, &VendorShopContainers)>();
+        query.iter(world).map(|(e, c)| (e, *c)).collect()
+    };
+
+    let mut preferred_container_serials: HashMap<Entity, u32> = HashMap::new();
+    for (vendor_ent, mut links) in vendor_links {
+        let buy_ent = resolve_remapped_entity(world, links.shop_buy_container, entity_remap)
+            .or_else(|| {
+                (links.shop_buy_serial != 0)
+                    .then(|| {
+                        world
+                            .get_resource::<EntityMappingManager>()
+                            .and_then(|m| m.get_entity(links.shop_buy_serial))
+                    })
+                    .flatten()
+            });
+        let restock_ent =
+            resolve_remapped_entity(world, links.shop_buy_restock_container, entity_remap).or_else(
+                || {
+                    (links.shop_buy_restock_serial != 0)
+                        .then(|| {
+                            world
+                                .get_resource::<EntityMappingManager>()
+                                .and_then(|m| m.get_entity(links.shop_buy_restock_serial))
+                        })
+                        .flatten()
+                },
+            );
+
+        if let Some(buy_ent) = buy_ent {
+            if links.shop_buy_serial != 0 {
+                preferred_container_serials.insert(buy_ent, links.shop_buy_serial);
+            }
+            if let Some(serial) = ensure_restored_item_serial_preserved(
+                world,
+                buy_ent,
+                (links.shop_buy_serial != 0).then_some(links.shop_buy_serial),
+            ) {
+                links.shop_buy_serial = serial;
+            }
+            links.shop_buy_container = buy_ent;
+            remapped_count += 1;
+        }
+        if let Some(restock_ent) = restock_ent {
+            if links.shop_buy_restock_serial != 0 {
+                preferred_container_serials.insert(restock_ent, links.shop_buy_restock_serial);
+            }
+            if let Some(serial) = ensure_restored_item_serial_preserved(
+                world,
+                restock_ent,
+                (links.shop_buy_restock_serial != 0).then_some(links.shop_buy_restock_serial),
+            ) {
+                links.shop_buy_restock_serial = serial;
+            }
+            links.shop_buy_restock_container = restock_ent;
+            remapped_count += 1;
+        }
+        if let Ok(mut vendor_mut) = world.get_entity_mut(vendor_ent) {
+            vendor_mut.insert(links);
+        }
+    }
+
+    let container_links: Vec<(Entity, VendorShopContainer)> = {
+        let mut query = world.query::<(Entity, &VendorShopContainer)>();
+        query.iter(world).map(|(e, c)| (e, *c)).collect()
+    };
+    for (container_ent, mut link) in container_links {
+        if let Some(new_vendor) = resolve_remapped_entity(world, link.vendor, entity_remap) {
+            link.vendor = new_vendor;
+            remapped_count += 1;
+        }
+        let pref = preferred_container_serials.get(&container_ent).copied();
+        let _ = ensure_restored_item_serial_preserved(world, container_ent, pref);
+        if let Ok(mut ent_mut) = world.get_entity_mut(container_ent) {
+            ent_mut.insert(link);
+            if ent_mut.get::<Container>().is_none() {
+                ent_mut.insert(Container {
+                    items: Vec::new(),
+                    max_items: u16::MAX,
+                    max_weight: u16::MAX,
+                    current_weight: 0,
+                    is_locked: false,
+                });
+            }
+            ent_mut.insert(ItemLocation::Equipped {
+                owner: link.vendor,
+                layer: link.layer,
+            });
+        }
+    }
+
+    let buy_items: Vec<(Entity, VendorBuyItem)> = {
+        let mut query = world.query::<(Entity, &VendorBuyItem)>();
+        query.iter(world).map(|(e, b)| (e, *b)).collect()
+    };
+    let mut items_by_container: HashMap<Entity, Vec<(u32, Entity)>> = HashMap::new();
+    for (item_ent, mut buy_item) in buy_items {
+        if let Some(new_vendor) = resolve_remapped_entity(world, buy_item.vendor, entity_remap) {
+            buy_item.vendor = new_vendor;
+            remapped_count += 1;
+        }
+        if let Some(new_container) =
+            resolve_remapped_entity(world, buy_item.container, entity_remap)
+        {
+            buy_item.container = new_container;
+            remapped_count += 1;
+        }
+        let _ = ensure_restored_item_serial_preserved(world, item_ent, None);
+        let sort_key = buy_item.catalog_serial;
+        if let Ok(mut ent_mut) = world.get_entity_mut(item_ent) {
+            ent_mut.insert(buy_item);
+        }
+        if world.entities().contains(buy_item.container) {
+            items_by_container
+                .entry(buy_item.container)
+                .or_default()
+                .push((sort_key, item_ent));
+        }
+    }
+
+    for (container_ent, mut children) in items_by_container {
+        children.sort_by_key(|(catalog_serial, ent)| (*catalog_serial, ent.to_bits()));
+        let mut ordered = Vec::with_capacity(children.len());
+        let mut total_weight = 0u16;
+        for (idx, (_, item_ent)) in children.into_iter().enumerate() {
+            if world.get::<ContainerPosition>(item_ent).is_none() {
+                let (x, y) = vendor_shop_item_coords(idx);
+                if let Ok(mut item_mut) = world.get_entity_mut(item_ent) {
+                    item_mut.insert(ContainerPosition { x, y });
+                }
+            }
+            let weight = world.get::<Item>(item_ent).map_or(0, |item| item.weight);
+            total_weight = total_weight.saturating_add(weight);
+            ordered.push(item_ent);
+        }
+        if let Some(mut container) = world.get_mut::<Container>(container_ent) {
+            container.items = ordered;
+            container.current_weight = total_weight;
+        }
+    }
+
+    let sync_entities: Vec<Entity> = {
+        let mut query = world.query_filtered::<Entity, With<VendorShopSyncState>>();
+        query.iter(world).collect()
+    };
+    for player_ent in sync_entities {
+        let Some(mut state) = world
+            .get::<VendorShopSyncState>(player_ent)
+            .cloned()
+        else {
+            continue;
+        };
+        let old_map = std::mem::take(&mut state.vendors);
+        for (old_vendor, entry) in old_map {
+            let mapped = resolve_remapped_entity(world, old_vendor, entity_remap).or_else(|| {
+                (entry.vendor_serial != 0)
+                    .then(|| {
+                        world
+                            .get_resource::<EntityMappingManager>()
+                            .and_then(|m| m.get_entity(entry.vendor_serial))
+                    })
+                    .flatten()
+            });
+            if let Some(new_vendor) = mapped
+                && world.get::<VendorShopContainers>(new_vendor).is_some()
+            {
+                state.vendors.insert(new_vendor, entry);
+                remapped_count += 1;
+            }
+        }
+        if let Ok(mut ent_mut) = world.get_entity_mut(player_ent) {
+            ent_mut.insert(state);
+        }
+    }
+
+    remapped_count
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1812,5 +2144,217 @@ mod tests {
             restored_virtues.tier(Virtue::Sacrifice, &config),
             VirtueTier::Knight
         );
+    }
+
+    #[test]
+    fn test_vendor_shop_components_registered_and_roundtrip_with_remap() {
+        use crate::core::ecs::components::{SyncedVendorShopEntry, SyncedVendorShopItemSnapshot};
+        use crate::core::item_network::layer;
+
+        let serializers = default_component_serializers();
+        for name in [
+            "VendorShopContainers",
+            "VendorShopContainer",
+            "VendorBuyItem",
+            "VendorShopSyncState",
+        ] {
+            assert!(
+                serializers.contains_key(name),
+                "default_component_serializers 應註冊 {name}"
+            );
+        }
+
+        let temp_dir = tempdir().unwrap();
+        let db_path = temp_dir.path().join("vendor_shop.sqlite");
+
+        let mut world = World::new();
+        let vendor = world.spawn((Tag::new("Blacksmith"), Transform::default())).id();
+        let buy_container = world
+            .spawn(Item {
+                item_id: 0x2AF8,
+                amount: 1,
+                movable: false,
+                name: "Vendor Shop Buy".to_string(),
+                ..Item::default()
+            })
+            .id();
+        let restock_container = world
+            .spawn(Item {
+                item_id: 0x2AF8,
+                amount: 1,
+                movable: false,
+                name: "Vendor Shop Buy Restock".to_string(),
+                ..Item::default()
+            })
+            .id();
+        let buy_item = world
+            .spawn((
+                Item {
+                    item_id: 0x0F51,
+                    amount: 5,
+                    weight: 1,
+                    value: 15,
+                    movable: false,
+                    name: "Dagger".to_string(),
+                    ..Item::default()
+                },
+                VendorBuyItem {
+                    vendor,
+                    container: buy_container,
+                    layer: layer::SHOP_BUY,
+                    price: 15,
+                    hue: 0,
+                    catalog_serial: 0x1000_0001,
+                },
+            ))
+            .id();
+        world.entity_mut(buy_container).insert(VendorShopContainer {
+            vendor,
+            layer: layer::SHOP_BUY,
+        });
+        world
+            .entity_mut(restock_container)
+            .insert(VendorShopContainer {
+                vendor,
+                layer: layer::SHOP_BUY_RESTOCK,
+            });
+        world.entity_mut(vendor).insert(VendorShopContainers {
+            shop_buy_container: buy_container,
+            shop_buy_serial: 0x4000_0101,
+            shop_buy_restock_container: restock_container,
+            shop_buy_restock_serial: 0x4000_0102,
+        });
+
+        let mut sync_state = VendorShopSyncState::default();
+        sync_state.vendors.insert(
+            vendor,
+            SyncedVendorShopEntry {
+                session_id: 9,
+                vendor_serial: 0x0100_0010,
+                shop_buy_serial: 0x4000_0101,
+                shop_buy_restock_serial: 0x4000_0102,
+                buy_items: vec![SyncedVendorShopItemSnapshot {
+                    serial: 0x4000_0103,
+                    item_id: 0x0F51,
+                    amount: 5,
+                    x: 1,
+                    y: 20,
+                    hue: 0,
+                }],
+                restock_items: Vec::new(),
+            },
+        );
+        let player = world
+            .spawn((Player::new("acc_shop", "Buyer", 1), sync_state))
+            .id();
+
+        let vendor_id = vendor.to_bits();
+        let buy_id = buy_container.to_bits();
+        let restock_id = restock_container.to_bits();
+        let item_id = buy_item.to_bits();
+        let player_id = player.to_bits();
+        {
+            let repo = EntityRepository::open(&db_path).unwrap();
+            for ent in [vendor, buy_container, restock_container, buy_item, player] {
+                repo.save_entity(ent, &world).unwrap();
+            }
+        }
+
+        let reopened = EntityRepository::open(&db_path).unwrap();
+        let mut restored_world = World::new();
+        restored_world.insert_resource(EntityMappingManager::new());
+
+        // 預先佔用一個無關實體，迫使還原實體獲得與原 World 不同的 Entity 句柄
+        let _spacer = restored_world.spawn_empty().id();
+        let new_vendor = reopened
+            .load_entity(vendor_id, &mut restored_world)
+            .unwrap();
+        let new_buy = reopened
+            .load_entity(buy_id, &mut restored_world)
+            .unwrap();
+        let new_restock = reopened
+            .load_entity(restock_id, &mut restored_world)
+            .unwrap();
+        let new_item = reopened
+            .load_entity(item_id, &mut restored_world)
+            .unwrap();
+        let new_player = reopened
+            .load_entity(player_id, &mut restored_world)
+            .unwrap();
+
+        let entity_remap = HashMap::from([
+            (vendor_id, new_vendor),
+            (buy_id, new_buy),
+            (restock_id, new_restock),
+            (item_id, new_item),
+            (player_id, new_player),
+        ]);
+        let remapped = remap_restored_vendor_shop_entities(&mut restored_world, &entity_remap);
+        assert!(remapped > 0);
+
+        let restored_links = restored_world
+            .get::<VendorShopContainers>(new_vendor)
+            .expect("應還原 VendorShopContainers");
+        assert_eq!(restored_links.shop_buy_container, new_buy);
+        assert_eq!(restored_links.shop_buy_serial, 0x4000_0101);
+        assert_eq!(restored_links.shop_buy_restock_container, new_restock);
+        assert_eq!(restored_links.shop_buy_restock_serial, 0x4000_0102);
+
+        assert_eq!(
+            restored_world.get::<VendorShopContainer>(new_buy),
+            Some(&VendorShopContainer {
+                vendor: new_vendor,
+                layer: layer::SHOP_BUY,
+            })
+        );
+        assert_eq!(
+            restored_world
+                .get::<Container>(new_buy)
+                .map(|c| c.items.as_slice()),
+            Some(&[new_item][..])
+        );
+        assert_eq!(
+            restored_world.get::<VendorBuyItem>(new_item),
+            Some(&VendorBuyItem {
+                vendor: new_vendor,
+                container: new_buy,
+                layer: layer::SHOP_BUY,
+                price: 15,
+                hue: 0,
+                catalog_serial: 0x1000_0001,
+            })
+        );
+
+        let restored_sync = restored_world
+            .get::<VendorShopSyncState>(new_player)
+            .expect("應還原 VendorShopSyncState");
+        assert!(restored_sync.vendors.contains_key(&new_vendor));
+        assert!(!restored_sync.vendors.contains_key(&vendor));
+    }
+
+    #[test]
+    fn test_vendor_shop_legacy_and_partial_payload_compatibility() {
+        let mut world = World::new();
+        let ent = world.spawn_empty().id();
+        let serializers = default_component_serializers();
+
+        // 1. 舊版無 version 包裝的裸 JSON 應能成功還原
+        serializers["VendorShopContainers"]
+            .deserialize(br#"{"shop_buy_serial":1073742000}"#, ent, &mut world)
+            .expect("舊版裸 JSON 應相容");
+        let links = world.get::<VendorShopContainers>(ent).unwrap();
+        assert_eq!(links.shop_buy_serial, 1073742000);
+        assert_eq!(links.shop_buy_container, Entity::PLACEHOLDER);
+
+        // 2. Bincode 舊格式亦能成功回退解碼
+        let raw_link = VendorShopContainer {
+            vendor: Entity::PLACEHOLDER,
+            layer: 0x1B,
+        };
+        let encoded = bincode::serialize(&raw_link).unwrap();
+        serializers["VendorShopContainer"]
+            .deserialize(&encoded, ent, &mut world)
+            .expect("Bincode 舊格式應相容");
+        assert_eq!(world.get::<VendorShopContainer>(ent), Some(&raw_link));
     }
 }

@@ -56,7 +56,7 @@ use crate::core::ecs::systems::skill::skill_learning::{SkillTrainer, TRAIN_SKILL
 use crate::core::ecs::systems::stable::StablemasterComponent;
 use crate::core::ecs::systems::vendor::{
     VendorPreset, VendorPresetHint, can_mount_vendor_inventory, ensure_vendor_inventory_with_preset,
-    is_guard_npc_name, is_humanoid_body_type, preset_from_alias,
+    ensure_vendor_shop_containers, is_guard_npc_name, is_humanoid_body_type, preset_from_alias,
 };
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
@@ -2541,6 +2541,7 @@ pub(crate) fn ensure_spawner_vendor_inventory(
             .unwrap_or_else(|| preset.as_str().to_string());
         entity_mut.insert(FunctionalNpc::new(target_role, display_name));
     }
+    let _ = ensure_vendor_shop_containers(world, entity);
     mounted || needs_fnpc
 }
 
@@ -6995,5 +6996,54 @@ resource_kind = "ore"
         let _ = force_respawn_spawner(&mut world, &guard_spawn_id);
         assert!(world.get::<VendorInventoryComponent>(guard).is_none());
         assert!(world.get::<FunctionalNpc>(guard).is_none());
+    }
+
+    #[test]
+    fn spawner_creates_shop_containers_idempotently_and_cleans_on_despawn() {
+        use crate::core::ecs::components::{VendorBuyItem, VendorShopContainers};
+        use crate::core::ecs::systems::vendor::{
+            collect_active_shop_layer_items, is_vendor_shop_layers_complete,
+        };
+        use crate::core::item_network::layer;
+
+        let mut world = test_world();
+        let spawn_id = "spawner_shop_containers_roundtrip";
+        world.spawn((
+            Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+            SpawnerComponent::new(spawn_id, vec![SpawnEntry::creature(400, "blacksmith")], 1, 3, 0, 0),
+        ));
+        spawner_tick_system(&mut world);
+
+        let npc = *spawned_entities(&mut world)
+            .first()
+            .expect("刷怪點應生成商人 NPC");
+        let links = world
+            .get::<VendorShopContainers>(npc)
+            .copied()
+            .expect("刷怪點生成的商人應立即建立 VendorShopContainers");
+        assert!(is_vendor_shop_layers_complete(&world, npc));
+        let buy_count_before = collect_active_shop_layer_items(&world, npc, layer::SHOP_BUY).len();
+        assert!(buy_count_before > 0);
+
+        // 重複激活/修復刷怪點應維持完全冪等，保留同組容器序列號
+        let _ = force_respawn_spawner(&mut world, spawn_id);
+        let links_after = world
+            .get::<VendorShopContainers>(npc)
+            .copied()
+            .expect("冪等修復後應保留 VendorShopContainers");
+        assert_eq!(links_after, links);
+        assert_eq!(
+            collect_active_shop_layer_items(&world, npc, layer::SHOP_BUY).len(),
+            buy_count_before
+        );
+
+        // 銷毀商人並由刷怪器清理槽位後，容器、子商品與序號皆應安全釋放不洩漏
+        despawn_player_equipment(&mut world, npc);
+        let _ = world.despawn(npc);
+        let mapping = world.resource::<EntityMappingManager>();
+        assert!(mapping.get_entity(links.shop_buy_serial).is_none());
+        assert!(mapping.get_entity(links.shop_buy_restock_serial).is_none());
+        let remaining_buy_items = world.query::<&VendorBuyItem>().iter(&world).count();
+        assert_eq!(remaining_buy_items, 0);
     }
 }

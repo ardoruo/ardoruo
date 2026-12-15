@@ -23,7 +23,8 @@ use crate::core::ecs::systems::healer::HealerComponent;
 use crate::core::ecs::systems::skill::skill_learning::{SkillTrainer, TRAIN_SKILL_CAP};
 use crate::core::ecs::systems::stable::StablemasterComponent;
 use crate::core::ecs::systems::vendor::{
-    VendorPreset, insert_vendor_inventory, insert_vendor_inventory_for_preset,
+    VendorPreset, ensure_vendor_shop_containers, insert_vendor_inventory,
+    insert_vendor_inventory_for_preset,
 };
 use crate::core::item_network::Banker;
 
@@ -284,7 +285,18 @@ pub fn spawn_functional_npc(
         }
     }
 
-    entity_mut.id()
+    let entity = entity_mut.id();
+    if matches!(
+        role,
+        FunctionalNpcRole::Vendor
+            | FunctionalNpcRole::Healer
+            | FunctionalNpcRole::Trainer
+            | FunctionalNpcRole::Banker
+            | FunctionalNpcRole::Stablemaster
+    ) {
+        let _ = ensure_vendor_shop_containers(world, entity);
+    }
+    entity
 }
 
 // ---------------------------------------------------------------------------
@@ -1221,5 +1233,44 @@ mod tests {
             .get::<Mobile>(fallback_healer)
             .expect("治療師應具備 Mobile 組件");
         assert_eq!(healer_mobile.name_mod.as_deref(), Some("Healer"));
+    }
+
+    #[test]
+    fn spawn_functional_npc_creates_shop_containers_when_mapping_present() {
+        use crate::core::ecs::components::VendorShopContainers;
+        use crate::core::ecs::systems::vendor::{
+            collect_active_shop_layer_items, is_vendor_shop_layers_complete,
+        };
+        use crate::core::entity_mapping::EntityMappingManager;
+        use crate::core::item_network::layer;
+
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+
+        let vendor = spawn_functional_npc(
+            &mut world,
+            FunctionalNpcRole::Vendor,
+            "Blacksmith",
+            Transform::default(),
+        );
+        let banker = spawn_functional_npc(
+            &mut world,
+            FunctionalNpcRole::Banker,
+            "Garrick",
+            Transform::default(),
+        );
+        let guard = spawn_functional_npc(
+            &mut world,
+            FunctionalNpcRole::Guard,
+            "Marcus",
+            Transform::default(),
+        );
+
+        for shop_npc in [vendor, banker] {
+            assert!(world.get::<VendorShopContainers>(shop_npc).is_some());
+            assert!(is_vendor_shop_layers_complete(&world, shop_npc));
+            assert!(!collect_active_shop_layer_items(&world, shop_npc, layer::SHOP_BUY).is_empty());
+        }
+        assert!(world.get::<VendorShopContainers>(guard).is_none());
     }
 }

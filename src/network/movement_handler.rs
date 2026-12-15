@@ -5,9 +5,13 @@
 use bevy_ecs::prelude::*;
 use tracing::{info, warn};
 
-use crate::core::ecs::components::{Item, Mobile, Player, Tag, Transform};
+use crate::core::ecs::components::{
+    Item, Mobile, Player, Tag, Transform, VendorBuyItem, VendorShopContainer, VendorShopContainers,
+    VendorShopSyncState,
+};
 use crate::core::ecs::systems::movement::manager::{MovementManager, MovementManagerState};
 use crate::core::ecs::systems::movement::{Direction, Movement};
+use crate::core::ecs::systems::inventory::Container;
 use crate::core::ecs::systems::npc::FunctionalNpc;
 use crate::core::ecs::systems::spawner::SpawnedNpc;
 use crate::core::entity_mapping::NetworkSerial;
@@ -186,6 +190,7 @@ pub struct MoveConfirmationSystem;
 impl MoveConfirmationSystem {
     /// 透過 [`EcsNetworkBridge`] 發送移動確認（`0x22`）／拒絕回彈（`0x21`）與周圍視野同步封包
     pub fn send_confirmations(
+        commands: Commands,
         state: ResMut<MovementManagerState>,
         bridge: Option<ResMut<EcsNetworkBridge>>,
         world_statics: Option<Res<crate::core::world_deco_loader::WorldStaticsIndex>>,
@@ -197,11 +202,13 @@ impl MoveConfirmationSystem {
                 &mut UoAppearance,
                 Option<&mut Mobile>,
                 &Player,
+                Option<&mut VendorShopSyncState>,
             ),
             With<Player>,
         >,
         npcs: Query<
             (
+                Entity,
                 &Transform,
                 &NetworkSerial,
                 &Mobile,
@@ -210,10 +217,22 @@ impl MoveConfirmationSystem {
                 Option<&Tag>,
                 Option<&FunctionalNpc>,
                 Option<&SpawnedNpc>,
+                Option<&VendorShopContainers>,
             ),
             (With<Mobile>, Without<Player>),
         >,
         equipped_items: Query<(&Item, &NetworkSerial)>,
+        shop_containers: Query<
+            (&Container, &Item, &NetworkSerial, &VendorShopContainer),
+        >,
+        shop_items: Query<
+            (
+                &Item,
+                &NetworkSerial,
+                &VendorBuyItem,
+                Option<&crate::core::item_network::ContainerPosition>,
+            ),
+        >,
         ground_items: Query<(
             &Transform,
             &Item,
@@ -222,12 +241,15 @@ impl MoveConfirmationSystem {
         )>,
     ) {
         MovementManager::send_move_confirmations(
+            commands,
             state,
             bridge,
             world_statics,
             players,
             npcs,
             equipped_items,
+            shop_containers,
+            shop_items,
             ground_items,
         );
     }

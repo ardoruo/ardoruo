@@ -10,9 +10,13 @@ use std::fmt;
 
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
+use bevy_ecs::query::With;
 use bevy_ecs::world::{EntityWorldMut, World};
 
-use crate::core::ecs::components::{Item, Mobile, Player, SummonComponent, Tag, Tamable};
+use crate::core::ecs::components::{
+    Item, Mobile, Player, SummonComponent, Tag, Tamable, VendorBuyItem, VendorShopContainer,
+    VendorShopContainers, VendorShopSyncState,
+};
 use crate::core::ecs::systems::combat::CombatStats;
 use crate::core::ecs::systems::guards::GuardEntity;
 use crate::core::ecs::systems::healer::HealerComponent;
@@ -22,10 +26,11 @@ use crate::core::ecs::systems::npc::{
 };
 use crate::core::ecs::systems::skill::skill_learning::SkillTrainer;
 use crate::core::ecs::systems::stable::StablemasterComponent;
-use crate::core::entity_mapping::EntityMappingManager;
+use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{
-    BankBox, Banker, ITEM_ID_BANK_BOX, ITEM_ID_BANK_CHECK, ITEM_ID_GOLD, ItemLocation,
-    PlayerEquipment, bank_box_gold,
+    BankBox, Banker, ContainerPosition, ITEM_ID_BANK_BOX, ITEM_ID_BANK_CHECK, ITEM_ID_GOLD,
+    ITEM_ID_VENDOR_SHOP_CONTAINER, ItemLocation, PlayerEquipment, allocate_item_serial,
+    bank_box_gold, layer,
 };
 use crate::core::network_bridge::UoAppearance;
 
@@ -3929,6 +3934,780 @@ pub fn vendor_restock_system(world: &mut World) {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+struct ShopBuyItemSpec {
+    catalog_serial: u32,
+    item_id: u16,
+    amount: u16,
+    weight: u16,
+    hue: u16,
+    price: u32,
+}
+
+fn is_valid_item_serial(serial: u32) -> bool {
+    (0x4000_0000..0x8000_0000).contains(&serial)
+}
+
+fn build_shop_layer_item_specs(
+    inventory: &VendorInventoryComponent,
+    equip_layer: u8,
+) -> Vec<ShopBuyItemSpec> {
+    if equip_layer != layer::SHOP_BUY && equip_layer != layer::SHOP_BUY_RESTOCK {
+        return Vec::new();
+    }
+    inventory
+        .for_sale
+        .iter()
+        .filter_map(|entry| {
+            let amount = if equip_layer == layer::SHOP_BUY_RESTOCK {
+                inventory
+                    .max_stocks
+                    .get(&entry.item_serial)
+                    .copied()
+                    .unwrap_or(entry.amount)
+            } else {
+                entry.amount
+            };
+            if amount == 0 || entry.price == 0 {
+                return None;
+            }
+            Some(ShopBuyItemSpec {
+                catalog_serial: entry.item_serial,
+                item_id: entry.item_id,
+                amount,
+                weight: entry.weight,
+                hue: 0,
+                price: entry.price,
+            })
+        })
+        .collect()
+}
+
+fn ensure_registered_item_serial(world: &mut World, entity: Entity) -> Option<u32> {
+    let existing = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|mapping| mapping.get_serial(entity))
+        .filter(|&serial| is_valid_item_serial(serial));
+    if let Some(serial) = existing {
+        return Some(serial);
+    }
+
+    let mut mapping = world.get_resource_mut::<EntityMappingManager>()?;
+    if mapping.has_entity(entity) {
+        mapping.unregister_entity(entity);
+    }
+    let serial = allocate_item_serial(&mapping)?;
+    mapping
+        .register_entity_with_serial(entity, serial)
+        .then_some(serial)
+}
+
+fn is_valid_shop_container_entity(
+    world: &World,
+    vendor: Entity,
+    equip_layer: u8,
+    candidate: Entity,
+) -> bool {
+    world.get_entity(candidate).is_ok()
+        && world.get::<Container>(candidate).is_some()
+        && world.get::<Item>(candidate).is_some()
+        && matches!(
+            world.get::<ItemLocation>(candidate),
+            Some(ItemLocation::Equipped { owner, layer })
+                if *owner == vendor && *layer == equip_layer
+        )
+}
+
+/// 商店購買層容器（Graphic `0x2AF8`）專用座標配置。
+///
+/// `x` 隨條目索引嚴格單調遞增（不採 8 欄回繞），確保 `0x25` 插入順序與 `X` 升序
+/// 同步鏡像 `build_buy_list`／未來 E3B `0x74` 清單順序。
+pub fn vendor_shop_item_coords(index: usize) -> (u16, u16) {
+    let x = u16::try_from(index)
+        .unwrap_or(u16::MAX - 1)
+        .saturating_add(1);
+    (x, 20)
+}
+
+fn find_existing_shop_container(
+    world: &mut World,
+    vendor: Entity,
+    equip_layer: u8,
+) -> Option<Entity> {
+    if let Some(links) = world.get::<VendorShopContainers>(vendor) {
+        let candidate = match equip_layer {
+            layer::SHOP_BUY => Some(links.shop_buy_container),
+            layer::SHOP_BUY_RESTOCK => Some(links.shop_buy_restock_container),
+            _ => None,
+        };
+        if let Some(entity) = candidate
+            && is_valid_shop_container_entity(world, vendor, equip_layer, entity)
+        {
+            return Some(entity);
+        }
+    }
+
+    let mut query = world.query_filtered::<(Entity, &ItemLocation), (With<Container>, With<Item>)>();
+    query.iter(world).find_map(|(entity, location)| match *location {
+        ItemLocation::Equipped { owner, layer } if owner == vendor && layer == equip_layer => {
+            Some(entity)
+        }
+        _ => None,
+    })
+}
+
+fn ensure_shop_layer_container(
+    world: &mut World,
+    vendor: Entity,
+    equip_layer: u8,
+) -> Option<(Entity, u32)> {
+    if let Some(existing) = find_existing_shop_container(world, vendor, equip_layer) {
+        let serial = ensure_registered_item_serial(world, existing)?;
+        if let Some(mut item) = world.get_mut::<Item>(existing) {
+            item.item_id = ITEM_ID_VENDOR_SHOP_CONTAINER;
+            item.movable = false;
+            item.color = 0;
+        }
+        world.entity_mut(existing).insert((
+            NetworkSerial::new(serial),
+            VendorShopContainer {
+                vendor,
+                layer: equip_layer,
+            },
+        ));
+        return Some((existing, serial));
+    }
+
+    let container_name = if equip_layer == layer::SHOP_BUY {
+        "Vendor Shop Buy"
+    } else {
+        "Vendor Shop Buy Restock"
+    };
+    let entity = world
+        .spawn((
+            Item {
+                item_id: ITEM_ID_VENDOR_SHOP_CONTAINER,
+                amount: 1,
+                weight: 0,
+                movable: false,
+                name: container_name.to_string(),
+                ..Item::default()
+            },
+            Container {
+                items: Vec::new(),
+                max_items: u16::MAX,
+                max_weight: u16::MAX,
+                current_weight: 0,
+                is_locked: false,
+            },
+            ItemLocation::Equipped {
+                owner: vendor,
+                layer: equip_layer,
+            },
+            VendorShopContainer {
+                vendor,
+                layer: equip_layer,
+            },
+        ))
+        .id();
+
+    let Some(serial) = ensure_registered_item_serial(world, entity) else {
+        world.despawn(entity);
+        return None;
+    };
+    world.entity_mut(entity).insert(NetworkSerial::new(serial));
+    Some((entity, serial))
+}
+
+fn find_existing_buy_item_in_container(
+    world: &World,
+    vendor: Entity,
+    container_entity: Entity,
+    equip_layer: u8,
+    spec: ShopBuyItemSpec,
+    excluded: &HashSet<Entity>,
+) -> Option<Entity> {
+    let container = world.get::<Container>(container_entity)?;
+    container.items.iter().copied().find(|&item_entity| {
+        if excluded.contains(&item_entity) || world.get_entity(item_entity).is_err() {
+            return false;
+        }
+        let Some(item) = world.get::<Item>(item_entity) else {
+            return false;
+        };
+        if let Some(link) = world.get::<VendorBuyItem>(item_entity) {
+            return link.vendor == vendor
+                && link.container == container_entity
+                && link.layer == equip_layer
+                && link.catalog_serial == spec.catalog_serial;
+        }
+        item.item_id == spec.item_id
+    })
+}
+
+fn populate_shop_container_items(
+    world: &mut World,
+    vendor: Entity,
+    container_entity: Entity,
+    equip_layer: u8,
+    specs: &[ShopBuyItemSpec],
+) {
+    let mut ordered_items = Vec::with_capacity(specs.len());
+    let mut matched = HashSet::with_capacity(specs.len());
+    for (item_idx, &spec) in specs.iter().enumerate() {
+        let (x, y) = vendor_shop_item_coords(item_idx);
+        if let Some(existing) = find_existing_buy_item_in_container(
+            world,
+            vendor,
+            container_entity,
+            equip_layer,
+            spec,
+            &matched,
+        ) {
+            let Some(serial) = ensure_registered_item_serial(world, existing) else {
+                continue;
+            };
+            if let Some(mut item) = world.get_mut::<Item>(existing) {
+                item.item_id = spec.item_id;
+                item.amount = spec.amount;
+                item.weight = spec.weight;
+                item.value = spec.price;
+                item.color = spec.hue;
+                item.movable = false;
+            }
+            world.entity_mut(existing).insert((
+                NetworkSerial::new(serial),
+                ContainerPosition { x, y },
+                VendorBuyItem {
+                    vendor,
+                    container: container_entity,
+                    layer: equip_layer,
+                    price: spec.price,
+                    hue: spec.hue,
+                    catalog_serial: spec.catalog_serial,
+                },
+            ));
+            matched.insert(existing);
+            ordered_items.push(existing);
+            continue;
+        }
+
+        let item_entity = world
+            .spawn((
+                Item {
+                    item_id: spec.item_id,
+                    amount: spec.amount,
+                    weight: spec.weight,
+                    value: spec.price,
+                    color: spec.hue,
+                    movable: false,
+                    name: format!("item_0x{:04X}", spec.item_id),
+                    ..Item::default()
+                },
+                ContainerPosition { x, y },
+                VendorBuyItem {
+                    vendor,
+                    container: container_entity,
+                    layer: equip_layer,
+                    price: spec.price,
+                    hue: spec.hue,
+                    catalog_serial: spec.catalog_serial,
+                },
+            ))
+            .id();
+
+        let Some(serial) = ensure_registered_item_serial(world, item_entity) else {
+            world.despawn(item_entity);
+            continue;
+        };
+        world
+            .entity_mut(item_entity)
+            .insert(NetworkSerial::new(serial));
+        matched.insert(item_entity);
+        ordered_items.push(item_entity);
+    }
+
+    // 清除已不在當前有效 specs 內的遺留商品實體與序號，避免售罄／下架造成孤兒與序號洩漏
+    let existing_items = world
+        .get::<Container>(container_entity)
+        .map(|container| container.items.clone())
+        .unwrap_or_default();
+    let mut stale_items: Vec<Entity> = Vec::new();
+    for item_ent in existing_items {
+        if !matched.contains(&item_ent) && !stale_items.contains(&item_ent) {
+            stale_items.push(item_ent);
+        }
+    }
+    let orphan_buy_items: Vec<Entity> = {
+        let mut query = world.query::<(Entity, &VendorBuyItem)>();
+        query
+            .iter(world)
+            .filter_map(|(entity, link)| {
+                (link.vendor == vendor
+                    && link.container == container_entity
+                    && link.layer == equip_layer
+                    && !matched.contains(&entity))
+                .then_some(entity)
+            })
+            .collect()
+    };
+    for item_ent in orphan_buy_items {
+        if !stale_items.contains(&item_ent) {
+            stale_items.push(item_ent);
+        }
+    }
+    for stale_ent in stale_items {
+        let _ = despawn_shop_entity_and_unregister(world, stale_ent);
+    }
+
+    let total_weight: u16 = ordered_items.iter().fold(0u16, |acc, &ent| {
+        let w = world.get::<Item>(ent).map_or(0, |item| item.weight);
+        acc.saturating_add(w)
+    });
+    if let Some(mut container) = world.get_mut::<Container>(container_entity) {
+        container.items = ordered_items;
+        container.current_weight = total_weight;
+    }
+}
+
+/// 商人商店購買層級容器、商品與玩家同步狀態清理報告（E3A2b）
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct VendorShopCleanupReport {
+    pub containers_removed: usize,
+    pub items_removed: usize,
+    pub serials_unregistered: usize,
+    pub sync_states_cleared: usize,
+}
+
+fn despawn_shop_entity_and_unregister(world: &mut World, entity: Entity) -> (bool, usize) {
+    if matches!(
+        world.get::<ItemLocation>(entity),
+        Some(ItemLocation::Ground)
+    ) {
+        return (false, 0);
+    }
+    let serial_hint = world.get::<NetworkSerial>(entity).map(|ns| ns.serial);
+    let mut unregistered = 0usize;
+    if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
+        if mapping.unregister_entity(entity).is_some() {
+            unregistered += 1;
+        }
+        if let Some(serial) = serial_hint
+            && mapping.get_entity(serial) == Some(entity)
+            && mapping.unregister_serial(serial).is_some()
+        {
+            unregistered += 1;
+        }
+    }
+    let despawned = world.entities().contains(entity) && world.despawn(entity);
+    (despawned, unregistered)
+}
+
+/// 清理指定商人名下的 Layer `0x1A`／`0x1B` 購買容器、商品實體、序號映射及所有玩家會話同步記錄。
+///
+/// 即使 `vendor` 已被先行 `despawn`，仍可透過 `VendorShopContainer`、`ItemLocation::Equipped`
+/// 與 `VendorBuyItem` 掃描清理所有殘留孤兒與序列號映射，確保無孤兒與序號洩漏。
+pub fn cleanup_vendor_shop_containers(
+    world: &mut World,
+    vendor: Entity,
+) -> VendorShopCleanupReport {
+    let mut report = VendorShopCleanupReport::default();
+    let mut container_entities: Vec<Entity> = Vec::new();
+    let mut hint_serials: Vec<u32> = Vec::new();
+
+    if let Ok(mut vendor_mut) = world.get_entity_mut(vendor)
+        && let Some(links) = vendor_mut.take::<VendorShopContainers>()
+    {
+        for (c_ent, c_serial) in [
+            (links.shop_buy_container, links.shop_buy_serial),
+            (links.shop_buy_restock_container, links.shop_buy_restock_serial),
+        ] {
+            if !container_entities.contains(&c_ent) {
+                container_entities.push(c_ent);
+            }
+            if c_serial != 0 && !hint_serials.contains(&c_serial) {
+                hint_serials.push(c_serial);
+            }
+        }
+    }
+
+    let tagged_containers: Vec<Entity> = {
+        let mut query = world.query::<(Entity, &VendorShopContainer)>();
+        query
+            .iter(world)
+            .filter_map(|(entity, link)| (link.vendor == vendor).then_some(entity))
+            .collect()
+    };
+    for c_ent in tagged_containers {
+        if !container_entities.contains(&c_ent) {
+            container_entities.push(c_ent);
+        }
+    }
+
+    let equipped_containers: Vec<Entity> = {
+        let mut query = world.query::<(Entity, &ItemLocation)>();
+        query
+            .iter(world)
+            .filter_map(|(entity, location)| match *location {
+                ItemLocation::Equipped { owner, layer: eq_layer }
+                    if owner == vendor
+                        && (eq_layer == layer::SHOP_BUY || eq_layer == layer::SHOP_BUY_RESTOCK) =>
+                {
+                    Some(entity)
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    for c_ent in equipped_containers {
+        if !container_entities.contains(&c_ent) {
+            container_entities.push(c_ent);
+        }
+    }
+
+    let mut item_entities: Vec<Entity> = Vec::new();
+    for &c_ent in &container_entities {
+        if let Some(container) = world.get::<Container>(c_ent) {
+            for &item_ent in &container.items {
+                if !container_entities.contains(&item_ent) && !item_entities.contains(&item_ent) {
+                    item_entities.push(item_ent);
+                }
+            }
+        }
+    }
+    let orphan_buy_items: Vec<Entity> = {
+        let mut query = world.query::<(Entity, &VendorBuyItem)>();
+        query
+            .iter(world)
+            .filter_map(|(entity, link)| {
+                (link.vendor == vendor || container_entities.contains(&link.container))
+                    .then_some(entity)
+            })
+            .collect()
+    };
+    for item_ent in orphan_buy_items {
+        if !container_entities.contains(&item_ent) && !item_entities.contains(&item_ent) {
+            item_entities.push(item_ent);
+        }
+    }
+
+    let mut removed_entities: HashSet<Entity> = HashSet::new();
+    for item_ent in item_entities {
+        if let Some(ns) = world.get::<NetworkSerial>(item_ent)
+            && ns.serial != 0
+            && !hint_serials.contains(&ns.serial)
+        {
+            hint_serials.push(ns.serial);
+        }
+        let (despawned, unreg) = despawn_shop_entity_and_unregister(world, item_ent);
+        if despawned {
+            report.items_removed += 1;
+        }
+        report.serials_unregistered += unreg;
+        removed_entities.insert(item_ent);
+    }
+
+    for c_ent in container_entities {
+        if let Some(ns) = world.get::<NetworkSerial>(c_ent)
+            && ns.serial != 0
+            && !hint_serials.contains(&ns.serial)
+        {
+            hint_serials.push(ns.serial);
+        }
+        let (despawned, unreg) = despawn_shop_entity_and_unregister(world, c_ent);
+        if despawned {
+            report.containers_removed += 1;
+        }
+        report.serials_unregistered += unreg;
+        removed_entities.insert(c_ent);
+    }
+
+    if !hint_serials.is_empty() {
+        let stale_serials: Vec<u32> = world
+            .get_resource::<EntityMappingManager>()
+            .map(|mapping| {
+                hint_serials
+                    .into_iter()
+                    .filter(|&serial| {
+                        mapping.get_entity(serial).is_some_and(|mapped| {
+                            removed_entities.contains(&mapped)
+                                || !world.entities().contains(mapped)
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        if !stale_serials.is_empty()
+            && let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>()
+        {
+            for serial in stale_serials {
+                if mapping.unregister_serial(serial).is_some() {
+                    report.serials_unregistered += 1;
+                }
+            }
+        }
+    }
+
+    let player_entities: Vec<Entity> = {
+        let mut query = world.query_filtered::<Entity, With<VendorShopSyncState>>();
+        query.iter(world).collect()
+    };
+    for player_ent in player_entities {
+        let live_vendors: Vec<Entity> = world
+            .get::<VendorShopSyncState>(player_ent)
+            .map(|state| {
+                state
+                    .vendors
+                    .keys()
+                    .copied()
+                    .filter(|&v| v != vendor && !world.entities().contains(v))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if let Some(mut state) = world.get_mut::<VendorShopSyncState>(player_ent) {
+            if state.vendors.remove(&vendor).is_some() {
+                report.sync_states_cleared += 1;
+            }
+            for dead_vendor in live_vendors {
+                if state.vendors.remove(&dead_vendor).is_some() {
+                    report.sync_states_cleared += 1;
+                }
+            }
+        }
+    }
+
+    report
+}
+
+fn validate_single_shop_layer_complete(
+    world: &World,
+    vendor: Entity,
+    inventory: &VendorInventoryComponent,
+    equip_layer: u8,
+    container_entity: Entity,
+    container_serial: u32,
+    seen_serials: &mut HashSet<u32>,
+) -> bool {
+    if container_serial == 0 || !seen_serials.insert(container_serial) {
+        return false;
+    }
+    if !is_valid_shop_container_entity(world, vendor, equip_layer, container_entity) {
+        return false;
+    }
+    let Some(item) = world.get::<Item>(container_entity) else {
+        return false;
+    };
+    if item.item_id != ITEM_ID_VENDOR_SHOP_CONTAINER {
+        return false;
+    }
+    if world.get::<VendorShopContainer>(container_entity)
+        != Some(&VendorShopContainer {
+            vendor,
+            layer: equip_layer,
+        })
+    {
+        return false;
+    }
+    let Some(mapping) = world.get_resource::<EntityMappingManager>() else {
+        return false;
+    };
+    if mapping.get_serial(container_entity) != Some(container_serial)
+        || mapping.get_entity(container_serial) != Some(container_entity)
+    {
+        return false;
+    }
+
+    let specs = build_shop_layer_item_specs(inventory, equip_layer);
+    let active_items = collect_active_shop_layer_items(world, vendor, equip_layer);
+    if active_items.len() != specs.len() {
+        return false;
+    }
+
+    let mut prev_x: Option<u16> = None;
+    for (item_ent, spec) in active_items.iter().copied().zip(specs.iter().copied()) {
+        let Some(item_comp) = world.get::<Item>(item_ent) else {
+            return false;
+        };
+        if item_comp.item_id != spec.item_id || item_comp.amount != spec.amount {
+            return false;
+        }
+        let Some(buy_link) = world.get::<VendorBuyItem>(item_ent) else {
+            return false;
+        };
+        if buy_link.vendor != vendor
+            || buy_link.container != container_entity
+            || buy_link.layer != equip_layer
+            || buy_link.catalog_serial != spec.catalog_serial
+            || buy_link.price != spec.price
+        {
+            return false;
+        }
+        let Some(pos) = world.get::<ContainerPosition>(item_ent) else {
+            return false;
+        };
+        if let Some(px) = prev_x
+            && pos.x <= px
+        {
+            return false;
+        }
+        prev_x = Some(pos.x);
+
+        let Some(item_serial) = mapping.get_serial(item_ent) else {
+            return false;
+        };
+        if !is_valid_item_serial(item_serial)
+            || mapping.get_entity(item_serial) != Some(item_ent)
+            || !seen_serials.insert(item_serial)
+        {
+            return false;
+        }
+    }
+
+    true
+}
+
+/// 唯讀驗證指定商人之 Layer `0x1A` 與 `0x1B` 容器、商品實體與序列號是否完整就緒（不自動重建）。
+pub fn is_vendor_shop_layers_complete(world: &World, vendor: Entity) -> bool {
+    if world.get_entity(vendor).is_err() || !can_mount_vendor_inventory(world, vendor) {
+        return false;
+    }
+    let Some(inventory) = world.get::<VendorInventoryComponent>(vendor) else {
+        return false;
+    };
+    let Some(links) = world.get::<VendorShopContainers>(vendor) else {
+        return false;
+    };
+    if links.shop_buy_container == links.shop_buy_restock_container {
+        return false;
+    }
+    let mut seen_serials = HashSet::new();
+    validate_single_shop_layer_complete(
+        world,
+        vendor,
+        inventory,
+        layer::SHOP_BUY,
+        links.shop_buy_container,
+        links.shop_buy_serial,
+        &mut seen_serials,
+    ) && validate_single_shop_layer_complete(
+        world,
+        vendor,
+        inventory,
+        layer::SHOP_BUY_RESTOCK,
+        links.shop_buy_restock_container,
+        links.shop_buy_restock_serial,
+        &mut seen_serials,
+    )
+}
+
+/// 依當前販售清單順序擷取商人指定購買層（`0x1A`／`0x1B`）之有效商品實體。
+///
+/// 保證回傳順序與 [`build_shop_layer_item_specs`]（以及 `0x1A` 對應 [`build_buy_list`]／未來 E3B `0x74`）一致，
+/// 不會誤納尚未清理的已售罄遺留實體。
+pub fn collect_active_shop_layer_items(
+    world: &World,
+    vendor: Entity,
+    equip_layer: u8,
+) -> Vec<Entity> {
+    let Some(links) = world.get::<VendorShopContainers>(vendor) else {
+        return Vec::new();
+    };
+    let Some(inventory) = world.get::<VendorInventoryComponent>(vendor) else {
+        return Vec::new();
+    };
+    let container_entity = match equip_layer {
+        layer::SHOP_BUY => links.shop_buy_container,
+        layer::SHOP_BUY_RESTOCK => links.shop_buy_restock_container,
+        _ => return Vec::new(),
+    };
+    let specs = build_shop_layer_item_specs(inventory, equip_layer);
+    let mut active = Vec::with_capacity(specs.len());
+    let mut matched = HashSet::with_capacity(specs.len());
+    for spec in specs {
+        if let Some(entity) = find_existing_buy_item_in_container(
+            world,
+            vendor,
+            container_entity,
+            equip_layer,
+            spec,
+            &matched,
+        ) {
+            matched.insert(entity);
+            active.push(entity);
+        }
+    }
+    active
+}
+
+/// 冪等確保合格商人擁有 Layer `0x1A` (`SHOP_BUY`) 與 Layer `0x1B` (`SHOP_BUY_RESTOCK`)
+/// 兩個真實容器實體及對應可購買商品實體（純 ECS 建立與註冊，不下發網路封包）。
+pub fn ensure_vendor_shop_containers(
+    world: &mut World,
+    vendor: Entity,
+) -> Option<VendorShopContainers> {
+    if world.get_entity(vendor).is_err() || !can_mount_vendor_inventory(world, vendor) {
+        cleanup_vendor_shop_containers(world, vendor);
+        return None;
+    }
+    if world.get_resource::<EntityMappingManager>().is_none() {
+        return None;
+    }
+    let Some(inventory) = world.get::<VendorInventoryComponent>(vendor).cloned() else {
+        cleanup_vendor_shop_containers(world, vendor);
+        return None;
+    };
+
+    let had_existing_buy = find_existing_shop_container(world, vendor, layer::SHOP_BUY).is_some();
+    let (shop_buy_container, shop_buy_serial) =
+        ensure_shop_layer_container(world, vendor, layer::SHOP_BUY)?;
+    let Some((shop_buy_restock_container, shop_buy_restock_serial)) =
+        ensure_shop_layer_container(world, vendor, layer::SHOP_BUY_RESTOCK)
+    else {
+        if !had_existing_buy {
+            let _ = despawn_shop_entity_and_unregister(world, shop_buy_container);
+        }
+        return None;
+    };
+
+    let buy_specs = build_shop_layer_item_specs(&inventory, layer::SHOP_BUY);
+    let restock_specs = build_shop_layer_item_specs(&inventory, layer::SHOP_BUY_RESTOCK);
+    populate_shop_container_items(world, vendor, shop_buy_container, layer::SHOP_BUY, &buy_specs);
+    populate_shop_container_items(
+        world,
+        vendor,
+        shop_buy_restock_container,
+        layer::SHOP_BUY_RESTOCK,
+        &restock_specs,
+    );
+
+    let links = VendorShopContainers {
+        shop_buy_container,
+        shop_buy_serial,
+        shop_buy_restock_container,
+        shop_buy_restock_serial,
+    };
+    world.entity_mut(vendor).insert(links);
+    Some(links)
+}
+
+/// 冪等為世界中所有合格商人建立／補齊 Layer `0x1A` 與 `0x1B` 商店購買容器與商品實體，回傳合格且已完成建立的商人數量。
+pub fn ensure_all_vendor_shop_containers(world: &mut World) -> usize {
+    if world.get_resource::<EntityMappingManager>().is_none() {
+        return 0;
+    }
+    let vendors: Vec<Entity> = {
+        let mut query = world.query_filtered::<Entity, With<VendorInventoryComponent>>();
+        query.iter(world).collect()
+    };
+    let mut ready_count = 0;
+    for vendor in vendors {
+        if ensure_vendor_shop_containers(world, vendor).is_some() {
+            ready_count += 1;
+        }
+    }
+    ready_count
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5647,5 +6426,536 @@ mod tests {
                 .amount,
             3
         );
+    }
+
+    #[test]
+    fn ensure_vendor_shop_containers_creates_0x1a_and_0x1b_layers_with_items_and_is_idempotent() {
+        let mut world = make_world();
+        world.insert_resource(EntityMappingManager::new());
+
+        let blacksmith_inv = VendorInventoryComponent::load_preset(VendorPreset::Blacksmith)
+            .expect("Blacksmith preset should load");
+        let expected_specs_len = blacksmith_inv.for_sale.len();
+        let first_entry = blacksmith_inv.for_sale[0].clone();
+        let first_max_stock = blacksmith_inv.max_stocks[&first_entry.item_serial];
+
+        let vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                blacksmith_inv,
+            ))
+            .id();
+        let banker_vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Banker, "銀行員"),
+                Banker,
+                VendorInventoryComponent::load_preset(VendorPreset::Banker)
+                    .expect("Banker preset should load"),
+            ))
+            .id();
+        let human_townsfolk = world
+            .spawn((
+                UoAppearance {
+                    body_type: 400,
+                    ..UoAppearance::default()
+                },
+                Tag::new("Aldric"),
+                VendorInventoryComponent::load_preset(VendorPreset::Provisioner)
+                    .expect("Provisioner preset should load"),
+            ))
+            .id();
+
+        let links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("eligible vendor should create 0x1A/0x1B containers");
+        assert_ne!(links.shop_buy_container, links.shop_buy_restock_container);
+        assert_ne!(links.shop_buy_serial, links.shop_buy_restock_serial);
+        assert!(links.shop_buy_serial >= 0x4000_0000);
+        assert!(links.shop_buy_restock_serial >= 0x4000_0000);
+
+        {
+            let mapping = world.resource::<EntityMappingManager>();
+            assert_eq!(
+                mapping.get_entity(links.shop_buy_serial),
+                Some(links.shop_buy_container)
+            );
+            assert_eq!(
+                mapping.get_entity(links.shop_buy_restock_serial),
+                Some(links.shop_buy_restock_container)
+            );
+        }
+
+        assert_eq!(
+            world.get::<ItemLocation>(links.shop_buy_container),
+            Some(&ItemLocation::Equipped {
+                owner: vendor,
+                layer: layer::SHOP_BUY,
+            })
+        );
+        assert_eq!(
+            world.get::<ItemLocation>(links.shop_buy_restock_container),
+            Some(&ItemLocation::Equipped {
+                owner: vendor,
+                layer: layer::SHOP_BUY_RESTOCK,
+            })
+        );
+        assert_eq!(
+            world.get::<VendorShopContainer>(links.shop_buy_container),
+            Some(&VendorShopContainer {
+                vendor,
+                layer: layer::SHOP_BUY,
+            })
+        );
+        assert_eq!(
+            world.get::<VendorShopContainer>(links.shop_buy_restock_container),
+            Some(&VendorShopContainer {
+                vendor,
+                layer: layer::SHOP_BUY_RESTOCK,
+            })
+        );
+
+        let buy_container = world
+            .get::<Container>(links.shop_buy_container)
+            .expect("0x1A Container component")
+            .clone();
+        let restock_container = world
+            .get::<Container>(links.shop_buy_restock_container)
+            .expect("0x1B Container component")
+            .clone();
+        assert_eq!(buy_container.items.len(), expected_specs_len);
+        assert_eq!(restock_container.items.len(), expected_specs_len);
+
+        let first_buy_ent = buy_container.items[0];
+        let first_restock_ent = restock_container.items[0];
+        assert_ne!(first_buy_ent, first_restock_ent);
+
+        let first_buy_item = world.get::<Item>(first_buy_ent).expect("0x1A buy item");
+        assert_eq!(first_buy_item.item_id, first_entry.item_id);
+        assert_eq!(first_buy_item.amount, first_entry.amount);
+        assert_eq!(first_buy_item.value, first_entry.price);
+        assert_eq!(first_buy_item.color, 0);
+
+        let first_restock_item = world
+            .get::<Item>(first_restock_ent)
+            .expect("0x1B restock item");
+        assert_eq!(first_restock_item.item_id, first_entry.item_id);
+        assert_eq!(first_restock_item.amount, first_max_stock);
+        assert_eq!(first_restock_item.value, first_entry.price);
+        assert_eq!(first_restock_item.color, 0);
+
+        assert_eq!(
+            world.get::<VendorBuyItem>(first_buy_ent),
+            Some(&VendorBuyItem {
+                vendor,
+                container: links.shop_buy_container,
+                layer: layer::SHOP_BUY,
+                price: first_entry.price,
+                hue: 0,
+                catalog_serial: first_entry.item_serial,
+            })
+        );
+
+        let mut seen_serials = HashSet::new();
+        for &item_ent in buy_container
+            .items
+            .iter()
+            .chain(restock_container.items.iter())
+        {
+            let serial = world
+                .resource::<EntityMappingManager>()
+                .get_serial(item_ent)
+                .expect("buy item should be registered in EntityMappingManager");
+            assert!(serial >= 0x4000_0000);
+            assert!(seen_serials.insert(serial));
+            assert_eq!(
+                world.get::<NetworkSerial>(item_ent).map(|ns| ns.serial),
+                Some(serial)
+            );
+        }
+
+        // 重複呼叫必須完全冪等，不重複生成容器或商品實體
+        let container_count_before = world.query::<&VendorShopContainer>().iter(&world).count();
+        let buy_item_count_before = world.query::<&VendorBuyItem>().iter(&world).count();
+
+        let links_again = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("repeated call should reuse containers");
+        assert_eq!(links_again, links);
+        assert_eq!(
+            world.query::<&VendorShopContainer>().iter(&world).count(),
+            container_count_before
+        );
+        assert_eq!(
+            world.query::<&VendorBuyItem>().iter(&world).count(),
+            buy_item_count_before
+        );
+
+        // 移除索引組件後再次呼叫，仍能依 ItemLocation::Equipped 復用既有容器與商品
+        world.entity_mut(vendor).remove::<VendorShopContainers>();
+        let links_recovered = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("should recover existing layer containers");
+        assert_eq!(links_recovered, links);
+        assert_eq!(
+            world.query::<&VendorShopContainer>().iter(&world).count(),
+            container_count_before
+        );
+        assert_eq!(
+            world.query::<&VendorBuyItem>().iter(&world).count(),
+            buy_item_count_before
+        );
+
+        // 批次處理應涵蓋其他合格商人且保持冪等
+        assert_eq!(ensure_all_vendor_shop_containers(&mut world), 3);
+        assert!(world.get::<VendorShopContainers>(banker_vendor).is_some());
+        assert!(world.get::<VendorShopContainers>(human_townsfolk).is_some());
+        let total_containers = world.query::<&VendorShopContainer>().iter(&world).count();
+        let total_buy_items = world.query::<&VendorBuyItem>().iter(&world).count();
+        assert_eq!(ensure_all_vendor_shop_containers(&mut world), 3);
+        assert_eq!(
+            world.query::<&VendorShopContainer>().iter(&world).count(),
+            total_containers
+        );
+        assert_eq!(
+            world.query::<&VendorBuyItem>().iter(&world).count(),
+            total_buy_items
+        );
+    }
+
+    #[test]
+    fn ensure_vendor_shop_containers_blocks_ineligible_entities() {
+        let mut world = make_world();
+        world.insert_resource(EntityMappingManager::new());
+
+        let inv = || {
+            VendorInventoryComponent::load_preset(VendorPreset::Provisioner)
+                .expect("Provisioner preset should load")
+        };
+
+        let guard = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Guard, "Guard"),
+                GuardEntity,
+                inv(),
+            ))
+            .id();
+        let quest_giver = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::QuestGiver, "Quest"),
+                QuestGiverComponent::new(1),
+                inv(),
+            ))
+            .id();
+        let monster = world
+            .spawn((
+                UoAppearance {
+                    body_type: 17,
+                    ..UoAppearance::default()
+                },
+                Tag::new("orc"),
+                inv(),
+            ))
+            .id();
+        let animal = world
+            .spawn((
+                UoAppearance {
+                    body_type: 200,
+                    ..UoAppearance::default()
+                },
+                Tag::new("horse"),
+                inv(),
+            ))
+            .id();
+        let player = world
+            .spawn((
+                Player::default(),
+                UoAppearance {
+                    body_type: 400,
+                    ..UoAppearance::default()
+                },
+                inv(),
+            ))
+            .id();
+        let summon = world
+            .spawn((
+                SummonComponent::new(1, 1, None, false),
+                UoAppearance {
+                    body_type: 400,
+                    ..UoAppearance::default()
+                },
+                inv(),
+            ))
+            .id();
+        let tamable = world
+            .spawn((
+                Tamable {
+                    tamable: true,
+                    min_taming_skill: 50.0,
+                    control_slots: 1,
+                },
+                UoAppearance {
+                    body_type: 400,
+                    ..UoAppearance::default()
+                },
+                inv(),
+            ))
+            .id();
+        let no_inventory_vendor = world
+            .spawn(FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"))
+            .id();
+
+        for blocked in [
+            guard,
+            quest_giver,
+            monster,
+            animal,
+            player,
+            summon,
+            tamable,
+            no_inventory_vendor,
+        ] {
+            assert_eq!(
+                ensure_vendor_shop_containers(&mut world, blocked),
+                None,
+                "被排除實體 {blocked:?} 不得建立 0x1A/0x1B 商店容器"
+            );
+            assert!(world.get::<VendorShopContainers>(blocked).is_none());
+        }
+
+        assert_eq!(ensure_all_vendor_shop_containers(&mut world), 0);
+        assert_eq!(world.query::<&VendorShopContainer>().iter(&world).count(), 0);
+        assert_eq!(world.query::<&VendorBuyItem>().iter(&world).count(), 0);
+    }
+
+    #[test]
+    fn ensure_vendor_shop_containers_enforces_0x2af8_graphic_and_strict_x_sort_order() {
+        let mut world = make_world();
+        world.insert_resource(EntityMappingManager::new());
+
+        let mut inv = VendorInventoryComponent::new();
+        for idx in 0..11u16 {
+            inv.for_sale.push(VendorListEntry {
+                item_serial: 0x4000_9000 + u32::from(idx),
+                item_id: 0x0F00 + idx,
+                amount: if idx == 4 { 0 } else { idx + 1 },
+                weight: 1,
+                price: u32::from(idx + 1) * 10,
+            });
+            inv.max_stocks
+                .insert(0x4000_9000 + u32::from(idx), idx + 5);
+        }
+
+        let vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv.clone(),
+            ))
+            .id();
+
+        let links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("eligible vendor should create containers");
+        assert_eq!(
+            world
+                .get::<Item>(links.shop_buy_container)
+                .map(|i| i.item_id),
+            Some(ITEM_ID_VENDOR_SHOP_CONTAINER)
+        );
+        assert_eq!(
+            world
+                .get::<Item>(links.shop_buy_restock_container)
+                .map(|i| i.item_id),
+            Some(ITEM_ID_VENDOR_SHOP_CONTAINER)
+        );
+
+        // 故意破壞既有容器圖形與商品座標順序，再驗證 ensure_vendor_shop_containers 會重新收斂
+        if let Some(mut item) = world.get_mut::<Item>(links.shop_buy_container) {
+            item.item_id = 0x0E75;
+        }
+        if let Some(mut container) = world.get_mut::<Container>(links.shop_buy_container) {
+            container.items.reverse();
+        }
+        let first_active = collect_active_shop_layer_items(&world, vendor, layer::SHOP_BUY)[0];
+        if let Some(mut pos) = world.get_mut::<ContainerPosition>(first_active) {
+            pos.x = 999;
+        }
+
+        let links_repaired = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("repair should succeed");
+        assert_eq!(links_repaired, links);
+        assert_eq!(
+            world
+                .get::<Item>(links.shop_buy_container)
+                .map(|i| i.item_id),
+            Some(ITEM_ID_VENDOR_SHOP_CONTAINER)
+        );
+
+        let expected_buy = build_buy_list(&inv);
+        let active_buy = collect_active_shop_layer_items(&world, vendor, layer::SHOP_BUY);
+        assert_eq!(active_buy.len(), expected_buy.len());
+
+        let mut xs = Vec::with_capacity(active_buy.len());
+        for (entity, expected) in active_buy.iter().zip(expected_buy.iter()) {
+            let item = world.get::<Item>(*entity).expect("buy item");
+            let link = world.get::<VendorBuyItem>(*entity).expect("VendorBuyItem");
+            let pos = world
+                .get::<ContainerPosition>(*entity)
+                .expect("ContainerPosition");
+            assert_eq!(item.item_id, expected.item_id);
+            assert_eq!(item.amount, expected.amount);
+            assert_eq!(link.catalog_serial, expected.item_serial);
+            xs.push(pos.x);
+        }
+        assert!(
+            xs.windows(2).all(|w| w[0] < w[1]),
+            "0x1A 容器商品 X 座標必須嚴格遞增不回繞，實際={xs:?}"
+        );
+    }
+
+    #[test]
+    fn cleanup_vendor_shop_containers_removes_orphans_serials_and_sync_states_on_despawn_and_respawn() {
+        let mut world = make_world();
+        world.insert_resource(EntityMappingManager::new());
+
+        let mut inv = VendorInventoryComponent::new();
+        for idx in 0..3u16 {
+            inv.for_sale.push(VendorListEntry {
+                item_serial: 0x4000_E000 + u32::from(idx),
+                item_id: 0x0F51 + idx,
+                amount: 5,
+                weight: 1,
+                price: 10 + u32::from(idx) * 5,
+            });
+            inv.max_stocks.insert(0x4000_E000 + u32::from(idx), 10);
+        }
+
+        let vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv.clone(),
+            ))
+            .id();
+        let links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("eligible vendor should create shop containers");
+        assert!(is_vendor_shop_layers_complete(&world, vendor));
+
+        // 1) 售罄下架一項商品後重新收斂：舊商品實體與序號必須被清除，不殘留於容器尾端或世界
+        let removed_item_ent = collect_active_shop_layer_items(&world, vendor, layer::SHOP_BUY)[1];
+        let removed_item_serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(removed_item_ent)
+            .expect("removed item should have serial");
+        world
+            .get_mut::<VendorInventoryComponent>(vendor)
+            .unwrap()
+            .for_sale[1]
+            .amount = 0;
+
+        let links_after_sold_out = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("update should succeed");
+        assert_eq!(links_after_sold_out, links);
+        assert!(is_vendor_shop_layers_complete(&world, vendor));
+        assert!(world.get_entity(removed_item_ent).is_err());
+        assert!(
+            world
+                .resource::<EntityMappingManager>()
+                .get_entity(removed_item_serial)
+                .is_none()
+        );
+        assert_eq!(
+            world
+                .get::<Container>(links.shop_buy_container)
+                .unwrap()
+                .items
+                .len(),
+            2
+        );
+
+        // 2) 建立玩家同步狀態與額外孤兒層級容器／商品，先 despawn vendor 本體再呼叫 cleanup
+        let player = world.spawn(Player::default()).id();
+        let mut sync_state = VendorShopSyncState::default();
+        sync_state.vendors.insert(
+            vendor,
+            crate::core::ecs::components::SyncedVendorShopEntry {
+                session_id: 1,
+                vendor_serial: 0x0000_0100,
+                shop_buy_serial: links.shop_buy_serial,
+                shop_buy_restock_serial: links.shop_buy_restock_serial,
+                buy_items: Vec::new(),
+                restock_items: Vec::new(),
+            },
+        );
+        world.entity_mut(player).insert(sync_state);
+
+        let orphan_item = world
+            .spawn((
+                Item {
+                    item_id: 0x0F51,
+                    amount: 1,
+                    ..Item::default()
+                },
+                VendorBuyItem {
+                    vendor,
+                    container: links.shop_buy_container,
+                    layer: layer::SHOP_BUY,
+                    price: 10,
+                    hue: 0,
+                    catalog_serial: 0x4000_E099,
+                },
+            ))
+            .id();
+        let orphan_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_item(orphan_item);
+        world
+            .entity_mut(orphan_item)
+            .insert(NetworkSerial::new(orphan_serial));
+
+        let mut all_item_serials: Vec<u32> = world
+            .query_filtered::<Entity, With<VendorBuyItem>>()
+            .iter(&world)
+            .filter_map(|e| world.resource::<EntityMappingManager>().get_serial(e))
+            .collect();
+        all_item_serials.push(links.shop_buy_serial);
+        all_item_serials.push(links.shop_buy_restock_serial);
+
+        world.despawn(vendor);
+        assert!(!is_vendor_shop_layers_complete(&world, vendor));
+
+        let report = cleanup_vendor_shop_containers(&mut world, vendor);
+        assert_eq!(report.containers_removed, 2);
+        assert_eq!(report.items_removed, 2 + 3 + 1);
+        assert_eq!(report.sync_states_cleared, 1);
+        assert_eq!(world.query::<&VendorShopContainer>().iter(&world).count(), 0);
+        assert_eq!(world.query::<&VendorBuyItem>().iter(&world).count(), 0);
+        assert!(
+            world
+                .get::<VendorShopSyncState>(player)
+                .unwrap()
+                .vendors
+                .is_empty()
+        );
+        for serial in &all_item_serials {
+            assert!(
+                world
+                    .resource::<EntityMappingManager>()
+                    .get_entity(*serial)
+                    .is_none(),
+                "cleanup 後不得殘留 serial=0x{serial:08X}"
+            );
+        }
+
+        // 重複清理完全冪等
+        let second_report = cleanup_vendor_shop_containers(&mut world, vendor);
+        assert_eq!(second_report, VendorShopCleanupReport::default());
+
+        // 3) 重生新商人時可獲得全新不重複 serial 且完整性檢查通過
+        let respawned = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+        let respawned_links = ensure_vendor_shop_containers(&mut world, respawned)
+            .expect("respawned vendor should recreate shop containers");
+        assert!(!all_item_serials.contains(&respawned_links.shop_buy_serial));
+        assert!(!all_item_serials.contains(&respawned_links.shop_buy_restock_serial));
+        assert!(is_vendor_shop_layers_complete(&world, respawned));
     }
 }

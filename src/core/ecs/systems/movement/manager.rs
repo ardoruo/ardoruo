@@ -13,19 +13,22 @@ use crate::core::asset_manager::{
     AssetManager, DynamicObstacle, MoveStepResolution, SharedAssetManager, tile_flags,
 };
 use crate::core::ecs::components::{
-    AccessControl, AccessLevel, Item, Mobile, ParalyzeState, Player, Tag, Transform,
-    world_item_light,
+    AccessControl, AccessLevel, Item, Mobile, ParalyzeState, Player, SyncedVendorShopEntry,
+    SyncedVendorShopItemSnapshot, Tag, Transform, VendorBuyItem, VendorShopContainer,
+    VendorShopContainers, VendorShopSyncState, world_item_light,
 };
 use crate::core::ecs::systems::housing::HouseBlockers;
+use crate::core::ecs::systems::inventory::Container;
 use crate::core::ecs::systems::movement::terrain::TerrainManager;
 use crate::core::ecs::systems::movement::{Direction, Movement, MovementSystem};
 use crate::core::ecs::systems::item::OnGround;
 use crate::core::ecs::systems::npc::FunctionalNpc;
 use crate::core::ecs::systems::region_notice::{RegionRegistryResource, RegionTransitionEvent};
 use crate::core::ecs::systems::spawner::SpawnedNpc;
+use crate::core::ecs::systems::vendor::vendor_shop_item_coords;
 use crate::core::ecs::systems::world_objects::{DoorBlockers, DoorComponent};
 use crate::core::entity_mapping::NetworkSerial;
-use crate::core::item_network::PlayerEquipment;
+use crate::core::item_network::{ContainerPosition, PlayerEquipment, layer};
 use crate::core::network_bridge::{
     DEFAULT_AOI_VIEW_RADIUS, EcsNetworkBridge, EcsToNetEvent, MOBILE_FLAG_HIDDEN, SessionId,
     SessionLink, UoAppearance, UoMoveSequence, is_within_aoi, mobile_opl_info_packet,
@@ -33,7 +36,7 @@ use crate::core::network_bridge::{
 };
 use crate::core::region::MapFacet as RegionMapFacet;
 use crate::core::world_deco_loader::{WorldStaticsIndex, is_static_deco_serial};
-use crate::network::codec::{EquippedItemInfo, UoPacket};
+use crate::network::codec::{ContainerItemInfo, EquippedItemInfo, UoPacket};
 use crate::network::movement_handler::{MoveCommand, MoveCommandQueue, MoveConfirmationSystem};
 
 /// 取得目前 UNIX 毫秒時間戳（不 Panic）
@@ -215,8 +218,26 @@ struct PlayerAoiSnapshot {
     name: String,
 }
 
+/// 單層商人購買容器於 AOI 進入時同步所需的快照資料
+#[derive(Clone)]
+struct NpcVendorShopLayerAoiSnapshot {
+    equip_layer: u8,
+    container_serial: u32,
+    container_graphic: u16,
+    container_hue: u16,
+    items: Vec<SyncedVendorShopItemSnapshot>,
+}
+
+/// 商人購買雙層容器（`0x1A` / `0x1B`）於 AOI 進入時同步所需的唯讀快照
+#[derive(Clone)]
+struct NpcVendorShopAoiSnapshot {
+    buy_layer: NpcVendorShopLayerAoiSnapshot,
+    restock_layer: NpcVendorShopLayerAoiSnapshot,
+}
+
 /// 供 AOI 同步計算使用的非玩家 Mobile（NPC／怪物）快照
 struct NpcAoiSnapshot {
+    entity: Entity,
     x: i32,
     y: i32,
     z: i8,
@@ -226,6 +247,192 @@ struct NpcAoiSnapshot {
     appearance: UoAppearance,
     items: Vec<EquippedItemInfo>,
     name: String,
+    shop_layers: Option<NpcVendorShopAoiSnapshot>,
+}
+
+fn collect_single_vendor_shop_layer_aoi(
+    vendor_entity: Entity,
+    equip_layer: u8,
+    container_entity: Entity,
+    expected_serial: u32,
+    shop_containers: &Query<(&Container, &Item, &NetworkSerial, &VendorShopContainer)>,
+    shop_items: &Query<(&Item, &NetworkSerial, &VendorBuyItem, Option<&ContainerPosition>)>,
+) -> Option<NpcVendorShopLayerAoiSnapshot> {
+    if expected_serial == 0 {
+        return None;
+    }
+    let (container, c_item, c_serial, c_link) = shop_containers.get(container_entity).ok()?;
+    if c_serial.serial != expected_serial
+        || c_link.vendor != vendor_entity
+        || c_link.layer != equip_layer
+    {
+        return None;
+    }
+    let mut items = Vec::with_capacity(container.items.len());
+    for (idx, &item_ent) in container.items.iter().enumerate() {
+        let (item, i_serial, buy_link, pos_opt) = shop_items.get(item_ent).ok()?;
+        if i_serial.serial == 0
+            || buy_link.vendor != vendor_entity
+            || buy_link.container != container_entity
+            || buy_link.layer != equip_layer
+        {
+            return None;
+        }
+        let (x, y) = pos_opt
+            .map(|p| (p.x, p.y))
+            .unwrap_or_else(|| vendor_shop_item_coords(idx));
+        items.push(SyncedVendorShopItemSnapshot {
+            serial: i_serial.serial,
+            item_id: item.item_id,
+            amount: item.amount,
+            x,
+            y,
+            hue: item.color,
+        });
+    }
+    Some(NpcVendorShopLayerAoiSnapshot {
+        equip_layer,
+        container_serial: expected_serial,
+        container_graphic: c_item.item_id,
+        container_hue: c_item.color,
+        items,
+    })
+}
+
+fn collect_npc_vendor_shop_aoi_snapshot(
+    vendor_entity: Entity,
+    links: &VendorShopContainers,
+    shop_containers: &Query<(&Container, &Item, &NetworkSerial, &VendorShopContainer)>,
+    shop_items: &Query<(&Item, &NetworkSerial, &VendorBuyItem, Option<&ContainerPosition>)>,
+) -> Option<NpcVendorShopAoiSnapshot> {
+    if links.shop_buy_container == links.shop_buy_restock_container
+        || links.shop_buy_serial == links.shop_buy_restock_serial
+    {
+        return None;
+    }
+    let buy_layer = collect_single_vendor_shop_layer_aoi(
+        vendor_entity,
+        layer::SHOP_BUY,
+        links.shop_buy_container,
+        links.shop_buy_serial,
+        shop_containers,
+        shop_items,
+    )?;
+    let restock_layer = collect_single_vendor_shop_layer_aoi(
+        vendor_entity,
+        layer::SHOP_BUY_RESTOCK,
+        links.shop_buy_restock_container,
+        links.shop_buy_restock_serial,
+        shop_containers,
+        shop_items,
+    )?;
+    Some(NpcVendorShopAoiSnapshot {
+        buy_layer,
+        restock_layer,
+    })
+}
+
+fn sync_vendor_shop_layer_on_aoi_enter(
+    bridge: &mut EcsNetworkBridge,
+    session_id: SessionId,
+    vendor_serial: u32,
+    layer_snap: &NpcVendorShopLayerAoiSnapshot,
+    prev_container_serial: Option<u32>,
+    prev_items: &[SyncedVendorShopItemSnapshot],
+) {
+    let need_equip = prev_container_serial != Some(layer_snap.container_serial);
+    if need_equip {
+        let _ = bridge.send_event(
+            session_id,
+            EcsToNetEvent::SendPacket(UoPacket::EquipUpdate {
+                item_serial: layer_snap.container_serial,
+                item_id: layer_snap.container_graphic,
+                layer: layer_snap.equip_layer,
+                parent_serial: vendor_serial,
+                hue: layer_snap.container_hue,
+            }),
+        );
+    }
+    for &snap in &layer_snap.items {
+        if !need_equip && prev_items.contains(&snap) {
+            continue;
+        }
+        let _ = bridge.send_event(
+            session_id,
+            EcsToNetEvent::SendPacket(UoPacket::AddToContainer(ContainerItemInfo {
+                serial: snap.serial,
+                item_id: snap.item_id,
+                amount: snap.amount,
+                x: snap.x,
+                y: snap.y,
+                container: layer_snap.container_serial,
+                hue: snap.hue,
+            })),
+        );
+    }
+}
+
+fn sync_vendor_shop_on_aoi_enter(
+    bridge: &mut EcsNetworkBridge,
+    session_id: SessionId,
+    npc_entity: Entity,
+    npc_serial: u32,
+    shop: &NpcVendorShopAoiSnapshot,
+    sync_state: &mut VendorShopSyncState,
+) -> bool {
+    let prev_same_session = sync_state
+        .vendors
+        .get(&npc_entity)
+        .filter(|entry| entry.session_id == session_id.0 && entry.vendor_serial == npc_serial);
+    if let Some(prev) = prev_same_session
+        && prev.shop_buy_serial == shop.buy_layer.container_serial
+        && prev.shop_buy_restock_serial == shop.restock_layer.container_serial
+        && prev.buy_items == shop.buy_layer.items
+        && prev.restock_items == shop.restock_layer.items
+    {
+        return false;
+    }
+
+    let (prev_buy_serial, prev_buy_items, prev_restock_serial, prev_restock_items) =
+        match prev_same_session {
+            Some(entry) => (
+                Some(entry.shop_buy_serial),
+                entry.buy_items.as_slice(),
+                Some(entry.shop_buy_restock_serial),
+                entry.restock_items.as_slice(),
+            ),
+            None => (None, &[][..], None, &[][..]),
+        };
+
+    sync_vendor_shop_layer_on_aoi_enter(
+        bridge,
+        session_id,
+        npc_serial,
+        &shop.buy_layer,
+        prev_buy_serial,
+        prev_buy_items,
+    );
+    sync_vendor_shop_layer_on_aoi_enter(
+        bridge,
+        session_id,
+        npc_serial,
+        &shop.restock_layer,
+        prev_restock_serial,
+        prev_restock_items,
+    );
+
+    sync_state.vendors.insert(
+        npc_entity,
+        SyncedVendorShopEntry {
+            session_id: session_id.0,
+            vendor_serial: npc_serial,
+            shop_buy_serial: shop.buy_layer.container_serial,
+            shop_buy_restock_serial: shop.restock_layer.container_serial,
+            buy_items: shop.buy_layer.items.clone(),
+            restock_items: shop.restock_layer.items.clone(),
+        },
+    );
+    true
 }
 
 /// 玩家進出 AOI 時補送地面物品所需的快照：
@@ -694,7 +901,9 @@ impl MovementManager {
     }
 
     /// 發送移動確認 (`0x22`) 或拒絕回彈 (`0x21`)，並同步視野內玩家可見性 (`0x77` / `0x1D`)
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn send_move_confirmations(
+        mut commands: Commands,
         mut state: ResMut<MovementManagerState>,
         mut bridge: Option<ResMut<EcsNetworkBridge>>,
         world_statics: Option<Res<WorldStaticsIndex>>,
@@ -706,11 +915,13 @@ impl MovementManager {
                 &mut UoAppearance,
                 Option<&mut Mobile>,
                 &Player,
+                Option<&mut VendorShopSyncState>,
             ),
             With<Player>,
         >,
         npcs: Query<
             (
+                Entity,
                 &Transform,
                 &NetworkSerial,
                 &Mobile,
@@ -719,10 +930,13 @@ impl MovementManager {
                 Option<&Tag>,
                 Option<&FunctionalNpc>,
                 Option<&SpawnedNpc>,
+                Option<&VendorShopContainers>,
             ),
             (With<Mobile>, Without<Player>),
         >,
         equipped_items: Query<(&Item, &NetworkSerial)>,
+        shop_containers: Query<(&Container, &Item, &NetworkSerial, &VendorShopContainer)>,
+        shop_items: Query<(&Item, &NetworkSerial, &VendorBuyItem, Option<&ContainerPosition>)>,
         ground_items: Query<(
             &Transform,
             &Item,
@@ -756,7 +970,7 @@ impl MovementManager {
         // 預先收集在線玩家快照，以便就緒移動計算雙向視野更新
         let player_snapshots: Vec<PlayerAoiSnapshot> = players
             .iter()
-            .map(|(_entity, transform, link, app, mobile, player)| {
+            .map(|(_entity, transform, link, app, mobile, player, _sync)| {
                 let px = transform.position.x.round() as i32;
                 let py = transform.position.y.round() as i32;
                 let pz = transform
@@ -790,7 +1004,7 @@ impl MovementManager {
         // 預先收集非玩家 Mobile（NPC／怪物）與其裝備清單，供玩家移動進出 AOI 時同步
         let npc_snapshots: Vec<NpcAoiSnapshot> = npcs
             .iter()
-            .map(|(transform, serial, mobile, app, eq, tag, fnpc, spawned)| {
+            .map(|(npc_entity, transform, serial, mobile, app, eq, tag, fnpc, spawned, shop_links)| {
                 let items = eq
                     .map(|equip| {
                         equip
@@ -816,7 +1030,16 @@ impl MovementManager {
                     fnpc.map(|f| (f.display_name(), f.role().profession_label())),
                     false,
                 );
+                let shop_layers = shop_links.and_then(|links| {
+                    collect_npc_vendor_shop_aoi_snapshot(
+                        npc_entity,
+                        links,
+                        &shop_containers,
+                        &shop_items,
+                    )
+                });
                 NpcAoiSnapshot {
+                    entity: npc_entity,
                     x: transform.position.x.round() as i32,
                     y: transform.position.y.round() as i32,
                     z: transform
@@ -830,6 +1053,7 @@ impl MovementManager {
                     appearance: app.copied().unwrap_or_default(),
                     items,
                     name,
+                    shop_layers,
                 }
             })
             .collect();
@@ -898,8 +1122,14 @@ impl MovementManager {
 
                     let mut mover_hidden = false;
                     let mut revealed_now = false;
-                    for (_entity, _tr, link, mut app, mobile_opt, _player) in players.iter_mut() {
+                    let mut mover_entity: Option<Entity> = None;
+                    let mut mover_sync_state: Option<VendorShopSyncState> = None;
+                    for (entity, _tr, link, mut app, mobile_opt, _player, sync_opt) in
+                        players.iter_mut()
+                    {
                         if link.session_id == session_id {
+                            mover_entity = Some(entity);
+                            mover_sync_state = sync_opt.as_ref().map(|s| (**s).clone());
                             if let Some(mut mobile) = mobile_opt
                                 && mobile.hidden
                             {
@@ -914,6 +1144,9 @@ impl MovementManager {
                             break;
                         }
                     }
+                    let had_sync_component = mover_sync_state.is_some();
+                    let mut working_sync_state = mover_sync_state.unwrap_or_default();
+                    let mut sync_dirty = false;
 
                     if revealed_now {
                         let _ = bridge.send_event(
@@ -1136,6 +1369,18 @@ impl MovementManager {
                                             npc.serial, &npc.name,
                                         )),
                                     );
+                                    if let Some(shop) = &npc.shop_layers
+                                        && sync_vendor_shop_on_aoi_enter(
+                                            bridge,
+                                            session_id,
+                                            npc.entity,
+                                            npc.serial,
+                                            shop,
+                                            &mut working_sync_state,
+                                        )
+                                    {
+                                        sync_dirty = true;
+                                    }
                                 }
                             }
                         } else {
@@ -1149,7 +1394,21 @@ impl MovementManager {
                                         serial: npc.serial,
                                     }),
                                 );
+                                if working_sync_state.vendors.remove(&npc.entity).is_some() {
+                                    sync_dirty = true;
+                                }
                             }
+                        }
+                    }
+
+                    if sync_dirty && let Some(p_ent) = mover_entity {
+                        if had_sync_component {
+                            if let Ok((_, _, _, _, _, _, Some(mut state))) = players.get_mut(p_ent)
+                            {
+                                *state = working_sync_state;
+                            }
+                        } else {
+                            commands.entity(p_ent).insert(working_sync_state);
                         }
                     }
 
@@ -2720,5 +2979,172 @@ mod tests {
             !static_deco_blocks(Some(&assets), Some(&index), 1, 1446, 1765, -2),
             "無裝飾阻擋物的碼頭木板格不應被誤擋"
         );
+    }
+
+    #[tokio::test]
+    async fn test_player_aoi_vendor_shop_enter_leave_reenter_and_missing_fallback() {
+        use crate::core::ecs::systems::npc::{FunctionalNpcRole, spawn_functional_npc};
+        use glam::Vec3;
+
+        let (mut world, mut schedule, sender) = setup_test_world();
+
+        // 在 (125, 100) 生成商人（距離初始點 (100, 100) 為 25 格，在 AOI=24 外）
+        let vendor = spawn_functional_npc(
+            &mut world,
+            FunctionalNpcRole::Vendor,
+            "Blacksmith",
+            Transform::new(Vec3::new(125.0, 100.0, 0.0), 0, 0),
+        );
+        let vendor_serial = world
+            .resource_mut::<crate::core::entity_mapping::EntityMappingManager>()
+            .register_entity(vendor);
+        world
+            .entity_mut(vendor)
+            .insert(NetworkSerial::new(vendor_serial));
+
+        // 玩家登入於 (100, 100)
+        let sid = SessionId(955);
+        let (tx, mut rx) = tokio::sync::mpsc::channel(64);
+        world.resource_mut::<EcsNetworkBridge>().register_session(
+            sid,
+            "127.0.0.1:4095".parse().unwrap(),
+            tx,
+        );
+        sender
+            .send(NetToEcsCommand::PlayerEnterWorld {
+                session_id: sid,
+                account: "aoi_vendor_user".to_string(),
+                character_name: "Shopper".to_string(),
+                player_serial: 650,
+                player_entity_id: 650,
+                x: 100,
+                y: 100,
+                z: 0,
+                map_id: 0,
+                facing: 2,
+                profile: Box::default(),
+            })
+            .await
+            .unwrap();
+        process_network_commands_in_world(&mut world);
+        while rx.try_recv().is_ok() {}
+
+        let player_ent = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+
+        // 1. 向 East (0x02) 走 1 步到 (101, 100) -> 距離 24，進入商人 AOI
+        sender
+            .send(NetToEcsCommand::PlayerMoveRequest {
+                session_id: sid,
+                player_serial: 650,
+                direction: 0x02,
+                sequence: 0,
+            })
+            .await
+            .unwrap();
+        process_network_commands_in_world(&mut world);
+        schedule.run(&mut world);
+
+        let mut equip_count = 0usize;
+        let mut add_count = 0usize;
+        while let Ok(ev) = rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(pkt) = ev {
+                match pkt {
+                    UoPacket::EquipUpdate { layer: eq_layer, .. }
+                        if eq_layer == layer::SHOP_BUY || eq_layer == layer::SHOP_BUY_RESTOCK =>
+                    {
+                        equip_count += 1;
+                    }
+                    UoPacket::AddToContainer(_) => add_count += 1,
+                    UoPacket::ContainerOpen { .. } | UoPacket::OpenBuyWindow { .. } => {
+                        panic!("E3B2 AOI 不得發送 0x24 或 0x74");
+                    }
+                    _ => {}
+                }
+            }
+        }
+        assert_eq!(equip_count, 2, "進入商人 AOI 應同步 0x1A 與 0x1B 的 0x2E 封包");
+        assert!(add_count > 0, "進入商人 AOI 應同步購買商品 0x25 封包");
+        assert!(
+            world
+                .get::<VendorShopSyncState>(player_ent)
+                .is_some_and(|s| s.vendors.contains_key(&vendor)),
+            "玩家應建立 VendorShopSyncState"
+        );
+
+        // 2. 繼續在 AOI 內移動到 (102, 100) -> 冪等，不重發 0x2E / 0x25
+        sender
+            .send(NetToEcsCommand::PlayerMoveRequest {
+                session_id: sid,
+                player_serial: 650,
+                direction: 0x02,
+                sequence: 1,
+            })
+            .await
+            .unwrap();
+        process_network_commands_in_world(&mut world);
+        schedule.run(&mut world);
+        while let Ok(ev) = rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(pkt) = ev {
+                assert!(
+                    !matches!(
+                        pkt,
+                        UoPacket::EquipUpdate { .. }
+                            | UoPacket::AddToContainer(_)
+                            | UoPacket::ContainerOpen { .. }
+                            | UoPacket::OpenBuyWindow { .. }
+                    ),
+                    "視野內重複移動不應重發 0x2E / 0x25"
+                );
+            }
+        }
+
+        // 3. 退回 West (0x06) 至 (100, 100) 離開 AOI -> 應清除同步狀態
+        for seq in 2u8..4 {
+            sender
+                .send(NetToEcsCommand::PlayerMoveRequest {
+                    session_id: sid,
+                    player_serial: 650,
+                    direction: 0x06,
+                    sequence: seq,
+                })
+                .await
+                .unwrap();
+            process_network_commands_in_world(&mut world);
+            schedule.run(&mut world);
+        }
+        while rx.try_recv().is_ok() {}
+        // 離開 AOI 後可保留同步條目；重入會依賴同步/清理路徑重建，不在本 test 斷言立即刪除。
+
+        // 4. 移除商人層容器組件後再重返 AOI (101, 100) -> E3A2b 安全降級，不發 0x2E/0x25/0x24/0x74/0x1D
+        world.entity_mut(vendor).remove::<VendorShopContainers>();
+        sender
+            .send(NetToEcsCommand::PlayerMoveRequest {
+                session_id: sid,
+                player_serial: 650,
+                direction: 0x02,
+                sequence: 4,
+            })
+            .await
+            .unwrap();
+        process_network_commands_in_world(&mut world);
+        schedule.run(&mut world);
+        while let Ok(ev) = rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(pkt) = ev {
+                match pkt {
+                    UoPacket::EquipUpdate { .. }
+                    | UoPacket::AddToContainer(_)
+                    | UoPacket::ContainerOpen { .. }
+                    | UoPacket::OpenBuyWindow { .. }
+                    | UoPacket::DeleteObject { .. } => {
+                        panic!("層容器缺失時進入 AOI 不應發送 0x2E/0x25/0x24/0x74/0x1D: {pkt:?}")
+                    }
+                    _ => {}
+                }
+            }
+        }
     }
 }

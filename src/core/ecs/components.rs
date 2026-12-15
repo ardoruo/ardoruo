@@ -5,6 +5,7 @@
 use bevy_ecs::prelude::*;
 use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use crate::core::ecs::systems::spellbook::SpellbookComponent;
@@ -1271,6 +1272,239 @@ impl Tag {
     }
 }
 
+fn default_placeholder_entity() -> Entity {
+    Entity::PLACEHOLDER
+}
+
+fn default_shop_buy_layer() -> u8 {
+    0x1A
+}
+
+mod serde_entity_bits {
+    use bevy_ecs::prelude::Entity;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S>(entity: &Entity, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.serialize_u64(entity.to_bits())
+    }
+
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Entity, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let bits = u64::deserialize(deserializer)?;
+        Ok(Entity::from_bits(bits))
+    }
+}
+
+mod serde_entity_sync_map {
+    use super::SyncedVendorShopEntry;
+    use bevy_ecs::prelude::Entity;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use std::collections::{BTreeMap, HashMap};
+
+    pub fn serialize<S>(
+        map: &HashMap<Entity, SyncedVendorShopEntry>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let ordered: BTreeMap<u64, &SyncedVendorShopEntry> = map
+            .iter()
+            .map(|(entity, entry)| (entity.to_bits(), entry))
+            .collect();
+        ordered.serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D>(
+        deserializer: D,
+    ) -> Result<HashMap<Entity, SyncedVendorShopEntry>, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let raw = HashMap::<u64, SyncedVendorShopEntry>::deserialize(deserializer)?;
+        Ok(raw
+            .into_iter()
+            .map(|(bits, entry)| (Entity::from_bits(bits), entry))
+            .collect())
+    }
+}
+
+/// 商人商店購買容器索引（掛載於合格商人 NPC 實體上）
+///
+/// 綁定商人身上的 Layer `0x1A` (`SHOP_BUY`) 與 Layer `0x1B` (`SHOP_BUY_RESTOCK`)
+/// 兩個真實容器實體及其網絡序列號。
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct VendorShopContainers {
+    #[serde(
+        with = "serde_entity_bits",
+        default = "default_placeholder_entity"
+    )]
+    pub shop_buy_container: Entity,
+    pub shop_buy_serial: u32,
+    #[serde(
+        with = "serde_entity_bits",
+        default = "default_placeholder_entity"
+    )]
+    pub shop_buy_restock_container: Entity,
+    pub shop_buy_restock_serial: u32,
+}
+
+impl Default for VendorShopContainers {
+    fn default() -> Self {
+        Self {
+            shop_buy_container: Entity::PLACEHOLDER,
+            shop_buy_serial: 0,
+            shop_buy_restock_container: Entity::PLACEHOLDER,
+            shop_buy_restock_serial: 0,
+        }
+    }
+}
+
+/// 商人層級容器附著關聯（掛載於 Layer `0x1A` / `0x1B` 容器實體上）
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct VendorShopContainer {
+    #[serde(
+        with = "serde_entity_bits",
+        default = "default_placeholder_entity"
+    )]
+    pub vendor: Entity,
+    #[serde(default = "default_shop_buy_layer")]
+    pub layer: u8,
+}
+
+impl Default for VendorShopContainer {
+    fn default() -> Self {
+        Self {
+            vendor: Entity::PLACEHOLDER,
+            layer: default_shop_buy_layer(),
+        }
+    }
+}
+
+/// 商人商店購買物品實體關聯與定價（掛載於 `0x1A` / `0x1B` 容器內的商品實體上）
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct VendorBuyItem {
+    #[serde(
+        with = "serde_entity_bits",
+        default = "default_placeholder_entity"
+    )]
+    pub vendor: Entity,
+    #[serde(
+        with = "serde_entity_bits",
+        default = "default_placeholder_entity"
+    )]
+    pub container: Entity,
+    #[serde(default = "default_shop_buy_layer")]
+    pub layer: u8,
+    pub price: u32,
+    pub hue: u16,
+    pub catalog_serial: u32,
+}
+
+impl Default for VendorBuyItem {
+    fn default() -> Self {
+        Self {
+            vendor: Entity::PLACEHOLDER,
+            container: Entity::PLACEHOLDER,
+            layer: default_shop_buy_layer(),
+            price: 0,
+            hue: 0,
+            catalog_serial: 0,
+        }
+    }
+}
+
+/// 單個商人購買容器物品同步快照（供比對差異與客戶端清除）
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SyncedVendorShopItemSnapshot {
+    pub serial: u32,
+    pub item_id: u16,
+    pub amount: u16,
+    pub x: u16,
+    pub y: u16,
+    pub hue: u16,
+}
+
+/// 玩家會話對單一商人的層級容器（`0x1A` / `0x1B`）同步記錄
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SyncedVendorShopEntry {
+    pub session_id: u64,
+    pub vendor_serial: u32,
+    pub shop_buy_serial: u32,
+    pub shop_buy_restock_serial: u32,
+    pub buy_items: Vec<SyncedVendorShopItemSnapshot>,
+    pub restock_items: Vec<SyncedVendorShopItemSnapshot>,
+}
+
+impl SyncedVendorShopEntry {
+    /// 依序回傳該同步紀錄中所有非零客戶端序列號（先子商品後層容器，供清理客戶端殘留）。
+    pub fn all_synced_serials(&self) -> Vec<u32> {
+        let mut serials =
+            Vec::with_capacity(self.buy_items.len() + self.restock_items.len() + 2);
+        for snap in self.buy_items.iter().chain(self.restock_items.iter()) {
+            if snap.serial != 0 && !serials.contains(&snap.serial) {
+                serials.push(snap.serial);
+            }
+        }
+        for container_serial in [self.shop_buy_serial, self.shop_buy_restock_serial] {
+            if container_serial != 0 && !serials.contains(&container_serial) {
+                serials.push(container_serial);
+            }
+        }
+        serials
+    }
+}
+
+/// 玩家端商人購買層容器同步狀態（掛載於玩家實體，記錄已同步 `0x2E` / `0x25` 之序號與快照）
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct VendorShopSyncState {
+    #[serde(with = "serde_entity_sync_map", default)]
+    pub vendors: HashMap<Entity, SyncedVendorShopEntry>,
+}
+
+impl VendorShopSyncState {
+    /// 依舊實體位元對照表將 `vendors` 鍵重映射至新世界實體，無法映射的過期條目一併移除。
+    pub fn remap_vendors(&mut self, entity_remap: &HashMap<u64, Entity>) -> usize {
+        let old = std::mem::take(&mut self.vendors);
+        let mut dropped = 0usize;
+        for (old_vendor, entry) in old {
+            if let Some(&new_vendor) = entity_remap.get(&old_vendor.to_bits()) {
+                self.vendors.insert(new_vendor, entry);
+            } else {
+                dropped += 1;
+            }
+        }
+        dropped
+    }
+
+    /// 依 `vendor_serial` 解析函數重新對齊鍵值至目前世界中的有效商人實體，無法對應者移除。
+    pub fn remap_by_serial(&mut self, mut resolve_vendor: impl FnMut(u32) -> Option<Entity>) -> usize {
+        let old = std::mem::take(&mut self.vendors);
+        let mut dropped = 0usize;
+        for (_old_vendor, entry) in old {
+            if entry.vendor_serial != 0
+                && let Some(new_vendor) = resolve_vendor(entry.vendor_serial)
+            {
+                self.vendors.insert(new_vendor, entry);
+            } else {
+                dropped += 1;
+            }
+        }
+        dropped
+    }
+}
+
 /// 持久化保存的單件已裝備物品資料
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PersistedEquippedItem {
@@ -1772,5 +2006,96 @@ mod persisted_items_compat_tests {
         assert_eq!(decoded.bank_box.len(), 1);
         assert!(decoded.backpack[0].serial.is_none());
         assert!(decoded.bank_box[0].serial.is_none());
+    }
+
+    #[test]
+    fn vendor_shop_components_serde_roundtrip_and_partial_json_defaults() {
+        let mut world = World::new();
+        let vendor = world.spawn_empty().id();
+        let buy_container = world.spawn_empty().id();
+        let restock_container = world.spawn_empty().id();
+
+        let containers = VendorShopContainers {
+            shop_buy_container: buy_container,
+            shop_buy_serial: 0x4000_0101,
+            shop_buy_restock_container: restock_container,
+            shop_buy_restock_serial: 0x4000_0102,
+        };
+        let containers_json =
+            serde_json::to_string(&containers).expect("VendorShopContainers 應可序列化為 JSON");
+        let containers_decoded: VendorShopContainers =
+            serde_json::from_str(&containers_json).expect("VendorShopContainers JSON 往返應成功");
+        assert_eq!(containers_decoded, containers);
+
+        let container_link = VendorShopContainer {
+            vendor,
+            layer: 0x1B,
+        };
+        let container_bincode =
+            bincode::serialize(&container_link).expect("VendorShopContainer 應可 bincode 序列化");
+        let container_decoded: VendorShopContainer =
+            bincode::deserialize(&container_bincode).expect("VendorShopContainer bincode 往返應成功");
+        assert_eq!(container_decoded, container_link);
+
+        let buy_item = VendorBuyItem {
+            vendor,
+            container: buy_container,
+            layer: 0x1A,
+            price: 42,
+            hue: 0x0455,
+            catalog_serial: 0x1000_0007,
+        };
+        let buy_item_json = serde_json::to_string(&buy_item).expect("VendorBuyItem JSON 序列化");
+        let buy_item_decoded: VendorBuyItem =
+            serde_json::from_str(&buy_item_json).expect("VendorBuyItem JSON 反序列化");
+        assert_eq!(buy_item_decoded, buy_item);
+
+        let mut sync_state = VendorShopSyncState::default();
+        sync_state.vendors.insert(
+            vendor,
+            SyncedVendorShopEntry {
+                session_id: 77,
+                vendor_serial: 0x0100_0055,
+                shop_buy_serial: 0x4000_0101,
+                shop_buy_restock_serial: 0x4000_0102,
+                buy_items: vec![SyncedVendorShopItemSnapshot {
+                    serial: 0x4000_0201,
+                    item_id: 0x0F51,
+                    amount: 5,
+                    x: 1,
+                    y: 20,
+                    hue: 0,
+                }],
+                restock_items: Vec::new(),
+            },
+        );
+        let sync_json = serde_json::to_string(&sync_state).expect("VendorShopSyncState JSON 序列化");
+        let mut sync_decoded: VendorShopSyncState =
+            serde_json::from_str(&sync_json).expect("VendorShopSyncState JSON 反序列化");
+        assert_eq!(sync_decoded, sync_state);
+
+        // 驗證重映射：對不上有效 serial 的過期條目應被清除
+        let remapped_vendor = world.spawn_empty().id();
+        let dropped = sync_decoded.remap_by_serial(|serial| {
+            (serial == 0x0100_0055).then_some(remapped_vendor)
+        });
+        assert_eq!(dropped, 0);
+        assert!(sync_decoded.vendors.contains_key(&remapped_vendor));
+        assert!(!sync_decoded.vendors.contains_key(&vendor));
+
+        // 驗證舊版或部分欄位缺失 JSON 仍能安全回退至預設值
+        let partial_containers: VendorShopContainers =
+            serde_json::from_str("{}").expect("空白 JSON 應套用預設值");
+        assert_eq!(partial_containers, VendorShopContainers::default());
+        let partial_container: VendorShopContainer =
+            serde_json::from_str("{}").expect("VendorShopContainer 空白 JSON 應套用預設值");
+        assert_eq!(partial_container, VendorShopContainer::default());
+        let partial_buy_item: VendorBuyItem =
+            serde_json::from_str(r#"{"price":15}"#).expect("部分欄位 JSON 應補齊預設");
+        assert_eq!(partial_buy_item.price, 15);
+        assert_eq!(partial_buy_item.vendor, Entity::PLACEHOLDER);
+        let partial_sync: VendorShopSyncState =
+            serde_json::from_str("{}").expect("VendorShopSyncState 空白 JSON 應套用預設值");
+        assert!(partial_sync.vendors.is_empty());
     }
 }

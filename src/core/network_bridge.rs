@@ -65,9 +65,8 @@ use crate::core::ecs::systems::world_objects::{
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{
     BankCheckError, Banker, ItemLocation, PlayerEquipment, VENDOR_RANGE, bank_box_gold,
-    bank_box_withdraw_gold, build_vendor_buy_packet_with_status,
-    build_vendor_sell_packet_with_status, issue_bank_check, open_bank_box_for_session,
-    send_player_backpack,
+    bank_box_withdraw_gold, build_vendor_sell_packet_with_status, issue_bank_check,
+    open_bank_box_for_session, send_player_backpack, try_open_vendor_buy_window_with,
 };
 use crate::core::map::MapFacet;
 use crate::core::script_host_bridge::{PendingInteractions, ScriptCallbackInvocation};
@@ -2984,27 +2983,32 @@ fn handle_vendor_command_in_world_with<F>(
         send_sys_message(world, session_id, "附近沒有可交易的商人。");
         return;
     };
-    let Some(inventory) = world.get::<VendorInventoryComponent>(vendor_entity) else {
-        return;
-    };
-    let (packet, empty_prompt) = match command {
+    match command {
         VendorCommand::Buy => {
-            let (packet, is_empty) =
-                build_vendor_buy_packet_with_status(vendor_serial, inventory);
-            (packet, is_empty.then_some("本店暫無商品，無法購買。"))
+            try_open_vendor_buy_window_with(
+                world,
+                session_id,
+                player,
+                vendor_entity,
+                vendor_serial,
+                &mut send_window,
+            );
         }
         VendorCommand::Sell => {
+            let Some(inventory) = world.get::<VendorInventoryComponent>(vendor_entity) else {
+                return;
+            };
             let (packet, is_empty) =
                 build_vendor_sell_packet_with_status(world, player, vendor_serial, inventory);
-            (packet, is_empty.then_some("你沒有可販售物品。"))
+            let empty_prompt = is_empty.then_some("你沒有可販售物品。");
+            if let Err(e) = send_window(world, session_id, packet) {
+                warn!("⚠️ 下發商人視窗失敗 ({}): {}", session_id, e);
+                send_sys_message(world, session_id, "目前無法開啟商人視窗，請稍後重試。");
+            }
+            if let Some(msg) = empty_prompt {
+                send_sys_message(world, session_id, msg);
+            }
         }
-    };
-    if let Err(e) = send_window(world, session_id, packet) {
-        warn!("⚠️ 下發商人視窗失敗 ({}): {}", session_id, e);
-        send_sys_message(world, session_id, "目前無法開啟商人視窗，請稍後重試。");
-    }
-    if let Some(msg) = empty_prompt {
-        send_sys_message(world, session_id, msg);
     }
 }
 
@@ -12214,9 +12218,11 @@ mod tests {
     fn test_handle_vendor_command_buy_and_sell_packets() {
         use crate::core::ecs::systems::inventory::Container;
         use crate::core::ecs::systems::vendor::{
-            VendorInventoryComponent, VendorPreset, build_buy_list,
+            VendorInventoryComponent, VendorPreset, build_buy_list, ensure_vendor_shop_containers,
         };
-        use crate::core::item_network::{ItemLocation, PlayerEquipment};
+        use crate::core::item_network::{
+            ITEM_ID_VENDOR_SHOP_CONTAINER, ItemLocation, PlayerEquipment, VENDOR_BUY_GUMP_ID, layer,
+        };
 
         let (mut world, sender) = setup_world();
         let (sid, mut rx) = join(&mut world, &sender, 0xD3, 1495, 1628);
@@ -12277,11 +12283,20 @@ mod tests {
             .extend([sell_item, trash_item]);
 
         let vendor = world
-            .spawn((Transform::new(Vec3::new(1496.0, 1628.0, 0.0), 0, 0), inv))
+            .spawn((
+                Transform::new(Vec3::new(1496.0, 1628.0, 0.0), 0, 0),
+                crate::core::network_bridge::UoAppearance {
+                    body_type: 400,
+                    ..Default::default()
+                },
+                inv,
+            ))
             .id();
         let vendor_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(vendor);
+        let vendor_links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("應建立商人購買層容器");
 
         handle_vendor_command_in_world(
             &mut world,
@@ -12292,18 +12307,78 @@ mod tests {
             VendorCommand::Buy,
         );
         let buy_evs = drain(&mut rx);
-        let buy_items = buy_evs
+        let equip_pos = buy_evs
             .iter()
-            .find_map(|e| match e {
-                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow {
-                    vendor_serial: vs,
-                    items,
-                }) if *vs == vendor_serial => Some(items),
+            .position(|e| {
+                matches!(
+                    e,
+                    EcsToNetEvent::SendPacket(UoPacket::EquipUpdate {
+                        item_serial,
+                        item_id,
+                        layer: layer::SHOP_BUY,
+                        parent_serial,
+                        ..
+                    }) if *item_serial == vendor_links.shop_buy_serial
+                        && *item_id == ITEM_ID_VENDOR_SHOP_CONTAINER
+                        && *parent_serial == vendor_serial
+                )
+            })
+            .expect("應下發 0x2E 購買容器");
+        let add_items: Vec<(usize, u16)> = buy_evs
+            .iter()
+            .enumerate()
+            .filter_map(|(i, e)| match e {
+                EcsToNetEvent::SendPacket(UoPacket::AddToContainer(info))
+                    if info.container == vendor_links.shop_buy_serial =>
+                {
+                    Some((i, info.item_id))
+                }
                 _ => None,
             })
+            .collect();
+        assert_eq!(add_items.len(), expected_buy.len());
+        assert!(add_items.iter().all(|(i, _)| *i > equip_pos));
+        let expected_rev_ids: Vec<u16> = expected_buy.iter().rev().map(|e| e.item_id).collect();
+        let actual_add_ids: Vec<u16> = add_items.iter().map(|(_, id)| *id).collect();
+        assert_eq!(actual_add_ids, expected_rev_ids, "0x25 須以逆序鏡像 0x74");
+
+        let buy_pos = buy_evs
+            .iter()
+            .position(|e| {
+                matches!(
+                    e,
+                    EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow {
+                        container_serial,
+                        ..
+                    }) if *container_serial == vendor_links.shop_buy_serial
+                )
+            })
             .expect("應下發 0x74 OpenBuyWindow");
+        assert!(
+            !buy_evs.iter().any(|e| {
+                matches!(
+                    e,
+                    EcsToNetEvent::SendPacket(UoPacket::ContainerOpen { serial, gump_id })
+                        if *serial == vendor_serial && *gump_id == VENDOR_BUY_GUMP_ID
+                )
+            }),
+            "v1 預設不應發 0x24（0x74 即可自建 ShopGump）"
+        );
+
+        let buy_items = match &buy_evs[buy_pos] {
+            EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { items, .. }) => items,
+            _ => unreachable!(),
+        };
         assert_eq!(buy_items.len(), expected_buy.len());
-        assert!(buy_items.iter().all(|i| i.item_serial != sold_out_serial));
+        assert!(expected_buy.iter().all(|e| e.item_serial != sold_out_serial));
+        // 0x74 亦為 0x3C 容器序（expected_buy 順）的反序
+        for (pkt_entry, exp_entry) in buy_items.iter().zip(expected_buy.iter().rev()) {
+            assert_eq!(
+                pkt_entry.price,
+                i32::try_from(exp_entry.price).unwrap_or(i32::MAX)
+            );
+            assert_eq!(pkt_entry.desc, "");
+        }
 
         handle_vendor_command_in_world(
             &mut world,
@@ -12392,6 +12467,10 @@ mod tests {
             .items
             .push(sell_item);
 
+        let vendor_links = world
+            .get::<crate::core::ecs::components::VendorShopContainers>(vendor)
+            .copied()
+            .expect("spawn_functional_npc(Vendor) 應自動建立層級容器");
         handle_vendor_command_in_world(
             &mut world,
             sid,
@@ -12405,9 +12484,9 @@ mod tests {
             .iter()
             .find_map(|e| match e {
                 EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow {
-                    vendor_serial: vs,
+                    container_serial,
                     items,
-                }) if *vs == vendor_serial => Some(items),
+                }) if *container_serial == vendor_links.shop_buy_serial => Some(items),
                 _ => None,
             })
             .expect("應下發 0x74 OpenBuyWindow 而非找不到商人");
@@ -12458,7 +12537,7 @@ mod tests {
                 },
             ))
             .id();
-        let dead_serial = world
+        let _dead_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(dead_vendor);
 
@@ -12477,11 +12556,8 @@ mod tests {
 
         let evs = drain(&mut rx);
         assert!(
-            !evs.iter().any(|e| matches!(
-                e,
-                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial, .. })
-                    if *vendor_serial == dead_serial
-            )),
+            !evs.iter()
+                .any(|e| matches!(e, EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { .. }))),
             "死亡商人不得觸發 OpenBuyWindow"
         );
         assert!(
@@ -12561,9 +12637,14 @@ mod tests {
                 inv,
             ))
             .id();
-        let vendor_serial = world
+        let _vendor_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(vendor);
+        let vendor_links = crate::core::ecs::systems::vendor::ensure_vendor_shop_containers(
+            &mut world,
+            vendor,
+        )
+        .expect("應建立商人購買層容器");
 
         handle_player_speech_in_world(
             &mut world,
@@ -12581,8 +12662,8 @@ mod tests {
         assert!(
             evs.iter().any(|e| matches!(
                 e,
-                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial: vs, .. })
-                    if *vs == vendor_serial
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { container_serial, .. })
+                    if *container_serial == vendor_links.shop_buy_serial
             )),
             "語音 buy 應跳過更近的非 Vendor 並選擇實際 Vendor，實際={evs:?}"
         );
@@ -12609,7 +12690,7 @@ mod tests {
                 },
             ))
             .id();
-        let dead_serial = world
+        let _dead_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(dead_vendor);
 
@@ -12618,6 +12699,10 @@ mod tests {
         let alive_vendor = world
             .spawn((
                 Transform::new(Vec3::new(1498.0, 1628.0, 0.0), 0, 0),
+                crate::core::network_bridge::UoAppearance {
+                    body_type: 400,
+                    ..Default::default()
+                },
                 alive_inv,
                 CombatStats {
                     hit_points: 100,
@@ -12626,9 +12711,14 @@ mod tests {
                 },
             ))
             .id();
-        let alive_serial = world
+        let _alive_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(alive_vendor);
+        let alive_links = crate::core::ecs::systems::vendor::ensure_vendor_shop_containers(
+            &mut world,
+            alive_vendor,
+        )
+        .expect("應建立存活商人購買層容器");
 
         handle_player_speech_in_world(
             &mut world,
@@ -12647,8 +12737,8 @@ mod tests {
         assert!(
             !evs.iter().any(|e| matches!(
                 e,
-                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial, .. })
-                    if *vendor_serial == dead_serial
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { container_serial, .. })
+                    if *container_serial != alive_links.shop_buy_serial
             )),
             "不應選擇較近的死亡商人"
         );
@@ -12656,9 +12746,9 @@ mod tests {
             .iter()
             .find_map(|e| match e {
                 EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow {
-                    vendor_serial,
+                    container_serial,
                     items,
-                }) if *vendor_serial == alive_serial => Some(items),
+                }) if *container_serial == alive_links.shop_buy_serial => Some(items),
                 _ => None,
             })
             .expect("應改為下發較遠存活商人的 0x74 OpenBuyWindow");
@@ -12805,6 +12895,8 @@ mod tests {
         let vendor_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(vendor);
+        crate::core::ecs::systems::vendor::ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("應建立空庫存商人購買層容器");
 
         handle_vendor_command_in_world(
             &mut world,
@@ -12816,12 +12908,13 @@ mod tests {
         );
         let buy_evs = drain(&mut rx);
         assert!(
-            buy_evs.iter().any(|e| matches!(
+            !buy_evs.iter().any(|e| matches!(
                 e,
-                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial: vs, items })
-                    if *vs == vendor_serial && items.is_empty()
+                EcsToNetEvent::SendPacket(
+                    UoPacket::OpenBuyWindow { .. } | UoPacket::ContainerOpen { .. }
+                )
             )),
-            "空庫存商人語音 buy 應仍下發 0x74 OpenBuyWindow，實際={buy_evs:?}"
+            "空庫存商人語音 buy 不應下發 0x24/0x74 破窗，實際={buy_evs:?}"
         );
         assert!(
             buy_evs.iter().any(|e| matches!(
@@ -12934,9 +13027,14 @@ mod tests {
                 inv,
             ))
             .id();
-        let merchant_banker_serial = world
+        let _merchant_banker_serial = world
             .resource_mut::<EntityMappingManager>()
             .register_entity(merchant_banker);
+        let banker_links = crate::core::ecs::systems::vendor::ensure_vendor_shop_containers(
+            &mut world,
+            merchant_banker,
+        )
+        .expect("應建立具備商人資格銀行員之購買層容器");
 
         handle_vendor_command_in_world(
             &mut world,
@@ -12950,8 +13048,8 @@ mod tests {
         assert!(
             merchant_evs.iter().any(|e| matches!(
                 e,
-                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { vendor_serial: vs, items })
-                    if *vs == merchant_banker_serial && items.len() == 1
+                EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { container_serial, items })
+                    if *container_serial == banker_links.shop_buy_serial && items.len() == 1
             )),
             "具備商人資格的銀行員語音 buy 應下發 0x74 OpenBuyWindow，實際={merchant_evs:?}"
         );
@@ -12990,6 +13088,8 @@ mod tests {
         world
             .resource_mut::<EntityMappingManager>()
             .register_entity(vendor);
+        crate::core::ecs::systems::vendor::ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("應建立商人購買層容器");
 
         handle_vendor_command_in_world_with(
             &mut world,

@@ -19,6 +19,7 @@ use tracing::{debug, info, warn};
 use crate::core::asset_manager::SharedAssetManager;
 use crate::core::ecs::components::{
     Item, Mobile, NetworkSync, Player, SummonComponent, Tag, Tamable, Transform,
+    VendorShopContainers, VendorShopSyncState,
 };
 use crate::core::ecs::systems::ai::{AIController, AIType, Behavior};
 use crate::core::ecs::systems::combat::{CombatState, CombatStats, Combatant};
@@ -44,13 +45,19 @@ use crate::core::ecs::systems::spawner::{
 use crate::core::ecs::systems::stable::StablemasterComponent;
 use crate::core::ecs::systems::teleport::EntityTeleportedEvent;
 use crate::core::ecs::systems::vendor::{
-    VendorPreset, VendorPresetHint, can_mount_vendor_inventory, insert_vendor_inventory,
-    insert_vendor_inventory_for_preset, preset_from_alias,
+    VendorInventoryComponent, VendorPreset, VendorPresetHint, can_mount_vendor_inventory,
+    ensure_vendor_shop_containers, insert_vendor_inventory, insert_vendor_inventory_for_preset,
+    preset_from_alias,
 };
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
-use crate::core::item_network::{Banker, PlayerEquipment, despawn_player_equipment};
-use crate::core::network_bridge::{MOBILE_FLAG_HIDDEN, UoAppearance};
+use crate::core::item_network::{
+    Banker, PlayerEquipment, despawn_player_equipment, sync_vendor_shop_containers_to_session,
+};
+use crate::core::network_bridge::{
+    DEFAULT_AOI_VIEW_RADIUS, EcsNetworkBridge, MOBILE_FLAG_HIDDEN, SessionId, SessionLink,
+    UoAppearance, is_within_aoi,
+};
 use crate::core::spatial::system::SpatialIndex;
 use crate::persistence::sqlite_dormant_zone_store::{
     DormantAiControllerSnapshot, DormantChunkKey, DormantCombatStatsSnapshot, DormantEntityPayload,
@@ -75,6 +82,14 @@ pub const DEFAULT_MAX_HIBERNATIONS_PER_TICK: usize = 8;
 pub const DEFAULT_MAX_RESTORE_SEARCH_RADIUS: u16 = 4;
 /// 還原實體允許的最大 Z 軸校正偏移量
 pub const DEFAULT_MAX_RESTORE_Z_DRIFT: i8 = 12;
+/// 記憶體暫存的休眠商人商店快照上限（避免長時間運行無界增長）
+const MAX_DORMANT_VENDOR_SNAPSHOTS: usize = 8192;
+
+#[derive(Debug, Clone)]
+struct DormantVendorShopSnapshot {
+    inventory: VendorInventoryComponent,
+    preset_hint: Option<String>,
+}
 
 /// 區域生命週期與靜默機制參數設定
 #[derive(Debug, Clone)]
@@ -165,6 +180,7 @@ pub struct ZoneLifecycleManager {
     last_eval: Option<Instant>,
     stats: ZoneLifecycleStats,
     next_record_seq: u64,
+    dormant_vendor_snapshots: HashMap<String, DormantVendorShopSnapshot>,
 }
 
 impl Default for ZoneLifecycleManager {
@@ -183,6 +199,7 @@ impl ZoneLifecycleManager {
             last_eval: None,
             stats: ZoneLifecycleStats::default(),
             next_record_seq: 1,
+            dormant_vendor_snapshots: HashMap::new(),
         }
     }
 
@@ -195,7 +212,36 @@ impl ZoneLifecycleManager {
             last_eval: None,
             stats: ZoneLifecycleStats::default(),
             next_record_seq: 1,
+            dormant_vendor_snapshots: HashMap::new(),
         }
+    }
+
+    fn store_dormant_vendor_snapshots(
+        &mut self,
+        snapshots: Vec<(String, DormantVendorShopSnapshot)>,
+    ) {
+        for (record_id, snap) in snapshots {
+            if self.dormant_vendor_snapshots.len() >= MAX_DORMANT_VENDOR_SNAPSHOTS
+                && !self.dormant_vendor_snapshots.contains_key(&record_id)
+                && let Some(evict_key) = self.dormant_vendor_snapshots.keys().next().cloned()
+            {
+                self.dormant_vendor_snapshots.remove(&evict_key);
+            }
+            self.dormant_vendor_snapshots.insert(record_id, snap);
+        }
+    }
+
+    fn take_dormant_vendor_snapshots(
+        &mut self,
+        records: &[DormantEntityRecord],
+    ) -> HashMap<String, DormantVendorShopSnapshot> {
+        let mut taken = HashMap::new();
+        for record in records {
+            if let Some(snap) = self.dormant_vendor_snapshots.remove(&record.record_id) {
+                taken.insert(record.record_id.clone(), snap);
+            }
+        }
+        taken
     }
 
     /// 是否已啟用且具備有效背景持久化管線
@@ -410,14 +456,25 @@ pub fn zone_lifecycle_tick_at(world: &mut World, now: Instant) {
                         DEFAULT_MAX_RESTORE_Z_DRIFT,
                     ));
 
-                let restored_entities =
-                    restore_dormant_entities(world, &records, max_search_radius, max_z_drift);
+                let vendor_snapshots = world
+                    .get_resource_mut::<ZoneLifecycleManager>()
+                    .map(|mut m| m.take_dormant_vendor_snapshots(&records))
+                    .unwrap_or_default();
+
+                let restored_entities = restore_dormant_entities_with_vendor_snapshots(
+                    world,
+                    &records,
+                    max_search_radius,
+                    max_z_drift,
+                    &vendor_snapshots,
+                );
                 let restored = restored_entities.len();
                 if !restored_entities.is_empty() {
                     crate::core::network_bridge::sync_restored_mobiles_to_aoi(
                         world,
                         &restored_entities,
                     );
+                    sync_restored_vendor_shops_to_aoi(world, &restored_entities);
                 }
                 if let Some(mut manager) = world.get_resource_mut::<ZoneLifecycleManager>() {
                     manager.chunks.insert(chunk, ZoneState::Active);
@@ -706,11 +763,15 @@ pub fn zone_lifecycle_tick_at(world: &mut World, now: Instant) {
         }
 
         let mut records = Vec::with_capacity(chunk_entities.len());
+        let mut vendor_snapshots = Vec::new();
         for &entity in &chunk_entities {
             let record_id = match world.get_resource_mut::<ZoneLifecycleManager>() {
                 Some(mut manager) => manager.allocate_record_id(chunk, entity),
                 None => continue,
             };
+            if let Some(vendor_snap) = snapshot_vendor_shop_for_dormant(world, entity) {
+                vendor_snapshots.push((record_id.clone(), vendor_snap));
+            }
             if let Some(record) =
                 snapshot_entity_to_dormant_record(world, entity, chunk, record_id, hibernated_at)
             {
@@ -728,6 +789,7 @@ pub fn zone_lifecycle_tick_at(world: &mut World, now: Instant) {
                 // 成功排入背景寫入佇列後，再自 ECS、空間索引與網路映射卸載實體
                 unload_hibernated_entities(world, &chunk_entities);
                 if let Some(mut manager) = world.get_resource_mut::<ZoneLifecycleManager>() {
+                    manager.store_dormant_vendor_snapshots(vendor_snapshots);
                     manager.chunks.insert(
                         chunk,
                         ZoneState::Dormant {
@@ -988,12 +1050,130 @@ fn unload_hibernated_entities(world: &mut World, entities: &[Entity]) {
     }
 }
 
+fn snapshot_vendor_shop_for_dormant(
+    world: &World,
+    entity: Entity,
+) -> Option<DormantVendorShopSnapshot> {
+    let inventory = world.get::<VendorInventoryComponent>(entity)?.clone();
+    if inventory.is_catalog_empty() && world.get::<VendorShopContainers>(entity).is_none() {
+        return None;
+    }
+    let preset_hint = world
+        .get::<VendorPresetHint>(entity)
+        .map(|hint| hint.0.clone());
+    Some(DormantVendorShopSnapshot {
+        inventory,
+        preset_hint,
+    })
+}
+
+fn sync_restored_vendor_shops_to_aoi(world: &mut World, restored_entities: &[Entity]) {
+    if world.get_resource::<EcsNetworkBridge>().is_none() {
+        return;
+    }
+    let vendors: Vec<(Entity, u8, i32, i32)> = restored_entities
+        .iter()
+        .copied()
+        .filter_map(|vendor| {
+            world.get::<VendorShopContainers>(vendor)?;
+            let tf = world.get::<Transform>(vendor)?;
+            Some((
+                vendor,
+                tf.map_id,
+                tf.position.x.round() as i32,
+                tf.position.y.round() as i32,
+            ))
+        })
+        .collect();
+    if vendors.is_empty() {
+        return;
+    }
+
+    let mut in_world_players: Vec<(Entity, SessionId, u8, i32, i32)> = {
+        let mut query = world.query_filtered::<(Entity, &Transform, &SessionLink), With<Player>>();
+        query
+            .iter(world)
+            .filter_map(|(player_ent, tf, link)| {
+                Some((
+                    player_ent,
+                    link.session_id,
+                    tf.map_id,
+                    tf.position.x.round() as i32,
+                    tf.position.y.round() as i32,
+                ))
+            })
+            .collect()
+    };
+    let Some(bridge) = world.get_resource::<EcsNetworkBridge>() else {
+        return;
+    };
+    in_world_players.retain(|(_, sid, ..)| {
+        bridge.session_entry(*sid).is_some_and(|entry| entry.in_world)
+    });
+    if in_world_players.is_empty() {
+        return;
+    }
+
+    for &(vendor_ent, v_map, vx, vy) in &vendors {
+        for &(player_ent, session_id, p_map, px, py) in &in_world_players {
+            if p_map == v_map && is_within_aoi(px, py, vx, vy, DEFAULT_AOI_VIEW_RADIUS) {
+                let _ = sync_vendor_shop_containers_to_session(
+                    world,
+                    session_id,
+                    player_ent,
+                    vendor_ent,
+                );
+            }
+        }
+    }
+
+    for &(player_ent, _, p_map, px, py) in &in_world_players {
+        let Some(mut state) = world.get_mut::<VendorShopSyncState>(player_ent) else {
+            continue;
+        };
+        let dead: Vec<Entity> = state
+            .vendors
+            .keys()
+            .copied()
+            .filter(|&vendor_ent| {
+                vendors
+                    .iter()
+                    .find(|(v, m, x, y)| {
+                        *v == vendor_ent
+                            && *m == p_map
+                            && is_within_aoi(px, py, *x, *y, DEFAULT_AOI_VIEW_RADIUS)
+                    })
+                    .is_none()
+            })
+            .collect();
+        for vendor_ent in dead {
+            state.vendors.remove(&vendor_ent);
+        }
+    }
+}
+
 /// 將背景執行緒取回的靜默紀錄安全還原並重新掛載至 ECS 世界
 fn restore_dormant_entities(
     world: &mut World,
     records: &[DormantEntityRecord],
     max_search_radius: u16,
     max_z_drift: i8,
+) -> Vec<Entity> {
+    restore_dormant_entities_with_vendor_snapshots(
+        world,
+        records,
+        max_search_radius,
+        max_z_drift,
+        &HashMap::new(),
+    )
+}
+
+fn restore_dormant_entities_with_vendor_snapshots(
+    world: &mut World,
+    records: &[DormantEntityRecord],
+    max_search_radius: u16,
+    max_z_drift: i8,
+    vendor_snapshots: &HashMap<String, DormantVendorShopSnapshot>,
 ) -> Vec<Entity> {
     if records.is_empty() {
         return Vec::new();
@@ -1330,6 +1510,17 @@ fn restore_dormant_entities(
         // 舊存檔安全網：無 functional_npc 快照的類人城鎮商人／專業 NPC 亦須補齊身分與非空庫存
         ensure_spawner_vendor_inventory(world, None, entity);
 
+        // 若具備同週期休眠保存的精確商店庫存快照，於合法商人身分確認後還原實際售賣狀態
+        if let Some(vendor_snap) = vendor_snapshots.get(&record.record_id)
+            && can_mount_vendor_inventory(world, entity)
+        {
+            let mut entity_mut = world.entity_mut(entity);
+            entity_mut.insert(vendor_snap.inventory.clone());
+            if let Some(hint) = &vendor_snap.preset_hint {
+                entity_mut.insert(VendorPresetHint(hint.clone()));
+            }
+        }
+
         // 還原與刷怪器之關聯並回填槽位，防止激活後重複刷怪
         if let Some(spawn_id) = &record.spawn_id {
             world.entity_mut(entity).insert(SpawnedNpc {
@@ -1351,6 +1542,11 @@ fn restore_dormant_entities(
         if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
             let serial = mapping.register_entity(entity);
             world.entity_mut(entity).insert(NetworkSerial::new(serial));
+        }
+        if world.get::<VendorInventoryComponent>(entity).is_some()
+            && can_mount_vendor_inventory(world, entity)
+        {
+            let _ = ensure_vendor_shop_containers(world, entity);
         }
         if let Some(spatial) = world.get_resource::<SpatialIndex>().cloned() {
             let mut grid = spatial.grid_mut();
@@ -1443,6 +1639,11 @@ fn rebind_restored_entity_to_spawner(
     }
 
     ensure_spawner_vendor_inventory(world, Some(&spawner), restored);
+    if world.get::<VendorInventoryComponent>(restored).is_some()
+        && can_mount_vendor_inventory(world, restored)
+    {
+        let _ = ensure_vendor_shop_containers(world, restored);
+    }
 }
 
 /// 校正還原實體的 `(x, y, z)` 座標，確保落在合法可站立表面且不卡牆、不掛樹、不沉入地底
@@ -2462,5 +2663,161 @@ mod tests {
             );
             assert!(!is_vendor_tradeable(&world, ent));
         }
+    }
+
+    #[test]
+    fn dormant_vendor_shop_containers_hibernate_restore_and_resync_without_serial_leak() {
+        use crate::core::ecs::components::{VendorBuyItem, VendorShopSyncState};
+        use crate::core::ecs::systems::vendor::{
+            collect_active_shop_layer_items, is_vendor_shop_layers_complete,
+        };
+        use crate::core::item_network::layer;
+        use crate::core::network_bridge::EcsToNetEvent;
+        use crate::network::codec::UoPacket;
+        use crate::persistence::sqlite_dormant_zone_store::{
+            SqliteDormantZoneStore, ZonePersistenceHandle,
+        };
+
+        let temp_dir = tempfile::tempdir().expect("tempdir");
+        let store =
+            std::sync::Arc::new(SqliteDormantZoneStore::open(temp_dir.path().join("dormant.sqlite")).unwrap());
+        let worker = ZonePersistenceHandle::spawn(store, 32).expect("啟動背景持久化 worker");
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+        let (_dummy_bridge_tx, dummy_bridge_rx) = tokio::sync::mpsc::channel(64);
+        world.insert_resource(EcsNetworkBridge::new(dummy_bridge_rx, 1024));
+
+        let mut config = ZoneLifecycleConfig::default();
+        config.enabled = true;
+        config.dormancy_grace_secs = 0;
+        config.deactivation_radius_tiles = 64;
+        config.activation_radius_tiles = 32;
+        world.insert_resource(ZoneLifecycleManager::new(config, worker));
+
+        // 1. 生成商人並建立 0x1A / 0x1B 層級容器與商品，修改第 0 項庫存模擬已購買
+        let mut vendor_mut = world.spawn((
+            Transform::new(Vec3::new(1420.0, 1620.0, 0.0), 0, 0),
+            Mobile::default(),
+            FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith").with_invulnerable(true),
+        ));
+        insert_vendor_inventory_for_preset(&mut vendor_mut, VendorPreset::Blacksmith);
+        vendor_mut
+            .get_mut::<VendorInventoryComponent>()
+            .unwrap()
+            .for_sale[0]
+            .amount = 3;
+        let vendor = vendor_mut.id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        world
+            .entity_mut(vendor)
+            .insert(NetworkSerial::new(vendor_serial));
+        let old_links =
+            ensure_vendor_shop_containers(&mut world, vendor).expect("應建立商店層容器");
+        let old_buy_item_serial = world
+            .get::<NetworkSerial>(collect_active_shop_layer_items(&world, vendor, layer::SHOP_BUY)[0])
+            .expect("商品應有 NetworkSerial")
+            .serial;
+
+        // 2. 連線玩家在遠處但先曾同步過該商人，之後玩家位於激活範圍外觸發休眠
+        let sid = SessionId(77);
+        let (tx, mut rx) = tokio::sync::mpsc::channel(64);
+        {
+            let mut bridge = world.resource_mut::<EcsNetworkBridge>();
+            bridge.register_session(sid, "127.0.0.1:4100".parse().unwrap(), tx);
+            if let Some(entry) = bridge.session_entry_mut(sid) {
+                entry.in_world = true;
+            }
+        }
+        let player = world
+            .spawn((
+                Player::new("acc_dormant", "Visitor", 501),
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                SessionLink {
+                    session_id: sid,
+                    player_serial: 501,
+                    persistent_entity_id: 501,
+                },
+            ))
+            .id();
+        let first_sync = sync_vendor_shop_containers_to_session(&mut world, sid, player, vendor)
+            .expect("應可初始同步商店層容器");
+        assert!(first_sync.equip_packets_sent == 2);
+        while rx.try_recv().is_ok() {}
+
+        let t0 = Instant::now();
+        zone_lifecycle_tick_at(&mut world, t0);
+        zone_lifecycle_tick_at(&mut world, t0 + Duration::from_secs(1));
+
+        // 確認已卸載：舊容器／商品與序號完全清除，玩家同步紀錄也一併清乾淨
+        assert!(world.get_entity(vendor).is_err());
+        assert!(world.get_entity(old_links.shop_buy_container).is_err());
+        assert_eq!(world.query::<&VendorBuyItem>().iter(&world).count(), 0);
+        {
+            let mapping = world.resource::<EntityMappingManager>();
+            assert!(mapping.get_entity(old_links.shop_buy_serial).is_none());
+            assert!(mapping.get_entity(old_buy_item_serial).is_none());
+        }
+        assert!(
+            world
+                .get::<VendorShopSyncState>(player)
+                .is_none_or(|s| s.vendors.is_empty()),
+            "休眠卸載後不應殘留舊商人同步紀錄"
+        );
+
+        // 3. 玩家移動靠近至商人旁邊，觸發背景激活並輪詢事件直到還原完成
+        world
+            .get_mut::<Transform>(player)
+            .expect("player transform")
+            .position = Vec3::new(1422.0, 1620.0, 0.0);
+        let mut restored_vendor = None;
+        for step in 0..40 {
+            zone_lifecycle_tick_at(&mut world, t0 + Duration::from_secs(2 + step));
+            let mut q = world.query_filtered::<Entity, With<VendorShopContainers>>();
+            if let Some(ent) = q.iter(&world).next() {
+                restored_vendor = Some(ent);
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+
+        let restored_vendor = restored_vendor.expect("激活後應還原商人並重建 VendorShopContainers");
+        assert!(is_vendor_shop_layers_complete(&world, restored_vendor));
+        let restored_inv = world
+            .get::<VendorInventoryComponent>(restored_vendor)
+            .expect("應還原精確商店庫存");
+        assert_eq!(
+            restored_inv.for_sale[0].amount, 3,
+            "休眠喚醒後應保留修改過的商品庫存數量"
+        );
+
+        // 4. 驗證視野內在線玩家已重新建立 0x2E / 0x25 同步且未下發 0x24 / 0x74
+        let mut equip_count = 0usize;
+        let mut add_item_count = 0usize;
+        while let Ok(ev) = rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(pkt) = ev {
+                match pkt {
+                    UoPacket::EquipUpdate { layer: eq_layer, .. }
+                        if eq_layer == layer::SHOP_BUY || eq_layer == layer::SHOP_BUY_RESTOCK =>
+                    {
+                        equip_count += 1;
+                    }
+                    UoPacket::AddToContainer(_) => add_item_count += 1,
+                    UoPacket::ContainerOpen { .. } | UoPacket::OpenBuyWindow { .. } => {
+                        panic!("E3B2 激活同步不得發送 0x24 或 0x74");
+                    }
+                    _ => {}
+                }
+            }
+        }
+        assert_eq!(equip_count, 2, "激活還原應重新下發 0x1A 與 0x1B 的 0x2E 封包");
+        assert!(add_item_count > 0, "激活還原應下發商品的 0x25 封包");
+        assert!(
+            world
+                .get::<VendorShopSyncState>(player)
+                .is_some_and(|s| s.vendors.contains_key(&restored_vendor)),
+            "激活後玩家應持有新商人的 VendorShopSyncState"
+        );
     }
 }
