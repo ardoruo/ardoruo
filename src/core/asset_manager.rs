@@ -339,6 +339,7 @@ impl BlockSlice {
 pub struct TileDataTable {
     land_flags: Vec<u64>,
     item_traits: Vec<(u64, u8)>,
+    item_names: Vec<Option<String>>,
 }
 
 impl TileDataTable {
@@ -382,6 +383,7 @@ impl TileDataTable {
         }
 
         let mut item_traits = Vec::with_capacity(ITEM_TILE_COUNT);
+        let mut item_names = Vec::with_capacity(ITEM_TILE_COUNT);
         for iid in 0..ITEM_TILE_COUNT {
             let grp = iid / 32;
             let idx = iid % 32;
@@ -393,12 +395,28 @@ impl TileDataTable {
             let height = *raw.get(entry_offset + 20).ok_or_else(|| {
                 AssetError::Other(format!("讀取 Item Tile 0x{:04X} 高度越界", iid))
             })?;
+            let name_bytes = raw
+                .get(entry_offset + 21..entry_offset + 41)
+                .ok_or_else(|| {
+                    AssetError::Other(format!("讀取 Item Tile 0x{:04X} 名稱越界", iid))
+                })?;
+            let nul_pos = name_bytes
+                .iter()
+                .position(|&b| b == 0)
+                .unwrap_or(name_bytes.len());
+            let decoded_name = std::str::from_utf8(&name_bytes[..nul_pos])
+                .ok()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string);
             item_traits.push((flags, height));
+            item_names.push(decoded_name);
         }
 
         Ok(Self {
             land_flags,
             item_traits,
+            item_names,
         })
     }
 
@@ -416,6 +434,15 @@ impl TileDataTable {
             .get(usize::from(item_id))
             .copied()
             .unwrap_or((0, 0))
+    }
+
+    /// 無鎖查詢靜態物件原始名稱（已 trim，空字串回傳 `None`）
+    pub fn item_name(&self, item_id: u16) -> Option<&str> {
+        self.item_names
+            .get(usize::from(item_id))
+            .and_then(|opt| opt.as_deref())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
     }
 }
 
@@ -1401,6 +1428,8 @@ pub struct AssetManager {
     cache: Mutex<HashMap<PathBuf, CacheItem>>,
     /// 啟動期載入且執行期不可變的世界地形索引
     terrain_world: Option<TerrainWorld>,
+    /// 啟動期載入且執行期不可變的 TileData 查找表（供物品名稱等查詢）
+    tile_data: Option<Arc<TileDataTable>>,
     /// `statics.cfg` 裝飾靜態物（木桶、纜繩等）的碰撞障礙，供玩家與 NPC 共用
     deco_obstacles: RwLock<HashMap<(u8, u16, u16), Vec<DynamicObstacle>>>,
     /// 佔位海面缺口判定快取：`(map_id, x, y)` -> 最近標準海平面水體靜態的 Chebyshev 距離
@@ -1449,6 +1478,7 @@ impl AssetManager {
         Self {
             cache: Mutex::new(HashMap::new()),
             terrain_world: None,
+            tile_data: None,
             deco_obstacles: RwLock::new(HashMap::new()),
             water_proximity_cache: RwLock::new(HashMap::new()),
             dry_land_anchor_cache: RwLock::new(HashMap::new()),
@@ -1590,6 +1620,7 @@ impl AssetManager {
             deco_obstacles: RwLock::new(HashMap::new()),
             water_proximity_cache: RwLock::new(HashMap::new()),
             dry_land_anchor_cache: RwLock::new(HashMap::new()),
+            tile_data: tile_data.clone(),
             terrain_world: Some(TerrainWorld::Rpx {
                 world_map,
                 tile_data,
@@ -1607,8 +1638,29 @@ impl AssetManager {
             deco_obstacles: RwLock::new(HashMap::new()),
             water_proximity_cache: RwLock::new(HashMap::new()),
             dry_land_anchor_cache: RwLock::new(HashMap::new()),
+            tile_data: None,
             terrain_world: Some(TerrainWorld::Memory(terrain)),
         })
+    }
+
+    /// 以指定的 [`TileDataTable`] 建構供測試使用的 `Arc<AssetManager>`
+    #[cfg(test)]
+    pub(crate) fn from_tile_data_for_test(table: TileDataTable) -> Arc<Self> {
+        Arc::new(Self {
+            cache: Mutex::new(HashMap::new()),
+            deco_obstacles: RwLock::new(HashMap::new()),
+            water_proximity_cache: RwLock::new(HashMap::new()),
+            dry_land_anchor_cache: RwLock::new(HashMap::new()),
+            tile_data: Some(Arc::new(table)),
+            terrain_world: None,
+        })
+    }
+
+    /// 查詢指定 `item_id` 在 `TileDataTable` 中的原始名稱（已 trim，無名稱時回傳 `None`）
+    pub fn item_name(&self, item_id: u16) -> Option<&str> {
+        self.tile_data
+            .as_deref()
+            .and_then(|td| td.item_name(item_id))
     }
 
     /// 檢查指定 `map_id` 是否已載入可用地形
@@ -8127,5 +8179,41 @@ mod tests {
             Some(MoveStepResolution { new_z: 8 }),
             "洞口格頭頂 z=30 靜態不得把 z=8 上層地表誤判為被覆蓋底層而掉入 z=0"
         );
+    }
+
+    #[test]
+    fn tiledata_item_names_decode_and_smoke() {
+        let min_len = LAND_SECTION_SIZE + ITEM_SECTION_SIZE;
+        let mut raw = vec![0u8; min_len];
+        let set_name = |buf: &mut [u8], iid: usize, bytes: &[u8]| {
+            let grp = iid / 32;
+            let idx = iid % 32;
+            let off = LAND_SECTION_SIZE + grp * ITEM_GROUP_SIZE + 4 + idx * ITEM_ENTRY_SIZE;
+            buf[off + 20] = 1; // height
+            let copy_len = bytes.len().min(20);
+            buf[off + 21..off + 21 + copy_len].copy_from_slice(&bytes[..copy_len]);
+        };
+
+        set_name(&mut raw, 0x09D0, b"  apple%s%  \0ignored");
+        set_name(&mut raw, 0x09D1, b"   \0");
+        set_name(&mut raw, 0x09D2, &[0xFF, 0xFE, 0x00]);
+
+        let table = TileDataTable::from_raw_bytes(&raw).expect("synthetic tiledata should parse");
+        assert_eq!(table.item_name(0x09D0), Some("apple%s%"));
+        assert_eq!(table.item_name(0x09D1), None);
+        assert_eq!(table.item_name(0x09D2), None);
+        assert_eq!(table.item_name(0x0001), None);
+
+        let real_path = Path::new("~/Game/Ultima Online Classic/tiledata.mul");
+        if real_path.exists() {
+            let real_bytes = std::fs::read(real_path).expect("read real tiledata.mul");
+            let real_table =
+                TileDataTable::from_raw_bytes(&real_bytes).expect("parse real tiledata.mul");
+            assert_eq!(real_table.item_name(0x09D0), Some("apple%s%"));
+            let non_empty_count = (0..=u16::MAX)
+                .filter(|&id| real_table.item_name(id).is_some())
+                .count();
+            assert!(non_empty_count > 0, "tiledata.mul 應包含至少一個非空物品名稱");
+        }
     }
 }
