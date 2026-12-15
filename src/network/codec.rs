@@ -590,7 +590,11 @@ pub enum UoPacket {
         container_serial: u32,
         items: Vec<VendorBuyEntry>,
     },
-    /// 伺服器：商人出售（收購）清單 (`0x9E`，變長；版面與 `0x74` 相同)
+    /// 伺服器：商人出售（收購）清單 (`0x9E`，變長)
+    ///
+    /// 版面：`id(1) + len(2) + vendor_serial(4) + count(2)`，
+    /// 每筆條目 `serial(4) + graphic(2) + hue(2) + amount(2) + price(u16) + name_len(u16) + name`
+    /// （本實作下發 `hue=0`、`name_len=0` 與空字串，由客戶端以 OPL/TileData 補名）。
     VendorSellList {
         vendor_serial: u32,
         items: Vec<VendorListEntry>,
@@ -3377,28 +3381,47 @@ impl Encoder<UoPacket> for UoCodec {
                 vendor_serial,
                 items,
             } => {
-                // 0x9E VendorSellList：同 0x74 欄位佈局
-                let entry_count = items.len();
-                let payload_len = entry_count.checked_mul(14).ok_or(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "0x9E 物品數過多",
-                ))?;
+                // 0x9E VendorSellList：id(1)+len(2)+vendor_serial(4)+count(2)
+                //   + 每筆 serial(4)+graphic(2)+hue(2)+amount(2)+price(2)+nameLen(2)+name(0)
+                let mut valid_entries: Vec<(&VendorListEntry, u16)> =
+                    Vec::with_capacity(items.len());
+                for it in &items {
+                    match u16::try_from(it.price) {
+                        Ok(price) => valid_entries.push((it, price)),
+                        Err(_) => {
+                            warn!(
+                                item_id = it.item_id,
+                                price = it.price,
+                                "0x9E VendorSellList 價格超過 u16 上限，略過該筆（item_id={}, price={}）",
+                                it.item_id,
+                                it.price
+                            );
+                        }
+                    }
+                }
+                let entry_count = u16::try_from(valid_entries.len()).map_err(|_| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "0x9E 物品數超過 u16")
+                })?;
+                let payload_len = valid_entries.len().checked_mul(14).ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "0x9E 物品數過多")
+                })?;
                 let total_len = 9usize
                     .checked_add(payload_len)
-                    .ok_or(io::Error::new(io::ErrorKind::InvalidInput, "0x9E 長度溢位"))?;
-                let total_len = u16::try_from(total_len).map_err(|_| {
-                    io::Error::new(io::ErrorKind::InvalidInput, "0x9E 長度超過 u16")
-                })?;
+                    .and_then(|n| u16::try_from(n).ok())
+                    .ok_or_else(|| {
+                        io::Error::new(io::ErrorKind::InvalidInput, "0x9E 長度超過 u16")
+                    })?;
                 dst.put_u8(0x9E);
                 dst.put_u16(total_len);
                 dst.put_u32(vendor_serial);
-                dst.put_u16(items.len() as u16);
-                for it in items {
+                dst.put_u16(entry_count);
+                for (it, price) in valid_entries {
                     dst.put_u32(it.item_serial);
                     dst.put_u16(it.item_id);
+                    dst.put_u16(0);
                     dst.put_u16(it.amount);
-                    dst.put_u16(it.weight);
-                    dst.put_u32(it.price);
+                    dst.put_u16(price);
+                    dst.put_u16(0);
                 }
             }
             UoPacket::MobileNameResponse { serial, name } => {
@@ -6954,14 +6977,117 @@ mod logout_disconnect_codec_tests {
         };
         let mut dst = BytesMut::new();
         let mut encoder = UoCodec::new();
+        encoder.encode(packet, &mut dst).expect("編碼應成功");
+        // 0x9E：header(9) + entry(serial(4)+graphic(2)+hue(2)+amount(2)+price(2)+nameLen(2)) = 23
+        let expected: &[u8] = &[
+            0x9E, 0x00, 0x17, // opcode + total_len (23)
+            0x00, 0x01, 0x02, 0x03, // vendor_serial
+            0x00, 0x01, // count = 1
+            0x04, 0x05, 0x06, 0x07, // item_serial
+            0x12, 0x34, // graphic = item_id
+            0x00, 0x00, // hue = 0
+            0x00, 0x03, // amount = 3 (非 weight=20)
+            0x00, 0x32, // price = 50 (u16)
+            0x00, 0x00, // nameLen = 0 (空字串)
+        ];
+        assert_eq!(&dst[..], expected);
+    }
+
+    #[test]
+    fn test_encode_vendor_sell_list_0x9e_empty_list() {
+        let packet = UoPacket::VendorSellList {
+            vendor_serial: 0x10_20_30_40,
+            items: Vec::new(),
+        };
+        let mut dst = BytesMut::new();
+        let mut encoder = UoCodec::new();
+        encoder.encode(packet, &mut dst).expect("空清單編碼應成功");
+        assert_eq!(
+            &dst[..],
+            &[
+                0x9E, 0x00, 0x09, // opcode + total_len (9)
+                0x10, 0x20, 0x30, 0x40, // vendor_serial
+                0x00, 0x00, // count = 0
+            ]
+        );
+    }
+
+    #[test]
+    fn test_encode_vendor_sell_list_0x9e_skips_price_over_u16_max() {
+        let packet = UoPacket::VendorSellList {
+            vendor_serial: 0xAA_BB_CC_DD,
+            items: vec![
+                VendorListEntry {
+                    item_serial: 0x11_11_11_11,
+                    item_id: 0x0F_51,
+                    amount: 1,
+                    weight: 2,
+                    price: u32::from(u16::MAX),
+                },
+                VendorListEntry {
+                    item_serial: 0x22_22_22_22,
+                    item_id: 0x0E_76,
+                    amount: 5,
+                    weight: 10,
+                    price: u32::from(u16::MAX) + 1,
+                },
+                VendorListEntry {
+                    item_serial: 0x33_33_33_33,
+                    item_id: 0x13_B9,
+                    amount: 2,
+                    weight: 8,
+                    price: 100,
+                },
+            ],
+        };
+        let mut dst = BytesMut::new();
+        let mut encoder = UoCodec::new();
+        encoder.encode(packet, &mut dst).expect("編碼應成功");
+
+        let expected: &[u8] = &[
+            0x9E, 0x00, 0x25, // opcode + total_len (9 + 2*14 = 37)
+            0xAA, 0xBB, 0xCC, 0xDD, // vendor_serial
+            0x00, 0x02, // count = 2 (略過 1 筆)
+            // entry 0: price = 65535
+            0x11, 0x11, 0x11, 0x11, // serial
+            0x0F, 0x51, // graphic
+            0x00, 0x00, // hue = 0
+            0x00, 0x01, // amount = 1
+            0xFF, 0xFF, // price = 65535
+            0x00, 0x00, // nameLen = 0
+            // entry 1: price = 100
+            0x33, 0x33, 0x33, 0x33, // serial
+            0x13, 0xB9, // graphic
+            0x00, 0x00, // hue = 0
+            0x00, 0x02, // amount = 2
+            0x00, 0x64, // price = 100
+            0x00, 0x00, // nameLen = 0
+        ];
+        assert_eq!(&dst[..], expected);
+        assert!(
+            !dst.windows(4).any(|w| w == [0x22, 0x22, 0x22, 0x22]),
+            "price > u16::MAX 的項目不得出現於封包"
+        );
+
+        // 全部項目皆超過 u16::MAX 時，回落為 count = 0 空封包
+        let all_overflow = UoPacket::VendorSellList {
+            vendor_serial: 0x01_02_03_04,
+            items: vec![VendorListEntry {
+                item_serial: 0x99_99_99_99,
+                item_id: 0x0F_51,
+                amount: 1,
+                weight: 1,
+                price: u32::MAX,
+            }],
+        };
+        let mut dst_all = BytesMut::new();
         encoder
-            .encode(packet.clone(), &mut dst)
-            .expect("編碼應成功");
-        assert_eq!(dst[0], 0x9E);
-        assert_eq!(&dst[1..3], &[0x00, 0x17]);
-        assert_eq!(&dst[3..7], &[0x00, 0x01, 0x02, 0x03]);
-        assert_eq!(&dst[7..9], &[0x00, 0x01]);
-        assert_eq!(dst.len(), 23);
+            .encode(all_overflow, &mut dst_all)
+            .expect("全部略過時仍應編出空封包");
+        assert_eq!(
+            &dst_all[..],
+            &[0x9E, 0x00, 0x09, 0x01, 0x02, 0x03, 0x04, 0x00, 0x00]
+        );
     }
 
     #[test]
