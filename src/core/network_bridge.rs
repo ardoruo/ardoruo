@@ -5363,7 +5363,8 @@ fn sanitize_opl_label(raw: &str, fallback: &str) -> String {
 
 /// 建構生物 MegaCliloc (`0xD6`) 回應封包與對應雜湊值。
 pub(crate) fn build_mobile_opl_packet(serial: u32, display_name: &str) -> (u32, UoPacket) {
-    let clean_name = sanitize_opl_label(display_name, "NPC");
+    let sanitized = crate::core::item_network::sanitize_item_display_name(display_name);
+    let clean_name = sanitize_opl_label(&sanitized, "NPC");
     let properties = vec![OplProperty {
         cliloc_id: OPL_CLILOC_MOBILE_NAME,
         arguments: format!("\t{clean_name}\t"),
@@ -5396,7 +5397,8 @@ pub(crate) fn build_item_opl_packet_with_worth(
     item_name: &str,
     worth: u64,
 ) -> (u32, UoPacket) {
-    let clean_name = sanitize_opl_label(item_name, "Item");
+    let sanitized = crate::core::item_network::sanitize_item_display_name(item_name);
+    let clean_name = sanitize_opl_label(&sanitized, "Item");
     let mut properties = vec![OplProperty {
         cliloc_id: OPL_CLILOC_PLAIN_TEXT,
         arguments: clean_name,
@@ -6117,6 +6119,17 @@ fn is_book_item_entity(world: &World, entity: Entity) -> bool {
     SpellbookType::from_item_id(item.item_id).is_some() || matches!(item.item_id, 0x0FEF..=0x0FF3)
 }
 
+/// 統一解析物品 OPL / 單擊顯示名稱（與 `0x74` 共用 `vendor_item_display_name_for_entity`，無名時回退 `"Item"`）。
+fn resolve_item_opl_name(world: &World, target: Entity, item_id: u16) -> String {
+    let resolved =
+        crate::core::item_network::vendor_item_display_name_for_entity(world, target, item_id);
+    if resolved.is_empty() {
+        "Item".to_string()
+    } else {
+        sanitize_opl_label(&resolved, "Item")
+    }
+}
+
 /// 處理 `0x09` SingleClick：回傳生物／物品顯示標籤（`0xAE` Label）、`0x98` 名稱與 `0xDC` OPL 雜湊。
 fn handle_player_single_click_in_world(
     world: &mut World,
@@ -6182,7 +6195,7 @@ fn handle_player_single_click_in_world(
     }
 
     if let Some(item) = world.get::<Item>(target) {
-        let item_name = sanitize_opl_label(&item.name, "Item");
+        let item_name = resolve_item_opl_name(world, target, item.item_id);
         let item_id = item.item_id;
         let is_book = is_book_item_entity(world, target);
         // 書本不送 0xDC，避免客戶端向伺服器索取 0xD6 後重置書本 Gump 頁碼。
@@ -6251,7 +6264,7 @@ fn handle_player_mega_cliloc_query_in_world(
             // 書本不回 0xD6：ClassicUO 收到後會重建書本 Gump 並把頁碼重置回第 1 頁。
             continue;
         } else if let Some(item) = world.get::<Item>(target) {
-            let item_name = sanitize_opl_label(&item.name, "Item");
+            let item_name = resolve_item_opl_name(world, target, item.item_id);
             let (_, pkt) = build_item_opl_packet_with_worth(target_serial, &item_name, item.worth);
             send_packet_to_session(world, session_id, pkt);
         }
@@ -15644,5 +15657,126 @@ mod tests {
             )),
             "重登後開箱應包含存入的金幣，實際={relogin_bank_evs:?}"
         );
+    }
+
+    #[test]
+    fn test_opl_packets_sanitize_tiledata_placeholders() {
+        let (_, item_pkt) = build_item_opl_packet_with_worth(0x4000_0001, "apple%s%", 50);
+        match item_pkt {
+            UoPacket::MegaClilocResponse { properties, .. } => {
+                assert_eq!(properties[0].arguments, "apple");
+                assert_eq!(properties[1].arguments, "Value: 50 gold");
+            }
+            other => panic!("預期 MegaClilocResponse，實際={other:?}"),
+        }
+
+        let (_, bacon_pkt) =
+            build_item_opl_packet_with_worth(0x4000_0002, "slab%s% of bacon", 0);
+        match bacon_pkt {
+            UoPacket::MegaClilocResponse { properties, .. } => {
+                assert_eq!(properties[0].arguments, "slab of bacon");
+            }
+            other => panic!("預期 MegaClilocResponse，實際={other:?}"),
+        }
+
+        let (_, mobile_pkt) = build_mobile_opl_packet(0x0000_0001, "Bob%s%");
+        match mobile_pkt {
+            UoPacket::MegaClilocResponse { properties, .. } => {
+                assert_eq!(properties[0].arguments, "\tBob\t");
+            }
+            other => panic!("預期 MegaClilocResponse，實際={other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_item_opl_resolves_machine_name_without_leaking_item_0x() {
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xF5, 1500, 1620);
+        let _ = drain(&mut rx);
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xF5)
+            .expect("玩家實體應存在");
+
+        let apple = world
+            .spawn((
+                Item {
+                    item_id: 0x09D0,
+                    name: "item_0x09D0".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let apple_serial = {
+            let mut mapping = world.resource_mut::<EntityMappingManager>();
+            mapping.register_entity(apple)
+        };
+        world
+            .entity_mut(apple)
+            .insert(NetworkSerial::new(apple_serial));
+
+        sender
+            .try_send(NetToEcsCommand::PlayerSingleClick {
+                session_id: sid,
+                player_serial: 0xF5,
+                target_serial: apple_serial,
+            })
+            .expect("送出 0x09 單擊失敗");
+        process_network_commands_in_world(&mut world);
+        let click_evs = drain(&mut rx);
+        let click_text = click_evs
+            .iter()
+            .find_map(|e| match e {
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { serial, text, .. })
+                    if *serial == apple_serial =>
+                {
+                    Some(text.clone())
+                }
+                _ => None,
+            })
+            .expect("0x09 應回傳 0xAE 名稱標籤");
+        assert!(
+            !click_text.is_empty() && !click_text.contains("item_0x"),
+            "0x09 名稱不得外洩機器名，實際={click_text:?}"
+        );
+
+        sender
+            .try_send(NetToEcsCommand::PlayerMegaClilocQuery {
+                session_id: sid,
+                player_serial: 0xF5,
+                target_serials: vec![apple_serial],
+            })
+            .expect("送出 0xD6 查詢失敗");
+        process_network_commands_in_world(&mut world);
+        let cliloc_evs = drain(&mut rx);
+        let props = cliloc_evs
+            .iter()
+            .find_map(|e| match e {
+                EcsToNetEvent::SendPacket(UoPacket::MegaClilocResponse {
+                    serial,
+                    properties,
+                    ..
+                }) if *serial == apple_serial => Some(properties.clone()),
+                _ => None,
+            })
+            .expect("0xD6 應回傳 MegaClilocResponse");
+        assert!(!props.is_empty(), "OPL properties 不得為空");
+        assert!(
+            !props[0].arguments.is_empty() && !props[0].arguments.contains("item_0x"),
+            "OPL arguments 不得含 item_0x，實際={:?}",
+            props[0].arguments
+        );
+
+        let no_tiledata_item = world
+            .spawn(Item {
+                item_id: 0xFFFF,
+                name: "item_0xFFFF".to_string(),
+                ..Item::default()
+            })
+            .id();
+        let fallback_name = resolve_item_opl_name(&world, no_tiledata_item, 0xFFFF);
+        assert_eq!(fallback_name, "Item", "無 tiledata 可用時應回退 Item");
     }
 }

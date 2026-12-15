@@ -1376,11 +1376,178 @@ pub(crate) fn to_codec_vendor_entries(
         .collect()
 }
 
+/// 淨化商品或實體顯示名稱：移除 TileData 殘留的佔位符並整理空白。
+///
+/// 單趟 `char_indices` 掃描規則：
+/// - 依長形態優先 lookup-table 處理已知成對 `%…%` 組（內文 1–6 字元且僅含字母或 `/`）：
+///   `%ves/f%`→`f`、`%ies/y%`→`y`、`%es/e%`→`e`、`%es%`→`""`、`%s%`→`""`；
+/// - 刪除尾端 `%`＋0–3 個純字母（其後即字串結尾），但僅當 `%` 前一個字元不是 ASCII 數字；
+/// - 中間單 `%`、數字後尾端 `%` 或未知形態原樣保留；
+/// - 發生替換或刪除時合併多餘空白並 trim，否則僅 trim 原樣回傳。
+pub fn sanitize_item_display_name(name: &str) -> String {
+    // 已知成對 `%...%` 佔位符查找表（長形態優先，全取單數）
+    const PAIR_PLACEHOLDERS: &[(&str, &str)] = &[
+        ("ves/f", "f"),
+        ("ies/y", "y"),
+        ("es/e", "e"),
+        ("es", ""),
+        ("s", ""),
+    ];
+
+    let mut out = String::with_capacity(name.len());
+    let mut iter = name.char_indices().peekable();
+    let mut modified = false;
+
+    while let Some((_, ch)) = iter.next() {
+        if ch != '%' {
+            out.push(ch);
+            continue;
+        }
+
+        let mut buf = String::new();
+        let mut buf_chars = 0usize;
+        let mut only_letters = true;
+        let mut matched_pair = false;
+
+        while let Some(&(_, next_ch)) = iter.peek() {
+            if next_ch == '%' {
+                if buf_chars > 0 {
+                    iter.next();
+                    matched_pair = true;
+                }
+                break;
+            }
+            if (next_ch.is_alphabetic() || next_ch == '/') && buf_chars < 6 {
+                if !next_ch.is_alphabetic() {
+                    only_letters = false;
+                }
+                buf.push(next_ch);
+                buf_chars += 1;
+                iter.next();
+            } else {
+                break;
+            }
+        }
+
+        if matched_pair {
+            if let Some(&(_, replacement)) = PAIR_PLACEHOLDERS.iter().find(|&&(key, _)| key == buf)
+            {
+                out.push_str(replacement);
+                modified = true;
+                continue;
+            }
+            out.push('%');
+            out.push_str(&buf);
+            out.push('%');
+            continue;
+        }
+
+        if iter.peek().is_none()
+            && only_letters
+            && buf_chars <= 3
+            && !out.chars().next_back().is_some_and(|c| c.is_ascii_digit())
+        {
+            modified = true;
+            continue;
+        }
+
+        out.push('%');
+        out.push_str(&buf);
+    }
+
+    if !modified {
+        return out.trim().to_string();
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn is_machine_generated_item_name(name: &str) -> bool {
+    let trimmed = name.trim();
+    trimmed.len() == 11
+        && trimmed.starts_with("item_0x")
+        && trimmed.as_bytes()[7..]
+            .iter()
+            .all(|b| matches!(b, b'0'..=b'9' | b'A'..=b'F'))
+}
+
+fn tiledata_item_display_name_with_assets(
+    assets: Option<&crate::core::asset_manager::AssetManager>,
+    item_id: u16,
+) -> String {
+    if let Some(assets) = assets
+        && let Some(raw_name) = assets.item_name(item_id)
+    {
+        let sanitized = sanitize_item_display_name(raw_name);
+        if !sanitized.is_empty() && !is_machine_generated_item_name(&sanitized) {
+            return sanitized;
+        }
+    }
+    String::new()
+}
+
+fn vendor_item_display_name_for_entity_with_assets(
+    world: &World,
+    assets: Option<&crate::core::asset_manager::AssetManager>,
+    entity: Entity,
+    item_id: u16,
+) -> String {
+    if let Some(item) = world.get::<Item>(entity) {
+        let sanitized = sanitize_item_display_name(&item.name);
+        if !sanitized.is_empty() && !is_machine_generated_item_name(&sanitized) {
+            return sanitized;
+        }
+    }
+    tiledata_item_display_name_with_assets(assets, item_id)
+}
+
+/// 以實體直接解析顯示名稱：ECS Item.name → TileData 名稱 → 空字串。
+/// item_0x#### 機器名一律視同無名；不經 EntityMappingManager 反查。
+pub fn vendor_item_display_name_for_entity(
+    world: &World,
+    entity: Entity,
+    item_id: u16,
+) -> String {
+    let assets = crate::core::asset_manager::script_assets();
+    vendor_item_display_name_for_entity_with_assets(world, assets.as_deref(), entity, item_id)
+}
+
+fn vendor_item_display_name_with_assets(
+    world: Option<&World>,
+    assets: Option<&crate::core::asset_manager::AssetManager>,
+    item_serial: u32,
+    item_id: u16,
+) -> String {
+    if let Some(world) = world
+        && let Some(mapping) = world.get_resource::<EntityMappingManager>()
+        && let Some(entity) = mapping.get_entity(item_serial)
+    {
+        return vendor_item_display_name_for_entity_with_assets(world, assets, entity, item_id);
+    }
+
+    tiledata_item_display_name_with_assets(assets, item_id)
+}
+
+/// 解析商人商品顯示名稱：
+/// 1. 優先自 `world` 讀取 `Item.name` 并經 [`sanitize_item_display_name`] 淨化（將 `item_0x####` 機器名視為無名）。
+/// 2. 否則自全域 `script_assets()` 的 TileData 名稱表查詢 `item_id` 並淨化。
+/// 3. 皆無有效名稱時回傳空字串 `""`。
+pub fn vendor_item_display_name(
+    world: Option<&World>,
+    item_serial: u32,
+    item_id: u16,
+) -> String {
+    let assets = crate::core::asset_manager::script_assets();
+    vendor_item_display_name_with_assets(world, assets.as_deref(), item_serial, item_id)
+}
+
 /// 組裝 `0x74 OpenBuyWindow` 封包並回傳可購買清單是否為空，避免重複計算清單。
 ///
 /// - `container_serial` 須為商人 Layer `0x1A` 購買容器序列號（不可填 `vendor_serial`）。
-/// - 固定回退：`desc` 一律設為 `""`（ArdorUO 商店條目目前無權威名稱表映射，禁止偽造描述或使用 `vendor_serial`）。
-pub fn build_vendor_buy_packet_with_status(
+/// - 透過 [`vendor_item_display_name`] 解析商品名稱（優先 ECS `Item.name`，將 `item_0x####` 視為無名後
+///   回退至 TileData 名稱表，皆無名時回傳空字串）。
+fn build_vendor_buy_packet_with_status_and_assets(
+    world: Option<&World>,
+    assets: Option<&crate::core::asset_manager::AssetManager>,
     container_serial: u32,
     inventory: &VendorInventoryComponent,
 ) -> (UoPacket, bool) {
@@ -1390,8 +1557,7 @@ pub fn build_vendor_buy_packet_with_status(
         .iter()
         .map(|e| VendorBuyEntry {
             price: i32::try_from(e.price).unwrap_or(i32::MAX),
-            // 固定回退：ArdorUO 尚無權威名稱表映射，維持空字串不偽造描述。
-            desc: String::new(),
+            desc: vendor_item_display_name_with_assets(world, assets, e.item_serial, e.item_id),
         })
         .collect();
     let packet = UoPacket::OpenBuyWindow {
@@ -1401,12 +1567,26 @@ pub fn build_vendor_buy_packet_with_status(
     (packet, is_empty)
 }
 
-/// 組裝 `0x74 OpenBuyWindow` 封包（首欄位為 Layer `0x1A` 容器序列號，`desc=""` 固定回退）
+pub fn build_vendor_buy_packet_with_status(
+    world: Option<&World>,
+    container_serial: u32,
+    inventory: &VendorInventoryComponent,
+) -> (UoPacket, bool) {
+    let assets = crate::core::asset_manager::script_assets();
+    build_vendor_buy_packet_with_status_and_assets(
+        world,
+        assets.as_deref(),
+        container_serial,
+        inventory,
+    )
+}
+
+/// 組裝 `0x74 OpenBuyWindow` 封包（不傳入 `world`，僅嘗試 TileData 名稱表，無名時回退空字串）
 pub fn build_vendor_buy_packet(
     container_serial: u32,
     inventory: &VendorInventoryComponent,
 ) -> UoPacket {
-    build_vendor_buy_packet_with_status(container_serial, inventory).0
+    build_vendor_buy_packet_with_status(None, container_serial, inventory).0
 }
 
 /// 組裝 `0x9E VendorSellList` 封包並回傳可販售清單是否為空，避免重複計算清單（`[待確認規格]`：賣方清單封包結構）
@@ -1848,8 +2028,9 @@ pub struct VendorBuyWindowPackets {
 /// - `0x3C`: 依 `collect_active_shop_layer_items(..., SHOP_BUY)` 順序建立，
 ///   每筆 `x = i + 1, y = 1, container = shop_buy_serial`
 /// - `0x74`: `container_serial = shop_buy_serial`，items 為 `0x3C` 容器序的反序
-///   （ClassicUO 非 `0x2AF8` 圖形時從串列尾反讀 price，故 price 陣列需反序），`desc = ""` 固定回退
-///   （ArdorUO 商店條目目前無權威名稱表映射，禁止偽造描述或使用 `vendor_serial`）。
+///   （ClassicUO 非 `0x2AF8` 圖形時從串列尾反讀 price，故 price 陣列需反序），`desc` 經
+///   `vendor_item_display_name` 解析（ECS `Item.name` → TileData 名稱 → 空字串；
+///   `item_0x####` 機器名一律視同無名）。
 /// - `0x24`（可選、最後）：僅在 `include_display_buy_list == true` 時產生 `vendor_serial` + `gump_id = 0x0030`。
 /// - 任一欄位缺失、無可購商品或超過 `u8::MAX` 筆數時回傳 `None`。
 pub fn build_vendor_buy_window_packets_with_options(
@@ -1888,8 +2069,7 @@ pub fn build_vendor_buy_window_packets_with_options(
         });
         buy_entries.push(VendorBuyEntry {
             price: i32::try_from(buy_item.price).unwrap_or(i32::MAX),
-            // 固定回退：ArdorUO 商店條目目前無權威名稱表映射，依規範固定送出空字串。
-            desc: String::new(),
+            desc: vendor_item_display_name(Some(world), item_serial, item.item_id),
         });
     }
 
@@ -16651,7 +16831,6 @@ mod tests {
                 for (idx, entry) in items.iter().enumerate() {
                     let sample = &samples[samples.len() - 1 - idx];
                     assert_eq!(entry.price, sample.3 as i32);
-                    // 固定回退：ArdorUO 無權威名稱表映射時 desc=""
                     assert_eq!(entry.desc, "");
                 }
 
@@ -16662,13 +16841,24 @@ mod tests {
                 assert_eq!(wire[0], 0x74);
                 assert_eq!(&wire[3..7], &links.shop_buy_serial.to_be_bytes());
                 assert_eq!(wire[7], 3);
-                // 每筆固定為 price(4) + nameLen(1 == len(desc) = 0，無 NUL) = 5 bytes
-                assert_eq!(wire.len(), 8 + 3 * 5);
-                for (i, sample) in samples.iter().rev().enumerate() {
-                    let off = 8 + i * 5;
+                // 每筆為 price(4) + nameLen(1 == len(desc)) + desc 位元組（無 NUL 終止符）
+                let mut off = 8;
+                for sample in samples.iter().rev() {
+                    let expected_desc = "";
+                    let expected_len = expected_desc.len();
                     assert_eq!(&wire[off..off + 4], &(sample.3 as i32).to_be_bytes());
-                    assert_eq!(wire[off + 4], 0, "nameLen 必須等於 desc.len()（無 NUL 終止符）");
+                    assert_eq!(
+                        wire[off + 4] as usize,
+                        expected_len,
+                        "nameLen 必須等於 desc.len()（無 NUL 終止符）"
+                    );
+                    assert_eq!(
+                        &wire[off + 5..off + 5 + expected_len],
+                        expected_desc.as_bytes()
+                    );
+                    off += 5 + expected_len;
                 }
+                assert_eq!(wire.len(), off);
             }
             _ => unreachable!(),
         }
@@ -17187,4 +17377,402 @@ mod starter_kit_tests {
         );
     }
 
+    #[test]
+    fn test_sanitize_item_display_name() {
+        let sanitized_cases = [
+            ("apple%s%", "apple"),
+            ("slab%s% of bacon", "slab of bacon"),
+            ("  bread %s%  loaf  ", "bread loaf"),
+            ("Normal Sword", "Normal Sword"),
+            ("  Apple  ", "Apple"),
+            ("", ""),
+            ("%s%", ""),
+            ("torch%es%", "torch"),
+            ("bread loa%ves/f%", "bread loaf"),
+            ("wheel%s% of cheese", "wheel of cheese"),
+            ("iron ingot%s", "iron ingot"),
+            ("rub%ies/y%", "ruby"),
+            ("pil%es/e% of hides", "pile of hides"),
+            ("feather%s", "feather"),
+            ("Executioner's Cap%", "Executioner's Cap"),
+        ];
+        for (input, expected) in sanitized_cases {
+            let actual = sanitize_item_display_name(input);
+            assert_eq!(actual, expected, "input={input:?}");
+            assert!(!actual.contains('%'), "unexpected '%' in {actual:?}");
+            assert!(
+                !actual.contains("  ") && actual == actual.trim(),
+                "unexpected whitespace in {actual:?}"
+            );
+        }
+
+        let preserved_cases = [
+            "cheers 100%",
+            "Sword of 100% luck",
+            "50% off armor",
+        ];
+        for input in preserved_cases {
+            let actual = sanitize_item_display_name(input);
+            assert_eq!(actual, input, "input={input:?}");
+            assert!(
+                !actual.contains("  ") && actual == actual.trim(),
+                "unexpected whitespace in {actual:?}"
+            );
+        }
+
+        let trailing_whitespace_cases = [
+            ("Torch 100% ", "Torch 100%"),
+            ("Torch 100%", "Torch 100%"),
+        ];
+        for (input, expected) in trailing_whitespace_cases {
+            let actual = sanitize_item_display_name(input);
+            assert_eq!(actual, expected, "input={input:?}");
+            assert!(
+                !actual.contains("  ") && actual == actual.trim(),
+                "unexpected whitespace in {actual:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_build_vendor_buy_packet_sanitizes_item_names_and_preserves_empty() {
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, VendorListEntry};
+
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+
+        let named_ent = world
+            .spawn(Item {
+                item_id: 0x09D0,
+                name: "Apple%s%".to_string(),
+                ..Item::default()
+            })
+            .id();
+        let unnamed_ent = world
+            .spawn(Item {
+                item_id: 0x09D1,
+                name: String::new(),
+                ..Item::default()
+            })
+            .id();
+        let named_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(named_ent);
+        let unnamed_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(unnamed_ent);
+
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale.push(VendorListEntry {
+            item_serial: named_serial,
+            item_id: 0x09D0,
+            amount: 5,
+            weight: 1,
+            price: 3,
+        });
+        inv.for_sale.push(VendorListEntry {
+            item_serial: unnamed_serial,
+            item_id: 0x09D1,
+            amount: 2,
+            weight: 1,
+            price: 7,
+        });
+
+        let (pkt_in_world, is_empty) =
+            build_vendor_buy_packet_with_status(Some(&world), 0x4000_9001, &inv);
+        assert!(!is_empty);
+        match pkt_in_world {
+            UoPacket::OpenBuyWindow { items, .. } => {
+                assert_eq!(items.len(), 2);
+                assert_eq!(items[0].price, 3);
+                assert_eq!(items[0].desc, "Apple");
+                assert_eq!(items[1].price, 7);
+                assert_eq!(items[1].desc, "");
+            }
+            other => panic!("預期 OpenBuyWindow，實際={other:?}"),
+        }
+
+        // 未提供 world 時維持空字串回退
+        match build_vendor_buy_packet(0x4000_9001, &inv) {
+            UoPacket::OpenBuyWindow { items, .. } => {
+                assert_eq!(items.len(), 2);
+                assert_eq!(items[0].desc, "");
+                assert_eq!(items[1].desc, "");
+            }
+            other => panic!("預期 OpenBuyWindow，實際={other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_build_vendor_buy_window_packets_sanitizes_item_names_and_preserves_empty() {
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorListEntry, ensure_vendor_shop_containers,
+        };
+
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_A101,
+            item_id: 0x09D0,
+            amount: 4,
+            weight: 1,
+            price: 3,
+        });
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_A102,
+            item_id: 0x0978,
+            amount: 2,
+            weight: 1,
+            price: 9,
+        });
+        inv.max_stocks.insert(0x4000_A101, 10);
+        inv.max_stocks.insert(0x4000_A102, 10);
+
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1482.0, 1618.0, 20.0), 0, 0),
+                Mobile::default(),
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Provisioner"),
+                inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        world
+            .entity_mut(vendor)
+            .insert(NetworkSerial::new(vendor_serial));
+
+        let links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("eligible vendor should create shop containers");
+        let active = collect_active_shop_layer_items(&world, vendor, layer::SHOP_BUY);
+        assert_eq!(active.len(), 2);
+        world
+            .get_mut::<Item>(active[0])
+            .expect("first shop item")
+            .name = "Apple%s%".to_string();
+        world
+            .get_mut::<Item>(active[1])
+            .expect("second shop item")
+            .name = String::new();
+
+        let pkts = build_vendor_buy_window_packets_with_options(
+            &world,
+            vendor,
+            vendor_serial,
+            links.shop_buy_serial,
+            false,
+        )
+        .expect("build_vendor_buy_window_packets_with_options should succeed");
+
+        match pkts.buy_list {
+            UoPacket::OpenBuyWindow { items, .. } => {
+                assert_eq!(items.len(), 2);
+                // 0x74 條目為 0x3C 容器序的反序：index 0 對應 active[1]，index 1 對應 active[0]
+                assert_eq!(items[0].price, 9);
+                assert_eq!(items[0].desc, "");
+                assert_eq!(items[1].price, 3);
+                assert_eq!(items[1].desc, "Apple");
+            }
+            other => panic!("預期 OpenBuyWindow，實際={other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_vendor_item_display_name_resolution_and_machine_guard() {
+        use crate::core::asset_manager::{AssetManager, TileDataTable};
+
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+
+        let valid_ent = world
+            .spawn(Item {
+                item_id: 0x09D0,
+                name: "Golden Apple%s%".to_string(),
+                ..Item::default()
+            })
+            .id();
+        let empty_ent = world
+            .spawn(Item {
+                item_id: 0x09D1,
+                name: String::new(),
+                ..Item::default()
+            })
+            .id();
+        let machine_ent = world
+            .spawn(Item {
+                item_id: 0x0C4F,
+                name: "item_0x0C4F".to_string(),
+                ..Item::default()
+            })
+            .id();
+
+        let valid_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(valid_ent);
+        let empty_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(empty_ent);
+        let machine_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(machine_ent);
+
+        // 1. 世界路徑有效名稱
+        assert_eq!(
+            vendor_item_display_name(Some(&world), valid_serial, 0x09D0),
+            "Golden Apple"
+        );
+        // 2. 無名稱回退空字串
+        assert_eq!(
+            vendor_item_display_name(Some(&world), empty_serial, 0x09D1),
+            ""
+        );
+        // 3. 機器名 item_0x0C4F 視為無名，無 tiledata 時回傳空字串
+        assert_eq!(
+            vendor_item_display_name(Some(&world), machine_serial, 0x0C4F),
+            ""
+        );
+
+        // 4. tiledata 路徑：有名稱時機器名/無名回退 tiledata；世界有效名稱仍優先覆蓋 tiledata
+        const LAND_SEC: usize = (16_384 / 32) * (4 + 32 * 30);
+        const ITEM_GRP: usize = 4 + 32 * 41;
+        let mut raw = vec![0u8; LAND_SEC + (65_536 / 32) * ITEM_GRP];
+        let set_tile_name = |buf: &mut [u8], iid: usize, name: &[u8]| {
+            let off = LAND_SEC + (iid / 32) * ITEM_GRP + 4 + (iid % 32) * 41;
+            buf[off + 21..off + 21 + name.len()].copy_from_slice(name);
+        };
+        set_tile_name(&mut raw, 0x09D0, b"apple%s%\0");
+        set_tile_name(&mut raw, 0x0C4F, b"slab%s% of bacon\0");
+
+        let table = TileDataTable::from_raw_bytes(&raw).expect("parse synthetic tiledata");
+        let assets = AssetManager::from_tile_data_for_test(table);
+
+        assert_eq!(
+            vendor_item_display_name_with_assets(Some(&world), Some(&assets), valid_serial, 0x09D0),
+            "Golden Apple",
+            "世界有效名稱應優先覆蓋 tiledata 名稱"
+        );
+        assert_eq!(
+            vendor_item_display_name_with_assets(
+                Some(&world),
+                Some(&assets),
+                machine_serial,
+                0x0C4F
+            ),
+            "slab of bacon",
+            "機器名應視為無名並回退至 tiledata 名稱"
+        );
+        assert_eq!(
+            vendor_item_display_name_with_assets(None, Some(&assets), 0, 0x09D0),
+            "apple"
+        );
+    }
+
+    #[test]
+    fn test_vendor_item_display_name_for_entity_unregistered_serial() {
+        use crate::core::asset_manager::{AssetManager, TileDataTable};
+
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+
+        let unregistered_ent = world
+            .spawn(Item {
+                item_id: 0x09D0,
+                name: "Unregistered Apple%s%".to_string(),
+                ..Item::default()
+            })
+            .id();
+
+        assert_eq!(
+            vendor_item_display_name_for_entity(&world, unregistered_ent, 0x09D0),
+            "Unregistered Apple"
+        );
+
+        let unregistered_serial = 0x4000_9999;
+        let by_serial = vendor_item_display_name(Some(&world), unregistered_serial, 0x09D0);
+        assert_ne!(
+            by_serial, "Unregistered Apple",
+            "未註冊 serial 不得反查到實體名稱"
+        );
+
+        assert_eq!(
+            vendor_item_display_name_with_assets(Some(&world), None, unregistered_serial, 0x09D0),
+            ""
+        );
+
+        const LAND_SEC: usize = (16_384 / 32) * (4 + 32 * 30);
+        const ITEM_GRP: usize = 4 + 32 * 41;
+        let mut raw = vec![0u8; LAND_SEC + (65_536 / 32) * ITEM_GRP];
+        let off = LAND_SEC + (0x09D0 / 32) * ITEM_GRP + 4 + (0x09D0 % 32) * 41;
+        let name = b"apple%s%\0";
+        raw[off + 21..off + 21 + name.len()].copy_from_slice(name);
+        let table = TileDataTable::from_raw_bytes(&raw).expect("parse synthetic tiledata");
+        let assets = AssetManager::from_tile_data_for_test(table);
+
+        assert_eq!(
+            vendor_item_display_name_with_assets(
+                Some(&world),
+                Some(&assets),
+                unregistered_serial,
+                0x09D0
+            ),
+            "apple"
+        );
+    }
+
+    #[test]
+    fn test_build_vendor_buy_packet_sanitizes_tiledata_es_placeholder() {
+        use crate::core::asset_manager::{AssetManager, TileDataTable};
+        use crate::core::ecs::systems::vendor::{VendorInventoryComponent, VendorListEntry};
+
+        const LAND_SEC: usize = (16_384 / 32) * (4 + 32 * 30);
+        const ITEM_GRP: usize = 4 + 32 * 41;
+        let mut raw = vec![0u8; LAND_SEC + (65_536 / 32) * ITEM_GRP];
+        let torch_id: usize = 0x0F64;
+        let off = LAND_SEC + (torch_id / 32) * ITEM_GRP + 4 + (torch_id % 32) * 41;
+        let name = b"torch%es%\0";
+        raw[off + 21..off + 21 + name.len()].copy_from_slice(name);
+        let table = TileDataTable::from_raw_bytes(&raw).expect("parse synthetic tiledata");
+        let assets = AssetManager::from_tile_data_for_test(table);
+
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+        let torch_ent = world
+            .spawn(Item {
+                item_id: 0x0F64,
+                name: String::new(),
+                ..Item::default()
+            })
+            .id();
+        let torch_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(torch_ent);
+
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale.push(VendorListEntry {
+            item_serial: torch_serial,
+            item_id: 0x0F64,
+            amount: 1,
+            weight: 1,
+            price: 8,
+        });
+
+        let (pkt, is_empty) = build_vendor_buy_packet_with_status_and_assets(
+            Some(&world),
+            Some(&assets),
+            0x4000_9002,
+            &inv,
+        );
+        assert!(!is_empty);
+        match pkt {
+            UoPacket::OpenBuyWindow { items, .. } => {
+                assert_eq!(items.len(), 1);
+                assert_eq!(items[0].desc, "torch");
+                assert!(!items[0].desc.contains('%'));
+            }
+            other => panic!("預期 OpenBuyWindow，實際={other:?}"),
+        }
+    }
 }
