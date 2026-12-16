@@ -1081,22 +1081,12 @@ fn validate_reagents(
 
 /// 消耗玩家背包中的 1 張法術捲軸。
 fn consume_scroll_entity(world: &mut World, owner: Entity, scroll_entity: Entity) {
-    let mut despawned = false;
-    if let Some(mut item) = world.get_mut::<Item>(scroll_entity) {
-        if item.amount > 1 {
-            item.amount -= 1;
-        } else {
-            world.entity_mut(scroll_entity).despawn();
-            despawned = true;
-        }
-    }
-    if despawned
-        && let Some(bp) = world
-            .get::<PlayerEquipment>(owner)
-            .and_then(|eq| eq.backpack_entity)
-        && let Some(mut container) = world.get_mut::<Container>(bp)
+    if let Err(err) =
+        crate::core::item_network::consume_backpack_item_entity(world, owner, scroll_entity, 1)
     {
-        container.items.retain(|&e| e != scroll_entity);
+        warn!(
+            "消耗法術捲軸失敗 (owner={owner:?}, scroll={scroll_entity:?}): {err}"
+        );
     }
 }
 
