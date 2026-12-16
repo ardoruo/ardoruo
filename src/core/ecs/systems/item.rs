@@ -201,7 +201,64 @@ pub enum ConsumableEffect {
     BuffDexterity,
     BuffIntelligence,
     Cure,
+    Poison,
     Teleport,
+}
+
+/// 依 `item_id` 查詢預設消耗品效果規格。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ConsumableItemSpec {
+    pub effect_type: ConsumableEffect,
+    pub potency: u16,
+    pub message: &'static str,
+}
+
+/// 依 UO `item_id` 對應藥水／食物消耗品效果；非消耗品回傳 `None`。
+pub fn consumable_spec_by_item_id(item_id: u16) -> Option<ConsumableItemSpec> {
+    match item_id {
+        0x0F06 => Some(ConsumableItemSpec {
+            effect_type: ConsumableEffect::BuffStrength,
+            potency: 0,
+            message: "你喝下夜視藥水。",
+        }),
+        0x0F07 => Some(ConsumableItemSpec {
+            effect_type: ConsumableEffect::Cure,
+            potency: 100,
+            message: "你喝下解毒藥水。",
+        }),
+        0x0F08 => Some(ConsumableItemSpec {
+            effect_type: ConsumableEffect::BuffDexterity,
+            potency: 10,
+            message: "你喝下敏捷藥水。",
+        }),
+        0x0F09 => Some(ConsumableItemSpec {
+            effect_type: ConsumableEffect::BuffStrength,
+            potency: 10,
+            message: "你喝下力量藥水。",
+        }),
+        0x0F0A => Some(ConsumableItemSpec {
+            effect_type: ConsumableEffect::Poison,
+            potency: 3,
+            message: "你喝下毒藥水。",
+        }),
+        0x0F0B => Some(ConsumableItemSpec {
+            effect_type: ConsumableEffect::HealStamina,
+            potency: 35,
+            message: "你喝下活力藥水。",
+        }),
+        0x0F0C => Some(ConsumableItemSpec {
+            effect_type: ConsumableEffect::HealHealth,
+            potency: 30,
+            message: "你喝下治療藥水。",
+        }),
+        0x097B | 0x097D | 0x097E | 0x098C | 0x09B7 | 0x09D0 | 0x09EB | 0x09F1 | 0x09F2
+        | 0x103B | 0x1041 | 0x160A => Some(ConsumableItemSpec {
+            effect_type: ConsumableEffect::HealStamina,
+            potency: 20,
+            message: "你吃下了食物。",
+        }),
+        _ => None,
+    }
 }
 
 #[derive(Component, Debug, Clone)]

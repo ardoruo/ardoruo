@@ -10,7 +10,8 @@ use std::time::{Duration, Instant};
 use tracing::{debug, warn};
 
 use crate::core::ecs::events::{
-    DamageEvent, EntityDiedEvent, HealEvent, MonsterAggroEvent, TransformChangedEvent,
+    DamageEvent, EntityDiedEvent, HealEvent, ItemUsedEvent, MonsterAggroEvent,
+    TransformChangedEvent,
 };
 
 use crate::core::ecs::systems::movement::MovementSystem;
@@ -495,6 +496,12 @@ impl GameScheduler {
         // [T-03-13] 施法共用管線（請求分派、捲軸施法、受擊／移動打斷、詠唱計時與完成）
         crate::core::ecs::systems::spell_engine::register_spell_systems(schedule);
 
+        // 消耗品使用系統（藥水／食物等，置於捲軸施法系統之後）
+        schedule.add_systems(
+            crate::core::ecs::systems::item_extended::consumable_use_system
+                .after(crate::core::ecs::systems::spell_engine::spell_scroll_use_system),
+        );
+
         // 第9組：清理和同步（暫時禁用）
         /*
         schedule.add_systems((
@@ -616,6 +623,9 @@ impl GameScheduler {
             msgs.update();
         }
         if let Some(mut msgs) = world.get_resource_mut::<Messages<MonsterAggroEvent>>() {
+            msgs.update();
+        }
+        if let Some(mut msgs) = world.get_resource_mut::<Messages<ItemUsedEvent>>() {
             msgs.update();
         }
     }
