@@ -3389,7 +3389,20 @@ fn handle_player_buy_in_world(
         return;
     };
 
-    let requests: Vec<(u32, u16)> = items.iter().map(|e| (e.item_serial, e.amount)).collect();
+    let requests: Vec<(u32, u16)> = items
+        .iter()
+        .map(|e| {
+            (
+                crate::core::ecs::systems::vendor::catalog_serial_for_shop_item(
+                    world,
+                    vendor_entity,
+                    e.item_serial,
+                )
+                .unwrap_or(e.item_serial),
+                e.amount,
+            )
+        })
+        .collect();
     let result = crate::core::ecs::systems::vendor::settle_purchase_batch(
         world,
         player,
@@ -3401,6 +3414,19 @@ fn handle_player_buy_in_world(
 
     match result {
         Ok(outcomes) => {
+            // 購買後庫存已變動：重建商店層商品數量，避免下次開啟視窗時
+            // is_vendor_shop_layers_complete 因 amount 不一致而回退。
+            if crate::core::ecs::systems::vendor::ensure_vendor_shop_containers(
+                world,
+                vendor_entity,
+            )
+            .is_none()
+            {
+                warn!("⚠️ 購買後重建商店層失敗：供應商條件不符或資源缺失");
+            }
+            // 同步持久化背包快照，否則重登會依舊快照還原而遺失新購物品。
+            crate::core::item_network::sync_player_items_snapshot(world, player);
+            persist_player_entity_non_blocking(world, player);
             let total: u32 = outcomes
                 .iter()
                 .filter_map(|o| match o {
@@ -3457,7 +3483,6 @@ fn handle_player_buy_in_world(
     }
 }
 
-/// 處理入站 0x9F SellItems：驗證商人距離、物品持有權與收購清單，結算後發放金幣並更新商人庫存，失敗時安全拒絕。
 fn handle_player_sell_in_world(
     world: &mut World,
     session_id: SessionId,
@@ -3578,6 +3603,9 @@ fn handle_player_sell_in_world(
     world.entity_mut(vendor_entity).insert(vendor_inv);
 
     if sold_any {
+        // 同步持久化背包快照，否則重登會依舊快照還原已售出的物品（複製）。
+        crate::core::item_network::sync_player_items_snapshot(world, player);
+        persist_player_entity_non_blocking(world, player);
         let _ = send_player_backpack(world, session_id, player, player_serial);
     }
     if total_paid > 0 {
@@ -15778,5 +15806,291 @@ mod tests {
             .id();
         let fallback_name = resolve_item_opl_name(&world, no_tiledata_item, 0xFFFF);
         assert_eq!(fallback_name, "Item", "無 tiledata 可用時應回退 Item");
+    }
+
+    /// 購買成功後再次開啟商人視窗必須成功（回歸：買後重開出現「目前無法開啟商人視窗」）
+    #[test]
+    fn test_vendor_buy_window_reopens_after_purchase() {
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorListEntry, deposit_carried_gold_u32,
+            ensure_vendor_shop_containers,
+        };
+        use crate::core::item_network::open_vendor_buy_window;
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD5, 1496, 1628);
+        drain(&mut rx);
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xD5)
+            .expect("應有玩家實體");
+        deposit_carried_gold_u32(&mut world, player, 100).expect("給予測試金幣");
+
+        let mut vendor_inv = VendorInventoryComponent::default();
+        vendor_inv.for_sale.push(VendorListEntry {
+            item_serial: 0x7101,
+            item_id: 0x0E21,
+            price: 1,
+            amount: 5,
+            weight: 1,
+        });
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1498.0, 1628.0, 0.0), 0, 0),
+                Mobile::default(),
+                UoAppearance {
+                    body_type: 400,
+                    ..Default::default()
+                },
+                vendor_inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        let links = ensure_vendor_shop_containers(&mut world, vendor).expect("應建立商店容器");
+        let shop_item = world
+            .get::<crate::core::ecs::systems::inventory::Container>(links.shop_buy_container)
+            .expect("商店容器應有 Container")
+            .items[0];
+        let shop_item_serial = world
+            .get::<crate::core::entity_mapping::NetworkSerial>(shop_item)
+            .expect("商店商品應有序列號")
+            .serial;
+
+        // 1) 購買前可開啟
+        open_vendor_buy_window(&mut world, sid, player, vendor, vendor_serial);
+        let evs = drain(&mut rx);
+        assert!(
+            evs.iter()
+                .any(|e| matches!(e, EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { .. }))),
+            "購買前應可開啟商人視窗，實際={evs:?}"
+        );
+
+        // 2) 成功購買 1 件
+        sender
+            .try_send(NetToEcsCommand::PlayerBuyItems {
+                session_id: sid,
+                player_serial: 0xD5,
+                vendor_serial,
+                items: vec![BuyItemEntry {
+                    item_serial: shop_item_serial,
+                    amount: 1,
+                }],
+            })
+            .expect("發送購買命令失敗");
+        process_network_commands_in_world(&mut world);
+        let evs = drain(&mut rx);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text.contains("購買完成")
+            )),
+            "應購買成功，實際={evs:?}"
+        );
+
+        // 3) 購買後再次開啟必須仍成功
+        open_vendor_buy_window(&mut world, sid, player, vendor, vendor_serial);
+        let evs = drain(&mut rx);
+        assert!(
+            !evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::MessageUnicode { text, .. })
+                    if text.contains("無法開啟商人視窗")
+            )),
+            "購買後重開不應失敗，實際={evs:?}"
+        );
+        assert!(
+            evs.iter()
+                .any(|e| matches!(e, EcsToNetEvent::SendPacket(UoPacket::OpenBuyWindow { .. }))),
+            "購買後應可再次開啟商人視窗，實際={evs:?}"
+        );
+    }
+
+    /// 購買後持久化背包快照必須包含新購入物品（防重登遺失，回歸）
+    #[test]
+    fn test_purchase_persists_items_across_logout() {
+        use crate::core::ecs::components::PersistedPlayerItems;
+        use crate::core::ecs::systems::inventory::Container;
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorListEntry, deposit_carried_gold_u32,
+            ensure_vendor_shop_containers,
+        };
+        use crate::core::item_network::{open_vendor_buy_window, sync_player_items_snapshot};
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD6, 1496, 1628);
+        drain(&mut rx);
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xD6)
+            .expect("應有玩家實體");
+        deposit_carried_gold_u32(&mut world, player, 100).expect("給予測試金幣");
+
+        let mut vendor_inv = VendorInventoryComponent::default();
+        vendor_inv.for_sale.push(VendorListEntry {
+            item_serial: 0x7201,
+            item_id: 0x0F5E,
+            price: 10,
+            amount: 1,
+            weight: 1,
+        });
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1498.0, 1628.0, 0.0), 0, 0),
+                Mobile::default(),
+                UoAppearance {
+                    body_type: 400,
+                    ..Default::default()
+                },
+                vendor_inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(vendor);
+        let links = ensure_vendor_shop_containers(&mut world, vendor).expect("應建立商店容器");
+        let shop_item = world
+            .get::<Container>(links.shop_buy_container)
+            .expect("商店容器應有 Container")
+            .items[0];
+        let shop_item_serial = world
+            .get::<crate::core::entity_mapping::NetworkSerial>(shop_item)
+            .expect("商店商品應有序列號")
+            .serial;
+
+        // 購買前快照不應包含該物品
+        sync_player_items_snapshot(&mut world, player);
+        let before = world
+            .get::<PersistedPlayerItems>(player)
+            .expect("應有 PersistedPlayerItems");
+        assert!(
+            before.backpack.iter().all(|i| i.item.item_id != 0x0F5E),
+            "購買前背包不應包含該物品"
+        );
+
+        // 成功購買
+        sender
+            .try_send(NetToEcsCommand::PlayerBuyItems {
+                session_id: sid,
+                player_serial: 0xD6,
+                vendor_serial,
+                items: vec![BuyItemEntry {
+                    item_serial: shop_item_serial,
+                    amount: 1,
+                }],
+            })
+            .expect("發送購買命令失敗");
+        process_network_commands_in_world(&mut world);
+
+        // 快照應包含購入物品（記憶體層，不依賴非同步落盤）
+        sync_player_items_snapshot(&mut world, player);
+        let after = world
+            .get::<PersistedPlayerItems>(player)
+            .expect("應有 PersistedPlayerItems");
+        assert!(
+            after.backpack.iter().any(|i| i.item.item_id == 0x0F5E),
+            "購買後快照應包含新購入物品，實際={after:?}"
+        );
+    }
+
+    /// 出售後持久化背包快照必須排除已售出物品（防重登重複，回歸）
+    #[test]
+    fn test_sell_removes_items_from_persistence() {
+        use crate::core::ecs::components::PersistedPlayerItems;
+        use crate::core::ecs::systems::inventory::Container;
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorListEntry, deposit_carried_gold_u32,
+        };
+        use crate::core::item_network::sync_player_items_snapshot;
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xD7, 1496, 1628);
+        drain(&mut rx);
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xD7)
+            .expect("應有玩家實體");
+        deposit_carried_gold_u32(&mut world, player, 0).expect("初始金幣");
+
+        // 給玩家一個可出售的物品
+        let peq = world
+            .get::<crate::core::item_network::PlayerEquipment>(player)
+            .expect("應有 PlayerEquipment");
+        let bp = peq.backpack_entity.expect("應有背包實體");
+        let item_entity = world
+            .spawn((
+                crate::core::ecs::components::Item {
+                    item_id: 0x0F5E,
+                    amount: 1,
+                    weight: 1,
+                    name: "測試劍".to_string(),
+                    ..Default::default()
+                },
+                crate::core::item_network::ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let item_serial = world
+            .resource_mut::<crate::core::entity_mapping::EntityMappingManager>()
+            .register_item(item_entity);
+        world
+            .get_mut::<Container>(bp)
+            .expect("應有 Container")
+            .items
+            .push(item_entity);
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.add_item(item_entity, 1);
+        }
+
+        sync_player_items_snapshot(&mut world, player);
+        let before = world
+            .get::<PersistedPlayerItems>(player)
+            .expect("應有 PersistedPlayerItems");
+        assert!(
+            before.backpack.iter().any(|i| i.item.item_id == 0x0F5E),
+            "出售前快照應包含該物品"
+        );
+
+        // 出售該物品（價格 1 金幣，商人有庫存）
+        let mut vendor_inv = VendorInventoryComponent::default();
+        vendor_inv.buy_prices.push((0x0F5E, 1));
+        let vendor = world
+            .spawn((
+                Transform::new(Vec3::new(1498.0, 1628.0, 0.0), 0, 0),
+                Mobile::default(),
+                UoAppearance {
+                    body_type: 400,
+                    ..Default::default()
+                },
+                vendor_inv,
+            ))
+            .id();
+        let vendor_serial = world
+            .resource_mut::<crate::core::entity_mapping::EntityMappingManager>()
+            .register_entity(vendor);
+
+        sender
+            .try_send(crate::core::network_bridge::NetToEcsCommand::PlayerSellItems {
+                session_id: sid,
+                player_serial: 0xD7,
+                vendor_serial,
+                items: vec![crate::core::network_bridge::SellItemEntry {
+                    item_serial,
+                    amount: 1,
+                }],
+            })
+            .expect("發送出售命令失敗");
+        process_network_commands_in_world(&mut world);
+
+        // 快照應排除已售出物品
+        sync_player_items_snapshot(&mut world, player);
+        let after = world
+            .get::<PersistedPlayerItems>(player)
+            .expect("應有 PersistedPlayerItems");
+        assert!(
+            after.backpack.iter().all(|i| i.item.item_id != 0x0F5E),
+            "出售後快照不應包含該物品，實際={after:?}"
+        );
     }
 }

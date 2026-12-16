@@ -20,7 +20,7 @@ use crate::core::ecs::components::{
 use crate::core::ecs::systems::combat::CombatStats;
 use crate::core::ecs::systems::guards::GuardEntity;
 use crate::core::ecs::systems::healer::HealerComponent;
-use crate::core::ecs::systems::inventory::Container;
+use crate::core::ecs::systems::inventory::{Container, Inventory};
 use crate::core::ecs::systems::npc::{
     FunctionalNpc, FunctionalNpcRole, QuestGiverComponent,
 };
@@ -3756,6 +3756,9 @@ pub fn settle_purchase_batch(
         if let Some(mut container) = world.get_mut::<Container>(bp) {
             container.add_item(item_entity, line.weight);
         }
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.add_item(item_entity, line.weight);
+        }
         if let Some(sale_entry) = inventory
             .for_sale
             .iter_mut()
@@ -3842,6 +3845,9 @@ pub fn settle_sale(
     if item_amount == amount {
         if let Some(mut container) = world.get_mut::<Container>(bp) {
             container.remove_item(item_entity, item_weight);
+        }
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.remove_item(item_entity, item_weight);
         }
         if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
             mapping.unregister_entity(item_entity);
@@ -4637,6 +4643,20 @@ pub fn collect_active_shop_layer_items(
         }
     }
     active
+}
+
+/// 將客戶端 0x3B 帶來的商店容器物品序列號，映射回商人販售目錄序列號
+/// （`VendorBuyItem::catalog_serial`）。ClassicUO 送出的是容器內實體序列號，非目錄序列號。
+pub fn catalog_serial_for_shop_item(
+    world: &World,
+    vendor: Entity,
+    item_serial: u32,
+) -> Option<u32> {
+    let entity = world
+        .get_resource::<EntityMappingManager>()?
+        .get_entity(item_serial)?;
+    let link = world.get::<VendorBuyItem>(entity)?;
+    (link.vendor == vendor).then_some(link.catalog_serial)
 }
 
 /// 冪等確保合格商人擁有 Layer `0x1A` (`SHOP_BUY`) 與 Layer `0x1B` (`SHOP_BUY_RESTOCK`)

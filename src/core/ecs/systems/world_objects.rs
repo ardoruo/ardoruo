@@ -855,22 +855,30 @@ pub fn door_auto_close_system(world: &mut World) {
     }
 }
 
+/// 建構系統提示訊息封包（`0xAE`，系統來源）
+fn sys_message_packet(text: &str) -> UoPacket {
+    UoPacket::MessageUnicode {
+        serial: 0xFFFF_FFFF,
+        body_type: 0xFFFF,
+        speech_type: 0,
+        hue: 0x03B2,
+        font: 3,
+        language: "ENU".to_string(),
+        name: "System".to_string(),
+        text: text.to_string(),
+    }
+}
+
 /// 發送系統提示訊息（`0xAE`，系統來源）
 pub fn send_sys_message(world: &mut World, session_id: SessionId, text: &str) {
-    send_packet(
-        world,
-        session_id,
-        UoPacket::MessageUnicode {
-            serial: 0xFFFF_FFFF,
-            body_type: 0xFFFF,
-            speech_type: 0,
-            hue: 0x03B2,
-            font: 3,
-            language: "ENU".to_string(),
-            name: "System".to_string(),
-            text: text.to_string(),
-        },
-    );
+    debug!("📯 系統訊息 → {}: {}", session_id, text);
+    let packet = sys_message_packet(text);
+    if let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>() {
+        match bridge.send_event(session_id, EcsToNetEvent::SendPacket(packet)) {
+            Ok(()) => debug!("📯 系統訊息已入列 → {session_id}"),
+            Err(err) => debug!("⚠️ 系統訊息送往 {session_id} 失敗: {err}"),
+        }
+    }
 }
 
 /// 解析門扇目標位置的輔助（取得 x/y/z/map_id）
@@ -3200,5 +3208,62 @@ mod tests {
         let cooldowns = world.resource::<MoongateCooldowns>();
         assert!(!cooldowns.has_active_menu(session_id.0));
         assert!(!cooldowns.is_inside_gate(session_id.0, gate_serial));
+    }
+
+    /// v3 偵查：以公版 API 實測 0xAE 位元組佈局，定位 text 實際起點對照客戶端 `p.Seek(48)`。
+    /// 佈局不符僅報告（`eprintln!`），不修 `codec.rs`（保護區）；測試本身不 fail。
+    #[test]
+    fn sys_message_0xae_layout_text_offset_probe() {
+        use tokio_util::codec::Encoder;
+
+        let text = "金幣不足";
+        let mut buf = bytes::BytesMut::new();
+        crate::network::codec::UoCodec::new()
+            .encode(sys_message_packet(text), &mut buf)
+            .expect("0xAE 編碼應成功");
+        let bytes = buf.as_ref();
+
+        // 硬性不變量（與客戶端解析相容的最基本條件）
+        assert_eq!(bytes[0], 0xAE, "首 byte 應為 0xAE");
+        let len_field = u16::from_be_bytes([bytes[1], bytes[2]]);
+        assert_eq!(len_field as usize, bytes.len(), "長度欄位應等於封包總長");
+        assert_eq!(&bytes[3..7], &0xFFFF_FFFFu32.to_be_bytes(), "serial 應為 0xFFFF_FFFF @3..7");
+        assert_eq!(&bytes[7..9], &0xFFFFu16.to_be_bytes(), "graphic 應為 0xFFFF @7..9");
+        assert_eq!(bytes[9], 0, "speech_type 應為 0 @9");
+        assert_eq!(&bytes[10..12], &0x03B2u16.to_be_bytes(), "hue 應為 0x03B2 @10..12");
+        assert_eq!(&bytes[12..14], &3u16.to_be_bytes(), "font 應為 3 @12..14");
+        assert_eq!(&bytes[14..18], b"ENU\0", "language 應為 ENU @14..18");
+        assert_eq!(&bytes[18..24], b"System", "name 應以 System 起頭 @18");
+
+        // name 欄補齊至 @48：24..47 應全為 0x00（若為 0x20，客戶端 ReadASCII 會讀到含空白長 name）
+        let padding = &bytes[24..48];
+        let non_zero: Vec<(usize, u8)> = padding
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| **b != 0)
+            .map(|(i, b)| (24 + i, *b))
+            .collect();
+        eprintln!("📐 name 補齊區 24..48 非零 bytes: {non_zero:?}");
+        assert!(
+            non_zero.is_empty(),
+            "name 補齊區應全為 0x00，實際非零: {non_zero:?}"
+        );
+
+        // 定位 text（UTF-16BE）實際起點
+        let utf16: Vec<u8> = text.encode_utf16().flat_map(|u| u.to_be_bytes()).collect();
+        let found = (0..=bytes.len().saturating_sub(utf16.len()) + 1)
+            .find(|&i| bytes.get(i..i + utf16.len()) == Some(utf16.as_slice()))
+            .expect("text 應在封包內");
+        const EXPECTED_CLIENT_READ: usize = 48;
+        eprintln!(
+            "📐 0xAE 佈局偵查: 總長={} serial@3 graphic@7 type@9 hue@10 font@12 lang@14 name@18 text@{found}（客戶端實讀點 @48）",
+            bytes.len()
+        );
+        if found != EXPECTED_CLIENT_READ {
+            eprintln!("⚠️ 真因①成立：text 實際起點 @{found} ≠ 客戶端 @48，訊息將錯位/亂碼");
+        }
+        // text 應以 NUL (0x0000) 終止
+        let tail = found + utf16.len();
+        assert_eq!(&bytes[tail..tail + 2], [0, 0], "text 應以 NUL 終止");
     }
 }

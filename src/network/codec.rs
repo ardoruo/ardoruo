@@ -601,7 +601,8 @@ pub enum UoPacket {
     },
     /// 客戶端：買入請求 (`0x3B`，變長長度前綴)
     ///
-    /// 版面：`id(1) + len(2) + vendor_serial(4) + item_count(2)`，每筆 `item_serial(4) + amount(2)`。
+    /// ClassicUO 版面：`id(1) + len(2) + vendor_serial(4) + 0x02(1)`，每筆 `0x1A(1) + item_serial(4) + amount(2)`；
+    /// 空清單為 `+ 0x00(1)`。另相容舊版面：`id(1)+len(2)+vendor_serial(4)+item_count(2)`，每筆 `item_serial(4)+amount(2)`。
     BuyItems {
         vendor_serial: u32,
         items: Vec<BuyItemEntry>,
@@ -2133,8 +2134,12 @@ impl Decoder for UoCodec {
                     }));
                 }
                 0x3B => {
-                    // 買入請求：id(1) + len(2) + vendor_serial(4) + item_count(2)
-                    //           + 每筆 item_serial(4) + amount(2)
+                    // 買入請求（變長）：
+                    //   ClassicUO 版面：id(1)+len(2)+vendor_serial(4)+0x02(1)
+                    //                   + 每筆 [0x1A(1)+item_serial(4)+amount(2)]
+                    //   ClassicUO 空清單：id(1)+len(2)+vendor_serial(4)+0x00(1)（len=8）
+                    //   相容舊版面：id(1)+len(2)+vendor_serial(4)+item_count(2)
+                    //               + 每筆 [item_serial(4)+amount(2)]
                     if src.len() < 3 {
                         return Ok(None);
                     }
@@ -2151,36 +2156,75 @@ impl Decoder for UoCodec {
                         return Ok(None);
                     }
                     let data = src.split_to(len);
-                    const HEADER_LEN: usize = 9; // id(1)+len(2)+vendor_serial(4)+count(2)
-                    if data.len() < HEADER_LEN {
+                    if data.len() < 8 {
                         warn!("⚠️ 丟棄長度異常的 0x3B BuyItems（{} bytes）", data.len());
                         continue;
                     }
                     let vendor_serial = u32::from_be_bytes([data[3], data[4], data[5], data[6]]);
-                    let count = u16::from_be_bytes([data[7], data[8]]) as usize;
-                    let needed = HEADER_LEN.saturating_add(count.saturating_mul(6));
-                    if data.len() < needed {
-                        warn!(
-                            "⚠️ 丟棄條目數不足的 0x3B BuyItems：count={} bytes={}",
-                            count,
-                            data.len()
-                        );
-                        continue;
-                    }
-                    let mut items: Vec<BuyItemEntry> = Vec::with_capacity(count.min(1024));
-                    for i in 0..count {
-                        let base = HEADER_LEN + i * 6;
-                        let item_serial = u32::from_be_bytes([
-                            data[base],
-                            data[base + 1],
-                            data[base + 2],
-                            data[base + 3],
-                        ]);
-                        let amount = u16::from_be_bytes([data[base + 4], data[base + 5]]);
-                        items.push(BuyItemEntry {
-                            item_serial,
-                            amount,
-                        });
+                    let mut items: Vec<BuyItemEntry> = Vec::new();
+
+                    if data[7] == 0x02 {
+                        // ClassicUO 版面：0x02 之後每筆為 0x1A 標記 + item_serial(4) + amount(2)
+                        let mut base = 8;
+                        while base + 7 <= data.len() && data[base] == 0x1A {
+                            let item_serial = u32::from_be_bytes([
+                                data[base + 1],
+                                data[base + 2],
+                                data[base + 3],
+                                data[base + 4],
+                            ]);
+                            let amount = u16::from_be_bytes([data[base + 5], data[base + 6]]);
+                            items.push(BuyItemEntry {
+                                item_serial,
+                                amount,
+                            });
+                            base += 7;
+                        }
+                        if base != data.len() {
+                            warn!(
+                                "⚠️ 丟棄版面異常的 0x3B BuyItems：已解析 {} 筆，剩餘 {} bytes 非 0x1A 條目",
+                                items.len(),
+                                data.len() - base
+                            );
+                            continue;
+                        }
+                    } else if data[7] == 0x00 && data.len() == 8 {
+                        // ClassicUO 空清單：len=8、無條目
+                    } else {
+                        // 相容舊版面：count(2) + 每筆 [item_serial(4)+amount(2)]
+                        const HEADER_LEN: usize = 9; // id(1)+len(2)+vendor_serial(4)+count(2)
+                        if data.len() < HEADER_LEN {
+                            warn!(
+                                "⚠️ 丟棄長度異常的 0x3B BuyItems（{} bytes）",
+                                data.len()
+                            );
+                            continue;
+                        }
+                        let count = u16::from_be_bytes([data[7], data[8]]) as usize;
+                        let needed = HEADER_LEN.saturating_add(count.saturating_mul(6));
+                        if data.len() < needed {
+                            warn!(
+                                "⚠️ 丟棄條目數不足的 0x3B BuyItems：count={} bytes={}",
+                                count,
+                                data.len()
+                            );
+                            continue;
+                        }
+                        items.reserve(count.min(1024));
+                        for i in 0..count {
+                            let base = HEADER_LEN + i * 6;
+                            let item_serial = u32::from_be_bytes([
+                                data[base],
+                                data[base + 1],
+                                data[base + 2],
+                                data[base + 3],
+                            ]);
+                            let amount = u16::from_be_bytes([data[base + 4], data[base + 5]]);
+                            items.push(BuyItemEntry {
+                                item_serial,
+                                amount,
+                            });
+                        }
                     }
                     debug!(
                         "🛒 解析 BuyItems (0x3B) vendor=0x{:08X} items={}",
