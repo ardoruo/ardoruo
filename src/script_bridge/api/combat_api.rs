@@ -1,8 +1,9 @@
-use rhai::{Engine, exported_module};
+use rhai::{Array, Dynamic, Engine, exported_module};
 
 use crate::core::script_host_bridge::{
     ScriptHostHandle, set_script_host as set_global_script_host,
 };
+use crate::web_admin::bridge::SpawnerCategory;
 
 #[derive(Clone)]
 pub struct CombatAPI {
@@ -543,11 +544,8 @@ mod combat_module {
             "💰 計算實體 {} 擊敗實體 {} 的戰鬥獎勵",
             attacker_id, defender_id
         );
-        let mut rewards = Array::new();
-        rewards.push(Dynamic::from("experience:100"));
-        rewards.push(Dynamic::from("gold:50"));
-        rewards.push(Dynamic::from("item:1001"));
-        rewards
+        let category = super::resolve_defender_category(defender_id);
+        super::calculate_combat_rewards_for_category(category)
     }
 
     pub fn apply_combat_rewards(attacker_id: i64, _rewards: Array) -> Dynamic {
@@ -557,11 +555,8 @@ mod combat_module {
 
     pub fn generate_combat_loot(defender_id: i64) -> Array {
         info!("🎁 生成實體 {} 的戰鬥戰利品", defender_id);
-        let mut loot = Array::new();
-        loot.push(Dynamic::from(2001_i64));
-        loot.push(Dynamic::from(2002_i64));
-        loot.push(Dynamic::from(2003_i64));
-        loot
+        let category = super::resolve_defender_category(defender_id);
+        super::generate_combat_loot_for_category(category)
     }
 
     pub fn distribute_combat_loot(attacker_id: i64, _loot: Array) -> Dynamic {
@@ -714,5 +709,141 @@ mod combat_module {
         combats.push(Dynamic::from(4002_i64));
         combats.push(Dynamic::from(4003_i64));
         combats
+    }
+}
+
+/// 依識別標籤或名稱推斷刷怪點類別（規則對齊 `world_manager::classify_spawner_category`）。
+fn classify_identifier(raw: &str) -> Option<SpawnerCategory> {
+    let lower = raw.to_ascii_lowercase();
+    if lower == "npc" || lower.ends_with("_npc") || lower.contains("_npc_") {
+        return Some(SpawnerCategory::Npc);
+    }
+    if lower == "animal" || lower.ends_with("_animal") || lower.contains("_animal_") {
+        return Some(SpawnerCategory::Animal);
+    }
+    if lower == "monster" || lower.ends_with("_monster") || lower.contains("_monster_") {
+        return Some(SpawnerCategory::Monster);
+    }
+    None
+}
+
+fn classify_entity_category(tag: Option<&str>, name: &str) -> SpawnerCategory {
+    tag.and_then(classify_identifier)
+        .or_else(|| classify_identifier(name))
+        .unwrap_or(SpawnerCategory::Monster)
+}
+
+fn resolve_defender_category(defender_id: i64) -> SpawnerCategory {
+    if defender_id < 0 {
+        return SpawnerCategory::Monster;
+    }
+    let Some(host) = crate::core::script_host_bridge::current_script_host() else {
+        return SpawnerCategory::Monster;
+    };
+    let snap = host.snapshot();
+    let Some(entity) = snap.get_entity(defender_id as u64) else {
+        return SpawnerCategory::Monster;
+    };
+    classify_entity_category(entity.tag.as_deref(), &entity.name)
+}
+
+fn calculate_combat_rewards_for_category(category: SpawnerCategory) -> Array {
+    let mut rewards = Array::new();
+    rewards.push(Dynamic::from("experience:100"));
+    match category {
+        SpawnerCategory::Animal => {
+            // 普通動物不掉落金幣，改給特性資源標籤（對應 skinning_shearing::ITEM_ID_LEATHER / ITEM_ID_RAW_MEAT）
+            rewards.push(Dynamic::from("leather:1"));
+            rewards.push(Dynamic::from("meat:1"));
+        }
+        SpawnerCategory::Monster | SpawnerCategory::Npc => {
+            rewards.push(Dynamic::from("gold:50"));
+            rewards.push(Dynamic::from("item:1001"));
+        }
+    }
+    rewards
+}
+
+fn generate_combat_loot_for_category(category: SpawnerCategory) -> Array {
+    let mut loot = Array::new();
+    match category {
+        SpawnerCategory::Animal => {
+            // 動物掉落肉/皮毛/羽毛類資源標籤（對應 skinning_shearing::ITEM_ID_LEATHER=0x1081、ITEM_ID_RAW_MEAT=0x09F1 及 UO 羽毛 0x1BD1）
+            loot.push(Dynamic::from("leather:1"));
+            loot.push(Dynamic::from("feather:1"));
+            loot.push(Dynamic::from("meat:1"));
+        }
+        SpawnerCategory::Monster | SpawnerCategory::Npc => {
+            loot.push(Dynamic::from(2001_i64));
+            loot.push(Dynamic::from(2002_i64));
+            loot.push(Dynamic::from(2003_i64));
+        }
+    }
+    loot
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn array_strings(arr: &[Dynamic]) -> Vec<String> {
+        arr.iter().filter_map(|v| v.clone().into_string().ok()).collect()
+    }
+
+    #[test]
+    fn animal_category_classification_matches_spawner_rules() {
+        assert_eq!(
+            classify_entity_category(Some("felucca_wilderness_ewto1m9telhd_animal"), "鹿"),
+            SpawnerCategory::Animal
+        );
+        assert_eq!(
+            classify_entity_category(Some("trammel_animal_01"), "鹿"),
+            SpawnerCategory::Animal
+        );
+        assert_eq!(
+            classify_entity_category(Some("felucca_dungeon_monster"), "Orc"),
+            SpawnerCategory::Monster
+        );
+        assert_eq!(
+            classify_entity_category(Some("britain_guard_npc"), "Guard"),
+            SpawnerCategory::Npc
+        );
+        assert_eq!(
+            classify_entity_category(None, "unknown"),
+            SpawnerCategory::Monster
+        );
+    }
+
+    #[test]
+    fn animal_rewards_have_no_gold_and_loot_has_animal_resources() {
+        let rewards = calculate_combat_rewards_for_category(SpawnerCategory::Animal);
+        let reward_strs = array_strings(&rewards);
+        assert!(
+            !reward_strs.iter().any(|s| s.starts_with("gold:")),
+            "Animal 不應包含金幣獎勵: {:?}",
+            reward_strs
+        );
+        assert!(
+            reward_strs.iter().any(|s| s == "leather:1" || s == "meat:1"),
+            "Animal 應包含特性資源獎勵: {:?}",
+            reward_strs
+        );
+
+        let loot = generate_combat_loot_for_category(SpawnerCategory::Animal);
+        let loot_strs = array_strings(&loot);
+        assert_eq!(loot_strs, vec!["leather:1", "feather:1", "meat:1"]);
+    }
+
+    #[test]
+    fn monster_keeps_gold_and_standard_loot() {
+        let rewards = calculate_combat_rewards_for_category(SpawnerCategory::Monster);
+        let reward_strs = array_strings(&rewards);
+        assert!(reward_strs.iter().any(|s| s == "gold:50"));
+        assert!(reward_strs.iter().any(|s| s == "experience:100"));
+        assert!(reward_strs.iter().any(|s| s == "item:1001"));
+
+        let loot = generate_combat_loot_for_category(SpawnerCategory::Monster);
+        let loot_ids: Vec<i64> = loot.iter().filter_map(|v| v.as_int().ok()).collect();
+        assert_eq!(loot_ids, vec![2001, 2002, 2003]);
     }
 }
