@@ -969,7 +969,9 @@ fn cleanup_spawner_slots(world: &mut World, component: &mut SpawnerComponent, no
             }
         }
         // 移除屍體/殘留實體，避免 `SpawnedNpc` 標記殘留造成重複計數
-        let _ = world.despawn(entity);
+        if world.entities().contains(entity) {
+            let _ = world.despawn(entity);
+        }
     }
 }
 
