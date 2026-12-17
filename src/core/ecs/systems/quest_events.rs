@@ -384,4 +384,22 @@ mod tests {
         let _now = Instant::now();
         let _handler = QuestEventHandler;
     }
+
+    #[test]
+    fn non_equipment_quest_items_keep_zero_durability() {
+        let mut scroll = Item {
+            item_id: 0x0EF3,
+            name: "quest scroll".to_string(),
+            ..Item::default()
+        };
+        let mut herb = Item {
+            item_id: 0x0F85,
+            name: "herb".to_string(),
+            ..Item::default()
+        };
+        crate::core::item_network::apply_item_defaults(&mut scroll);
+        crate::core::item_network::apply_item_defaults(&mut herb);
+        assert_eq!((scroll.durability, scroll.max_durability), (0, 0));
+        assert_eq!((herb.durability, herb.max_durability), (0, 0));
+    }
 }

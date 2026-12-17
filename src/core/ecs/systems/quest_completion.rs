@@ -263,15 +263,17 @@ pub fn turn_in_quest_for_player(
     let mut granted_items = Vec::with_capacity(parsed_rewards.len());
     let mut dropped_to_ground_items = Vec::with_capacity(0);
     for (item_id, amount) in parsed_rewards {
-        let item = Item {
+        let mut item = Item {
             item_id,
             amount,
             weight: config.default_reward_item_weight,
             stackable: amount > 1,
             ..Item::default()
         };
+        crate::core::item_network::apply_item_defaults(&mut item);
         match stack_or_add_item_to_backpack(world, player_entity, item.clone()) {
-            Ok(_) => {
+            Ok(entity) => {
+                crate::core::item_network::sync_item_entity_defaults(world, entity, None);
                 granted_items.push((u32::from(item_id), u32::from(amount)));
             }
             Err(AddBackpackItemError::SlotsFull | AddBackpackItemError::WeightExceeded)
@@ -281,7 +283,8 @@ pub fn turn_in_quest_for_player(
                     .get::<Transform>(player_entity)
                     .cloned()
                     .unwrap_or_default();
-                world.spawn((item, transform));
+                let dropped = world.spawn((item, transform)).id();
+                crate::core::item_network::sync_item_entity_defaults(world, dropped, None);
                 dropped_to_ground_items.push((u32::from(item_id), u32::from(amount)));
             }
             Err(err) => {

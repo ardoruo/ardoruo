@@ -538,6 +538,7 @@ impl CraftActorContext for EcsTinkerContext<'_> {
 
         let entity = stack_or_add_item_to_backpack(self.world, self.player, item)
             .map_err(|e| CraftError::InventoryFailure(format!("{e:?}")))?;
+        crate::core::item_network::sync_item_entity_defaults(self.world, entity, None);
         self.spawned_entity = Some(entity);
         Ok(())
     }
@@ -735,7 +736,7 @@ fn apply_tinker_tool_wear(
             return false;
         };
         item.durability = item.durability.saturating_sub(wear);
-        item.durability == 0
+        item.is_broken()
     };
 
     if broken {
@@ -1050,5 +1051,62 @@ mod tests {
         // pickaxe 需 4 鐵錠，failure_retain_ratio = 0.5 -> 保留 2、消耗 2 -> 剩 2
         assert_eq!(count_backpack_material(&mut world, player, "iron_ingot"), 2);
         assert!(world.get::<Item>(tool).is_none(), "損毀的工具應被移除");
+    }
+
+    #[test]
+    fn vendor_spawned_carpentry_and_tinker_tools_are_usable() {
+        let (mut world, player) = setup_tinker_world();
+
+        let saw = Item {
+            item_id: 0x1028,
+            name: "item_0x1028".to_string(),
+            durability: 100,
+            max_durability: 100,
+            ..Item::default()
+        };
+        assert!(crate::core::ecs::systems::carpentry::is_carpentry_tool_item_id(saw.item_id));
+        assert!(saw.durability > 0);
+        let saw_entity = give_backpack_item(&mut world, player, saw);
+        assert_eq!(
+            crate::core::ecs::systems::carpentry::find_usable_carpentry_tool(&mut world, player),
+            Some(saw_entity),
+            "商店顯式設定耐久的木工鋸應可被木工系統判定為可用工具"
+        );
+
+        let tinker = Item {
+            item_id: ITEM_ID_TINKER_TOOLS_ALT,
+            name: "item_0x1EBC".to_string(),
+            durability: 100,
+            max_durability: 100,
+            ..Item::default()
+        };
+        assert!(is_tinker_tools_item_id(tinker.item_id));
+        assert!(tinker.durability > 0);
+        let tinker_entity = give_backpack_item(&mut world, player, tinker);
+        assert_eq!(
+            find_usable_tinker_tools(&mut world, player),
+            Some(tinker_entity),
+            "商店顯式設定耐久的修補工具應可被修補系統判定為可用工具"
+        );
+    }
+
+    #[test]
+    fn zero_max_durability_tool_is_not_broken_on_wear() {
+        let (mut world, player) = setup_tinker_world();
+        let mut legacy_tool = Item::new(ITEM_ID_TINKER_TOOLS, "Legacy Tinker's Tools");
+        legacy_tool.durability = 0;
+        legacy_tool.max_durability = 0;
+        assert!(
+            !legacy_tool.is_broken(),
+            "max_durability=0 且 durability=0 的工具 is_broken() 應為 false"
+        );
+
+        let tool_entity = give_backpack_item(&mut world, player, legacy_tool);
+        let broken = apply_tinker_tool_wear(&mut world, player, tool_entity, 1);
+        assert!(!broken, "無最大耐久上限的工具首次 wear 不應判壞刪除");
+        assert!(
+            world.get::<Item>(tool_entity).is_some(),
+            "無最大耐久上限的工具應保留於背包中"
+        );
     }
 }

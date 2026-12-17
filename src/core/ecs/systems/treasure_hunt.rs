@@ -37,7 +37,7 @@ use crate::core::entity_mapping::EntityMappingManager;
 use crate::core::item_network::{
     ContainerPosition, ItemLocation, PlayerEquipment, allocate_item_serial, broadcast_in_aoi,
     container_info, default_container_coords, player_backpack_serial, send_packet,
-    sync_backpack_container, world_item_packet,
+    sync_backpack_container, sync_item_entity_defaults, world_item_packet,
 };
 use crate::core::map::MapFacet;
 use crate::core::network_bridge::{EcsNetworkBridge, SessionId, SessionLink, action_denial_reason};
@@ -1325,6 +1325,8 @@ fn spawn_loot_item_into_chest(
         return None;
     }
 
+    sync_item_entity_defaults(world, item_entity, None);
+
     Some(item_entity)
 }
 
@@ -1599,5 +1601,114 @@ fn player_serial_of(world: &World, player: Entity, session_id: SessionId) -> Opt
 fn notify_session(world: &mut World, session_id: Option<SessionId>, message: &str) {
     if let Some(sid) = session_id {
         send_sys_message(world, sid, message);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::ecs::systems::item::{ArmorStats, WeaponStats};
+    use crate::core::item_network::apply_item_defaults;
+
+    #[test]
+    fn treasure_chest_loot_applies_defaults_to_weapons_only() {
+        let mut world = World::new();
+        world.insert_resource(EntityMappingManager::new());
+
+        let chest = world
+            .spawn(Container {
+                items: Vec::new(),
+                max_items: 125,
+                max_weight: 400,
+                current_weight: 0,
+                is_locked: false,
+            })
+            .id();
+
+        let loot_table = TreasureLootTable {
+            min_gold: 100,
+            max_gold: 100,
+            items: vec![
+                TreasureLootEntry {
+                    item_id: 0x13B9,
+                    name: "Viking Sword".to_string(),
+                    amount: 1,
+                    weight: 6,
+                    hue: 0,
+                    stackable: false,
+                    drop_chance: 1.0,
+                },
+                TreasureLootEntry {
+                    item_id: 0x1415,
+                    name: "Plate Chest".to_string(),
+                    amount: 1,
+                    weight: 10,
+                    hue: 0,
+                    stackable: false,
+                    drop_chance: 1.0,
+                },
+                TreasureLootEntry {
+                    item_id: 0x1F49,
+                    name: "Recall Scroll".to_string(),
+                    amount: 1,
+                    weight: 1,
+                    hue: 0,
+                    stackable: true,
+                    drop_chance: 1.0,
+                },
+            ],
+        };
+
+        let spawned = populate_chest_loot(&mut world, chest, &loot_table);
+        assert_eq!(spawned.len(), 4);
+
+        let sword_entity = spawned[1];
+        let sword_item = world.get::<Item>(sword_entity).expect("sword item");
+        assert!(sword_item.max_durability > 0);
+        assert_eq!(sword_item.durability, sword_item.max_durability);
+        assert!(world.get::<WeaponStats>(sword_entity).is_some());
+
+        let armor_entity = spawned[2];
+        let armor_item = world.get::<Item>(armor_entity).expect("armor item");
+        assert!(armor_item.max_durability > 0);
+        assert!(world.get::<ArmorStats>(armor_entity).is_some());
+
+        let gold_entity = spawned[0];
+        let gold_item = world.get::<Item>(gold_entity).expect("gold item");
+        assert_eq!(gold_item.max_durability, 0);
+        assert!(world.get::<WeaponStats>(gold_entity).is_none());
+
+        let scroll_entity = spawned[3];
+        let scroll_item = world.get::<Item>(scroll_entity).expect("scroll item");
+        assert_eq!(scroll_item.max_durability, 0);
+        assert!(world.get::<WeaponStats>(scroll_entity).is_none());
+    }
+
+    #[test]
+    fn dig_tool_wears_to_broken_after_apply_item_defaults() {
+        let mut world = World::new();
+        let player = world.spawn((Player::default(), PlayerEquipment::default())).id();
+
+        let mut shovel = Item::new(0x0F39, "Shovel");
+        apply_item_defaults(&mut shovel);
+        let max_dur = shovel.max_durability;
+        assert!(shovel.durability > 0);
+        assert!(max_dur > 0);
+        assert!(!shovel.is_broken());
+
+        let tool_entity = world
+            .spawn((shovel, ItemLocation::Backpack { owner: player }))
+            .id();
+        validate_player_and_tool(&mut world, player, tool_entity)
+            .expect("有耐久度的鏟子應可通過工具可用性檢查");
+
+        consume_tool_durability(&mut world, tool_entity, max_dur);
+        let worn = world.get::<Item>(tool_entity).expect("tool item");
+        assert_eq!(worn.durability, 0);
+        assert!(worn.is_broken());
+
+        let err = validate_player_and_tool(&mut world, player, tool_entity)
+            .expect_err("磨損歸零後工具應被視為損壞並拒絕挖掘");
+        assert_eq!(err, TreasureHuntError::ToolBroken);
     }
 }

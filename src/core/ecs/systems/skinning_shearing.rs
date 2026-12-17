@@ -1107,17 +1107,16 @@ mod tests {
         item_id: u16,
         name: &str,
     ) -> (Entity, u32) {
+        let mut item = Item {
+            item_id,
+            name: name.to_string(),
+            amount: 1,
+            movable: true,
+            ..Item::default()
+        };
+        crate::core::item_network::apply_item_defaults(&mut item);
         let tool = world
-            .spawn((
-                Item {
-                    item_id,
-                    name: name.to_string(),
-                    amount: 1,
-                    movable: true,
-                    ..Item::default()
-                },
-                ItemLocation::Backpack { owner: player },
-            ))
+            .spawn((item, ItemLocation::Backpack { owner: player }))
             .id();
         if let Some(mut inv) = world.get_mut::<Inventory>(player) {
             inv.add_item(tool, 1);
@@ -1400,5 +1399,55 @@ mod tests {
         let err = shear_sheep_entity(&mut world, player, scissors, sheep_corpse, Instant::now())
             .expect_err("屍體不可剪羊毛");
         assert_eq!(err, ShearingError::InvalidTarget);
+    }
+
+    #[test]
+    fn shearing_tool_spawn_has_positive_durability_and_wears_to_broken() {
+        let (mut world, player, _session_id, _player_serial, _rx) = setup_world_with_player();
+        let (scissors, _) = give_player_tool(&mut world, player, 0x0F9F, "Scissors");
+
+        let max_dur = {
+            let item = world.get::<Item>(scissors).expect("scissors item");
+            assert!(item.durability > 0);
+            assert!(item.max_durability > 0);
+            assert!(!item.is_broken());
+            item.max_durability
+        };
+
+        let tool_broken = apply_tool_wear(&mut world, scissors, max_dur);
+        assert!(tool_broken);
+        assert!(
+            world.get::<Item>(scissors).is_some_and(Item::is_broken),
+            "磨損至 0 後 is_broken() 應為真"
+        );
+
+        let err = begin_shearing(&mut world, player, scissors)
+            .expect_err("損壞的剪刀應被拒絕使用");
+        assert_eq!(err, ShearingError::ToolBroken);
+    }
+
+    #[test]
+    fn skinning_dagger_wears_to_broken_and_rejects_further_skinning() {
+        let (mut world, player, _session_id, _player_serial, _rx) = setup_world_with_player();
+        let (dagger, _) = give_player_tool(&mut world, player, ITEM_ID_DAGGER, "Dagger");
+
+        let max_dur = {
+            let item = world.get::<Item>(dagger).expect("dagger item");
+            assert!(item.durability > 0);
+            assert!(item.max_durability > 0);
+            assert!(!item.is_broken());
+            item.max_durability
+        };
+
+        let tool_broken = apply_tool_wear(&mut world, dagger, max_dur);
+        assert!(tool_broken);
+        assert!(
+            world.get::<Item>(dagger).is_some_and(Item::is_broken),
+            "磨損至 0 後 is_broken() 應為真"
+        );
+
+        let err = begin_skinning(&mut world, player, dagger)
+            .expect_err("損壞的匕首應被拒絕使用");
+        assert_eq!(err, SkinningError::ToolBroken);
     }
 }

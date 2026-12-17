@@ -1494,6 +1494,7 @@ fn execute_single_command(
                     NetworkSync::default(),
                 ))
                 .id();
+            crate::core::item_network::sync_item_entity_defaults(world, entity, None);
             bridge.alias_map.insert(alias_id, entity);
             let serial = register_entity_serial(world, entity);
             *entity_count = entity_count.saturating_add(1);

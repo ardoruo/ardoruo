@@ -760,6 +760,7 @@ fn execute_carpentry_craft(
                     let item_entity = add_new_item_to_backpack(world, player, ecs_item)
                         .map_err(|err| map_add_backpack_error(world, session_id, err))?;
                     attach_carpentry_components(world, item_entity, item, &spec);
+                    crate::core::item_network::sync_item_entity_defaults(world, item_entity, None);
                 }
             }
 
@@ -1400,7 +1401,7 @@ fn apply_tool_wear(
             return;
         }
         tool.durability = tool.durability.saturating_sub(wear);
-        tool.durability == 0
+        tool.is_broken()
     };
     if broken {
         notify_session(world, session_id, "You broke your carpentry tool!");

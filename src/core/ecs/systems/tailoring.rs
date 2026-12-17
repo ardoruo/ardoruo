@@ -737,6 +737,7 @@ fn execute_tailoring_craft(
                     &spec,
                     total_armor,
                 );
+                crate::core::item_network::sync_item_entity_defaults(world, item_entity, None);
             }
 
             try_gain_tailoring_skill(world, player, session_id, config.skill_gain_amount);

@@ -169,6 +169,42 @@ fn is_non_wearable_item_id(item_id: u16) -> bool {
     matches!(item_id, ITEM_ID_BACKPACK | ITEM_ID_GOLD | ITEM_ID_BANDAGE)
 }
 
+fn is_clothing_layer(equip_layer: u8) -> bool {
+    matches!(
+        equip_layer,
+        layer::SHIRT
+            | layer::PANTS
+            | layer::OUTER_LEGS
+            | layer::SHOES
+            | layer::OUTER_TORSO
+            | layer::HAIR
+            | layer::FACIAL_HAIR
+    )
+}
+
+/// 判定物品是否為初始衣物或純外觀類物品（襯衫、長褲、裙、鞋、長袍、髮型／鬍鬚），此類物品不寫入耐久。
+pub fn is_clothing_or_cosmetic_item_id(item_id: u16) -> bool {
+    if let Some(equip_layer) = infer_equip_layer(item_id)
+        && is_clothing_layer(equip_layer)
+    {
+        return crate::core::ecs::systems::combat::build_weapon_stats_for_item_id(
+            item_id,
+            equip_layer,
+        )
+        .is_none()
+            && crate::core::ecs::systems::combat::infer_armor_resistances_from_item_id(
+                item_id,
+                equip_layer,
+            )
+            .physical
+                <= 1;
+    }
+    matches!(
+        item_id,
+        ITEM_ID_SHIRT | ITEM_ID_LONG_PANTS | ITEM_ID_SKIRT | ITEM_ID_SHOES | ITEM_ID_ROBE
+    )
+}
+
 /// 依已知物品圖形編號推導預設裝備層位（供 `0x08` 拖曳至角色本體時判斷）
 pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
     match item_id {
@@ -181,8 +217,243 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         0x153B | 0x153D => Some(layer::WAIST),
         0x1713..=0x171C => Some(layer::HELM),
         ITEM_ID_DAGGER | ITEM_ID_SPELLBOOK => Some(layer::ONE_HANDED),
+        // 單手武器（匕首／短劍／單手劍／單手錘／單手斧／投擲）
+        0x0F51
+        | 0x0F52
+        | 0x1400
+        | 0x1401
+        | 0x0F5E..=0x0F60
+        | 0x0F5C
+        | 0x0F5D
+        | 0x0F43
+        // [待確認規格] 0x13B9 (Viking Sword) 與 0x13FF (Katana)：種子清單列雙手劍族，
+        // 但本庫 combat.rs 以 layer=1 測試 0x13B9 且既有測試斷言 0x13FF 為 ONE_HANDED，保留現值。
+        | 0x13B5..=0x13BA
+        | 0x13FE
+        | 0x13FF
+        | 0x1440
+        | 0x1441
+        | 0x1406
+        | 0x1407
+        | 0x143A..=0x143D
+        | 0x0F4D
+        | 0x0F4E
+        | 0x27AE => Some(layer::ONE_HANDED),
+        // 雙手武器（弓／弩／長劍／長矛／戰戟／雙手斧／雙手錘／戰鎚／法杖）與盾牌
+        // [待確認規格] 0x13B1 / 0x0F4F / 0x0F50：種子清單列 ONE_HANDED，但本庫 combat.rs
+        // 定義為 Bow/Crossbow 且以 layer=2 測試（經典 UO 為雙手），保留現值 TWO_HANDED。
+        0x13B1
+        | 0x13B2
+        | 0x0F4F
+        | 0x0F50
+        | 0x13FC
+        | 0x13FD
+        | 0x26C2
+        | 0x26C3
+        | 0x0F61
+        | 0x0F62
+        | 0x0F63
+        | 0x0F44
+        | 0x1402
+        | 0x1403
+        | 0x143E
+        | 0x143F
+        | 0x26BA..=0x26C1
+        | 0x26CE..=0x26D0
+        | 0x0F45..=0x0F4C
+        | 0x13FA
+        | 0x13FB
+        | 0x1438
+        | 0x1439
+        | 0x1442
+        | 0x1443
+        // [待確認規格] 0x13AF：種子清單列短劍 ONE_HANDED，但本庫 combat.rs 無明確定義
+        // （經典 UO 0x13AF/0x13B0 為 War Axe），無把握故保留現值 TWO_HANDED。
+        | 0x13AF
+        | 0x13B0
+        | 0x13B4
+        | 0x0DF0
+        | 0x0DF1
+        | 0x0E89
+        | 0x0E8A
+        | 0x13F8
+        | 0x13F9
+        | 0x1B72..=0x1B7B
+        | 0x1BC3..=0x1BC5 => Some(layer::TWO_HANDED),
+        // 護甲：頭盔／護頸／護手／護臂／胸甲／腿甲
+        0x13BB
+        | 0x13C0
+        | 0x1408..=0x140F
+        | 0x1412
+        | 0x1419
+        | 0x1451
+        | 0x1456
+        | 0x1DB9
+        | 0x1DBA => Some(layer::HELM),
+        0x13C7 | 0x13D6 | 0x1413 => Some(layer::NECK),
+        0x13C6 | 0x13D5 | 0x13EB | 0x13F2 | 0x1414 | 0x1418 | 0x1450 | 0x1455 => {
+            Some(layer::GLOVES)
+        }
+        0x13C5 | 0x13CD | 0x13D4 | 0x13DC | 0x13EE | 0x13EF | 0x1410 | 0x1417 | 0x144E
+        | 0x1453 => Some(layer::ARMS),
+        0x13BF
+        | 0x13C4
+        | 0x13CC
+        | 0x13D3
+        | 0x13DB
+        | 0x13E2
+        | 0x13EC
+        | 0x13ED
+        | 0x1415
+        | 0x1416
+        | 0x144F
+        | 0x1454
+        | 0x1C00..=0x1C0D => Some(layer::INNER_TORSO),
+        0x13BE
+        | 0x13C3
+        | 0x13CB
+        | 0x13D2
+        | 0x13DA
+        | 0x13E1
+        | 0x13F0
+        | 0x13F1
+        | 0x1411
+        | 0x141A
+        | 0x1452
+        | 0x1457 => Some(layer::PANTS),
         _ => None,
     }
+}
+
+fn resolve_equipment_stats(
+    item_id: u16,
+    layer_hint: Option<u8>,
+) -> (
+    Option<crate::core::ecs::systems::item::WeaponStats>,
+    Option<crate::core::ecs::systems::item::ArmorStats>,
+    Option<crate::core::ecs::systems::combat::ElementalResistances>,
+) {
+    if is_clothing_or_cosmetic_item_id(item_id) {
+        return (None, None, None);
+    }
+    let Some(equip_layer) = layer_hint.or_else(|| infer_equip_layer(item_id)) else {
+        return (None, None, None);
+    };
+    let weapon_stats =
+        crate::core::ecs::systems::combat::build_weapon_stats_for_item_id(item_id, equip_layer);
+    let armor_stats =
+        crate::core::ecs::systems::combat::build_armor_stats_for_item_id(item_id, equip_layer);
+    let elem = if armor_stats.is_some()
+        || crate::core::ecs::systems::combat::is_shield_item_id(item_id)
+        || equip_layer == layer::NECK
+    {
+        let inferred = crate::core::ecs::systems::combat::infer_armor_resistances_from_item_id(
+            item_id,
+            equip_layer,
+        );
+        if inferred != crate::core::ecs::systems::combat::ElementalResistances::default() {
+            Some(inferred)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    (weapon_stats, armor_stats, elem)
+}
+
+/// 依 `item_id` 與選用層位提示補齊裝備實體缺失的 [`WeaponStats`]、[`ArmorStats`] 與 [`ElementalResistances`]（不覆寫既有元件）。
+pub(crate) fn attach_equipment_stats_if_missing(
+    world: &mut World,
+    entity: Entity,
+    item_id: u16,
+    layer_hint: Option<u8>,
+) {
+    let (weapon_stats_opt, armor_stats_opt, elem_opt) =
+        resolve_equipment_stats(item_id, layer_hint);
+    if let Some(weapon_stats) = weapon_stats_opt
+        && world
+            .get::<crate::core::ecs::systems::item::WeaponStats>(entity)
+            .is_none()
+    {
+        world.entity_mut(entity).insert(weapon_stats);
+    }
+    if let Some(armor_stats) = armor_stats_opt
+        && world
+            .get::<crate::core::ecs::systems::item::ArmorStats>(entity)
+            .is_none()
+    {
+        world.entity_mut(entity).insert(armor_stats);
+    }
+    if let Some(elem) = elem_opt
+        && world
+            .get::<crate::core::ecs::systems::combat::ElementalResistances>(entity)
+            .is_none()
+    {
+        world.entity_mut(entity).insert(elem);
+    }
+}
+
+fn insert_equipment_stats_on_commands(
+    entity_cmds: &mut EntityCommands<'_>,
+    item_id: u16,
+    layer_hint: Option<u8>,
+) {
+    let (weapon_stats_opt, armor_stats_opt, elem_opt) =
+        resolve_equipment_stats(item_id, layer_hint);
+    if let Some(weapon_stats) = weapon_stats_opt {
+        entity_cmds.insert(weapon_stats);
+    }
+    if let Some(armor_stats) = armor_stats_opt {
+        entity_cmds.insert(armor_stats);
+    }
+    if let Some(elem) = elem_opt {
+        entity_cmds.insert(elem);
+    }
+}
+
+/// 依 `item_id` 回填缺失的物品預設最大耐久（3A 規則：配方優先、工具 50、穿戴 100 兜底）。
+pub fn apply_item_defaults(item: &mut Item) {
+    if item.max_durability == 0 {
+        let max_durability =
+            crate::core::ecs::systems::vendor::resolve_item_max_durability(item.item_id);
+        if max_durability > 0 {
+            item.durability = max_durability;
+            item.max_durability = max_durability;
+        }
+    }
+}
+
+/// 既有物品實體的集中預設同步入口（唯一實作點）：
+/// 1. 耐久（`apply_item_defaults`：配方優先、工具 50、穿戴 100 兜底）；
+/// 2. `WeaponStats`（含 R8 `weapon_type`/`range` 映射與 R9 盾牌排除）；
+/// 3. `ArmorStats`（僅 OPL 顯示）與 `ElementalResistances`。
+pub fn sync_item_entity_defaults(world: &mut World, entity: Entity, layer_hint: Option<u8>) {
+    let skip_durability = matches!(layer_hint, Some(layer::HAIR | layer::FACIAL_HAIR));
+    let Some(item_id) = world.get_mut::<Item>(entity).map(|mut item| {
+        if !skip_durability {
+            apply_item_defaults(&mut item);
+        }
+        item.item_id
+    }) else {
+        return;
+    };
+    attach_equipment_stats_if_missing(world, entity, item_id, layer_hint);
+}
+
+/// 建立物品實體並一次回填預設耐久、`WeaponStats`（含 `weapon_type`/`range`）與 `ArmorStats`/`ElementalResistances`。
+pub fn spawn_item_with_defaults(
+    world: &mut World,
+    mut item: Item,
+    layer_hint: Option<u8>,
+) -> Entity {
+    if !matches!(layer_hint, Some(layer::HAIR | layer::FACIAL_HAIR)) {
+        apply_item_defaults(&mut item);
+    }
+    let item_id = item.item_id;
+    let entity = world.spawn(item).id();
+    attach_equipment_stats_if_missing(world, entity, item_id, layer_hint);
+    entity
 }
 
 /// 預設背包圖形編號
@@ -681,6 +952,54 @@ pub struct PlayerEquipment {
     pub backpack_entity: Option<Entity>,
     pub backpack_serial: u32,
     pub layers: Vec<(u8, Entity)>,
+}
+
+/// 依 `PlayerEquipment.layers` 重建 ECS [`Equipment`] 槽位映射，確保穿戴／卸下／還原／死亡掉落維持單一真相。
+fn sync_equipment_slots_from_layers(
+    layers: &[(u8, Entity)],
+    equipment: &mut crate::core::ecs::systems::inventory::Equipment,
+    mut is_weapon: impl FnMut(Entity) -> bool,
+) {
+    equipment.slots.clear();
+    for &(equip_layer, item_entity) in layers {
+        let slot = if equip_layer == 2 && is_weapon(item_entity) {
+            // [對齊 UO：兩手武器占主手] UO layer 2 同時承載雙手武器與盾牌；
+            // 僅具 WeaponStats 元件的真實武器映射至 MainHand，盾牌等非武器維持 OffHand。
+            Some(crate::core::ecs::systems::inventory::EquipSlot::MainHand)
+        } else {
+            crate::core::ecs::systems::combat::equip_slot_from_uo_layer(equip_layer)
+        };
+        if let Some(slot) = slot {
+            equipment.equip(slot, item_entity);
+        }
+    }
+}
+
+/// 將 `PlayerEquipment.layers` 同步至實體的 [`Equipment`] 元件（若尚未掛載則插入 `Equipment::default()`）。
+fn sync_equipment_from_player_equipment(world: &mut World, entity: Entity) {
+    let Some(layers) = world.get::<PlayerEquipment>(entity).map(|eq| eq.layers.clone()) else {
+        return;
+    };
+    let layer2_weapons: Vec<Entity> = layers
+        .iter()
+        .filter(|&&(equip_layer, item_entity)| {
+            equip_layer == 2
+                && world
+                    .get::<crate::core::ecs::systems::item::WeaponStats>(item_entity)
+                    .is_some()
+        })
+        .map(|&(_, item_entity)| item_entity)
+        .collect();
+    let is_weapon = |item_entity: Entity| layer2_weapons.contains(&item_entity);
+    if let Some(mut combat_eq) =
+        world.get_mut::<crate::core::ecs::systems::inventory::Equipment>(entity)
+    {
+        sync_equipment_slots_from_layers(&layers, &mut combat_eq, is_weapon);
+    } else {
+        let mut combat_eq = crate::core::ecs::systems::inventory::Equipment::default();
+        sync_equipment_slots_from_layers(&layers, &mut combat_eq, is_weapon);
+        world.entity_mut(entity).insert(combat_eq);
+    }
 }
 
 /// 拾取來源（用於放下失敗時回彈，以及判斷是否發出任務拾取事件）
@@ -3783,6 +4102,7 @@ pub fn spawn_corpse(
         if let Some(s) = item_serial {
             world.entity_mut(item_entity).insert(NetworkSerial::new(s));
         }
+        sync_item_entity_defaults(world, item_entity, None);
         loot.push(item_entity);
     }
 
@@ -3885,6 +4205,7 @@ pub fn carve_corpse(
         if let Some(s) = item_serial {
             world.entity_mut(item_entity).insert(NetworkSerial::new(s));
         }
+        sync_item_entity_defaults(world, item_entity, None);
         additions.push(item_entity);
     }
 
@@ -3913,6 +4234,7 @@ pub fn corpse_death_system(
             Option<&Mobile>,
             Option<&Tag>,
             Option<&mut PlayerEquipment>,
+            Option<&mut crate::core::ecs::systems::inventory::Equipment>,
             Option<&mut Inventory>,
         ),
         Without<Player>,
@@ -3928,6 +4250,7 @@ pub fn corpse_death_system(
         (Without<Player>, Without<CombatStats>),
     >,
     observers: Query<(&Transform, &SessionLink), With<Player>>,
+    weapon_markers: Query<(), With<crate::core::ecs::systems::item::WeaponStats>>,
     mut commands: Commands,
     mut mapping: ResMut<EntityMappingManager>,
     mut bridge: Option<ResMut<EcsNetworkBridge>>,
@@ -3936,7 +4259,7 @@ pub fn corpse_death_system(
     if deaths.is_empty() {
         return;
     }
-    for (entity, transform, combat_stats, appearance, mobile, tag, eq_opt, mut inv_opt) in
+    for (entity, transform, combat_stats, appearance, mobile, tag, eq_opt, combat_eq_opt, mut inv_opt) in
         query.iter_mut()
     {
         if !deaths.contains(&entity) || combat_stats.is_none() {
@@ -4031,6 +4354,11 @@ pub fn corpse_death_system(
                 }
             }
             eq.layers = kept_layers;
+            if let Some(mut combat_eq) = combat_eq_opt {
+                sync_equipment_slots_from_layers(&eq.layers, &mut combat_eq, |e| {
+                    weapon_markers.contains(e)
+                });
+            }
 
             if let Some(bp_entity) = eq.backpack_entity
                 && let Ok(mut bp_container) = containers.get_mut(bp_entity)
@@ -4214,21 +4542,24 @@ pub fn apply_corpse_loot_system(
             let (cx, cy) = default_container_coords(base_idx + idx);
             let is_gold = is_gold_item_id(*item_id);
             let stackable = is_gold || is_stackable_loot_item_id(*item_id);
+            let mut loot_item = Item {
+                item_id: *item_id,
+                amount: *amount,
+                weight: if is_gold { *amount } else { 0 },
+                name: loot_item_name(*item_id),
+                movable: true,
+                stackable,
+                ..Item::default()
+            };
+            apply_item_defaults(&mut loot_item);
             let mut entity_cmds = commands.spawn((
-                Item {
-                    item_id: *item_id,
-                    amount: *amount,
-                    weight: if is_gold { *amount } else { 0 },
-                    name: loot_item_name(*item_id),
-                    movable: true,
-                    stackable,
-                    ..Item::default()
-                },
+                loot_item,
                 ContainerPosition { x: cx, y: cy },
                 ItemLocation::Corpse {
                     corpse: corpse_entity,
                 },
             ));
+            insert_equipment_stats_on_commands(&mut entity_cmds, *item_id, None);
             let item_entity = entity_cmds.id();
             if let Some(map_res) = mapping.as_deref_mut()
                 && let Some(item_serial) = allocate_item_serial(map_res)
@@ -4265,6 +4596,7 @@ pub fn player_corpse_death_system(
             &Transform,
             Option<&UoAppearance>,
             Option<&mut PlayerEquipment>,
+            Option<&mut crate::core::ecs::systems::inventory::Equipment>,
             Option<&mut Inventory>,
         ),
         (With<Player>, Without<CorpseSpawnedOnDeath>),
@@ -4277,12 +4609,13 @@ pub fn player_corpse_death_system(
         Option<&NetworkSerial>,
     )>,
     observers: Query<(&Transform, &SessionLink), With<Player>>,
+    weapon_markers: Query<(), With<crate::core::ecs::systems::item::WeaponStats>>,
     mut mapping: Option<ResMut<EntityMappingManager>>,
     mut bridge: Option<ResMut<EcsNetworkBridge>>,
 ) {
     let mut dead_players: std::collections::HashSet<Entity> =
         death_events.read().map(|ev| ev.entity).collect();
-    for (entity, _, stats, _, _, _, _) in players.iter() {
+    for (entity, _, stats, _, _, _, _, _) in players.iter() {
         if !stats.is_alive() {
             dead_players.insert(entity);
         }
@@ -4292,7 +4625,7 @@ pub fn player_corpse_death_system(
     }
 
     for player_entity in dead_players {
-        let Ok((_, player_info, stats, transform, appearance, eq_opt, mut inv_opt)) =
+        let Ok((_, player_info, stats, transform, appearance, eq_opt, combat_eq_opt, mut inv_opt)) =
             players.get_mut(player_entity)
         else {
             continue;
@@ -4390,6 +4723,11 @@ pub fn player_corpse_death_system(
                 }
             }
             eq.layers = kept_layers;
+            if let Some(mut combat_eq) = combat_eq_opt {
+                sync_equipment_slots_from_layers(&eq.layers, &mut combat_eq, |e| {
+                    weapon_markers.contains(e)
+                });
+            }
 
             // 2. 轉移背包內非新手／非祝福／非任務物品
             if let Some(bp_entity) = eq.backpack_entity
@@ -4748,7 +5086,7 @@ fn spawn_backpack_item_with_serial(
     container_pos: Option<ContainerPosition>,
     preferred_serial: Option<u32>,
     spellbook: Option<SpellbookComponent>,
-) {
+) -> Option<Entity> {
     let weight = item.weight;
     let name = item.name.clone();
 
@@ -4781,7 +5119,7 @@ fn spawn_backpack_item_with_serial(
 
     if assigned_serial.is_none() {
         world.despawn(entity);
-        return;
+        return None;
     }
 
     let added = world
@@ -4792,12 +5130,13 @@ fn spawn_backpack_item_with_serial(
             mapping.unregister_entity(entity);
         }
         world.despawn(entity);
-        return;
+        return None;
     }
 
     if let Some(mut container) = world.get_mut::<Container>(bp_entity) {
         container.items.push(entity);
     }
+    Some(entity)
 }
 
 /// 在背包內生成新手道具並登記序列號、加入 `Inventory` 與背包 `Container`
@@ -4809,7 +5148,7 @@ fn spawn_backpack_starter_item(
     item: Item,
     spellbook: Option<SpellbookComponent>,
 ) {
-    spawn_backpack_item_with_serial(
+    if let Some(entity) = spawn_backpack_item_with_serial(
         world,
         player,
         bp_entity,
@@ -4818,7 +5157,9 @@ fn spawn_backpack_starter_item(
         None,
         None,
         spellbook,
-    );
+    ) {
+        sync_item_entity_defaults(world, entity, None);
+    }
 }
 
 /// 在銀行箱內生成持久化還原的道具，並優先沿用指定的持久化序列號。
@@ -5417,6 +5758,7 @@ pub fn spawn_starter_equipment(
                 ..Item::default()
             },
         ) {
+            sync_item_entity_defaults(world, e, Some(equip_layer));
             layers.push((equip_layer, e));
             equipped_infos.push(info);
         }
@@ -5446,6 +5788,7 @@ pub fn spawn_starter_equipment(
                 ..Item::default()
             },
         ) {
+            sync_item_entity_defaults(world, e, Some(equip.layer));
             layers.push((equip.layer, e));
             equipped_infos.push(info);
         }
@@ -5525,6 +5868,7 @@ pub fn spawn_starter_equipment(
         backpack_serial: bp_serial,
         layers,
     });
+    sync_equipment_from_player_equipment(world, player);
     sync_player_items_snapshot(world, player);
 
     // 4. 觸發腳本掛鉤（引擎／函式未載入時安全略過並記錄 debug!）
@@ -5558,6 +5902,7 @@ pub fn restore_player_equipment(
             entry.serial,
             entry.spellbook.clone(),
         ) {
+            sync_item_entity_defaults(world, e, Some(entry.layer));
             layers.push((entry.layer, e));
             equipped_infos.push(info);
         }
@@ -5568,7 +5913,7 @@ pub fn restore_player_equipment(
             (Some(x), Some(y)) => Some(ContainerPosition { x, y }),
             _ => None,
         };
-        spawn_backpack_item_with_serial(
+        if let Some(e) = spawn_backpack_item_with_serial(
             world,
             player,
             bp_entity,
@@ -5577,7 +5922,9 @@ pub fn restore_player_equipment(
             pos,
             entry.serial,
             entry.spellbook.clone(),
-        );
+        ) {
+            sync_item_entity_defaults(world, e, None);
+        }
     }
 
     if let Some(inv_weight) = world.get::<Inventory>(player).map(|i| i.current_weight)
@@ -5594,7 +5941,7 @@ pub fn restore_player_equipment(
                 (Some(x), Some(y)) => Some(ContainerPosition { x, y }),
                 _ => None,
             };
-            spawn_bank_box_item_with_serial(
+            if let Some(e) = spawn_bank_box_item_with_serial(
                 world,
                 player,
                 bank_entity,
@@ -5603,7 +5950,9 @@ pub fn restore_player_equipment(
                 pos,
                 entry.serial,
                 entry.spellbook.clone(),
-            );
+            ) {
+                sync_item_entity_defaults(world, e, None);
+            }
         }
     }
 
@@ -5612,6 +5961,7 @@ pub fn restore_player_equipment(
         backpack_serial: bp_serial,
         layers,
     });
+    sync_equipment_from_player_equipment(world, player);
 
     // 還原後重新擷取實際物品狀態，確保新分配或沿用的序列號寫回持久化快照；
     // 這也能讓缺少 `serial` 的舊存檔在下次登入時自動補齊。
@@ -5657,6 +6007,7 @@ pub fn despawn_player_equipment(world: &mut World, player: Entity) {
     if let Ok(mut entity_mut) = world.get_entity_mut(player)
         && let Some(eq) = entity_mut.take::<PlayerEquipment>()
     {
+        let _ = entity_mut.take::<crate::core::ecs::systems::inventory::Equipment>();
         to_despawn.extend(eq.layers.into_iter().map(|(_, entity)| entity));
         if let Some(bp) = eq.backpack_entity
             && !to_despawn.contains(&bp)
@@ -7242,6 +7593,7 @@ pub fn handle_lift_item(
                     eq.layers
                         .retain(|&(l, e)| !(l == layer && e == item_entity));
                 }
+                sync_equipment_from_player_equipment(world, player);
                 if layer == layer::ONE_HANDED || layer == layer::TWO_HANDED {
                     crate::core::network_bridge::notify_weapon_changed_in_world(world, player);
                 }
@@ -7323,6 +7675,7 @@ fn restore_carried(
             if let Some(mut eq) = world.get_mut::<PlayerEquipment>(player) {
                 eq.layers.push((layer, carried.item));
             }
+            sync_equipment_from_player_equipment(world, player);
             world
                 .entity_mut(carried.item)
                 .remove::<ContainerPosition>()
@@ -7723,6 +8076,7 @@ fn equip_carried_item(
     if let Some(mut eq) = world.get_mut::<PlayerEquipment>(player) {
         eq.layers.push((equip_layer, carried.item));
     }
+    sync_equipment_from_player_equipment(world, player);
     world
         .entity_mut(carried.item)
         .remove::<Transform>()
@@ -7770,6 +8124,15 @@ fn equip_carried_item(
     }
 }
 
+fn equip_layer_matches(item_id: u16, expected: u8, actual: u8) -> bool {
+    if expected == actual {
+        return true;
+    }
+    let is_weapon_layer = matches!(expected, layer::ONE_HANDED | layer::TWO_HANDED)
+        && !matches!(item_id, ITEM_ID_SPELLBOOK | 0x1B72..=0x1B7B | 0x1BC3..=0x1BC5);
+    is_weapon_layer && matches!(actual, layer::ONE_HANDED | layer::TWO_HANDED)
+}
+
 /// 處理穿戴請求 (`0x13`)：驗證玩家、游標物品與目標層位後裝備並廣播 `0x2E`
 pub fn handle_equip_item(
     world: &mut World,
@@ -7802,7 +8165,8 @@ pub fn handle_equip_item(
         || !item.movable
         || !is_equippable_layer(equip_layer)
         || is_non_wearable_item_id(item.item_id)
-        || infer_equip_layer(item.item_id).is_some_and(|expected| expected != equip_layer)
+        || infer_equip_layer(item.item_id)
+            .is_some_and(|expected| !equip_layer_matches(item.item_id, expected, equip_layer))
     {
         bounce_carried(world, session_id, player, carried, reject::OTHER);
         return;
@@ -16920,6 +17284,970 @@ mod tests {
             UoPacket::MessageUnicode { text, .. } if text == VENDOR_BUY_FALLBACK_MSG
         )));
     }
+
+    #[test]
+    fn eq_opl_4a_e2e_0x13_equip_sword_syncs_equipment_and_deals_14_to_16_damage() {
+        use std::time::{Duration, Instant};
+
+        use crate::core::ecs::events::{
+            DamageEvent, EntityDiedEvent, MonsterAggroEvent, OffensiveActionEvent, SkillUsedEvent,
+        };
+        use crate::core::ecs::systems::combat::{
+            AttackTarget, CombatState, Combatant, combat_attack_system,
+        };
+        use crate::core::ecs::systems::combat_abilities::{
+            CombatAbilityManager, WeaponAbilityConfig,
+        };
+        use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorListEntry, ensure_vendor_shop_containers,
+        };
+
+        let (mut world, sender) = setup();
+        world.init_resource::<bevy_ecs::message::Messages<SkillUsedEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<DamageEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<EntityDiedEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<MonsterAggroEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<OffensiveActionEvent>>();
+        world.init_resource::<CombatAbilityManager>();
+        world.init_resource::<WeaponAbilityConfig>();
+
+        let (sid, mut rx) = join(&mut world, &sender, 0xA1, 100, 100);
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+
+        // 1. 商店路徑生成 0x13B9 維京劍並放入玩家背包
+        let mut v_inv = VendorInventoryComponent::new();
+        v_inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_9401,
+            item_id: 0x13B9,
+            amount: 1,
+            weight: 6,
+            price: 55,
+        });
+        let vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                v_inv,
+            ))
+            .id();
+        let links = ensure_vendor_shop_containers(&mut world, vendor).expect("shop init");
+        let sword_ent = world
+            .get::<Container>(links.shop_buy_container)
+            .expect("shop container")
+            .items
+            .iter()
+            .copied()
+            .find(|&e| world.get::<Item>(e).is_some_and(|it| it.item_id == 0x13B9))
+            .expect("shop 0x13B9");
+        let sword_serial = serial_of(&world, sword_ent).expect("sword serial");
+        let sword_weight = world.get::<Item>(sword_ent).map_or(6, |it| it.weight);
+        if let Some(mut item) = world.get_mut::<Item>(sword_ent) {
+            item.movable = true;
+        }
+        world
+            .entity_mut(sword_ent)
+            .remove::<VendorBuyItem>()
+            .insert((
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 40, y: 60 },
+            ));
+        assert!(
+            world
+                .get_mut::<Inventory>(player)
+                .is_some_and(|mut inv| inv.add_item(sword_ent, sword_weight)),
+            "商店劍應可放入玩家背包"
+        );
+        sync_backpack_container(&mut world, player, sword_ent, true);
+
+        // 2. 透過真實 0x07 拾起 + 0x13 穿戴請求處理器穿上
+        lift(&sender, &mut world, sid, 0xA1, sword_serial, 1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEquipItem {
+                session_id: sid,
+                player_serial: 0xA1,
+                item_serial: sword_serial,
+                layer: layer::ONE_HANDED,
+                target_serial: 0xA1,
+            },
+        );
+        drain_packets(&mut rx);
+
+        // 斷言 Equipment::MainHand == 劍 entity 且 PlayerEquipment.layers 同值
+        assert_eq!(
+            world
+                .get::<Equipment>(player)
+                .and_then(|eq| eq.get_equipped(EquipSlot::MainHand)),
+            Some(sword_ent),
+            "0x13 穿戴後 Equipment::MainHand 必須同步為劍實體"
+        );
+        assert!(
+            world
+                .get::<PlayerEquipment>(player)
+                .is_some_and(|peq| peq.layers.contains(&(layer::ONE_HANDED, sword_ent))),
+            "PlayerEquipment.layers 應含 ONE_HANDED 劍實體"
+        );
+
+        // 3. 隔離力量／技能加成，實測 combat_attack_system 一刀傷害落在 14..=16
+        let defender = world
+            .spawn((
+                Combatant,
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    strength: 0,
+                    dexterity: 0,
+                    ..CombatStats::default()
+                },
+                CombatState::default(),
+                Transform::new(glam::Vec3::new(101.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+        if let Some(mut cs) = world.get_mut::<CombatStats>(player) {
+            cs.strength = 0;
+            cs.dexterity = 0;
+            cs.hit_points = 100;
+            cs.max_hit_points = 100;
+        }
+        let mut atk_state = CombatState::default();
+        atk_state.start_combat(defender);
+        world
+            .entity_mut(player)
+            .insert((Combatant, atk_state, AttackTarget { target: defender }));
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(combat_attack_system);
+        let mut armed_dmg = None;
+        for _ in 0..32 {
+            world
+                .get_mut::<CombatState>(player)
+                .expect("atk state")
+                .last_attack_time = Instant::now() - Duration::from_secs(10);
+            schedule.run(&mut world);
+            let hp = world
+                .get::<CombatStats>(defender)
+                .expect("def stats")
+                .hit_points;
+            if hp < 100 {
+                armed_dmg = Some(100 - hp);
+                break;
+            }
+        }
+        let dmg = armed_dmg.expect("持劍 32 次揮擊內應至少命中一次");
+        assert!(
+            (14..=16).contains(&dmg),
+            "R13 穿戴後實戰一刀傷害應落在 14..=16，實際={dmg}"
+        );
+
+        // 4. 卸下裝備（0x07 從 Equipped 拿起）→ Equipment 槽位清零，傷害回到基礎 1
+        lift(&sender, &mut world, sid, 0xA1, sword_serial, 1);
+        drain_packets(&mut rx);
+        assert_eq!(
+            world
+                .get::<Equipment>(player)
+                .and_then(|eq| eq.get_equipped(EquipSlot::MainHand)),
+            None,
+            "卸下後 Equipment::MainHand 應清零"
+        );
+        assert!(
+            world
+                .get::<PlayerEquipment>(player)
+                .is_some_and(|peq| !peq.layers.iter().any(|&(_, e)| e == sword_ent)),
+            "卸下後 PlayerEquipment.layers 不應殘留劍實體"
+        );
+
+        world
+            .get_mut::<CombatStats>(defender)
+            .expect("def stats")
+            .hit_points = 100;
+        let mut unarmed_dmg = None;
+        for _ in 0..32 {
+            world
+                .get_mut::<CombatState>(player)
+                .expect("atk state")
+                .last_attack_time = Instant::now() - Duration::from_secs(10);
+            schedule.run(&mut world);
+            let hp = world
+                .get::<CombatStats>(defender)
+                .expect("def stats")
+                .hit_points;
+            if hp < 100 {
+                unarmed_dmg = Some(100 - hp);
+                break;
+            }
+        }
+        assert_eq!(
+            unarmed_dmg,
+            Some(1),
+            "卸下劍後空手傷害應回到基礎 1"
+        );
+    }
+
+    #[test]
+    fn eq_opl_4a_r15_equip_platemail_0x1415_combat_resist_equals_status_bar() {
+        use crate::core::ecs::systems::combat::{
+            ElementalResistances, ResistanceCaps, aggregate_equipment_resistances,
+        };
+        use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
+        use crate::core::ecs::systems::item::ArmorStats;
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xA2, 100, 100);
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+
+        let plate_entity = spawn_item_with_defaults(
+            &mut world,
+            Item::new(0x1415, "Platemail Tunic"),
+            Some(layer::INNER_TORSO),
+        );
+        let plate_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(plate_entity);
+        world
+            .entity_mut(plate_entity)
+            .insert(NetworkSerial::new(plate_serial));
+        let plate_weight = world.get::<Item>(plate_entity).map_or(10, |it| it.weight);
+        world.entity_mut(plate_entity).insert((
+            ItemLocation::Backpack { owner: player },
+            ContainerPosition { x: 40, y: 60 },
+        ));
+        assert!(
+            world
+                .get_mut::<Inventory>(player)
+                .is_some_and(|mut inv| inv.add_item(plate_entity, plate_weight))
+        );
+        sync_backpack_container(&mut world, player, plate_entity, true);
+
+        // 透過真實 0x13 穿戴流程穿上板甲
+        lift(&sender, &mut world, sid, 0xA2, plate_serial, 1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEquipItem {
+                session_id: sid,
+                player_serial: 0xA2,
+                item_serial: plate_serial,
+                layer: layer::INNER_TORSO,
+                target_serial: 0xA2,
+            },
+        );
+        drain_packets(&mut rx);
+
+        assert_eq!(
+            world
+                .get::<Equipment>(player)
+                .and_then(|eq| eq.get_equipped(EquipSlot::Chest)),
+            Some(plate_entity),
+            "0x13 穿戴板甲後 Equipment::Chest 應同步"
+        );
+
+        let eq = world.get::<Equipment>(player).expect("Equipment");
+        let combat_res = aggregate_equipment_resistances(
+            eq.equipped_items().map(|(slot, ent)| {
+                (
+                    *slot,
+                    world.get::<ArmorStats>(*ent),
+                    world.get::<ElementalResistances>(*ent),
+                )
+            }),
+            ElementalResistances::default(),
+            ResistanceCaps::default(),
+        );
+        let status_metrics =
+            crate::core::network_bridge::compute_entity_status_combat_metrics(&world, player);
+
+        assert_eq!(combat_res.physical(), status_metrics.physical_resist);
+        assert_eq!(combat_res.fire(), status_metrics.fire_resist);
+        assert_eq!(combat_res.cold(), status_metrics.cold_resist);
+        assert_eq!(combat_res.poison(), status_metrics.poison_resist);
+        assert_eq!(combat_res.energy(), status_metrics.energy_resist);
+        // 板甲 5；衣物（長褲/鞋子）不提供抗性
+        assert_eq!(combat_res.physical(), 5);
+    }
+
+    #[test]
+    fn eq_opl_4a_equip_persist_and_restore_keeps_equipment_in_sync() {
+        use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
+        use crate::persistence::entity_repository::{
+            default_component_serializers, snapshot_entity_with_defaults,
+        };
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0xA3, 100, 100);
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+
+        let sword_ent = spawn_item_with_defaults(
+            &mut world,
+            Item::new(0x13B9, "Viking Sword"),
+            Some(layer::ONE_HANDED),
+        );
+        let sword_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(sword_ent);
+        world
+            .entity_mut(sword_ent)
+            .insert(NetworkSerial::new(sword_serial));
+        let sword_weight = world.get::<Item>(sword_ent).map_or(6, |it| it.weight);
+        world.entity_mut(sword_ent).insert((
+            ItemLocation::Backpack { owner: player },
+            ContainerPosition { x: 40, y: 60 },
+        ));
+        assert!(
+            world
+                .get_mut::<Inventory>(player)
+                .is_some_and(|mut inv| inv.add_item(sword_ent, sword_weight))
+        );
+        sync_backpack_container(&mut world, player, sword_ent, true);
+
+        lift(&sender, &mut world, sid, 0xA3, sword_serial, 1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEquipItem {
+                session_id: sid,
+                player_serial: 0xA3,
+                item_serial: sword_serial,
+                layer: layer::ONE_HANDED,
+                target_serial: 0xA3,
+            },
+        );
+        drain_packets(&mut rx);
+
+        // 1. 驗證 EquipmentSerializer 在有 Equipment 元件時可序列化並還原
+        let entity_data =
+            snapshot_entity_with_defaults(player, 1, &world).expect("snapshot_entity_with_defaults");
+        let eq_bytes = entity_data
+            .components
+            .get("Equipment")
+            .expect("EquipmentSerializer 應序列化 Equipment 元件");
+        let serializers = default_component_serializers();
+        let restored_raw = world.spawn_empty().id();
+        serializers
+            .get("Equipment")
+            .expect("EquipmentSerializer")
+            .deserialize(eq_bytes, restored_raw, &mut world)
+            .expect("Equipment deserialize");
+        assert_eq!(
+            world
+                .get::<Equipment>(restored_raw)
+                .and_then(|eq| eq.get_equipped(EquipSlot::MainHand)),
+            Some(sword_ent)
+        );
+
+        // 2. 驗證玩家持久化物品快照 capture + restore 後 Equipment 與 PlayerEquipment 一致
+        let saved = capture_player_items(&world, player);
+        let rehydrated_player = world.spawn((Player::default(), Inventory::new(100, 400))).id();
+        restore_player_equipment(&mut world, rehydrated_player, 0xA4, &saved);
+
+        let peq = world
+            .get::<PlayerEquipment>(rehydrated_player)
+            .expect("restored PlayerEquipment");
+        let eq = world
+            .get::<Equipment>(rehydrated_player)
+            .expect("restored Equipment");
+        let expected_sword = peq
+            .layers
+            .iter()
+            .find_map(|&(l, e)| (l == layer::ONE_HANDED).then_some(e))
+            .expect("還原後的 PlayerEquipment 應含 ONE_HANDED 武器");
+        assert_eq!(
+            eq.get_equipped(EquipSlot::MainHand),
+            Some(expected_sword),
+            "還原後 Equipment::MainHand 應與 PlayerEquipment 一致"
+        );
+    }
+
+    #[test]
+    fn test_infer_equip_layer_two_handed_and_one_handed_weapons() {
+        for two_handed_id in [
+            0x0F61, 0x0F62, 0x0F63, 0x0F44, 0x0F45, 0x0F46, 0x13B2, 0x1402, 0x13F8, 0x0DF0,
+            0x0DF1, 0x13B0,
+            // [待確認規格] 保留現值項目（與種子清單出入，依本庫 combat.rs / 既有規格保留）
+            0x0F4F, 0x0F50, 0x13B1, 0x13AF,
+        ] {
+            assert_eq!(
+                infer_equip_layer(two_handed_id),
+                Some(layer::TWO_HANDED),
+                "0x{two_handed_id:04X} 應映射為 TWO_HANDED"
+            );
+        }
+        for one_handed_id in [
+            ITEM_ID_DAGGER,
+            0x0F51,
+            0x0F52,
+            0x0F5C,
+            0x0F5D,
+            0x0F43,
+            0x0F5E,
+            0x0F5F,
+            0x0F60,
+            0x13B5,
+            0x13FE,
+            // [待確認規格] 保留現值項目（0x13B9 Viking Sword、0x13FF Katana）
+            0x13B9,
+            0x13FF,
+        ] {
+            assert_eq!(
+                infer_equip_layer(one_handed_id),
+                Some(layer::ONE_HANDED),
+                "0x{one_handed_id:04X} 應映射為 ONE_HANDED"
+            );
+        }
+    }
+
+    #[test]
+    fn test_equip_0x13_two_handed_weapon_0x0f61_layer_2_not_bounced() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x99, 100, 100);
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+
+        // 若初始裝備已佔用 TWO_HANDED 或 ONE_HANDED，先清空手部層位以便單獨驗證 0x13 穿戴
+        if let Some(mut eq) = world.get_mut::<PlayerEquipment>(player) {
+            eq.layers
+                .retain(|&(l, _)| l != layer::ONE_HANDED && l != layer::TWO_HANDED);
+        }
+
+        let longsword = world
+            .spawn((
+                Item {
+                    item_id: 0x0F61,
+                    name: "Longsword".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 30, y: 40 },
+            ))
+            .id();
+        let longsword_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(longsword);
+        assert!(
+            world
+                .get_mut::<Inventory>(player)
+                .is_some_and(|mut inv| inv.add_item(longsword, 1))
+        );
+        sync_backpack_container(&mut world, player, longsword, true);
+
+        lift(&sender, &mut world, sid, 0x99, longsword_serial, 1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEquipItem {
+                session_id: sid,
+                player_serial: 0x99,
+                item_serial: longsword_serial,
+                layer: layer::TWO_HANDED,
+                target_serial: 0x99,
+            },
+        );
+
+        let out = drain_packets(&mut rx);
+        assert!(
+            !out.iter()
+                .any(|p| matches!(p, UoPacket::LiftReject { .. })),
+            "客戶端以 layer 2 穿戴 0x0F61 不應被 bounce"
+        );
+        assert!(out.iter().any(|p| matches!(
+            p,
+            UoPacket::EquipUpdate {
+                item_serial,
+                layer,
+                ..
+            } if *item_serial == longsword_serial && *layer == layer::TWO_HANDED
+        )));
+        assert_eq!(
+            world.get::<ItemLocation>(longsword),
+            Some(&ItemLocation::Equipped {
+                owner: player,
+                layer: layer::TWO_HANDED,
+            })
+        );
+    }
+
+    #[test]
+    fn test_drop_0x08_broadsword_0x0f5e_one_handed_and_0x0f61_two_handed() {
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x9A, 100, 100);
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+
+        if let Some(mut eq) = world.get_mut::<PlayerEquipment>(player) {
+            eq.layers
+                .retain(|&(l, _)| l != layer::ONE_HANDED && l != layer::TWO_HANDED);
+        }
+
+        let broadsword = world
+            .spawn((
+                Item {
+                    item_id: 0x0F5E,
+                    name: "Broadsword".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 30, y: 40 },
+            ))
+            .id();
+        let broadsword_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(broadsword);
+        let longsword = world
+            .spawn((
+                Item {
+                    item_id: 0x0F61,
+                    name: "Longsword".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+                ContainerPosition { x: 40, y: 40 },
+            ))
+            .id();
+        let longsword_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(longsword);
+        assert!(world.get_mut::<Inventory>(player).is_some_and(|mut inv| {
+            inv.add_item(broadsword, 1) && inv.add_item(longsword, 1)
+        }));
+        sync_backpack_container(&mut world, player, broadsword, true);
+        sync_backpack_container(&mut world, player, longsword, true);
+
+        lift(&sender, &mut world, sid, 0x9A, broadsword_serial, 1);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x9A,
+            broadsword_serial,
+            u16::MAX,
+            u16::MAX,
+            0x9A,
+        );
+        let out_1h = drain_packets(&mut rx);
+        assert!(out_1h.iter().any(|p| matches!(
+            p,
+            UoPacket::EquipUpdate {
+                item_serial,
+                layer,
+                ..
+            } if *item_serial == broadsword_serial && *layer == layer::ONE_HANDED
+        )));
+        assert_eq!(
+            world.get::<ItemLocation>(broadsword),
+            Some(&ItemLocation::Equipped {
+                owner: player,
+                layer: layer::ONE_HANDED,
+            })
+        );
+
+        lift(&sender, &mut world, sid, 0x9A, longsword_serial, 1);
+        drop_at(
+            &sender,
+            &mut world,
+            sid,
+            0x9A,
+            longsword_serial,
+            u16::MAX,
+            u16::MAX,
+            0x9A,
+        );
+        let out_2h = drain_packets(&mut rx);
+        assert!(out_2h.iter().any(|p| matches!(
+            p,
+            UoPacket::EquipUpdate {
+                item_serial,
+                layer,
+                ..
+            } if *item_serial == longsword_serial && *layer == layer::TWO_HANDED
+        )));
+        assert_eq!(
+            world.get::<ItemLocation>(longsword),
+            Some(&ItemLocation::Equipped {
+                owner: player,
+                layer: layer::TWO_HANDED,
+            })
+        );
+    }
+
+    fn equip_item_on_layer2_via_0x13(
+        item_id: u16,
+        item_name: &str,
+        item_serial_seed: u32,
+        player_pos: (u16, u16),
+    ) -> (World, mpsc::Receiver<EcsToNetEvent>, Entity, Entity) {
+        use crate::core::ecs::events::{
+            DamageEvent, EntityDiedEvent, MonsterAggroEvent, OffensiveActionEvent, SkillUsedEvent,
+        };
+        use crate::core::ecs::systems::combat_abilities::{
+            CombatAbilityManager, WeaponAbilityConfig,
+        };
+
+        let (mut world, sender) = setup();
+        world.init_resource::<bevy_ecs::message::Messages<SkillUsedEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<DamageEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<EntityDiedEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<MonsterAggroEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<OffensiveActionEvent>>();
+        world.init_resource::<CombatAbilityManager>();
+        world.init_resource::<WeaponAbilityConfig>();
+
+        let (sid, mut rx) = join(&mut world, &sender, 0xA2, player_pos.0, player_pos.1);
+        drain_packets(&mut rx);
+
+        let player = world
+            .resource::<EcsNetworkBridge>()
+            .session_entry(sid)
+            .and_then(|e| e.ecs_entity)
+            .expect("應有玩家實體");
+
+        let item_ent = spawn_item_with_defaults(
+            &mut world,
+            Item::new(item_id, item_name),
+            Some(layer::TWO_HANDED),
+        );
+        let item_weight = world.get::<Item>(item_ent).map_or(6, |it| it.weight);
+        if let Some(mut item) = world.get_mut::<Item>(item_ent) {
+            item.movable = true;
+        }
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(item_ent, item_serial_seed);
+        world.entity_mut(item_ent).insert((
+            NetworkSerial::new(item_serial_seed),
+            ItemLocation::Backpack { owner: player },
+            ContainerPosition { x: 40, y: 60 },
+        ));
+        assert!(
+            world
+                .get_mut::<Inventory>(player)
+                .is_some_and(|mut inv| inv.add_item(item_ent, item_weight)),
+            "物品應可放入玩家背包"
+        );
+        sync_backpack_container(&mut world, player, item_ent, true);
+
+        lift(&sender, &mut world, sid, 0xA2, item_serial_seed, 1);
+        send(
+            &sender,
+            &mut world,
+            NetToEcsCommand::PlayerEquipItem {
+                session_id: sid,
+                player_serial: 0xA2,
+                item_serial: item_serial_seed,
+                layer: layer::TWO_HANDED,
+                target_serial: 0xA2,
+            },
+        );
+        drain_packets(&mut rx);
+
+        (world, rx, player, item_ent)
+    }
+
+    #[test]
+    fn eq_opl_4d_layer2_longsword_0x0f61_equips_main_hand_and_deals_14_to_16() {
+        use std::time::{Duration, Instant};
+
+        use crate::core::ecs::systems::combat::{
+            AttackTarget, CombatState, Combatant, combat_attack_system,
+        };
+        use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
+
+        let (mut world, _rx, player, sword_ent) =
+            equip_item_on_layer2_via_0x13(0x0F61, "Longsword", 0x4000_9501, (100, 100));
+
+        let eq = world.get::<Equipment>(player).expect("player Equipment");
+        assert_eq!(
+            eq.get_equipped(EquipSlot::MainHand),
+            Some(sword_ent),
+            "layer 2 長劍 0x0F61 穿戴後應同步至 MainHand"
+        );
+        assert_eq!(
+            eq.get_equipped(EquipSlot::OffHand),
+            None,
+            "layer 2 長劍 0x0F61 不應誤入 OffHand"
+        );
+
+        let defender = world
+            .spawn((
+                Combatant,
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    strength: 0,
+                    dexterity: 0,
+                    ..CombatStats::default()
+                },
+                CombatState::default(),
+                Transform::new(glam::Vec3::new(101.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+        if let Some(mut cs) = world.get_mut::<CombatStats>(player) {
+            cs.strength = 0;
+            cs.dexterity = 0;
+            cs.hit_points = 100;
+            cs.max_hit_points = 100;
+        }
+        let mut atk_state = CombatState::default();
+        atk_state.start_combat(defender);
+        world
+            .entity_mut(player)
+            .insert((Combatant, atk_state, AttackTarget { target: defender }));
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(combat_attack_system);
+        let mut armed_dmg = None;
+        for _ in 0..32 {
+            world
+                .get_mut::<CombatState>(player)
+                .expect("atk state")
+                .last_attack_time = Instant::now() - Duration::from_secs(10);
+            schedule.run(&mut world);
+            let hp = world
+                .get::<CombatStats>(defender)
+                .expect("def stats")
+                .hit_points;
+            if hp < 100 {
+                armed_dmg = Some(100 - hp);
+                break;
+            }
+        }
+        let dmg = armed_dmg.expect("持 layer 2 長劍 32 次揮擊內應至少命中一次");
+        assert!(
+            (14..=16).contains(&dmg),
+            "layer 2 長劍 0x0F61 實戰傷害應落在 14..=16，實際={dmg}"
+        );
+    }
+
+    #[test]
+    fn eq_opl_4d_layer2_bow_0x13b1_stays_ranged_and_deals_15_to_19() {
+        use std::time::{Duration, Instant};
+
+        use crate::core::ecs::systems::combat::{
+            AttackTarget, CombatState, Combatant, combat_attack_system, is_ranged_weapon,
+        };
+        use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
+        use crate::core::ecs::systems::item::{WeaponStats, WeaponType};
+
+        let (mut world, _rx, player, bow_ent) =
+            equip_item_on_layer2_via_0x13(0x13B1, "Bow", 0x4000_9502, (100, 100));
+
+        let bow_stats = world.get::<WeaponStats>(bow_ent).expect("bow WeaponStats");
+        assert_eq!(bow_stats.weapon_type, WeaponType::Bow);
+        assert!(
+            is_ranged_weapon(Some(bow_stats.weapon_type)),
+            "0x13B1 弓必須維持遠程武器判定"
+        );
+        assert_eq!(
+            world
+                .get::<Equipment>(player)
+                .and_then(|eq| eq.get_equipped(EquipSlot::MainHand)),
+            Some(bow_ent),
+            "layer 2 弓 0x13B1 應同步至 MainHand"
+        );
+
+        // 距離 5 格（超出近戰射程，僅遠程攻擊可命中），並於玩家 Container 放入箭矢 0x0F3F
+        use crate::core::ecs::systems::inventory::{ItemWeight, Stackable};
+        use crate::core::ecs::systems::item::{ItemData, ItemRarity, ItemType};
+        let arrows = world
+            .spawn((
+                ItemData {
+                    item_id: 0x0F3F,
+                    name: "Arrow".to_string(),
+                    description: "箭矢".to_string(),
+                    base_value: 2,
+                    item_type: ItemType::Misc,
+                    rarity: ItemRarity::Common,
+                    level_requirement: 0,
+                },
+                ItemWeight(1),
+                Stackable {
+                    stack_size: 40,
+                    max_stack: 100,
+                },
+            ))
+            .id();
+        let mut player_bag = Container::default();
+        player_bag.add_item(arrows, 1);
+        world.entity_mut(player).insert(player_bag);
+
+        let defender = world
+            .spawn((
+                Combatant,
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    strength: 0,
+                    dexterity: 0,
+                    ..CombatStats::default()
+                },
+                CombatState::default(),
+                Transform::new(glam::Vec3::new(105.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+        if let Some(mut cs) = world.get_mut::<CombatStats>(player) {
+            cs.strength = 0;
+            cs.dexterity = 0;
+            cs.hit_points = 100;
+            cs.max_hit_points = 100;
+        }
+        let mut atk_state = CombatState::default();
+        atk_state.start_combat(defender);
+        world
+            .entity_mut(player)
+            .insert((Combatant, atk_state, AttackTarget { target: defender }));
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(combat_attack_system);
+        let mut ranged_dmg = None;
+        for _ in 0..32 {
+            world
+                .get_mut::<CombatState>(player)
+                .expect("atk state")
+                .last_attack_time = Instant::now() - Duration::from_secs(10);
+            schedule.run(&mut world);
+            let hp = world
+                .get::<CombatStats>(defender)
+                .expect("def stats")
+                .hit_points;
+            if hp < 100 {
+                ranged_dmg = Some(100 - hp);
+                break;
+            }
+        }
+        let dmg = ranged_dmg.expect("距離 5 格持弓 32 次射擊內應至少命中一次");
+        assert!(
+            (15..=19).contains(&dmg),
+            "layer 2 弓 0x13B1 遠程傷害應落在 15..=19，實際={dmg}"
+        );
+    }
+
+    #[test]
+    fn eq_opl_4d_layer2_shield_0x1b72_stays_off_hand_and_triggers_parry() {
+        use std::time::{Duration, Instant};
+
+        use crate::core::ecs::events::SkillUsedEvent;
+        use crate::core::ecs::systems::combat::{
+            AttackTarget, CombatState, Combatant, combat_attack_system, is_shield_item_id,
+        };
+        use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
+        use crate::core::ecs::systems::item::WeaponStats;
+        use crate::core::ecs::systems::skill::{SkillId, SkillSet};
+
+        let (mut world, _rx, defender, shield_ent) =
+            equip_item_on_layer2_via_0x13(0x1B72, "Bronze Shield", 0x4000_9503, (100, 100));
+
+        assert!(is_shield_item_id(0x1B72));
+        assert!(
+            world.get::<WeaponStats>(shield_ent).is_none(),
+            "盾牌 0x1B72 不應掛載 WeaponStats"
+        );
+        let eq = world.get::<Equipment>(defender).expect("defender Equipment");
+        assert_eq!(
+            eq.get_equipped(EquipSlot::OffHand),
+            Some(shield_ent),
+            "layer 2 盾牌 0x1B72 必須維持在 OffHand"
+        );
+        assert_eq!(
+            eq.get_equipped(EquipSlot::MainHand),
+            None,
+            "盾牌 0x1B72 不應進入 MainHand"
+        );
+
+        // 驗證防禦者走 combat_attack_system 的 has_shield 路徑會觸發 Parrying SkillUsedEvent
+        use crate::core::ecs::systems::item::{ItemData, ItemRarity, ItemType};
+        world.entity_mut(shield_ent).insert(ItemData {
+            item_id: 0x1B72,
+            name: "Bronze Shield".to_string(),
+            description: "青銅盾".to_string(),
+            base_value: 50,
+            item_type: ItemType::Shield,
+            rarity: ItemRarity::Common,
+            level_requirement: 0,
+        });
+        world
+            .entity_mut(defender)
+            .insert((Combatant, SkillSet::new()));
+
+        let attacker_weapon = world
+            .spawn((
+                Item::new(0x0F61, "Attacker Longsword"),
+                WeaponStats {
+                    min_damage: 14,
+                    max_damage: 16,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+        let mut atk_eq = Equipment::default();
+        atk_eq.equip(EquipSlot::MainHand, attacker_weapon);
+        let mut atk_state = CombatState::default();
+        atk_state.start_combat(defender);
+        let attacker = world
+            .spawn((
+                Combatant,
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    ..CombatStats::default()
+                },
+                atk_state,
+                AttackTarget { target: defender },
+                atk_eq,
+                Transform::new(glam::Vec3::new(101.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(combat_attack_system);
+        let mut saw_parry_skill = false;
+        for _ in 0..32 {
+            world
+                .get_mut::<CombatState>(attacker)
+                .expect("atk state")
+                .last_attack_time = Instant::now() - Duration::from_secs(10);
+            schedule.run(&mut world);
+            let mut events = world.resource_mut::<bevy_ecs::message::Messages<SkillUsedEvent>>();
+            if events
+                .drain()
+                .any(|ev| ev.caster == defender && ev.skill_id == SkillId::Parrying.as_u16())
+            {
+                saw_parry_skill = true;
+                break;
+            }
+        }
+        assert!(
+            saw_parry_skill,
+            "持盾牌 0x1B72 受擊時應維持 has_shield=true 並觸發 Parrying 判定"
+        );
+    }
 }
 
 #[cfg(test)]
@@ -17811,6 +19139,629 @@ mod starter_kit_tests {
             assert!(!global_resolved.is_empty());
         } else {
             assert!(global_resolved.is_empty());
+        }
+    }
+
+    #[test]
+    fn warrior_starter_broadsword_has_recipe_durability_and_clothes_stay_zero() {
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+        world.insert_resource(load_registry());
+        let player = world.spawn(Inventory::default()).id();
+        let appearance = CharacterAppearance {
+            profession: profession::WARRIOR,
+            ..CharacterAppearance::default()
+        };
+
+        let _ = spawn_starter_equipment(&mut world, player, 0x0000_1234, &appearance);
+
+        let eq = world
+            .get::<PlayerEquipment>(player)
+            .expect("創角後應有 PlayerEquipment");
+
+        let sword_entity = eq
+            .layers
+            .iter()
+            .map(|&(_, e)| e)
+            .find(|&e| world.get::<Item>(e).is_some_and(|it| it.item_id == 0x0F61))
+            .expect("Warrior 應持有初始武器 0x0F61");
+        let sword_item = world.get::<Item>(sword_entity).expect("武器 Item");
+        let expected = crate::core::ecs::systems::vendor::resolve_item_max_durability(0x0F61);
+        assert_eq!(expected, 65);
+        assert_eq!(sword_item.durability, expected);
+        assert_eq!(sword_item.max_durability, expected);
+
+        let sword_serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(sword_entity)
+            .unwrap_or(0x4000_0001);
+        let (_, pkt) = crate::core::network_bridge::build_item_opl_packet_for_entity(
+            &world,
+            sword_entity,
+            sword_serial,
+            sword_item,
+        );
+        match pkt {
+            crate::network::codec::UoPacket::MegaClilocResponse { properties, .. } => {
+                assert!(
+                    properties
+                        .iter()
+                        .any(|p| p.arguments == format!("Durability: {expected}/{expected}")),
+                    "初始武器 OPL 應含 Durability: {expected}/{expected}，實際: {properties:?}"
+                );
+            }
+            other => panic!("unexpected packet: {other:?}"),
+        }
+
+        // 初始衣物維持 0/0 且 OPL 不輸出 Durability
+        let shirt_entity = eq
+            .layers
+            .iter()
+            .map(|&(_, e)| e)
+            .find(|&e| {
+                world
+                    .get::<Item>(e)
+                    .is_some_and(|it| it.item_id == ITEM_ID_SHIRT)
+            })
+            .expect("創角應有初始襯衫");
+        let shirt_item = world.get::<Item>(shirt_entity).expect("襯衫 Item");
+        assert_eq!(shirt_item.durability, 0);
+        assert_eq!(shirt_item.max_durability, 0);
+    }
+
+    #[test]
+    fn test_r10_restore_legacy_viking_sword_rebuilds_weapon_stats_and_opl() {
+        use crate::core::ecs::systems::item::WeaponStats;
+        use crate::core::ecs::components::{PersistedEquippedItem, PersistedPlayerItems};
+
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+        let player = world
+            .spawn((
+                Player::default(),
+                Inventory::new(100, 400),
+                Transform::default(),
+            ))
+            .id();
+
+        let saved = PersistedPlayerItems {
+            equipped: vec![PersistedEquippedItem {
+                serial: Some(0x4000_7001),
+                layer: layer::ONE_HANDED,
+                item: Item {
+                    item_id: 0x13B9,
+                    amount: 1,
+                    weight: 6,
+                    durability: 0,
+                    max_durability: 0,
+                    movable: true,
+                    name: "Viking Sword".to_string(),
+                    ..Item::default()
+                },
+                spellbook: None,
+            }],
+            ..PersistedPlayerItems::default()
+        };
+
+        let _ = restore_player_equipment(&mut world, player, 0x0000_1235, &saved);
+        let eq = world
+            .get::<PlayerEquipment>(player)
+            .expect("應還原 PlayerEquipment");
+        let sword_entity = eq
+            .layers
+            .iter()
+            .find(|&&(l, _)| l == layer::ONE_HANDED)
+            .map(|&(_, e)| e)
+            .expect("應還原 0x13B9 武器");
+
+        let ws = world
+            .get::<WeaponStats>(sword_entity)
+            .expect("R10 舊存檔還原後應重建 WeaponStats");
+        assert_eq!((ws.min_damage, ws.max_damage), (14, 16));
+        assert_ne!(ws.min_damage, 1);
+
+        let sword_item = world.get::<Item>(sword_entity).expect("Item");
+        let expected_dur = crate::core::ecs::systems::vendor::resolve_item_max_durability(0x13B9);
+        assert_eq!(sword_item.durability, expected_dur);
+        assert_eq!(sword_item.max_durability, expected_dur);
+
+        let sword_serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(sword_entity)
+            .unwrap_or(0x4000_7001);
+        let (_, pkt) = crate::core::network_bridge::build_item_opl_packet_for_entity(
+            &world,
+            sword_entity,
+            sword_serial,
+            sword_item,
+        );
+        match pkt {
+            crate::network::codec::UoPacket::MegaClilocResponse { properties, .. } => {
+                assert!(
+                    properties.iter().any(|p| p.arguments == "Damage: 14-16"),
+                    "R10 還原後 OPL 應含 Damage: 14-16，實際: {properties:?}"
+                );
+            }
+            other => panic!("unexpected packet: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_r11_plate_armor_combat_resistance_matches_status_panel() {
+        use crate::core::ecs::systems::combat::{
+            ElementalResistances, ResistanceCaps, aggregate_equipment_resistances,
+        };
+        use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
+        use crate::core::ecs::systems::item::ArmorStats;
+
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+        let player = world
+            .spawn((
+                Player::default(),
+                CombatStats::default(),
+                Inventory::new(100, 400),
+                Transform::default(),
+            ))
+            .id();
+
+        let (plate_entity, _) = spawn_equipped_layer(
+            &mut world,
+            player,
+            0x0000_2001,
+            layer::INNER_TORSO,
+            Item {
+                item_id: 0x1415,
+                amount: 1,
+                weight: 10,
+                movable: true,
+                name: "Platemail Tunic".to_string(),
+                ..Item::default()
+            },
+        )
+        .expect("應生成板甲胸");
+        attach_equipment_stats_if_missing(&mut world, plate_entity, 0x1415, Some(layer::INNER_TORSO));
+
+        let armor_stats = world
+            .get::<ArmorStats>(plate_entity)
+            .expect("板甲應掛載 ArmorStats")
+            .clone();
+        let elem_res = *world
+            .get::<ElementalResistances>(plate_entity)
+            .expect("板甲應掛載 ElementalResistances");
+
+        let mut eq = Equipment::default();
+        eq.equip(EquipSlot::Chest, plate_entity);
+        world.entity_mut(player).insert((
+            eq,
+            PlayerEquipment {
+                backpack_entity: None,
+                backpack_serial: 0,
+                layers: vec![(layer::INNER_TORSO, plate_entity)],
+            },
+        ));
+
+        let combat_res = aggregate_equipment_resistances(
+            [(EquipSlot::Chest, Some(&armor_stats), Some(&elem_res))],
+            ElementalResistances::default(),
+            ResistanceCaps::default(),
+        );
+        let status_metrics =
+            crate::core::network_bridge::compute_entity_status_combat_metrics(&world, player);
+
+        assert_eq!(combat_res.physical(), status_metrics.physical_resist);
+        assert_eq!(combat_res.fire(), status_metrics.fire_resist);
+        assert_eq!(combat_res.cold(), status_metrics.cold_resist);
+        assert_eq!(combat_res.poison(), status_metrics.poison_resist);
+        assert_eq!(combat_res.energy(), status_metrics.energy_resist);
+        // 板甲 5；衣物（長褲/鞋子）不提供抗性
+        assert_eq!(combat_res.physical(), 5);
+    }
+
+    #[test]
+    fn test_r12_shop_viking_sword_opl_status_and_combat_damage_consistency() {
+        use std::time::{Duration, Instant};
+
+        use crate::core::ecs::events::{
+            DamageEvent, EntityDiedEvent, MonsterAggroEvent, OffensiveActionEvent, SkillUsedEvent,
+        };
+        use crate::core::ecs::systems::combat::{
+            AttackTarget, CombatState, Combatant, combat_attack_system,
+        };
+        use crate::core::ecs::systems::combat_abilities::{CombatAbilityManager, WeaponAbilityConfig};
+        use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
+        use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
+        use crate::core::ecs::systems::vendor::{
+            VendorInventoryComponent, VendorListEntry, ensure_vendor_shop_containers,
+        };
+
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+        world.init_resource::<bevy_ecs::message::Messages<SkillUsedEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<DamageEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<EntityDiedEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<MonsterAggroEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<OffensiveActionEvent>>();
+        world.init_resource::<CombatAbilityManager>();
+        world.init_resource::<WeaponAbilityConfig>();
+
+        // 1. 商店生成 0x13B9 維京劍
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_9301,
+            item_id: 0x13B9,
+            amount: 1,
+            weight: 6,
+            price: 55,
+        });
+        let vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+        let links = ensure_vendor_shop_containers(&mut world, vendor).expect("shop init");
+        let sword_ent = world
+            .get::<Container>(links.shop_buy_container)
+            .expect("shop container")
+            .items
+            .iter()
+            .copied()
+            .find(|&e| world.get::<Item>(e).is_some_and(|it| it.item_id == 0x13B9))
+            .expect("shop 0x13B9");
+
+        // OPL 驗證
+        let sword_item = world.get::<Item>(sword_ent).unwrap().clone();
+        let sword_serial = world.get::<NetworkSerial>(sword_ent).unwrap().serial;
+        let (_, pkt) = crate::core::network_bridge::build_item_opl_packet_for_entity(
+            &world,
+            sword_ent,
+            sword_serial,
+            &sword_item,
+        );
+        match pkt {
+            crate::network::codec::UoPacket::MegaClilocResponse { properties, .. } => {
+                assert!(
+                    properties.iter().any(|p| p.arguments == "Damage: 14-16"),
+                    "R12 OPL 應含 Damage: 14-16，實際: {properties:?}"
+                );
+            }
+            other => panic!("unexpected packet: {other:?}"),
+        }
+
+        // 2. 裝備至攻擊者（strength=0、無技能加成以隔離基礎武器區間）並驗證 0x11 狀態面板
+        let defender = world
+            .spawn((
+                Combatant,
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    strength: 0,
+                    dexterity: 0,
+                    ..CombatStats::default()
+                },
+                CombatState::default(),
+                Transform::new(glam::Vec3::new(100.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+
+        let mut eq = Equipment::default();
+        eq.equip(EquipSlot::MainHand, sword_ent);
+        let mut atk_state = CombatState::default();
+        atk_state.start_combat(defender);
+        let attacker = world
+            .spawn((
+                Combatant,
+                Player::default(),
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    strength: 0,
+                    dexterity: 0,
+                    ..CombatStats::default()
+                },
+                atk_state,
+                AttackTarget { target: defender },
+                eq,
+                PlayerEquipment {
+                    backpack_entity: None,
+                    backpack_serial: 0,
+                    layers: vec![(layer::ONE_HANDED, sword_ent)],
+                },
+                Transform::new(glam::Vec3::new(101.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+
+        let status_metrics =
+            crate::core::network_bridge::compute_entity_status_combat_metrics(&world, attacker);
+        assert_eq!(
+            (status_metrics.damage_min, status_metrics.damage_max),
+            (14, 16),
+            "R12 0x11 面板傷害區間應為 14-16"
+        );
+
+        // 3. 實測 combat_attack_system 一刀傷害落在 14..=16
+        let mut schedule = Schedule::default();
+        schedule.add_systems(combat_attack_system);
+        let mut hit_damage = None;
+        for _ in 0..32 {
+            world
+                .get_mut::<CombatState>(attacker)
+                .unwrap()
+                .last_attack_time = Instant::now() - Duration::from_secs(10);
+            schedule.run(&mut world);
+            let hp = world.get::<CombatStats>(defender).unwrap().hit_points;
+            if hp < 100 {
+                hit_damage = Some(100 - hp);
+                break;
+            }
+        }
+        let dmg = hit_damage.expect("32 次揮擊內應至少命中一次");
+        assert!(
+            (14..=16).contains(&dmg),
+            "R12 商店劍實測一刀傷害應落在 14..=16，實際={dmg}"
+        );
+    }
+
+    #[test]
+    fn eq_opl_3d_spawn_item_with_defaults_three_representative_classes() {
+        use crate::core::ecs::systems::item::{ArmorStats, WeaponStats, WeaponType};
+        let mut world = World::new();
+
+        // 1. 工具（0x1028 Dove Tail Saw）→ max_durability = 50，無戰鬥屬性
+        let tool_ent = spawn_item_with_defaults(
+            &mut world,
+            Item::new(0x1028, "Dove Tail Saw"),
+            None,
+        );
+        let tool_item = world.get::<Item>(tool_ent).expect("tool Item");
+        assert_eq!(tool_item.durability, 50);
+        assert_eq!(tool_item.max_durability, 50);
+        assert!(world.get::<WeaponStats>(tool_ent).is_none());
+        assert!(world.get::<ArmorStats>(tool_ent).is_none());
+        assert!(world
+            .get::<crate::core::ecs::systems::combat::ElementalResistances>(tool_ent)
+            .is_none());
+
+        // 2. 穿戴武器（0x13B9 Viking Sword）→ WeaponStats + 耐久
+        let sword_ent = spawn_item_with_defaults(
+            &mut world,
+            Item::new(0x13B9, "Viking Sword"),
+            None,
+        );
+        let sword_item = world.get::<Item>(sword_ent).expect("sword Item");
+        let expected_dur = crate::core::ecs::systems::vendor::resolve_item_max_durability(0x13B9);
+        assert!(expected_dur > 0);
+        assert_eq!(sword_item.durability, expected_dur);
+        assert_eq!(sword_item.max_durability, expected_dur);
+        let ws = world.get::<WeaponStats>(sword_ent).expect("sword WeaponStats");
+        assert_eq!(ws.weapon_type, WeaponType::Sword);
+        assert_eq!(ws.range, 1);
+
+        // 3. 金幣（0x0EED）→ stats 與耐久皆為空
+        let gold_ent = spawn_item_with_defaults(
+            &mut world,
+            Item::new(0x0EED, "Gold Coin"),
+            None,
+        );
+        let gold_item = world.get::<Item>(gold_ent).expect("gold Item");
+        assert_eq!(gold_item.durability, 0);
+        assert_eq!(gold_item.max_durability, 0);
+        assert!(world.get::<WeaponStats>(gold_ent).is_none());
+        assert!(world.get::<ArmorStats>(gold_ent).is_none());
+        assert!(world
+            .get::<crate::core::ecs::systems::combat::ElementalResistances>(gold_ent)
+            .is_none());
+    }
+
+    #[test]
+    fn eq_opl_3d_infer_weapon_and_shield_regression_guard() {
+        use crate::core::ecs::systems::item::{WeaponStats, WeaponType};
+        let mut world = World::new();
+
+        // Fencing 清單：不退化為 Sword
+        let fencing_ids: Vec<u16> = [0x0F51, 0x0F52, 0x0F62, 0x0F63]
+            .into_iter()
+            .chain(0x1400..=0x1403)
+            .collect();
+        for item_id in fencing_ids {
+            let ent = spawn_item_with_defaults(&mut world, Item::new(item_id, "Fencing"), None);
+            let ws = world
+                .get::<WeaponStats>(ent)
+                .unwrap_or_else(|| panic!("0x{item_id:04X} 應有 WeaponStats"));
+            assert_ne!(ws.weapon_type, WeaponType::Sword, "0x{item_id:04X}");
+            assert_eq!(ws.weapon_type, WeaponType::Dagger, "0x{item_id:04X}");
+            assert_eq!(ws.range, 1, "0x{item_id:04X}");
+            assert!(world.get::<Item>(ent).unwrap().max_durability > 0);
+        }
+
+        // MaceFighting 清單：不退化為 Sword
+        let mace_ids: Vec<u16> = [
+            0x0F5C, 0x0F5D, 0x1406, 0x1407, 0x0DF0, 0x0DF1, 0x0E89, 0x0E8A, 0x13F8, 0x13F9,
+        ]
+        .into_iter()
+        .chain(0x1438..=0x143D)
+        .collect();
+        for item_id in mace_ids {
+            let ent = spawn_item_with_defaults(&mut world, Item::new(item_id, "Mace"), None);
+            let ws = world
+                .get::<WeaponStats>(ent)
+                .unwrap_or_else(|| panic!("0x{item_id:04X} 應有 WeaponStats"));
+            assert_ne!(ws.weapon_type, WeaponType::Sword, "0x{item_id:04X}");
+            assert_eq!(ws.weapon_type, WeaponType::Mace, "0x{item_id:04X}");
+            assert_eq!(ws.range, 1, "0x{item_id:04X}");
+            assert!(world.get::<Item>(ent).unwrap().max_durability > 0);
+        }
+
+        // Archery 清單（R8 弓/弩區分與 range=6，不退化為 Sword）
+        let bow_ids = [0x13B1_u16, 0x13B2, 0x26C2, 0x26C3];
+        for item_id in bow_ids {
+            let ent = spawn_item_with_defaults(&mut world, Item::new(item_id, "Bow"), None);
+            let ws = world
+                .get::<WeaponStats>(ent)
+                .unwrap_or_else(|| panic!("0x{item_id:04X} 應有 WeaponStats"));
+            assert_ne!(ws.weapon_type, WeaponType::Sword, "0x{item_id:04X}");
+            assert_eq!(ws.weapon_type, WeaponType::Bow, "0x{item_id:04X}");
+            assert_eq!(ws.range, 6, "0x{item_id:04X}");
+            assert!(world.get::<Item>(ent).unwrap().max_durability > 0);
+        }
+        let xbow_ids = [0x0F4F_u16, 0x0F50, 0x13FC, 0x13FD];
+        for item_id in xbow_ids {
+            let ent = spawn_item_with_defaults(&mut world, Item::new(item_id, "Crossbow"), None);
+            let ws = world
+                .get::<WeaponStats>(ent)
+                .unwrap_or_else(|| panic!("0x{item_id:04X} 應有 WeaponStats"));
+            assert_ne!(ws.weapon_type, WeaponType::Sword, "0x{item_id:04X}");
+            assert_eq!(ws.weapon_type, WeaponType::Crossbow, "0x{item_id:04X}");
+            assert_eq!(ws.range, 6, "0x{item_id:04X}");
+            assert!(world.get::<Item>(ent).unwrap().max_durability > 0);
+        }
+
+        // 盾牌清單（R9 排除 WeaponStats，保留 ElementalResistances 與耐久）
+        let shield_ids: Vec<u16> = (0x1B72..=0x1B7B).chain(0x1BC3..=0x1BC5).collect();
+        for item_id in shield_ids {
+            let ent = spawn_item_with_defaults(&mut world, Item::new(item_id, "Shield"), None);
+            assert!(
+                world.get::<WeaponStats>(ent).is_none(),
+                "0x{item_id:04X} 盾牌不應掛載 WeaponStats"
+            );
+            assert!(
+                world
+                    .get::<crate::core::ecs::systems::combat::ElementalResistances>(ent)
+                    .is_some(),
+                "0x{item_id:04X} 盾牌應掛載 ElementalResistances"
+            );
+            assert!(world.get::<Item>(ent).unwrap().max_durability > 0);
+        }
+    }
+
+    #[test]
+    fn eq_opl_3d_clothes_and_cosmetics_have_zero_durability_and_no_weapon_stats() {
+        use crate::core::ecs::systems::item::WeaponStats;
+        use crate::core::ecs::systems::vendor::resolve_item_max_durability;
+        let mut world = World::new();
+
+        for (item_id, name, hint) in [
+            (ITEM_ID_SHIRT, "Shirt", Some(layer::SHIRT)),
+            (ITEM_ID_LONG_PANTS, "Long Pants", Some(layer::PANTS)),
+            (ITEM_ID_SKIRT, "Skirt", Some(layer::OUTER_LEGS)),
+            (ITEM_ID_SHOES, "Shoes", Some(layer::SHOES)),
+            (ITEM_ID_ROBE, "Robe", Some(layer::OUTER_TORSO)),
+        ] {
+            assert_eq!(resolve_item_max_durability(item_id), 0, "0x{item_id:04X}");
+            let ent = spawn_item_with_defaults(&mut world, Item::new(item_id, name), hint);
+            let item = world.get::<Item>(ent).expect("clothing Item");
+            assert_eq!(item.durability, 0, "0x{item_id:04X}");
+            assert_eq!(item.max_durability, 0, "0x{item_id:04X}");
+            assert!(
+                world.get::<WeaponStats>(ent).is_none(),
+                "0x{item_id:04X} 衣物不應掛載 WeaponStats"
+            );
+        }
+
+        // 髮型 / 鬍鬚：即使傳入 layer_hint 也不寫入耐久與 WeaponStats
+        let hair_ent =
+            spawn_item_with_defaults(&mut world, Item::new(0x203B, "Hair"), Some(layer::HAIR));
+        let hair_item = world.get::<Item>(hair_ent).expect("hair Item");
+        assert_eq!(hair_item.durability, 0);
+        assert_eq!(hair_item.max_durability, 0);
+        assert!(world.get::<WeaponStats>(hair_ent).is_none());
+
+        let beard_ent = spawn_item_with_defaults(
+            &mut world,
+            Item::new(0x203E, "Facial Hair"),
+            Some(layer::FACIAL_HAIR),
+        );
+        let beard_item = world.get::<Item>(beard_ent).expect("facial hair Item");
+        assert_eq!(beard_item.durability, 0);
+        assert_eq!(beard_item.max_durability, 0);
+        assert!(world.get::<WeaponStats>(beard_ent).is_none());
+
+        // 護甲腿甲（同樣屬於 layer::PANTS）仍保留既有耐久
+        assert!(resolve_item_max_durability(0x1411) > 0);
+        assert!(resolve_item_max_durability(0x13BE) > 0);
+    }
+
+    #[test]
+    fn eq_opl_4c_pants_and_clothing_variants_skip_durability_and_armor_stats() {
+        use crate::core::ecs::systems::item::{ArmorStats, WeaponStats};
+        use crate::core::ecs::systems::vendor::resolve_item_max_durability;
+
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+
+        // 0x152E（Short Pants）與同群衣物變體
+        for (item_id, name, hint) in [
+            (0x152E, "Short Pants", Some(layer::PANTS)),
+            (0x1537, "Kilt", Some(layer::OUTER_LEGS)),
+            (0x1EFD, "Fancy Shirt", Some(layer::SHIRT)),
+            (0x170B, "Boots", Some(layer::SHOES)),
+            (0x1F01, "Plain Dress", Some(layer::OUTER_TORSO)),
+        ] {
+            assert_eq!(resolve_item_max_durability(item_id), 0, "0x{item_id:04X}");
+
+            let mut item = Item::new(item_id, name);
+            apply_item_defaults(&mut item);
+            assert_eq!(item.durability, 0, "0x{item_id:04X}");
+            assert_eq!(item.max_durability, 0, "0x{item_id:04X}");
+
+            let ent = spawn_item_with_defaults(&mut world, Item::new(item_id, name), hint);
+            let spawned_item = world.get::<Item>(ent).expect("clothing Item");
+            assert_eq!(spawned_item.durability, 0, "0x{item_id:04X}");
+            assert_eq!(spawned_item.max_durability, 0, "0x{item_id:04X}");
+            assert!(
+                world.get::<ArmorStats>(ent).is_none(),
+                "0x{item_id:04X} 衣物不應掛載 ArmorStats"
+            );
+            assert!(
+                world.get::<WeaponStats>(ent).is_none(),
+                "0x{item_id:04X} 衣物不應掛載 WeaponStats"
+            );
+
+            let serial = world
+                .resource::<EntityMappingManager>()
+                .get_serial(ent)
+                .unwrap_or(0x4000_0100 + u32::from(item_id));
+            let (_, pkt) = crate::core::network_bridge::build_item_opl_packet_for_entity(
+                &world,
+                ent,
+                serial,
+                spawned_item,
+            );
+            match pkt {
+                crate::network::codec::UoPacket::MegaClilocResponse { properties, .. } => {
+                    assert!(
+                        !properties
+                            .iter()
+                            .any(|p| p.arguments.starts_with("Durability:")),
+                        "0x{item_id:04X} 衣物 OPL 不應輸出 Durability 行，實際: {properties:?}"
+                    );
+                }
+                other => panic!("unexpected packet: {other:?}"),
+            }
+        }
+
+        // 武器與護甲（含 layer::PANTS 腿甲）不受影響
+        let sword_ent =
+            spawn_item_with_defaults(&mut world, Item::new(0x13B9, "Viking Sword"), None);
+        assert!(world.get::<WeaponStats>(sword_ent).is_some());
+        assert!(world.get::<Item>(sword_ent).unwrap().max_durability > 0);
+
+        for armor_id in [0x1411, 0x13BE, 0x1452] {
+            assert!(
+                resolve_item_max_durability(armor_id) > 0,
+                "0x{armor_id:04X} 護甲應保留耐久"
+            );
+            let armor_ent =
+                spawn_item_with_defaults(&mut world, Item::new(armor_id, "Leg Armor"), None);
+            assert!(
+                world.get::<ArmorStats>(armor_ent).is_some(),
+                "0x{armor_id:04X} 護甲應保留 ArmorStats"
+            );
+            assert!(
+                world.get::<Item>(armor_ent).unwrap().max_durability > 0,
+                "0x{armor_id:04X} 護甲應保留 max_durability > 0"
+            );
         }
     }
 }

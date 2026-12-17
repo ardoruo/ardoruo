@@ -99,13 +99,15 @@ impl EntityFactory {
         let mut item = super::components::Item::new(item_id, name);
         item.amount = amount;
 
-        world
+        let entity = world
             .spawn((
                 super::components::Transform::new(position, map_id, 0),
                 item,
                 super::components::Tag::new("item"),
             ))
-            .id()
+            .id();
+        crate::core::item_network::sync_item_entity_defaults(world, entity, None);
+        entity
     }
 
     pub fn create_npc(

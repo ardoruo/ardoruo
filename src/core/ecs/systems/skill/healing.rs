@@ -1154,4 +1154,15 @@ mod tests {
             "透過 0x06 handle_use_item 雙擊繃帶應下發 0x6C 準星"
         );
     }
+
+    #[test]
+    fn bandage_non_equipment_keeps_zero_durability() {
+        let mut world = setup_world();
+        let (player, bp, _rx) =
+            spawn_test_player(&mut world, 1, 0x0000_0100, 100.0, 100.0, 60, 100, 80);
+        let bandage = spawn_bandage_in_backpack(&mut world, player, bp, 0x4000_0001, 4);
+        let mut item = world.get_mut::<Item>(bandage).expect("繃帶實體應存在");
+        crate::core::item_network::apply_item_defaults(&mut item);
+        assert_eq!((item.durability, item.max_durability), (0, 0));
+    }
 }
