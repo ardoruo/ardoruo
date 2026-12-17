@@ -485,6 +485,15 @@ pub fn is_gold_item_id(item_id: u16) -> bool {
     matches!(item_id, 0x0EED..=0x0EF0)
 }
 
+/// 計算金幣堆疊總重（ServUO 對齊：單枚 `0.02` 石，無條件進位，飽和於 `u16::MAX`）。
+pub fn gold_stack_weight(amount: u16) -> u16 {
+    if amount == 0 {
+        return 0;
+    }
+    let units = u32::from(amount).div_ceil(50);
+    u16::try_from(units).unwrap_or(u16::MAX)
+}
+
 /// 判定屍體掉落物是否為本質可堆疊的資源類物品（藥水、試劑、肉類、皮類、羽毛、羊毛、
 /// 骨頭、蜘蛛絲與捲軸）。[`apply_corpse_loot_system`] 對金幣與此分類標記 `stackable: true`，
 /// 否則打怪掉落的煉金藥水會因 `stackable == false` 被 `0x08` 併堆與 `0x07` 拆分檢查拒絕，
@@ -3050,6 +3059,7 @@ pub fn bank_box_withdraw_gold(
             world.despawn(entity);
         } else if let Some(mut item) = world.get_mut::<Item>(entity) {
             item.amount = left as u16;
+            item.weight = gold_stack_weight(item.amount);
         }
         remaining -= take;
     }
@@ -3110,6 +3120,7 @@ pub fn bank_box_spend_gold(world: &mut World, player: Entity, amount: u32) -> bo
             world.despawn(entity);
         } else if let Some(mut item) = world.get_mut::<Item>(entity) {
             item.amount = left as u16;
+            item.weight = gold_stack_weight(item.amount);
         }
         remaining -= take;
     }
@@ -3200,6 +3211,7 @@ pub fn issue_bank_check(
         for (entity, add) in merges {
             if let Some(mut item) = world.get_mut::<Item>(entity) {
                 item.amount = item.amount.saturating_add(add);
+                item.weight = gold_stack_weight(item.amount);
             }
         }
         for chunk in chunks {
@@ -3211,7 +3223,7 @@ pub fn issue_bank_check(
                 Item {
                     item_id: ITEM_ID_GOLD,
                     amount: chunk,
-                    weight: 0,
+                    weight: gold_stack_weight(chunk),
                     stackable: true,
                     name: "Gold".to_string(),
                     ..Item::default()
@@ -3449,16 +3461,24 @@ fn try_merge_carried_into_container(
         return StackMergeOutcome::NotApplicable;
     }
     let add = u16::try_from(add).unwrap_or(0);
-    let unit = stack_unit_weight(item);
-    let add_weight = u16::try_from(unit * u32::from(add)).unwrap_or(item.weight);
+    let is_gold = is_gold_item_id(item.item_id);
+    let new_merged_amount = existing.amount.saturating_add(add);
+    let (new_merged_weight, add_weight) = if is_gold {
+        let w = gold_stack_weight(new_merged_amount);
+        (w, w.saturating_sub(existing.weight))
+    } else {
+        let unit = stack_unit_weight(item);
+        let aw = u16::try_from(unit * u32::from(add)).unwrap_or(item.weight);
+        (existing.weight.saturating_add(aw), aw)
+    };
 
     // 併入既有堆疊（數量與總重累加，飽和於單堆上限）
     {
         let Some(mut merged) = world.get_mut::<Item>(existing_entity) else {
             return StackMergeOutcome::NotApplicable;
         };
-        merged.amount = merged.amount.saturating_add(add);
-        merged.weight = merged.weight.saturating_add(add_weight);
+        merged.amount = new_merged_amount;
+        merged.weight = new_merged_weight;
     }
     // 負重追蹤：背包樹容器同時登記於 Inventory；容器本體僅在既有流程有維護時調整
     if add_weight > 0 {
@@ -3530,7 +3550,11 @@ fn try_merge_carried_into_container(
     // 超過單堆上限：補滿既有堆疊，剩餘數量留在來源實體
     if let Some(mut source) = world.get_mut::<Item>(carried.item) {
         source.amount = remaining;
-        source.weight = source.weight.saturating_sub(add_weight);
+        source.weight = if is_gold {
+            gold_stack_weight(remaining)
+        } else {
+            source.weight.saturating_sub(add_weight)
+        };
     }
     debug!(
         "📦 拖放 0x{:08X} 部分併入容器 0x{:08X} (+{}, 剩餘 {})",
@@ -3590,11 +3614,19 @@ fn try_merge_carried_onto_ground(
         return StackMergeOutcome::NotApplicable;
     }
     let add = u16::try_from(add).unwrap_or(0);
-    let unit = stack_unit_weight(item);
-    let add_weight = u16::try_from(unit * u32::from(add)).unwrap_or(item.weight);
+    let is_gold = is_gold_item_id(item.item_id);
+    let new_merged_amount = existing.amount.saturating_add(add);
+    let (new_merged_weight, add_weight) = if is_gold {
+        let w = gold_stack_weight(new_merged_amount);
+        (w, w.saturating_sub(existing.weight))
+    } else {
+        let unit = stack_unit_weight(item);
+        let aw = u16::try_from(unit * u32::from(add)).unwrap_or(item.weight);
+        (existing.weight.saturating_add(aw), aw)
+    };
     if let Some(mut merged) = world.get_mut::<Item>(existing_entity) {
-        merged.amount = merged.amount.saturating_add(add);
-        merged.weight = merged.weight.saturating_add(add_weight);
+        merged.amount = new_merged_amount;
+        merged.weight = new_merged_weight;
     }
     let updated = world.get::<Item>(existing_entity).cloned();
     let Some(updated) = updated else {
@@ -3655,7 +3687,11 @@ fn try_merge_carried_onto_ground(
         broadcast_in_aoi(world, map_id, i32::from(x), i32::from(y), &refresh_pkt, None);
         if let Some(mut source) = world.get_mut::<Item>(carried.item) {
             source.amount = remaining;
-            source.weight = source.weight.saturating_sub(add_weight);
+            source.weight = if is_gold {
+                gold_stack_weight(remaining)
+            } else {
+                source.weight.saturating_sub(add_weight)
+            };
         }
         sync_player_items_snapshot(world, player);
         StackMergeOutcome::PartiallyMerged
@@ -3718,7 +3754,7 @@ fn spawn_unplaced_bank_gold_stack(
             Item {
                 item_id: ITEM_ID_GOLD,
                 amount,
-                weight: 0,
+                weight: gold_stack_weight(amount),
                 stackable: true,
                 name: "Gold".to_string(),
                 ..Item::default()
@@ -3753,6 +3789,7 @@ fn apply_bank_gold_deposit(
     for (entity, add) in merges {
         if let Some(mut item) = world.get_mut::<Item>(entity) {
             item.amount = item.amount.saturating_add(add);
+            item.weight = gold_stack_weight(item.amount);
         }
     }
     for entity in new_stacks {
@@ -3779,8 +3816,28 @@ fn deposit_gold_to_backpack(world: &mut World, player: Entity, player_serial: u3
         })
     });
     if let Some(stack) = stack {
-        if let Some(mut item) = world.get_mut::<Item>(stack) {
+        let (old_weight, new_weight) = {
+            let Some(mut item) = world.get_mut::<Item>(stack) else {
+                return;
+            };
+            let old_weight = item.weight;
             item.amount = item.amount.saturating_add(amount);
+            item.weight = gold_stack_weight(item.amount);
+            (old_weight, item.weight)
+        };
+        let weight_delta = new_weight.saturating_sub(old_weight);
+        if weight_delta > 0 {
+            if let Some(mut cont) = world.get_mut::<Container>(bp) {
+                cont.current_weight = cont.current_weight.saturating_add(weight_delta);
+            }
+            if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+                inv.current_weight = inv.current_weight.saturating_add(weight_delta);
+            }
+            if let Some(inv_weight) = world.get::<Inventory>(player).map(|i| i.current_weight)
+                && let Some(mut p) = world.get_mut::<Player>(player)
+            {
+                p.current_weight = inv_weight;
+            }
         }
         return;
     }
@@ -3792,7 +3849,7 @@ fn deposit_gold_to_backpack(world: &mut World, player: Entity, player_serial: u3
         Item {
             item_id: ITEM_ID_GOLD,
             amount,
-            weight: amount,
+            weight: gold_stack_weight(amount),
             stackable: true,
             name: "Gold".to_string(),
             ..Item::default()
@@ -4763,7 +4820,7 @@ pub fn apply_corpse_loot_system(
             let mut loot_item = Item {
                 item_id: *item_id,
                 amount: *amount,
-                weight: if is_gold { *amount } else { 0 },
+                weight: if is_gold { gold_stack_weight(*amount) } else { 0 },
                 name: loot_item_name(*item_id),
                 movable: true,
                 stackable,
@@ -5610,11 +5667,11 @@ pub(crate) fn consume_backpack_item_entity(
         return Ok(0);
     }
 
-    let (current_amount, current_weight) = {
+    let (item_id, current_amount, current_weight) = {
         let Some(item) = world.get::<Item>(item_entity) else {
             return Err("找不到目標物品實體".to_string());
         };
-        (item.amount, item.weight)
+        (item.item_id, item.amount, item.weight)
     };
 
     if current_amount < amount {
@@ -5627,8 +5684,12 @@ pub(crate) fn consume_backpack_item_entity(
 
     if current_amount > amount {
         let new_amount = current_amount - amount;
-        let new_weight = ((u32::from(current_weight) * u32::from(new_amount))
-            / u32::from(current_amount)) as u16;
+        let new_weight = if is_gold_item_id(item_id) {
+            gold_stack_weight(new_amount)
+        } else {
+            ((u32::from(current_weight) * u32::from(new_amount))
+                / u32::from(current_amount)) as u16
+        };
         let weight_delta = current_weight.saturating_sub(new_weight);
         if let Some(mut item) = world.get_mut::<Item>(item_entity) {
             item.amount = new_amount;
@@ -7651,13 +7712,20 @@ pub fn handle_lift_item(
         && amount > 0
         && amount < item.amount;
     let lifted = if split {
-        // 依單位重換算兩堆權重（`weight` 為整堆總重；金幣 `weight == amount` 時逐枚對齊）
+        // 依單位重換算兩堆權重（`weight` 為整堆總重；金幣依 0.02/枚無條件進位）
         let old_amount = item.amount;
         let old_weight = item.weight;
-        let piece_weight = u16::try_from(stack_unit_weight(&item) * u32::from(amount))
-            .unwrap_or(item.weight);
         let remaining_amount = old_amount.saturating_sub(amount);
-        let remaining_weight = old_weight.saturating_sub(piece_weight);
+        let (piece_weight, remaining_weight) = if is_gold_item_id(item.item_id) {
+            (
+                gold_stack_weight(amount),
+                gold_stack_weight(remaining_amount),
+            )
+        } else {
+            let piece = u16::try_from(stack_unit_weight(&item) * u32::from(amount))
+                .unwrap_or(item.weight);
+            (piece, old_weight.saturating_sub(piece))
+        };
 
         // 對齊 ServUO `Mobile.Lift` + `LiftItemDupe`：游標沿用來源實體與 serial，
         // 僅把數量改為拆分數；另建「剩餘堆疊」新實體留回原容器。ClassicUO 的
@@ -11344,7 +11412,59 @@ mod tests {
             .expect("戰利品應有 Item");
         assert!(gold.stackable, "屍體金幣必須可堆疊");
         assert_eq!(gold.amount, 100);
-        assert_eq!(gold.weight, 100, "金幣權重應等於數量");
+        assert_eq!(
+            gold.weight,
+            gold_stack_weight(100),
+            "金幣權重應依 0.02/枚無條件進位換算"
+        );
+    }
+
+    #[test]
+    fn test_gold_stack_weight_calculation_and_small_split() {
+        assert_eq!(gold_stack_weight(0), 0);
+        assert_eq!(gold_stack_weight(1), 1);
+        assert_eq!(gold_stack_weight(50), 1);
+        assert_eq!(gold_stack_weight(51), 2);
+        assert_eq!(gold_stack_weight(100), 2);
+        assert_eq!(gold_stack_weight(60_000), 1200);
+        assert_eq!(gold_stack_weight(u16::MAX), 1311);
+
+        let (mut world, sender) = setup();
+        let (sid, mut rx) = join(&mut world, &sender, 0x72, 100, 100);
+        drain_packets(&mut rx);
+        let player = player_entity_of(&world, 0x72);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("背包實體");
+
+        spawn_backpack_item(
+            &mut world,
+            player,
+            bp_entity,
+            0x72,
+            Item {
+                item_id: ITEM_ID_GOLD,
+                amount: 10,
+                weight: gold_stack_weight(10),
+                color: 0x1235,
+                movable: true,
+                stackable: true,
+                name: "Gold".to_string(),
+                ..Item::default()
+            },
+            None,
+        );
+        let (stack_entity, stack_serial) = locate_backpack_stack(&world, player, ITEM_ID_GOLD, 0x1235);
+        lift(&sender, &mut world, sid, 0x72, stack_serial, 5);
+        let piece = world.get::<Item>(stack_entity).expect("游標金幣");
+        assert_eq!(piece.amount, 5);
+        assert_eq!(piece.weight, 1, "小額金幣拆分不得因整數除法歸零");
+
+        let (remainder_entity, _) = locate_backpack_stack(&world, player, ITEM_ID_GOLD, 0x1235);
+        let remainder = world.get::<Item>(remainder_entity).expect("剩餘金幣");
+        assert_eq!(remainder.amount, 5);
+        assert_eq!(remainder.weight, 1, "剩餘小額金幣不得因整數除法歸零");
     }
 
     /// 新手／贈送道具（未記錄座標）首次拆分：剩餘堆疊應沿用來源在容器中的列舉格位，
@@ -11562,7 +11682,7 @@ mod tests {
             Item {
                 item_id: ITEM_ID_GOLD,
                 amount: 100,
-                weight: 100,
+                weight: gold_stack_weight(100),
                 color: 0x1234,
                 movable: true,
                 stackable: true,
@@ -11578,7 +11698,7 @@ mod tests {
         assert_eq!(carried.item, stack_entity, "游標應沿用來源實體與 serial");
         let piece = world.get::<Item>(carried.item).expect("來源實體應有 Item");
         assert_eq!(piece.amount, 50, "游標數量應為拆分數");
-        assert_eq!(piece.weight, 50, "游標權重應同步換算");
+        assert_eq!(piece.weight, gold_stack_weight(50), "游標權重應同步換算");
 
         let (remainder_entity, remainder_serial) =
             locate_backpack_stack(&world, player, ITEM_ID_GOLD, 0x1234);
@@ -11637,7 +11757,7 @@ mod tests {
         let gold_stack = |amount: u16| Item {
             item_id: ITEM_ID_GOLD,
             amount,
-            weight: amount,
+            weight: gold_stack_weight(amount),
             color: 0x1234,
             movable: true,
             stackable: true,
@@ -14920,7 +15040,7 @@ mod tests {
             Item {
                 item_id: ITEM_ID_GOLD,
                 amount: 100,
-                weight: 100,
+                weight: gold_stack_weight(100),
                 name: "Gold".to_string(),
                 ..Item::default()
             },
@@ -16502,7 +16622,7 @@ mod tests {
                     Item {
                         item_id: ITEM_ID_GOLD,
                         amount,
-                        weight: amount,
+                        weight: gold_stack_weight(amount),
                         name: "Gold".to_string(),
                         ..Item::default()
                     },

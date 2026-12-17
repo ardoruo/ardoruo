@@ -287,7 +287,7 @@ mod tests {
         Item, PersistedBackpackItem, PersistedEquippedItem, PersistedPlayerItems, Player, Transform,
     };
     use crate::core::ecs::systems::skill::{Skill, SkillId, SkillSet};
-    use crate::core::item_network::ITEM_ID_GOLD;
+    use crate::core::item_network::{ITEM_ID_GOLD, gold_stack_weight};
     use crate::persistence::{
         AccountStore, EntityStore, HouseLockdownRecord, HouseRecord, HouseSecureRecord,
         SqliteAccountStore, SqliteDb, SqliteEntityStore, SqliteHouseStore, SqliteShipStore,
@@ -312,6 +312,7 @@ mod tests {
     fn gold(amount: u16) -> Item {
         let mut item = Item::new(ITEM_ID_GOLD, "Gold");
         item.amount = amount;
+        item.weight = gold_stack_weight(amount);
         item
     }
 
