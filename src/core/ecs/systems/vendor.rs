@@ -30,7 +30,7 @@ use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{
     BankBox, Banker, ContainerPosition, ITEM_ID_BANK_BOX, ITEM_ID_BANK_CHECK, ITEM_ID_GOLD,
     ITEM_ID_VENDOR_SHOP_CONTAINER, ItemLocation, PlayerEquipment, allocate_item_serial,
-    bank_box_gold, layer,
+    bank_box_gold, layer, tiledata_item_display_name,
 };
 use crate::core::network_bridge::UoAppearance;
 
@@ -3738,13 +3738,19 @@ pub fn settle_purchase_batch(
 
     let mut outcomes = Vec::with_capacity(validated.len());
     for line in validated {
+        let resolved_name = tiledata_item_display_name(line.item_id);
+        let name = if resolved_name.is_empty() {
+            format!("item_{}", line.item_id)
+        } else {
+            resolved_name
+        };
         let item_entity = world
             .spawn((
                 Item {
                     item_id: line.item_id,
                     amount: line.amount,
                     weight: line.weight,
-                    name: format!("item_{}", line.item_id),
+                    name,
                     ..Item::default()
                 },
                 ItemLocation::Backpack { owner: player },
