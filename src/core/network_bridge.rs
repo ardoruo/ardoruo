@@ -5828,6 +5828,41 @@ pub(crate) fn compute_entity_status_combat_metrics(
     })
 }
 
+fn is_entity_dead(world: &World, entity: Entity) -> bool {
+    world
+        .get::<crate::core::ecs::systems::healer::GhostState>(entity)
+        .is_some()
+        || world
+            .get::<CombatStats>(entity)
+            .is_some_and(|s| !s.is_alive())
+        || world.get::<Player>(entity).is_some_and(|p| !p.is_alive())
+        || world
+            .get::<crate::core::item_network::Corpse>(entity)
+            .is_some()
+}
+
+fn find_corpse_entity_by_owner_serial(world: &World, owner_serial: u32) -> Option<Entity> {
+    let idx = world
+        .components()
+        .component_id::<crate::core::item_network::Corpse>()?;
+    let mut best: Option<(Entity, std::time::Instant)> = None;
+    for archetype in world.archetypes().iter() {
+        if !archetype.contains(idx) {
+            continue;
+        }
+        for arch_entity in archetype.entities() {
+            let e = arch_entity.id();
+            if let Some(corpse) = world.get::<crate::core::item_network::Corpse>(e)
+                && corpse.owner_serial == Some(owner_serial)
+                && best.is_none_or(|(_, t)| corpse.created_at > t)
+            {
+                best = Some((e, corpse.created_at));
+            }
+        }
+    }
+    best.map(|(e, _)| e)
+}
+
 /// 建立 `0x11` Status Bar Info 封包：
 /// - `for_self == true`（玩家本人面板）：完整 KR/SA 擴充封包（`flag = 0x06`, 121 bytes），含武器傷害、五系抗性／上限與完整戰鬥／法術加成。
 /// - `for_self == false`（怪物／NPC／其他玩家血條）：精簡血條封包（`flag = 0x00`, 43 bytes），對齊 ClassicUO 拉出血條協議。
@@ -5839,9 +5874,15 @@ pub(crate) fn build_status_bar_packet(
 ) -> Option<crate::network::packets::server::StatusBarInfoPacket> {
     use crate::network::packets::server::{StatusBarFlag, StatusBarInfoPacket};
 
+    let is_dead = is_entity_dead(world, entity);
+
     if let Some(player) = world.get::<Player>(entity) {
         let stats = world.get::<CombatStats>(entity);
-        let hp = stats.map_or(player.hit_points, |s| s.hit_points);
+        let hp = if is_dead {
+            0
+        } else {
+            stats.map_or(player.hit_points, |s| s.hit_points)
+        };
         let max_hp = stats
             .map_or(player.max_hit_points, |s| s.max_hit_points)
             .max(1);
@@ -5911,11 +5952,23 @@ pub(crate) fn build_status_bar_packet(
     }
 
     if world.get::<Mobile>(entity).is_none() && world.get::<CombatStats>(entity).is_none() {
+        if let Some(corpse) = world.get::<crate::core::item_network::Corpse>(entity) {
+            return Some(StatusBarInfoPacket::compact_health_bar(
+                serial,
+                corpse.monster_type.clone(),
+                0,
+                1,
+            ));
+        }
         return None;
     }
     let stats = world.get::<CombatStats>(entity);
     let max_hp = stats.map_or(100, |s| s.max_hit_points.max(1));
-    let hp = stats.map_or(max_hp, |s| s.hit_points.min(max_hp));
+    let hp = if is_dead {
+        0
+    } else {
+        stats.map_or(max_hp, |s| s.hit_points.min(max_hp))
+    };
     Some(StatusBarInfoPacket::compact_health_bar(
         serial,
         resolve_mobile_protocol_name(world, entity),
@@ -6064,7 +6117,11 @@ fn handle_player_status_query_in_world(
                         world.get::<Player>(e).is_some()
                             || world.get::<Mobile>(e).is_some()
                             || world.get::<CombatStats>(e).is_some()
-                    });
+                            || world
+                                .get::<crate::core::item_network::Corpse>(e)
+                                .is_some()
+                    })
+                    .or_else(|| find_corpse_entity_by_owner_serial(world, target_serial));
                 candidate.filter(|&target| {
                     if is_teammate {
                         return true;
@@ -14574,6 +14631,100 @@ mod tests {
                 }) if *serial == monster_serial
             )),
             "拉出怪物血條時應同步補發 0xA1 UpdateHealth"
+        );
+    }
+
+    #[test]
+    fn test_status_query_0x34_for_dead_player_and_corpse_returns_zero_hp_health_bar() {
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0x0205, 200, 200);
+        let (_dead_sid, mut dead_rx) = join(&mut world, &sender, 0x0206, 202, 200);
+        let _ = drain(&mut rx);
+        let _ = drain(&mut dead_rx);
+
+        let dead_player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0x0206)
+            .expect("dead_player entity");
+        world
+            .entity_mut(dead_player)
+            .insert(crate::core::ecs::systems::healer::GhostState);
+
+        sender
+            .try_send(NetToEcsCommand::PlayerStatusQuery {
+                session_id: sid,
+                player_serial: 0x0205,
+                request_type: STATUS_REQUEST_BASIC,
+                target_serial: 0x0206,
+            })
+            .expect("送出 0x34 死亡玩家狀態查詢應成功");
+        process_network_commands_in_world(&mut world);
+
+        let evs = drain(&mut rx);
+        let bar_raw = evs
+            .iter()
+            .find_map(|e| match e {
+                EcsToNetEvent::SendRawPacket(raw) if raw.len() == 43 && raw[0] == 0x11 => Some(raw),
+                _ => None,
+            })
+            .expect("死亡玩家血條應回傳 43-byte flag=0x00 精簡血條 0x11");
+        assert_eq!(u16::from_be_bytes([bar_raw[37], bar_raw[38]]), 0);
+        assert_eq!(bar_raw[42], 0x00);
+        assert!(
+            evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::UpdateHealth {
+                    serial: 0x0206,
+                    hp: 0,
+                    ..
+                })
+            )),
+            "死亡玩家血條查詢應補發 hp=0 的 0xA1 UpdateHealth"
+        );
+
+        // 模擬怪物死亡後實體已銷毀，僅餘對應 owner_serial 的屍體容器
+        let fallen_monster_serial = 0x0000_9991;
+        world.spawn((
+            Transform::new(Vec3::new(203.0, 200.0, 0.0), 0, 0),
+            crate::core::item_network::Corpse {
+                owner: Entity::PLACEHOLDER,
+                owner_serial: Some(fallen_monster_serial),
+                monster_type: "Lich".to_string(),
+                created_at: std::time::Instant::now(),
+                decay_seconds: 300.0,
+                looted: false,
+                carved: false,
+            },
+        ));
+        sender
+            .try_send(NetToEcsCommand::PlayerStatusQuery {
+                session_id: sid,
+                player_serial: 0x0205,
+                request_type: STATUS_REQUEST_BASIC,
+                target_serial: fallen_monster_serial,
+            })
+            .expect("送出 0x34 已死亡怪物血條查詢應成功");
+        process_network_commands_in_world(&mut world);
+
+        let corpse_evs = drain(&mut rx);
+        let corpse_bar = corpse_evs
+            .iter()
+            .find_map(|e| match e {
+                EcsToNetEvent::SendRawPacket(raw) if raw.len() == 43 && raw[0] == 0x11 => Some(raw),
+                _ => None,
+            })
+            .expect("已死亡怪物血條應由屍體回退並回傳 hp=0 的 0x11");
+        assert_eq!(u16::from_be_bytes([corpse_bar[37], corpse_bar[38]]), 0);
+        assert!(
+            corpse_evs.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::UpdateHealth {
+                    serial,
+                    hp: 0,
+                    ..
+                }) if *serial == fallen_monster_serial
+            )),
+            "已死亡怪物血條應補發 hp=0 的 0xA1 UpdateHealth"
         );
     }
 

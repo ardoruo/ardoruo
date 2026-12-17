@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::{Arc, OnceLock, RwLock};
 use std::time::Instant;
-use tracing::{debug, warn};
+use tracing::{debug, info, warn};
 
 use crate::core::ecs::components::{
     CharacterAppearance, Item, LootType, Mobile, PersistedBackpackItem, PersistedEquippedItem,
@@ -1112,6 +1112,7 @@ pub struct Banker;
 #[derive(Component, Debug, Clone)]
 pub struct Corpse {
     pub owner: Entity,
+    pub owner_serial: Option<u32>,
     pub monster_type: String,
     pub created_at: Instant,
     pub decay_seconds: f32,
@@ -4302,6 +4303,10 @@ pub fn spawn_corpse(
     owner: Entity,
     monster_type: &str,
 ) -> Option<Entity> {
+    let owner_serial = world
+        .get_resource::<EntityMappingManager>()
+        .and_then(|m| m.get_serial(owner));
+
     // 先生成屍體實體（不帶序列號，避免與 EntityMappingManager 的可變借用同時存活）。
     let corpse_entity = world
         .spawn((
@@ -4316,6 +4321,7 @@ pub fn spawn_corpse(
             Container::default(),
             Corpse {
                 owner,
+                owner_serial,
                 monster_type: monster_type.to_string(),
                 created_at: Instant::now(),
                 decay_seconds: 300.0,
@@ -4729,6 +4735,7 @@ pub fn corpse_death_system(
             corpse_container,
             Corpse {
                 owner: entity,
+                owner_serial: victim_serial,
                 monster_type: creature_name.clone(),
                 created_at: Instant::now(),
                 decay_seconds: 300.0,
@@ -4764,6 +4771,18 @@ pub fn corpse_death_system(
                     EcsToNetEvent::SendRawPacket(death_sound_raw.clone()),
                 );
                 if let Some(del_pkt) = delete_victim_pkt.as_ref() {
+                    if let Some(vs) = victim_serial
+                        && let Some(stats) = combat_stats
+                    {
+                        let _ = bridge.send_event(
+                            link.session_id,
+                            EcsToNetEvent::SendPacket(UoPacket::UpdateHealth {
+                                serial: vs,
+                                max_hp: stats.max_hit_points.max(1),
+                                hp: 0,
+                            }),
+                        );
+                    }
                     let _ = bridge
                         .send_event(link.session_id, EcsToNetEvent::SendPacket(del_pkt.clone()));
                     if let Some(vs) = victim_serial
@@ -4796,11 +4815,29 @@ pub fn corpse_death_system(
                         }),
                     );
                 }
+                if debug_06_enabled() {
+                    info!(
+                        "[DEATH-DIAG] system=corpse_death_system observer={} victim_serial={:?} corpse_serial=0x{:08X} open_container_0x24_sent=false delete_object_0x1d_sent={} order=anim->sound->hp0->0x1d_delete->0x1a_corpse->clothing->opl->0x3c_content->(after_loop:unregister_entity->commands_despawn) ts_ms={}",
+                        link.session_id,
+                        victim_serial.map(|s| format!("0x{s:08X}")),
+                        serial,
+                        delete_victim_pkt.is_some(),
+                        diag_epoch_ms()
+                    );
+                }
             }
         }
         // 移除死亡怪物實體與網路序號映射，避免活體殘留並讓刷怪器計時重生
         mapping.unregister_entity(entity);
         commands.entity(entity).despawn();
+        if debug_06_enabled() {
+            info!(
+                "[DEATH-DIAG] system=corpse_death_system victim_serial={:?} corpse_serial=0x{:08X} step=unregister_entity_then_commands_despawn ts_ms={}",
+                victim_serial.map(|s| format!("0x{s:08X}")),
+                serial,
+                diag_epoch_ms()
+            );
+        }
     }
 }
 
@@ -5076,11 +5113,13 @@ pub fn player_corpse_death_system(
             ..Item::default()
         };
 
+        let owner_serial = mapping.as_deref().and_then(|m| m.get_serial(player_entity));
         commands.entity(corpse_entity).insert((
             corpse_item.clone(),
             corpse_container,
             Corpse {
                 owner: player_entity,
+                owner_serial,
                 monster_type: player_name,
                 created_at: Instant::now(),
                 decay_seconds: DEFAULT_PLAYER_CORPSE_DECAY_SECONDS,
@@ -5149,6 +5188,15 @@ pub fn player_corpse_death_system(
                                 EcsToNetEvent::SendPacket(UoPacket::ContainerContent {
                                     items: clothing_infos.clone(),
                                 }),
+                            );
+                        }
+                        if debug_06_enabled() {
+                            info!(
+                                "[DEATH-DIAG] system=player_corpse_death_system observer={} victim_serial={:?} corpse_serial=0x{:08X} open_container_0x24_sent=false delete_object_0x1d_sent=false unregister_entity=false despawn=false order=sound->0x1a_corpse->clothing->opl->0x3c_content ts_ms={}",
+                                obs_link.session_id,
+                                owner_serial.map(|s| format!("0x{s:08X}")),
+                                serial,
+                                diag_epoch_ms()
                             );
                         }
                     }
@@ -6511,6 +6559,117 @@ pub const fn is_humanoid_paperdoll_body(body_id: u16) -> bool {
     )
 }
 
+fn is_target_dead(world: &World, target: Entity) -> bool {
+    world
+        .get::<crate::core::ecs::systems::healer::GhostState>(target)
+        .is_some()
+        || world
+            .get::<CombatStats>(target)
+            .is_some_and(|s| !s.is_alive())
+        || world.get::<Player>(target).is_some_and(|p| !p.is_alive())
+}
+
+fn find_corpse_for_owner(
+    world: &mut World,
+    owner_entity: Option<Entity>,
+    owner_serial: u32,
+) -> Option<(Entity, u32)> {
+    let mut query = world.query::<(Entity, &Corpse, Option<&NetworkSerial>)>();
+    let mut best: Option<(Entity, Option<u32>, Instant)> = None;
+    for (entity, corpse, net_serial) in query.iter(world) {
+        let matches = corpse.owner_serial == Some(owner_serial)
+            || owner_entity.is_some_and(|e| corpse.owner == e);
+        if matches && best.is_none_or(|(_, _, t)| corpse.created_at > t) {
+            best = Some((entity, net_serial.map(|ns| ns.serial), corpse.created_at));
+        }
+    }
+    let (corpse_entity, net_serial, _) = best?;
+    let corpse_serial = net_serial.or_else(|| {
+        world
+            .get_resource::<EntityMappingManager>()
+            .and_then(|m| m.get_serial(corpse_entity))
+    })?;
+    Some((corpse_entity, corpse_serial))
+}
+
+fn debug_06_enabled() -> bool {
+    ["ARDOR_DEBUG_06", "AR_DOR_DEBUG_06"].into_iter().any(|k| {
+        std::env::var_os(k).is_some_and(|v| !v.is_empty() && v != "0")
+    })
+}
+
+fn diag_epoch_ms() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis())
+}
+
+struct Debug06Guard {
+    session_id: SessionId,
+    player_serial: u32,
+    raw_serial: u32,
+    target_serial: u32,
+    alive_mapping_hit: bool,
+    is_target_dead: Option<bool>,
+    corpse_fallback_hit: Option<u32>,
+    branch: &'static str,
+}
+
+impl Drop for Debug06Guard {
+    fn drop(&mut self) {
+        info!(
+            "[0x06-DIAG] session={} player=0x{:08X} raw=0x{:08X} target=0x{:08X} alive_mapping_hit={} is_target_dead={:?} corpse_fallback_hit={:?} branch={}",
+            self.session_id,
+            self.player_serial,
+            self.raw_serial,
+            self.target_serial,
+            self.alive_mapping_hit,
+            self.is_target_dead,
+            self.corpse_fallback_hit.map(|s| format!("0x{s:08X}")),
+            self.branch
+        );
+    }
+}
+
+fn open_container_with_reach_check(
+    world: &mut World,
+    session_id: SessionId,
+    player: Entity,
+    container_entity: Entity,
+    container_serial: u32,
+) -> &'static str {
+    if !can_reach_item(world, player, container_entity) {
+        send_packet(
+            world,
+            session_id,
+            UoPacket::LiftReject {
+                reason: reject::OUT_OF_RANGE,
+            },
+        );
+        return "drop(out-of-range)";
+    }
+    let Some(container) = world.get::<Container>(container_entity) else {
+        return "drop(no-container)";
+    };
+    if container.is_locked {
+        send_sys_message(world, session_id, "It appears to be locked.");
+        return "drop(locked)";
+    }
+    let items = container.items.clone();
+    let is_corpse = world.get::<Corpse>(container_entity).is_some();
+    let gump_id = if is_corpse {
+        CORPSE_GUMP_ID
+    } else {
+        BACKPACK_GUMP_ID
+    };
+    send_container_view_with_gump(world, session_id, container_serial, gump_id, items);
+    if is_corpse {
+        "corpse-container"
+    } else {
+        "item-container"
+    }
+}
+
 /// 處理雙擊 (`0x06`)：雙擊自己 → `0x88` 開啟紙娃娃；背包／容器 → `0x24` + `0x3C`；其餘物品 → 發出 [`ItemUsedEvent`]
 pub fn handle_use_item(
     world: &mut World,
@@ -6518,7 +6677,24 @@ pub fn handle_use_item(
     player_serial: u32,
     item_serial: u32,
 ) {
+    // ClassicUO 在雙擊目標（0x06）時會將高位元 0x80000000 設為 mobile 標記（GameActions.OpenPaperdoll → DoubleClick(serial | 0x80000000)）。
+    // Server 端序列號絕不包含此位元，故在比對前需遮罩，否則紙娃娃請求會被誤判為不存在目標而靜默丟棄。
+    let target_serial = item_serial & 0x7FFF_FFFF;
+    let mut diag = debug_06_enabled().then_some(Debug06Guard {
+        session_id,
+        player_serial,
+        raw_serial: item_serial,
+        target_serial,
+        alive_mapping_hit: false,
+        is_target_dead: None,
+        corpse_fallback_hit: None,
+        branch: "drop(unknown)",
+    });
+
     let Some(player) = resolve_player(world, session_id, player_serial) else {
+        if let Some(d) = diag.as_mut() {
+            d.branch = "drop(unresolved-player)";
+        }
         warn!(
             "⚠️ 忽略未就緒或序列號不符的雙擊請求: {} serial=0x{:08X}",
             session_id, player_serial
@@ -6526,11 +6702,11 @@ pub fn handle_use_item(
         return;
     };
 
-    // ClassicUO 在雙擊目標（0x06）時會將高位元 0x80000000 設為 mobile 標記（GameActions.OpenPaperdoll → DoubleClick(serial | 0x80000000)）。
-    // Server 端序列號絕不包含此位元，故在比對前需遮罩，否則紙娃娃請求會被誤判為不存在目標而靜默丟棄。
-    let target_serial = item_serial & 0x7FFF_FFFF;
-
     if target_serial == player_serial {
+        if let Some(d) = diag.as_mut() {
+            d.alive_mapping_hit = true;
+            d.branch = "self-paperdoll";
+        }
         let (name, in_combat) = world
             .get::<Player>(player)
             .map(|p| (p.character_name.clone(), p.in_combat))
@@ -6556,6 +6732,10 @@ pub fn handle_use_item(
         .get::<PlayerEquipment>(player)
         .map(|eq| eq.backpack_serial);
     if target_serial == backpack_serial(player_serial) || Some(target_serial) == bound_bp_serial {
+        if let Some(d) = diag.as_mut() {
+            d.alive_mapping_hit = true;
+            d.branch = "item-container(backpack)";
+        }
         let items = player_root_container(world, player)
             .and_then(|bp| world.get::<Container>(bp).map(|c| c.items.clone()))
             .or_else(|| world.get::<Inventory>(player).map(|inv| inv.items.clone()))
@@ -6566,6 +6746,10 @@ pub fn handle_use_item(
 
     let bound_bank_serial = world.get::<BankBox>(player).map(|bank| bank.serial);
     if target_serial == bank_box_serial(player_serial) || Some(target_serial) == bound_bank_serial {
+        if let Some(d) = diag.as_mut() {
+            d.alive_mapping_hit = true;
+            d.branch = "item-container(bank)";
+        }
         open_bank_box(world, player);
         return;
     }
@@ -6574,11 +6758,64 @@ pub fn handle_use_item(
         .get_resource::<EntityMappingManager>()
         .and_then(|m| m.get_entity(target_serial))
     else {
+        if let Some((corpse_entity, corpse_serial)) =
+            find_corpse_for_owner(world, None, target_serial)
+        {
+            debug!(
+                "handle_use_item: 命中已移除死亡實體的屍體分支 target=0x{:08X} -> corpse=0x{:08X}",
+                target_serial, corpse_serial
+            );
+            let branch = open_container_with_reach_check(
+                world,
+                session_id,
+                player,
+                corpse_entity,
+                corpse_serial,
+            );
+            if let Some(d) = diag.as_mut() {
+                d.corpse_fallback_hit = Some(corpse_serial);
+                d.branch = branch;
+            }
+            return;
+        }
+        if let Some(d) = diag.as_mut() {
+            d.branch = "drop(unmapped-no-corpse)";
+        }
         debug!("⚠️ 雙擊目標 0x{:08X} 不存在", target_serial);
         return;
     };
 
+    let target_dead = is_target_dead(world, target_entity);
+    if let Some(d) = diag.as_mut() {
+        d.alive_mapping_hit = true;
+        d.is_target_dead = Some(target_dead);
+    }
+
     if let Some(other_player) = world.get::<Player>(target_entity) {
+        if target_dead {
+            if let Some((corpse_entity, corpse_serial)) =
+                find_corpse_for_owner(world, Some(target_entity), target_serial)
+            {
+                debug!(
+                    "handle_use_item: 命中死亡玩家屍體分支 target=0x{:08X} -> corpse=0x{:08X}",
+                    target_serial, corpse_serial
+                );
+                let branch = open_container_with_reach_check(
+                    world,
+                    session_id,
+                    player,
+                    corpse_entity,
+                    corpse_serial,
+                );
+                if let Some(d) = diag.as_mut() {
+                    d.corpse_fallback_hit = Some(corpse_serial);
+                    d.branch = branch;
+                }
+            } else if let Some(d) = diag.as_mut() {
+                d.branch = "drop(dead-player-no-corpse)";
+            }
+            return;
+        }
         let in_view = match (
             world.get::<Transform>(player),
             world.get::<Transform>(target_entity),
@@ -6608,6 +6845,45 @@ pub fn handle_use_item(
             );
         }
         return;
+    }
+
+    if world.get::<Mobile>(target_entity).is_some() && target_dead {
+        if let Some((corpse_entity, corpse_serial)) =
+            find_corpse_for_owner(world, Some(target_entity), target_serial)
+        {
+            debug!(
+                "handle_use_item: 命中死亡 Mobile 屍體分支 target=0x{:08X} -> corpse=0x{:08X}",
+                target_serial, corpse_serial
+            );
+            let branch = open_container_with_reach_check(
+                world,
+                session_id,
+                player,
+                corpse_entity,
+                corpse_serial,
+            );
+            if let Some(d) = diag.as_mut() {
+                d.corpse_fallback_hit = Some(corpse_serial);
+                d.branch = branch;
+            }
+            return;
+        } else if world.get::<Container>(target_entity).is_some() {
+            debug!(
+                "handle_use_item: 命中死亡 Mobile 容器分支 target=0x{:08X}",
+                target_serial
+            );
+            let branch = open_container_with_reach_check(
+                world,
+                session_id,
+                player,
+                target_entity,
+                target_serial,
+            );
+            if let Some(d) = diag.as_mut() {
+                d.branch = branch;
+            }
+            return;
+        }
     }
 
     if let Some(mobile) = world.get::<Mobile>(target_entity) {
@@ -6674,6 +6950,9 @@ pub fn handle_use_item(
         }
 
         if is_eligible_vendor {
+            if let Some(d) = diag.as_mut() {
+                d.branch = "mobile-vendor";
+            }
             if !is_vendor_tradeable(world, target_entity) {
                 send_sys_message(world, session_id, "附近沒有可交易的商人。");
                 return;
@@ -6754,10 +7033,16 @@ pub fn handle_use_item(
 
     let item_entity = target_entity;
     let Some(item_id) = world.get::<Item>(item_entity).map(|i| u32::from(i.item_id)) else {
+        if let Some(d) = diag.as_mut() {
+            d.branch = "drop(not-item)";
+        }
         debug!("⚠️ 雙擊目標 0x{:08X} 不是物品", item_serial);
         return;
     };
     if !can_reach_item(world, player, item_entity) {
+        if let Some(d) = diag.as_mut() {
+            d.branch = "drop(item-out-of-range)";
+        }
         send_packet(
             world,
             session_id,
@@ -6934,16 +7219,35 @@ pub fn handle_use_item(
 
     if let Some(container) = world.get::<Container>(item_entity) {
         if container.is_locked {
+            if let Some(d) = diag.as_mut() {
+                d.branch = "drop(container-locked)";
+            }
             send_sys_message(world, session_id, "It appears to be locked.");
             return;
         }
         let items = container.items.clone();
-        let gump_id = if world.get::<Corpse>(item_entity).is_some() {
+        let is_corpse = world.get::<Corpse>(item_entity).is_some();
+        let gump_id = if is_corpse {
             CORPSE_GUMP_ID
         } else {
             BACKPACK_GUMP_ID
         };
-        send_container_view_with_gump(world, session_id, item_serial, gump_id, items);
+        if let Some(d) = diag.as_mut() {
+            d.branch = if is_corpse {
+                "corpse-container"
+            } else {
+                "item-container"
+            };
+        }
+        if is_corpse {
+            debug!(
+                "handle_use_item: 命中屍體物品容器分支 corpse=0x{:08X}, items={}",
+                target_serial,
+                items.len()
+            );
+        }
+        send_container_view_with_gump(world, session_id, target_serial, gump_id, items);
+        return;
     }
 
     // 乾淨繃帶（0x0E21）：雙擊觸發 0x6C 目標準星與治療讀條
@@ -20214,5 +20518,463 @@ mod starter_kit_tests {
                 "0x{armor_id:04X} 護甲應保留 max_durability > 0"
             );
         }
+    }
+
+    #[test]
+    fn test_double_click_dead_health_bar_opens_corpse_and_respects_range() {
+        let mut world = World::new();
+        let (_net_tx, bridge) = crate::core::network_bridge::create_network_bridge(64, 64);
+        world.insert_resource(bridge);
+        world.insert_resource(EntityMappingManager::new());
+
+        let (tx, mut rx) = tokio::sync::mpsc::channel(64);
+        let sid = SessionId(1);
+        let addr: std::net::SocketAddr = "127.0.0.1:0".parse().expect("valid socket addr");
+        let player_serial = 0x0000_0101;
+        let player = world
+            .spawn((
+                Player::new("acc_looter", "Looter", player_serial),
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                SessionLink {
+                    session_id: sid,
+                    player_serial,
+                    persistent_entity_id: 1,
+                },
+            ))
+            .id();
+        {
+            let mut bridge = world.resource_mut::<EcsNetworkBridge>();
+            bridge.register_session(sid, addr, tx);
+            bridge.bind_player_entity(
+                sid,
+                player,
+                "acc_looter".to_string(),
+                "Looter".to_string(),
+                player_serial,
+                1,
+            );
+        }
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(player, player_serial);
+
+        // 1. 死亡玩家：雙擊其血條應開啟屍體容器而非 OpenPaperdoll
+        let dead_player_serial = 0x0000_0102;
+        let dead_player = world
+            .spawn((
+                Player::new("acc_fallen", "FallenHero", dead_player_serial),
+                Transform::new(Vec3::new(101.0, 100.0, 0.0), 0, 0),
+                CombatStats {
+                    hit_points: 0,
+                    max_hit_points: 100,
+                    ..CombatStats::default()
+                },
+                crate::core::ecs::systems::healer::GhostState,
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(dead_player, dead_player_serial);
+
+        let player_corpse_serial = 0x4000_0201;
+        let player_corpse = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_CORPSE,
+                    ..Item::default()
+                },
+                Container::default(),
+                Corpse {
+                    owner: dead_player,
+                    owner_serial: Some(dead_player_serial),
+                    monster_type: "FallenHero".to_string(),
+                    created_at: Instant::now(),
+                    decay_seconds: 300.0,
+                    looted: false,
+                    carved: false,
+                },
+                Transform::new(Vec3::new(101.0, 100.0, 0.0), 0, 0),
+                ItemLocation::Ground,
+                NetworkSerial::new(player_corpse_serial),
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(player_corpse, player_corpse_serial);
+
+        handle_use_item(
+            &mut world,
+            sid,
+            player_serial,
+            dead_player_serial | 0x8000_0000,
+        );
+        let mut pkts = Vec::new();
+        while let Ok(ev) = rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(p) = ev {
+                pkts.push(p);
+            }
+        }
+        assert!(
+            pkts.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerOpen { serial, gump_id }
+                    if *serial == player_corpse_serial && *gump_id == CORPSE_GUMP_ID
+            )),
+            "雙擊已死亡玩家血條應開啟屍體容器 (0x24 gump=0x09)"
+        );
+        assert!(
+            !pkts.iter().any(|p| matches!(p, UoPacket::OpenPaperdoll { .. })),
+            "雙擊已死亡玩家血條不應再開啟紙娃娃"
+        );
+
+        // 2. 已死亡且實體已被移除的怪物：透過 owner_serial 找到屍體並遵循距離檢查
+        let dead_monster_serial = 0x0000_0301;
+        let monster_corpse_serial = 0x4000_0302;
+        let monster_corpse = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_CORPSE,
+                    ..Item::default()
+                },
+                Container::default(),
+                Corpse {
+                    owner: Entity::PLACEHOLDER,
+                    owner_serial: Some(dead_monster_serial),
+                    monster_type: "Orc".to_string(),
+                    created_at: Instant::now(),
+                    decay_seconds: 300.0,
+                    looted: false,
+                    carved: false,
+                },
+                Transform::new(Vec3::new(110.0, 100.0, 0.0), 0, 0),
+                ItemLocation::Ground,
+                NetworkSerial::new(monster_corpse_serial),
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(monster_corpse, monster_corpse_serial);
+
+        // 距離過遠（10 格）：應回傳 LiftReject::OUT_OF_RANGE
+        handle_use_item(
+            &mut world,
+            sid,
+            player_serial,
+            dead_monster_serial | 0x8000_0000,
+        );
+        let mut far_pkts = Vec::new();
+        while let Ok(ev) = rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(p) = ev {
+                far_pkts.push(p);
+            }
+        }
+        assert!(
+            far_pkts.iter().any(|p| matches!(
+                p,
+                UoPacket::LiftReject { reason } if *reason == reject::OUT_OF_RANGE
+            )),
+            "超出距離雙擊死亡怪物血條應回傳 OUT_OF_RANGE"
+        );
+
+        // 移近至 1 格內：應開啟屍體容器
+        world
+            .entity_mut(monster_corpse)
+            .insert(Transform::new(Vec3::new(101.0, 100.0, 0.0), 0, 0));
+        handle_use_item(
+            &mut world,
+            sid,
+            player_serial,
+            dead_monster_serial | 0x8000_0000,
+        );
+        let mut near_pkts = Vec::new();
+        while let Ok(ev) = rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(p) = ev {
+                near_pkts.push(p);
+            }
+        }
+        assert!(
+            near_pkts.iter().any(|p| matches!(
+                p,
+                UoPacket::ContainerOpen { serial, gump_id }
+                    if *serial == monster_corpse_serial && *gump_id == CORPSE_GUMP_ID
+            )),
+            "近距離雙擊已死亡怪物血條應開啟其屍體容器"
+        );
+    }
+
+    fn setup_06_diag_world() -> (
+        World,
+        tokio::sync::mpsc::Receiver<EcsToNetEvent>,
+        SessionId,
+        Entity,
+        u32,
+    ) {
+        let mut world = World::new();
+        world.init_resource::<Messages<EntityDiedEvent>>();
+        let (_net_tx, bridge) = crate::core::network_bridge::create_network_bridge(64, 64);
+        world.insert_resource(bridge);
+        world.insert_resource(EntityMappingManager::new());
+
+        let (tx, rx) = tokio::sync::mpsc::channel(64);
+        let sid = SessionId(1);
+        let addr: std::net::SocketAddr = "127.0.0.1:0".parse().expect("valid socket addr");
+        let player_serial = 0x0000_0701;
+        let player = world
+            .spawn((
+                Player::new("acc_diag", "DiagLooter", player_serial),
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                SessionLink {
+                    session_id: sid,
+                    player_serial,
+                    persistent_entity_id: 1,
+                },
+            ))
+            .id();
+        {
+            let mut bridge = world.resource_mut::<EcsNetworkBridge>();
+            bridge.register_session(sid, addr, tx);
+            bridge.bind_player_entity(
+                sid,
+                player,
+                "acc_diag".to_string(),
+                "DiagLooter".to_string(),
+                player_serial,
+                1,
+            );
+        }
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(player, player_serial);
+        (world, rx, sid, player, player_serial)
+    }
+
+    fn drain_send_packets(rx: &mut tokio::sync::mpsc::Receiver<EcsToNetEvent>) -> Vec<UoPacket> {
+        let mut pkts = Vec::new();
+        while let Ok(ev) = rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(p) = ev {
+                pkts.push(p);
+            }
+        }
+        pkts
+    }
+
+    #[test]
+    fn test_06_ingress_live_corpse_item_serial() {
+        let (mut world, mut rx, sid, _player, player_serial) = setup_06_diag_world();
+
+        let corpse_serial = 0x4000_0710;
+        let corpse = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_CORPSE,
+                    ..Item::default()
+                },
+                Container::default(),
+                Corpse {
+                    owner: Entity::PLACEHOLDER,
+                    owner_serial: Some(0x0000_0799),
+                    monster_type: "Orc".to_string(),
+                    created_at: Instant::now(),
+                    decay_seconds: 300.0,
+                    looted: false,
+                    carved: false,
+                },
+                Transform::new(Vec3::new(101.0, 100.0, 0.0), 0, 0),
+                ItemLocation::Ground,
+                NetworkSerial::new(corpse_serial),
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(corpse, corpse_serial);
+
+        // (a-1) 距離內雙擊存活 corpse 物品 serial → 應命中 corpse-container 並下發 0x24
+        handle_use_item(&mut world, sid, player_serial, corpse_serial);
+        let near_pkts = drain_send_packets(&mut rx);
+        let near_opened = near_pkts.iter().any(|p| {
+            matches!(
+                p,
+                UoPacket::ContainerOpen { serial, gump_id }
+                    if *serial == corpse_serial && *gump_id == CORPSE_GUMP_ID
+            )
+        });
+        println!(
+            "[test_06_ingress_live_corpse_item_serial] near: branch=corpse-container opened={near_opened}"
+        );
+        assert!(near_opened, "近距離雙擊存活屍體物品應開啟 0x24 CORPSE_GUMP_ID");
+
+        // (a-2) 距離外（> ITEM_REACH）雙擊同一 corpse serial → 被 can_reach_item 擋下並發 LiftReject::OUT_OF_RANGE
+        world
+            .entity_mut(corpse)
+            .insert(Transform::new(Vec3::new(110.0, 100.0, 0.0), 0, 0));
+        handle_use_item(&mut world, sid, player_serial, corpse_serial);
+        let far_pkts = drain_send_packets(&mut rx);
+        let far_opened = far_pkts
+            .iter()
+            .any(|p| matches!(p, UoPacket::ContainerOpen { .. }));
+        let far_rejected = far_pkts.iter().any(|p| {
+            matches!(
+                p,
+                UoPacket::LiftReject { reason } if *reason == reject::OUT_OF_RANGE
+            )
+        });
+        println!(
+            "[test_06_ingress_live_corpse_item_serial] far: branch=drop(item-out-of-range) opened={far_opened} rejected={far_rejected}"
+        );
+        assert!(!far_opened && far_rejected);
+    }
+
+    #[test]
+    fn test_06_ingress_despawned_dead_mobile_serial() {
+        let (mut world, mut rx, sid, player, player_serial) = setup_06_diag_world();
+
+        let monster_serial = 0x0000_0720;
+        let monster = world
+            .spawn((
+                Transform::new(Vec3::new(101.0, 100.0, 0.0), 0, 2),
+                CombatStats {
+                    hit_points: 0,
+                    max_hit_points: 50,
+                    ..CombatStats::default()
+                },
+                UoAppearance {
+                    body_type: 0x0011,
+                    hue: 0,
+                    status_flags: 0,
+                    notoriety: 0x03,
+                },
+                Mobile::default(),
+                Tag::new("Orc"),
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(monster, monster_serial);
+
+        world
+            .resource_mut::<Messages<EntityDiedEvent>>()
+            .write(EntityDiedEvent {
+                entity: monster,
+                killer: Some(player),
+                timestamp: Instant::now(),
+            });
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems((corpse_death_system, apply_corpse_loot_system).chain());
+        schedule.run(&mut world);
+
+        let death_pkts = drain_send_packets(&mut rx);
+        let death_sent_open_container = death_pkts
+            .iter()
+            .any(|p| matches!(p, UoPacket::ContainerOpen { .. }));
+        let corpse_serial = death_pkts
+            .iter()
+            .find_map(|p| match p {
+                UoPacket::WorldItem {
+                    serial, item_id, ..
+                } if *item_id == ITEM_ID_CORPSE => Some(*serial),
+                _ => None,
+            })
+            .expect("死亡應生成 0x2006 屍體 WorldItem");
+
+        // 確認死亡後 mobile 已被 unregister & despawn
+        assert!(
+            world
+                .resource::<EntityMappingManager>()
+                .get_entity(monster_serial)
+                .is_none(),
+            "corpse_death_system 後 monster_serial 應已從 EntityMappingManager 移除"
+        );
+        assert!(
+            !death_sent_open_container,
+            "死亡當下不應自動發送 0x24 ContainerOpen"
+        );
+
+        // (b) 雙擊已 despawn/unregister 的死亡 mobile serial（帶 0x8000_0000）
+        handle_use_item(&mut world, sid, player_serial, monster_serial | 0x8000_0000);
+        let bar_pkts = drain_send_packets(&mut rx);
+        let opened = bar_pkts.iter().any(|p| {
+            matches!(
+                p,
+                UoPacket::ContainerOpen { serial, gump_id }
+                    if *serial == corpse_serial && *gump_id == CORPSE_GUMP_ID
+            )
+        });
+        println!(
+            "[test_06_ingress_despawned_dead_mobile_serial] branch=corpse-container(unmapped-fallback) opened={opened} death_sent_0x24={death_sent_open_container}"
+        );
+        assert!(
+            opened,
+            "即使 mobile 已 despawn/unregister，伺服器端 find_corpse_for_owner 仍應兜底開櫃"
+        );
+    }
+
+    #[test]
+    fn test_06_ingress_brand_new_death_before_despawn() {
+        let (mut world, mut rx, sid, _player, player_serial) = setup_06_diag_world();
+
+        // (c) 死亡瞬間（hp == 0、mapping 仍在、尚未 despawn），且屍體已存在
+        let monster_serial = 0x0000_0730;
+        let monster = world
+            .spawn((
+                Transform::new(Vec3::new(101.0, 100.0, 0.0), 0, 2),
+                CombatStats {
+                    hit_points: 0,
+                    max_hit_points: 50,
+                    ..CombatStats::default()
+                },
+                UoAppearance {
+                    body_type: 0x0011,
+                    hue: 0,
+                    status_flags: 0,
+                    notoriety: 0x03,
+                },
+                Mobile::default(),
+                Tag::new("Orc"),
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(monster, monster_serial);
+
+        let corpse_serial = 0x4000_0731;
+        let corpse = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_CORPSE,
+                    ..Item::default()
+                },
+                Container::default(),
+                Corpse {
+                    owner: monster,
+                    owner_serial: Some(monster_serial),
+                    monster_type: "Orc".to_string(),
+                    created_at: Instant::now(),
+                    decay_seconds: 300.0,
+                    looted: false,
+                    carved: false,
+                },
+                Transform::new(Vec3::new(101.0, 100.0, 0.0), 0, 0),
+                ItemLocation::Ground,
+                NetworkSerial::new(corpse_serial),
+            ))
+            .id();
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(corpse, corpse_serial);
+
+        handle_use_item(&mut world, sid, player_serial, monster_serial | 0x8000_0000);
+        let pkts = drain_send_packets(&mut rx);
+        let opened = pkts.iter().any(|p| {
+            matches!(
+                p,
+                UoPacket::ContainerOpen { serial, gump_id }
+                    if *serial == corpse_serial && *gump_id == CORPSE_GUMP_ID
+            )
+        });
+        println!(
+            "[test_06_ingress_brand_new_death_before_despawn] branch=corpse-container(dead-mobile-before-despawn) opened={opened}"
+        );
+        assert!(opened, "死亡瞬間 despawn 前雙擊 mobile serial 應開啟屍體容器");
     }
 }
