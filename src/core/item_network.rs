@@ -1485,6 +1485,13 @@ fn tiledata_item_display_name_with_assets(
     String::new()
 }
 
+/// 自全域 `script_assets()` 的 TileData 名稱表查詢 `item_id` 並淨化顯示名稱；
+/// 無有效名稱或未載入資源時回傳空字串 `""`。
+pub fn tiledata_item_display_name(item_id: u16) -> String {
+    let assets = crate::core::asset_manager::script_assets();
+    tiledata_item_display_name_with_assets(assets.as_deref(), item_id)
+}
+
 fn vendor_item_display_name_for_entity_with_assets(
     world: &World,
     assets: Option<&crate::core::asset_manager::AssetManager>,
@@ -17773,6 +17780,35 @@ mod starter_kit_tests {
                 assert!(!items[0].desc.contains('%'));
             }
             other => panic!("預期 OpenBuyWindow，實際={other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_tiledata_item_display_name_resolves_apple_not_synthetic() {
+        use crate::core::asset_manager::{AssetManager, TileDataTable};
+
+        const LAND_SEC: usize = (16_384 / 32) * (4 + 32 * 30);
+        const ITEM_GRP: usize = 4 + 32 * 41;
+        let mut raw = vec![0u8; LAND_SEC + (65_536 / 32) * ITEM_GRP];
+        let apple_id: usize = 0x09D0;
+        let off = LAND_SEC + (apple_id / 32) * ITEM_GRP + 4 + (apple_id % 32) * 41;
+        let name = b"apple%s%\0";
+        raw[off + 21..off + 21 + name.len()].copy_from_slice(name);
+        let table = TileDataTable::from_raw_bytes(&raw).expect("parse synthetic tiledata");
+        let assets = AssetManager::from_tile_data_for_test(table);
+
+        let resolved = tiledata_item_display_name_with_assets(Some(&assets), 0x09D0);
+        assert_eq!(resolved, "apple");
+        assert_ne!(resolved, "item_2512");
+        assert_ne!(resolved, "Item_2512");
+
+        let global_resolved = tiledata_item_display_name(0x09D0);
+        assert_ne!(global_resolved, "item_2512");
+        assert_ne!(global_resolved, "Item_2512");
+        if crate::core::asset_manager::script_assets().is_some() {
+            assert!(!global_resolved.is_empty());
+        } else {
+            assert!(global_resolved.is_empty());
         }
     }
 }
