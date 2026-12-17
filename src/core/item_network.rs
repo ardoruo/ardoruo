@@ -224,6 +224,7 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         | 0x1401
         | 0x0F5E..=0x0F60
         | 0x0F5C
+        // 0x0F5D = Mace（對照 ServUO Mace.cs Flipable(0xF5C,0x0F5D)），單手，保留 ONE_HANDED
         | 0x0F5D
         | 0x0F43
         // [待確認規格] 0x13B9 (Viking Sword) 與 0x13FF (Katana)：種子清單列雙手劍族，
@@ -254,6 +255,7 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         | 0x0F62
         | 0x0F63
         | 0x0F44
+        // 0x1402/0x1403 = Short Spear（對照 ServUO ShortSpear.cs Flipable(0x1403,0x1402)），雙手 Fencing，保留 TWO_HANDED
         | 0x1402
         | 0x1403
         | 0x143E
@@ -267,8 +269,8 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         | 0x1439
         | 0x1442
         | 0x1443
-        // [待確認規格] 0x13AF：種子清單列短劍 ONE_HANDED，但本庫 combat.rs 無明確定義
-        // （經典 UO 0x13AF/0x13B0 為 War Axe），無把握故保留現值 TWO_HANDED。
+        // 0x13AF/0x13B0 = War Axe（對照 ServUO WarAxe.cs Flipable(0x13B0,0x13AF)），
+        // 雙手 Two-Handed Fighting，保留 TWO_HANDED
         | 0x13AF
         | 0x13B0
         | 0x13B4
@@ -17713,6 +17715,22 @@ mod tests {
                 "0x{one_handed_id:04X} 應映射為 ONE_HANDED"
             );
         }
+    }
+
+    #[test]
+    fn test_infer_equip_layer_r17_confirmed_ids() {
+        for two_handed_id in [0x13AF, 0x13B0, 0x1402, 0x1403] {
+            assert_eq!(
+                infer_equip_layer(two_handed_id),
+                Some(layer::TWO_HANDED),
+                "0x{two_handed_id:04X} 應映射為 TWO_HANDED"
+            );
+        }
+        assert_eq!(
+            infer_equip_layer(0x0F5D),
+            Some(layer::ONE_HANDED),
+            "0x0F5D 應映射為 ONE_HANDED"
+        );
     }
 
     #[test]
