@@ -3831,42 +3831,271 @@ fn can_reach_item(world: &World, player: Entity, item: Entity) -> bool {
 }
 
 /// 依怪物／動物類型與 `Body ID` 生成分級戰利品清單 `(item_id, amount)`。
-/// 同時支援中英文名稱關鍵字與 UO `Body ID` 判定，絕不 panic。
-pub fn roll_creature_loot(creature_name: &str, body_id: u16) -> Vec<(u16, u16)> {
-    const ITEM_ID_RAW_MEAT: u16 = 0x09F1;
-    const ITEM_ID_HIDES: u16 = 0x1079;
-    const ITEM_ID_FEATHER: u16 = 0x1BD1;
-    const ITEM_ID_WOOL: u16 = 0x0DF8;
-    const ITEM_ID_BONE: u16 = 0x0F7E;
-    const ITEM_ID_SPIDER_SILK: u16 = 0x0F8D;
-    const ITEM_ID_HEAL_POTION: u16 = 0x0F0C;
-    const ITEM_ID_REAGENT_BP: u16 = 0x0F7A;
-    const ITEM_ID_SCROLL: u16 = 0x1F2D;
-    const ITEM_ID_CLUB: u16 = 0x13B4;
-    const ITEM_ID_TORCH: u16 = 0x0F61;
+/// 同時支援中英文名稱關鍵字與 UO `Body ID` 判定，每次死亡使用執行緒區域 RNG 獨立抽選，絕不 panic。
+const ITEM_ID_RAW_MEAT: u16 = 0x09F1;
+const ITEM_ID_HIDES: u16 = 0x1079;
+const ITEM_ID_FEATHER: u16 = 0x1BD1;
+const ITEM_ID_WOOL: u16 = 0x0DF8;
+const ITEM_ID_BONE: u16 = 0x0F7E;
+const ITEM_ID_SPIDER_SILK: u16 = 0x0F8D;
+const ITEM_ID_HEAL_POTION: u16 = 0x0F0C;
+const ITEM_ID_REAGENT_BP: u16 = 0x0F7A;
+const ITEM_ID_SCROLL: u16 = 0x1F2D;
+const ITEM_ID_CLUB: u16 = 0x13B4;
+const ITEM_ID_LONGSWORD: u16 = 0x0F61;
+const ITEM_ID_HEAVY_ARMOR: u16 = 0x101C;
 
+/// ServUO 風格戰利品池項目（對應 `LootPackItem`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LootPackItem {
+    pub item_id: u16,
+    pub min: u16,
+    pub max: u16,
+}
+
+/// ServUO 風格戰利品條目（`chance` 以 10000 為分母；10000 表示必出）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LootPackEntry {
+    pub chance: u32,
+    pub items: &'static [LootPackItem],
+}
+
+/// 資料驅動戰利品包（對應 `Scripts/Misc/LootPack.cs`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LootPack {
+    pub entries: &'static [LootPackEntry],
+}
+
+pub const LOOT_PACK_POOR: LootPack = LootPack {
+    entries: &[
+        LootPackEntry {
+            chance: 10000,
+            items: &[LootPackItem { item_id: ITEM_ID_GOLD, min: 22, max: 40 }],
+        },
+        LootPackEntry {
+            chance: 5000,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_RAW_MEAT, min: 1, max: 3 },
+                LootPackItem { item_id: ITEM_ID_HIDES, min: 1, max: 3 },
+            ],
+        },
+        LootPackEntry {
+            chance: 3500,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_FEATHER, min: 3, max: 7 },
+                LootPackItem { item_id: ITEM_ID_WOOL, min: 1, max: 3 },
+            ],
+        },
+        LootPackEntry {
+            chance: 2500,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_BONE, min: 1, max: 2 },
+                LootPackItem { item_id: ITEM_ID_DAGGER, min: 1, max: 1 },
+            ],
+        },
+        LootPackEntry {
+            chance: 1500,
+            items: &[LootPackItem { item_id: ITEM_ID_HEAL_POTION, min: 1, max: 1 }],
+        },
+    ],
+};
+
+pub const LOOT_PACK_ANIMAL_POOR: LootPack = LootPack {
+    entries: &[
+        LootPackEntry {
+            chance: 10000,
+            items: &[LootPackItem { item_id: ITEM_ID_GOLD, min: 1, max: 9 }],
+        },
+        LootPackEntry {
+            chance: 7500,
+            items: &[LootPackItem { item_id: ITEM_ID_RAW_MEAT, min: 1, max: 3 }],
+        },
+        LootPackEntry {
+            chance: 6000,
+            items: &[LootPackItem { item_id: ITEM_ID_HIDES, min: 1, max: 4 }],
+        },
+        LootPackEntry {
+            chance: 3500,
+            items: &[LootPackItem { item_id: ITEM_ID_FEATHER, min: 3, max: 7 }],
+        },
+        LootPackEntry {
+            chance: 3500,
+            items: &[LootPackItem { item_id: ITEM_ID_WOOL, min: 1, max: 3 }],
+        },
+    ],
+};
+
+pub const LOOT_PACK_MEAGER: LootPack = LootPack {
+    entries: &[
+        LootPackEntry {
+            chance: 10000,
+            items: &[LootPackItem { item_id: ITEM_ID_GOLD, min: 44, max: 80 }],
+        },
+        LootPackEntry {
+            chance: 6000,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_LONGSWORD, min: 1, max: 2 },
+                LootPackItem { item_id: ITEM_ID_DAGGER, min: 1, max: 1 },
+            ],
+        },
+        LootPackEntry {
+            chance: 5000,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_BONE, min: 1, max: 3 },
+                LootPackItem { item_id: ITEM_ID_SPIDER_SILK, min: 2, max: 5 },
+            ],
+        },
+        LootPackEntry {
+            chance: 3500,
+            items: &[LootPackItem { item_id: ITEM_ID_HEAL_POTION, min: 1, max: 1 }],
+        },
+        LootPackEntry {
+            chance: 2000,
+            items: &[LootPackItem { item_id: ITEM_ID_REAGENT_BP, min: 1, max: 3 }],
+        },
+    ],
+};
+
+pub const LOOT_PACK_AVERAGE: LootPack = LootPack {
+    entries: &[
+        LootPackEntry {
+            chance: 10000,
+            items: &[LootPackItem { item_id: ITEM_ID_GOLD, min: 108, max: 180 }],
+        },
+        LootPackEntry {
+            chance: 6500,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_CLUB, min: 1, max: 1 },
+                LootPackItem { item_id: ITEM_ID_DAGGER, min: 1, max: 1 },
+                LootPackItem { item_id: ITEM_ID_LONGSWORD, min: 1, max: 1 },
+            ],
+        },
+        LootPackEntry {
+            chance: 5500,
+            items: &[LootPackItem { item_id: ITEM_ID_HEAL_POTION, min: 1, max: 2 }],
+        },
+        LootPackEntry {
+            chance: 3500,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_REAGENT_BP, min: 2, max: 4 },
+                LootPackItem { item_id: ITEM_ID_SCROLL, min: 1, max: 1 },
+            ],
+        },
+        LootPackEntry {
+            chance: 2000,
+            items: &[LootPackItem { item_id: ITEM_ID_BONE, min: 1, max: 3 }],
+        },
+    ],
+};
+
+pub const LOOT_PACK_RICH: LootPack = LootPack {
+    entries: &[
+        LootPackEntry {
+            chance: 10000,
+            items: &[LootPackItem { item_id: ITEM_ID_GOLD, min: 403, max: 700 }],
+        },
+        LootPackEntry {
+            chance: 7500,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_SCROLL, min: 1, max: 2 },
+                LootPackItem { item_id: ITEM_ID_REAGENT_BP, min: 2, max: 5 },
+            ],
+        },
+        LootPackEntry {
+            chance: 6000,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_HEAVY_ARMOR, min: 1, max: 1 },
+                LootPackItem { item_id: ITEM_ID_LONGSWORD, min: 1, max: 1 },
+            ],
+        },
+        LootPackEntry {
+            chance: 4500,
+            items: &[LootPackItem { item_id: ITEM_ID_HEAL_POTION, min: 1, max: 3 }],
+        },
+        LootPackEntry {
+            chance: 3000,
+            items: &[LootPackItem { item_id: ITEM_ID_BONE, min: 1, max: 3 }],
+        },
+    ],
+};
+
+pub const LOOT_PACK_ULTRA_RICH: LootPack = LootPack {
+    entries: &[
+        LootPackEntry {
+            chance: 10000,
+            items: &[LootPackItem { item_id: ITEM_ID_GOLD, min: 606, max: 1200 }],
+        },
+        LootPackEntry {
+            chance: 7500,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_HEAVY_ARMOR, min: 1, max: 2 },
+                LootPackItem { item_id: ITEM_ID_LONGSWORD, min: 1, max: 2 },
+            ],
+        },
+        LootPackEntry {
+            chance: 7000,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_RAW_MEAT, min: 2, max: 6 },
+                LootPackItem { item_id: ITEM_ID_HIDES, min: 2, max: 6 },
+            ],
+        },
+        LootPackEntry {
+            chance: 6000,
+            items: &[LootPackItem { item_id: ITEM_ID_HEAL_POTION, min: 1, max: 3 }],
+        },
+        LootPackEntry {
+            chance: 5000,
+            items: &[
+                LootPackItem { item_id: ITEM_ID_SCROLL, min: 1, max: 3 },
+                LootPackItem { item_id: ITEM_ID_REAGENT_BP, min: 3, max: 6 },
+            ],
+        },
+    ],
+};
+
+/// 兩段式戰利品抽取：逐 entry 判定 `chance / 10000` 門檻，過檻後自 `items` 隨機擇一並合併同 `item_id` 數量。
+pub fn roll_loot_pack(pack: &LootPack, rng: &mut impl rand::Rng) -> Vec<(u16, u16)> {
+    use rand::seq::SliceRandom;
+
+    let mut drops: Vec<(u16, u16)> = Vec::new();
+    for entry in pack.entries {
+        if entry.items.is_empty() || entry.chance == 0 {
+            continue;
+        }
+        if rng.gen_range(0..10000u32) < entry.chance {
+            if let Some(picked) = entry.items.choose(rng) {
+                let lo = picked.min.min(picked.max);
+                let hi = picked.min.max(picked.max);
+                let amount = if lo == hi { lo } else { rng.gen_range(lo..=hi) };
+                if amount == 0 {
+                    continue;
+                }
+                if let Some((_, total)) = drops.iter_mut().find(|(id, _)| *id == picked.item_id) {
+                    *total = total.saturating_add(amount);
+                } else {
+                    drops.push((picked.item_id, amount));
+                }
+            }
+        }
+    }
+    drops
+}
+
+/// 依怪物名稱關鍵字與 `body_id` 選擇對應的 ServUO [`LootPack`]。
+pub fn select_loot_pack(creature_name: &str, body_id: u16) -> &'static LootPack {
     let t = creature_name.to_lowercase();
 
     // 1. 怪物／Boss 類別優先匹配
     if t.contains("dragon")
         || t.contains("drake")
+        || t.contains("boss")
         || t.contains("龍")
         || matches!(body_id, 0x000C | 0x003B..=0x003D | 0x006A)
     {
-        return vec![
-            (ITEM_ID_GOLD, 80),
-            (ITEM_ID_RAW_MEAT, 4),
-            (ITEM_ID_HIDES, 4),
-            (ITEM_ID_HEAL_POTION, 2),
-        ];
+        return &LOOT_PACK_ULTRA_RICH;
     }
     if t.contains("lich") || t.contains("巫妖") || matches!(body_id, 0x0018 | 0x004E | 0x004F) {
-        return vec![
-            (ITEM_ID_GOLD, 40),
-            (ITEM_ID_SCROLL, 1),
-            (ITEM_ID_REAGENT_BP, 3),
-            (ITEM_ID_BONE, 2),
-        ];
+        return &LOOT_PACK_RICH;
     }
     if t.contains("ogre")
         || t.contains("ettin")
@@ -3876,21 +4105,13 @@ pub fn roll_creature_loot(creature_name: &str, body_id: u16) -> Vec<(u16, u16)> 
         || t.contains("巨魔")
         || matches!(body_id, 0x0001 | 0x0002 | 0x0035..=0x0037)
     {
-        return vec![
-            (ITEM_ID_GOLD, 25),
-            (ITEM_ID_CLUB, 1),
-            (ITEM_ID_HEAL_POTION, 1),
-        ];
+        return &LOOT_PACK_AVERAGE;
     }
     if t.contains("orc")
         || t.contains("獸人")
         || matches!(body_id, 0x0007 | 0x0011 | 0x0029 | 0x008C | 0x00BD)
     {
-        return vec![
-            (ITEM_ID_GOLD, 15),
-            (ITEM_ID_DAGGER, 1),
-            (ITEM_ID_HEAL_POTION, 1),
-        ];
+        return &LOOT_PACK_AVERAGE;
     }
     if t.contains("skeleton")
         || t.contains("zombie")
@@ -3898,41 +4119,35 @@ pub fn roll_creature_loot(creature_name: &str, body_id: u16) -> Vec<(u16, u16)> 
         || t.contains("殭屍")
         || matches!(body_id, 0x0003 | 0x0032 | 0x0038 | 0x0039 | 0x0093)
     {
-        return vec![(ITEM_ID_GOLD, 10), (ITEM_ID_BONE, 2), (ITEM_ID_TORCH, 1)];
+        return &LOOT_PACK_MEAGER;
     }
     if t.contains("spider") || t.contains("蜘蛛") || matches!(body_id, 0x0014 | 0x001C | 0x00AD) {
-        return vec![(ITEM_ID_GOLD, 10), (ITEM_ID_SPIDER_SILK, 3)];
+        return &LOOT_PACK_MEAGER;
     }
 
-    // 2. 動物類：生肉、獸皮、羽毛、羊毛與少量基礎掉落
-    if t.contains("rat") || t.contains("鼠") || matches!(body_id, 0x00EE | 0x00D7) {
-        return vec![(ITEM_ID_RAW_MEAT, 1), (ITEM_ID_GOLD, 3)];
-    }
-    if t.contains("alligator") || t.contains("鱷魚") || matches!(body_id, 0x00CA) {
-        return vec![(ITEM_ID_RAW_MEAT, 2), (ITEM_ID_HIDES, 3), (ITEM_ID_GOLD, 6)];
-    }
-    if t.contains("deer")
+    // 2. 動物類：生肉、獸皮、羽毛、羊毛與小額金幣
+    if t.contains("rat")
+        || t.contains("鼠")
+        || matches!(body_id, 0x00EE | 0x00D7)
+        || t.contains("alligator")
+        || t.contains("鱷魚")
+        || matches!(body_id, 0x00CA)
+        || t.contains("deer")
         || t.contains("hind")
         || t.contains("hart")
         || t.contains("鹿")
         || matches!(body_id, 0x00EA | 0x00ED)
-    {
-        return vec![(ITEM_ID_RAW_MEAT, 2), (ITEM_ID_HIDES, 2)];
-    }
-    if t.contains("sheep") || t.contains("羊") || matches!(body_id, 0x00CF | 0x00DF) {
-        return vec![(ITEM_ID_RAW_MEAT, 2), (ITEM_ID_WOOL, 2)];
-    }
-    if t.contains("bird")
+        || t.contains("sheep")
+        || t.contains("羊")
+        || matches!(body_id, 0x00CF | 0x00DF)
+        || t.contains("bird")
         || t.contains("eagle")
         || t.contains("chicken")
         || t.contains("鳥")
         || t.contains("鷹")
         || t.contains("雞")
         || matches!(body_id, 0x0005 | 0x0006 | 0x00D0)
-    {
-        return vec![(ITEM_ID_RAW_MEAT, 1), (ITEM_ID_FEATHER, 5)];
-    }
-    if t.contains("wolf")
+        || t.contains("wolf")
         || t.contains("bear")
         || t.contains("boar")
         || t.contains("pig")
@@ -3949,15 +4164,16 @@ pub fn roll_creature_loot(creature_name: &str, body_id: u16) -> Vec<(u16, u16)> 
             0x0017 | 0x0019 | 0x001B | 0x00A7 | 0x00CB | 0x00D3 | 0x00D4 | 0x00D6 | 0x00D9 | 0x00E1
         )
     {
-        return vec![(ITEM_ID_RAW_MEAT, 2), (ITEM_ID_HIDES, 2), (ITEM_ID_GOLD, 4)];
+        return &LOOT_PACK_ANIMAL_POOR;
     }
 
-    // 3. 通用／人形 NPC 預設掉落
-    if t.contains("generic") || t.is_empty() {
-        vec![(ITEM_ID_GOLD, 5)]
-    } else {
-        vec![(ITEM_ID_GOLD, 8)]
-    }
+    // 3. 通用／未知／人形 NPC 預設（MEAGER）
+    &LOOT_PACK_MEAGER
+}
+
+pub fn roll_creature_loot(creature_name: &str, body_id: u16) -> Vec<(u16, u16)> {
+    let mut rng = rand::thread_rng();
+    roll_loot_pack(select_loot_pack(creature_name, body_id), &mut rng)
 }
 
 /// 分級戰利品生成（與 `scripts/npcs/loot_tables.rhai` 的 `roll_monster_loot` 保持同義）。
@@ -3981,7 +4197,7 @@ fn loot_item_name(item_id: u16) -> String {
         0x0F7A => "黑珍珠".to_string(),
         0x1F2D => "魔法捲軸".to_string(),
         0x13B4 => "木棒".to_string(),
-        0x0F61 => "火把".to_string(),
+        0x0F60 | 0x0F61 => "長劍".to_string(),
         _ => format!("物品(0x{:04X})", item_id),
     }
 }
@@ -9881,6 +10097,103 @@ mod tests {
         // 未知類型也應回傳少量金幣，絕不 panic。
         assert!(!roll_monster_loot("unknown_creature").is_empty());
         assert!(!roll_monster_loot("").is_empty());
+    }
+
+    #[test]
+    fn test_roll_creature_loot_varies_across_deaths() {
+        let mut results = std::collections::HashSet::new();
+        let mut gold_amounts = std::collections::HashSet::new();
+        for _ in 0..40 {
+            let drops = roll_creature_loot("bandit_npc", 0x0190);
+            assert!(!drops.is_empty());
+            if let Some((_, amount)) = drops.iter().find(|(id, _)| *id == ITEM_ID_GOLD) {
+                gold_amounts.insert(*amount);
+            }
+            results.insert(drops);
+        }
+        assert!(
+            gold_amounts.len() > 1,
+            "未知怪物重複死亡的金幣數量不應恆為固定值: {:?}",
+            gold_amounts
+        );
+        assert!(
+            results.len() > 1,
+            "未知怪物重複死亡的掉落集合應有隨機變化"
+        );
+    }
+
+    #[test]
+    fn test_loot_item_name_0x0f61_is_longsword() {
+        assert_eq!(loot_item_name(0x0F61), "長劍");
+        assert_ne!(loot_item_name(0x0F61), "火把");
+    }
+
+    #[test]
+    fn test_loot_pack_skeleton_pool_contains_longsword_0x0f61() {
+        let pack = select_loot_pack("skeleton", 0);
+        let has_longsword = pack
+            .entries
+            .iter()
+            .flat_map(|entry| entry.items.iter())
+            .any(|item| item.item_id == 0x0F61);
+        assert!(has_longsword, "skeleton 所選 LootPack 的物品池應包含長劍 0x0F61");
+    }
+
+    #[test]
+    fn test_roll_loot_pack_chance_bounds() {
+        let mut rng = rand::thread_rng();
+        let always_pack = LootPack {
+            entries: &[LootPackEntry {
+                chance: 10000,
+                items: &[LootPackItem {
+                    item_id: ITEM_ID_GOLD,
+                    min: 5,
+                    max: 5,
+                }],
+            }],
+        };
+        let never_pack = LootPack {
+            entries: &[LootPackEntry {
+                chance: 0,
+                items: &[LootPackItem {
+                    item_id: ITEM_ID_GOLD,
+                    min: 5,
+                    max: 5,
+                }],
+            }],
+        };
+
+        for _ in 0..200 {
+            let always_drops = roll_loot_pack(&always_pack, &mut rng);
+            assert_eq!(always_drops, vec![(ITEM_ID_GOLD, 5)]);
+
+            let never_drops = roll_loot_pack(&never_pack, &mut rng);
+            assert!(never_drops.is_empty());
+        }
+    }
+
+    #[test]
+    fn test_all_default_loot_packs_always_return_gold() {
+        let mut rng = rand::thread_rng();
+        let packs = [
+            &LOOT_PACK_POOR,
+            &LOOT_PACK_ANIMAL_POOR,
+            &LOOT_PACK_MEAGER,
+            &LOOT_PACK_AVERAGE,
+            &LOOT_PACK_RICH,
+            &LOOT_PACK_ULTRA_RICH,
+        ];
+        for pack in packs {
+            for _ in 0..30 {
+                let drops = roll_loot_pack(pack, &mut rng);
+                assert!(!drops.is_empty(), "LootPack 抽取結果不應為空");
+                assert!(
+                    drops.iter().any(|(id, amount)| *id == ITEM_ID_GOLD && *amount > 0),
+                    "LootPack 抽取結果應必含金幣: {:?}",
+                    drops
+                );
+            }
+        }
     }
 
     #[test]

@@ -1,33 +1,45 @@
 // scripts/npcs/loot_tables.rhai
-// [W-22] 分級戰利品生成腳本。與 Rust 端 `item_network::roll_monster_loot` 保持語義同步。
-// 供 Rhai 腳本層呼叫；怪物死亡流程於 Rust 端直接調用 `roll_monster_loot`，
-// 本腳本同樣可供腳本驅動的掉落場景使用。異常或缺參一律回傳預設少量金幣，
-// 絕不 panic。
+// [W-22] ServUO LootPack 對齊戰利品表鏡像（對應 Rust 端 `item_network::LOOT_PACK_*` 與 `roll_creature_loot`）。
+// Rhai 層無 RNG，依怪物類別對應之 LootPack 回傳代表掉落清單與金幣範圍註解。
+// 異常或缺參一律安全回傳 MEAGER 代表少量金幣，絕不 panic；本檔供腳本層查詢／鏡像，請勿刪除。
 
-/// 分級戰利品生成：回傳 `[[item_id, amount], ...]`。
-/// `corpse_id` 為屍體實體序號（此版本僅用於日誌/未來擴展，不影響掉落表）；
-/// `monster_type` 為怪物類型關鍵字（例如 "orc"、"skeleton"、"dragon"、"beast"）。
+/// 依怪物類型回傳代表戰利品清單 `[[item_id, amount], ...]`（與 Rust `LootPack` 模型對齊）。
+/// `corpse_id` 為屍體實體序號（僅供擴展，不影響掉落表）；
+/// `monster_type` 為怪物類型關鍵字（例如 "dragon"、"lich"、"ogre"、"orc"、"skeleton"、"spider"、"beast"）。
 fn roll_monster_loot(corpse_id, monster_type) {
-    // 缺參或非字串：安全回傳少量金幣，不 panic。
+    // 缺參或非字串：安全回傳 MEAGER 代表金幣，不 panic。
     if !is_string(monster_type) {
-        return [[0x0EED, 3]];
+        return [[0x0EED, 44]]; // MEAGER: 金幣 44..=80 (4d10+40)
     }
     let t = to_lower(monster_type);
-    if contains(t, "orc") {
-        return [[0x0EED, 12], [0x0F52, 1]];
+    if contains(t, "dragon") || contains(t, "drake") || contains(t, "boss") {
+        // ULTRA_RICH: 金幣 606..=1200 (6d100+600)；重裝(0x101C)/長劍(0x0F61)/生肉/獸皮/治療藥水/捲軸
+        return [[0x0EED, 606], [0x101C, 1], [0x09F1, 2], [0x0F0C, 1]];
     }
-    if contains(t, "skeleton") {
-        return [[0x0EED, 6], [0x0F61, 2]];
+    if contains(t, "lich") {
+        // RICH: 金幣 403..=700 (3d100+400)；魔法捲軸(0x1F2D)/黑珍珠(0x0F7A)/骨頭(0x0F7E)
+        return [[0x0EED, 403], [0x1F2D, 1], [0x0F7A, 2], [0x0F7E, 1]];
     }
-    if contains(t, "dragon") {
-        return [[0x0EED, 80], [0x101C, 1]];
+    if contains(t, "ogre") || contains(t, "ettin") || contains(t, "troll") || contains(t, "orc") {
+        // AVERAGE: 金幣 108..=180 (8d10+100)；木棒(0x13B4)/匕首(0x0F52)/治療藥水(0x0F0C)
+        return [[0x0EED, 108], [0x13B4, 1], [0x0F52, 1], [0x0F0C, 1]];
     }
-    if contains(t, "beast") || contains(t, "animal") {
-        return [[0x0EED, 4], [0x1083, 2]];
+    if contains(t, "skeleton") || contains(t, "zombie") {
+        // MEAGER: 金幣 44..=80 (4d10+40)；必含長劍(0x0F61)與骨頭(0x0F7E)池
+        return [[0x0EED, 44], [0x0F61, 1], [0x0F7E, 1]];
+    }
+    if contains(t, "spider") {
+        // MEAGER: 金幣 44..=80 (4d10+40)；含蜘蛛絲(0x0F8D)池
+        return [[0x0EED, 44], [0x0F8D, 2]];
+    }
+    if contains(t, "beast") || contains(t, "animal") || contains(t, "rat") || contains(t, "deer") || contains(t, "sheep") || contains(t, "bird") || contains(t, "wolf") || contains(t, "bear") || contains(t, "alligator") {
+        // ANIMAL_POOR: 金幣 1..=9；生肉(0x09F1)/獸皮(0x1079)/羽毛(0x1BD1)/羊毛(0x0DF8)
+        return [[0x0EED, 2], [0x09F1, 1], [0x1079, 1]];
     }
     if contains(t, "generic") || size_of(t) == 0 {
-        return [[0x0EED, 2]];
+        // MEAGER: 金幣 44..=80 (4d10+40)
+        return [[0x0EED, 44]];
     }
-    // 未知類型：回傳少量金幣，不 panic。
-    return [[0x0EED, 3]];
+    // 未知／人形類型：對齊 MEAGER（金幣 44..=80）
+    return [[0x0EED, 44]];
 }
