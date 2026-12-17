@@ -5416,7 +5416,7 @@ pub(crate) fn mobile_opl_info_packet(serial: u32, display_name: &str) -> UoPacke
 
 /// 建構物品 MegaCliloc (`0xD6`) 回應封包與對應雜湊值。
 pub(crate) fn build_item_opl_packet(serial: u32, item_name: &str) -> (u32, UoPacket) {
-    build_item_opl_packet_with_worth(serial, item_name, 0)
+    build_item_opl_packet_with_worth(serial, item_name, 0, None)
 }
 
 /// 建構物品 MegaCliloc (`0xD6`) 回應封包；支票等有價物品追加 `Value: <worth> gold`。
@@ -5424,6 +5424,7 @@ pub(crate) fn build_item_opl_packet_with_worth(
     serial: u32,
     item_name: &str,
     worth: u64,
+    durability: Option<(u16, u16)>,
 ) -> (u32, UoPacket) {
     let sanitized = crate::core::item_network::sanitize_item_display_name(item_name);
     let clean_name = sanitize_opl_label(&sanitized, "Item");
@@ -5431,6 +5432,14 @@ pub(crate) fn build_item_opl_packet_with_worth(
         cliloc_id: OPL_CLILOC_PLAIN_TEXT,
         arguments: clean_name,
     }];
+    if let Some((cur, max)) = durability
+        && max > 0
+    {
+        properties.push(OplProperty {
+            cliloc_id: OPL_CLILOC_PLAIN_TEXT,
+            arguments: format!("Durability: {cur}/{max}"),
+        });
+    }
     if worth > 0 {
         properties.push(OplProperty {
             cliloc_id: OPL_CLILOC_PLAIN_TEXT,
@@ -5446,6 +5455,106 @@ pub(crate) fn build_item_opl_packet_with_worth(
             properties,
         },
     )
+}
+
+/// 判斷物品圖形編號是否屬於未掛載 `WeaponStats`/`ArmorStats` 時仍應顯示耐久的穿戴類裝備正列表。
+fn is_wearable_equipment_item_id(item_id: u16) -> bool {
+    if crate::core::item_network::infer_equip_layer(item_id).is_some()
+        && item_id != crate::core::item_network::ITEM_ID_SPELLBOOK
+    {
+        return true;
+    }
+    matches!(
+        item_id,
+        // 匕首／短劍／長矛（Fencing）
+        0x0F51 | 0x0F52 | 0x1400..=0x1403 | 0x0F62 | 0x0F63
+        // 錘／戰鎚／法杖（MaceFighting）
+        | 0x0F5C | 0x0F5D | 0x13B4 | 0x1406 | 0x1407 | 0x1438..=0x143D
+        | 0x0DF0 | 0x0DF1 | 0x0E89 | 0x0E8A | 0x13F8 | 0x13F9
+        // 弓／弩（Archery）
+        | 0x13B1 | 0x13B2 | 0x0F4F | 0x0F50 | 0x13FC | 0x13FD | 0x26C2 | 0x26C3
+        // 投擲武器（Throwing）
+        | 0x27AE
+        // 盾牌
+        | 0x1B72..=0x1B7B | 0x1BC3..=0x1BC5
+        // 劍／斧／戟（Swordsmanship）
+        | 0x0F43..=0x0F4E | 0x0F5E..=0x0F61 | 0x13AF..=0x13B0
+        | 0x13B5..=0x13BA | 0x13FE..=0x13FF | 0x143E..=0x1443
+        | 0x26BA..=0x26C1 | 0x26CE..=0x26D0
+        // 護甲／頭盔
+        | 0x13BB..=0x13EB | 0x1408..=0x141A | 0x144E..=0x1452
+    )
+}
+
+/// 檢查物品實體是否被任一 `Equipment` 槽位引用（restore／舊存檔未重掛 stats 元件的兜底判定）。
+fn is_entity_equipped(world: &World, item_entity: Entity) -> bool {
+    let Some(eq_id) = world.component_id::<crate::core::ecs::systems::inventory::Equipment>()
+    else {
+        return false;
+    };
+    world
+        .archetypes()
+        .iter()
+        .filter(|arch| arch.contains(eq_id))
+        .flat_map(|arch| arch.entities())
+        .any(|meta| {
+            world
+                .entity(meta.id())
+                .get::<crate::core::ecs::systems::inventory::Equipment>()
+                .is_some_and(|eq| eq.slots.values().any(|&equipped| equipped == item_entity))
+        })
+}
+
+fn gate_item_opl_durability_inner(
+    world: &World,
+    entity: Entity,
+    item: &Item,
+    equipped_set: Option<&HashSet<Entity>>,
+) -> Option<(u16, u16)> {
+    if item.max_durability == 0 {
+        return None;
+    }
+    let is_equipment = world.get::<WeaponStats>(entity).is_some()
+        || world
+            .get::<crate::core::ecs::systems::item::ArmorStats>(entity)
+            .is_some()
+        || is_wearable_equipment_item_id(item.item_id)
+        || equipped_set.map_or_else(
+            || is_entity_equipped(world, entity),
+            |set| set.contains(&entity),
+        );
+    is_equipment.then_some((item.durability, item.max_durability))
+}
+
+/// 穿戴類裝備耐久顯示判定閘：僅裝備實體且 `max_durability > 0` 時回傳 `Some((durability, max_durability))`。
+pub(crate) fn gate_item_opl_durability(
+    world: &World,
+    entity: Entity,
+    item: &Item,
+) -> Option<(u16, u16)> {
+    gate_item_opl_durability_inner(world, entity, item, None)
+}
+
+fn build_item_opl_packet_for_entity_with_equipped(
+    world: &World,
+    entity: Entity,
+    serial: u32,
+    item: &Item,
+    equipped_set: Option<&HashSet<Entity>>,
+) -> (u32, UoPacket) {
+    let item_name = resolve_item_opl_name(world, entity, item.item_id);
+    let durability = gate_item_opl_durability_inner(world, entity, item, equipped_set);
+    build_item_opl_packet_with_worth(serial, &item_name, item.worth, durability)
+}
+
+/// 依世界實體解析名稱、耐久閘與價值，統一建構 `0xD6` 封包與 `0xDC` 雜湊。
+pub(crate) fn build_item_opl_packet_for_entity(
+    world: &World,
+    entity: Entity,
+    serial: u32,
+    item: &Item,
+) -> (u32, UoPacket) {
+    build_item_opl_packet_for_entity_with_equipped(world, entity, serial, item, None)
 }
 
 fn notoriety_label_hue(notoriety: u8) -> u16 {
@@ -6230,7 +6339,15 @@ fn handle_player_single_click_in_world(
         let opl_hash = if is_book {
             None
         } else {
-            Some(build_item_opl_packet_with_worth(target_serial, &item_name, item.worth).0)
+            Some(
+                build_item_opl_packet_with_worth(
+                    target_serial,
+                    &item_name,
+                    item.worth,
+                    gate_item_opl_durability(world, target, item),
+                )
+                .0,
+            )
         };
         send_packet_to_session(
             world,
@@ -6274,6 +6391,11 @@ fn handle_player_mega_cliloc_query_in_world(
         return;
     };
     const MAX_MEGA_CLILOC_BATCH: usize = 64;
+    let equipped_entities: HashSet<Entity> = world
+        .query::<&crate::core::ecs::systems::inventory::Equipment>()
+        .iter(world)
+        .flat_map(|eq| eq.slots.values().copied())
+        .collect();
     for &target_serial in target_serials.iter().take(MAX_MEGA_CLILOC_BATCH) {
         let Some(target) = world
             .get_resource::<EntityMappingManager>()
@@ -6292,8 +6414,13 @@ fn handle_player_mega_cliloc_query_in_world(
             // 書本不回 0xD6：ClassicUO 收到後會重建書本 Gump 並把頁碼重置回第 1 頁。
             continue;
         } else if let Some(item) = world.get::<Item>(target) {
-            let item_name = resolve_item_opl_name(world, target, item.item_id);
-            let (_, pkt) = build_item_opl_packet_with_worth(target_serial, &item_name, item.worth);
+            let (_, pkt) = build_item_opl_packet_for_entity_with_equipped(
+                world,
+                target,
+                target_serial,
+                item,
+                Some(&equipped_entities),
+            );
             send_packet_to_session(world, session_id, pkt);
         }
     }
@@ -15689,7 +15816,7 @@ mod tests {
 
     #[test]
     fn test_opl_packets_sanitize_tiledata_placeholders() {
-        let (_, item_pkt) = build_item_opl_packet_with_worth(0x4000_0001, "apple%s%", 50);
+        let (_, item_pkt) = build_item_opl_packet_with_worth(0x4000_0001, "apple%s%", 50, None);
         match item_pkt {
             UoPacket::MegaClilocResponse { properties, .. } => {
                 assert_eq!(properties[0].arguments, "apple");
@@ -15699,10 +15826,32 @@ mod tests {
         }
 
         let (_, bacon_pkt) =
-            build_item_opl_packet_with_worth(0x4000_0002, "slab%s% of bacon", 0);
+            build_item_opl_packet_with_worth(0x4000_0002, "slab%s% of bacon", 0, None);
         match bacon_pkt {
             UoPacket::MegaClilocResponse { properties, .. } => {
                 assert_eq!(properties[0].arguments, "slab of bacon");
+            }
+            other => panic!("預期 MegaClilocResponse，實際={other:?}"),
+        }
+
+        let (_, equip_pkt) =
+            build_item_opl_packet_with_worth(0x4000_0003, "katana", 120, Some((35, 50)));
+        match equip_pkt {
+            UoPacket::MegaClilocResponse { properties, .. } => {
+                assert_eq!(properties.len(), 3);
+                assert_eq!(properties[0].arguments, "katana");
+                assert_eq!(properties[1].arguments, "Durability: 35/50");
+                assert_eq!(properties[2].arguments, "Value: 120 gold");
+            }
+            other => panic!("預期 MegaClilocResponse，實際={other:?}"),
+        }
+
+        let (_, zero_max_pkt) =
+            build_item_opl_packet_with_worth(0x4000_0004, "rock", 0, Some((0, 0)));
+        match zero_max_pkt {
+            UoPacket::MegaClilocResponse { properties, .. } => {
+                assert_eq!(properties.len(), 1);
+                assert_eq!(properties[0].arguments, "rock");
             }
             other => panic!("預期 MegaClilocResponse，實際={other:?}"),
         }
@@ -15796,6 +15945,10 @@ mod tests {
             "OPL arguments 不得含 item_0x，實際={:?}",
             props[0].arguments
         );
+        assert!(
+            !props.iter().any(|p| p.arguments.starts_with("Durability:")),
+            "食物（無 WeaponStats/ArmorStats）不得顯示 Durability 行，實際={props:?}"
+        );
 
         let no_tiledata_item = world
             .spawn(Item {
@@ -15806,6 +15959,302 @@ mod tests {
             .id();
         let fallback_name = resolve_item_opl_name(&world, no_tiledata_item, 0xFFFF);
         assert_eq!(fallback_name, "Item", "無 tiledata 可用時應回退 Item");
+    }
+
+    #[test]
+    fn test_opl_durability_gate_and_dc_d6_hash_alignment() {
+        use crate::core::ecs::systems::item::WeaponType;
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xF6, 1500, 1620);
+        let _ = drain(&mut rx);
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xF6)
+            .expect("玩家實體應存在");
+
+        // 1. 金幣（Item::default() 耐久 100/100，無 WeaponStats/ArmorStats）不得顯示 Durability
+        let gold = world
+            .spawn((
+                Item {
+                    item_id: crate::core::item_network::ITEM_ID_GOLD,
+                    amount: 500,
+                    name: "Gold Coin".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let gold_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(gold);
+        world
+            .entity_mut(gold)
+            .insert(NetworkSerial::new(gold_serial));
+
+        // 2. 食材／試劑（無 WeaponStats/ArmorStats）不得顯示 Durability
+        let reagent = world
+            .spawn((
+                Item {
+                    item_id: 0x0F7A,
+                    amount: 10,
+                    name: "Black Pearl".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let reagent_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(reagent);
+        world
+            .entity_mut(reagent)
+            .insert(NetworkSerial::new(reagent_serial));
+
+        // 3. katana + WeaponStats 應顯示 Durability: 35/50
+        let katana = world
+            .spawn((
+                Item {
+                    item_id: 0x13FF,
+                    durability: 35,
+                    max_durability: 50,
+                    worth: 120,
+                    name: "katana".to_string(),
+                    ..Item::default()
+                },
+                WeaponStats {
+                    weapon_type: WeaponType::Sword,
+                    ..WeaponStats::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let katana_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(katana);
+        world
+            .entity_mut(katana)
+            .insert(NetworkSerial::new(katana_serial));
+
+        for target_serial in [gold_serial, reagent_serial, katana_serial] {
+            sender
+                .try_send(NetToEcsCommand::PlayerSingleClick {
+                    session_id: sid,
+                    player_serial: 0xF6,
+                    target_serial,
+                })
+                .expect("送出 0x09 單擊失敗");
+        }
+        process_network_commands_in_world(&mut world);
+        let click_evs = drain(&mut rx);
+
+        sender
+            .try_send(NetToEcsCommand::PlayerMegaClilocQuery {
+                session_id: sid,
+                player_serial: 0xF6,
+                target_serials: vec![gold_serial, reagent_serial, katana_serial],
+            })
+            .expect("送出 0xD6 查詢失敗");
+        process_network_commands_in_world(&mut world);
+        let cliloc_evs = drain(&mut rx);
+
+        let find_dc_hash = |target: u32| -> u32 {
+            click_evs
+                .iter()
+                .find_map(|e| match e {
+                    EcsToNetEvent::SendPacket(UoPacket::OplInfo { serial, hash })
+                        if *serial == target =>
+                    {
+                        Some(*hash)
+                    }
+                    _ => None,
+                })
+                .expect("0x09 應回傳 0xDC OplInfo")
+        };
+        let find_d6 = |target: u32| -> (u32, Vec<OplProperty>) {
+            cliloc_evs
+                .iter()
+                .find_map(|e| match e {
+                    EcsToNetEvent::SendPacket(UoPacket::MegaClilocResponse {
+                        serial,
+                        hash,
+                        properties,
+                    }) if *serial == target => Some((*hash, properties.clone())),
+                    _ => None,
+                })
+                .expect("0xD6 應回傳 MegaClilocResponse")
+        };
+
+        let (gold_d6_hash, gold_props) = find_d6(gold_serial);
+        assert_eq!(find_dc_hash(gold_serial), gold_d6_hash, "金幣 0xDC 與 0xD6 hash 必須一致");
+        assert!(
+            !gold_props.iter().any(|p| p.arguments.starts_with("Durability:")),
+            "金幣不得顯示 Durability 行，實際={gold_props:?}"
+        );
+
+        let (reagent_d6_hash, reagent_props) = find_d6(reagent_serial);
+        assert_eq!(
+            find_dc_hash(reagent_serial),
+            reagent_d6_hash,
+            "試劑 0xDC 與 0xD6 hash 必須一致"
+        );
+        assert!(
+            !reagent_props
+                .iter()
+                .any(|p| p.arguments.starts_with("Durability:")),
+            "試劑不得顯示 Durability 行，實際={reagent_props:?}"
+        );
+
+        let (katana_d6_hash, katana_props) = find_d6(katana_serial);
+        assert_eq!(
+            find_dc_hash(katana_serial),
+            katana_d6_hash,
+            "katana 0xDC 與 0xD6 hash 必須一致"
+        );
+        assert!(
+            katana_props
+                .iter()
+                .any(|p| p.arguments == "Durability: 35/50"),
+            "katana 應顯示 Durability: 35/50，實際={katana_props:?}"
+        );
+
+        // 驗證堆疊刷新通道共用的 build_item_opl_packet_for_entity 產生完全一致的 hash
+        let katana_item = world.get::<Item>(katana).expect("katana Item 應存在");
+        let (refresh_hash, _) =
+            build_item_opl_packet_for_entity(&world, katana, katana_serial, katana_item);
+        assert_eq!(
+            refresh_hash, katana_d6_hash,
+            "堆疊刷新 0xDC hash 應與 0xD6 hash 一致"
+        );
+    }
+
+    /// 模擬 restore 狀態：item_id 不在正列表且無 WeaponStats/ArmorStats 時，
+    /// 只要被 Equipment 槽引用仍須顯示 Durability；unequip 後同一實體須無 Durability 行。
+    #[test]
+    fn test_opl_durability_gate_restore_equipped_without_stats() {
+        use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
+
+        let (mut world, sender) = setup_world();
+        let (sid, mut rx) = join(&mut world, &sender, 0xF7, 1500, 1620);
+        let _ = drain(&mut rx);
+
+        let player = world
+            .resource::<EntityMappingManager>()
+            .get_entity(0xF7)
+            .expect("玩家實體應存在");
+
+        // item_id 0x0F54 不在正列表內，且不附帶 WeaponStats / ArmorStats
+        let restored_item = world
+            .spawn((
+                Item {
+                    item_id: 0x0F54,
+                    durability: 20,
+                    max_durability: 40,
+                    name: "restored blade".to_string(),
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let item_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(restored_item);
+        world
+            .entity_mut(restored_item)
+            .insert(NetworkSerial::new(item_serial));
+
+        // 裝備到玩家 MainHand 槽
+        if let Some(mut eq) = world.get_mut::<Equipment>(player) {
+            eq.equip(EquipSlot::MainHand, restored_item);
+        } else {
+            let mut eq = Equipment::default();
+            eq.equip(EquipSlot::MainHand, restored_item);
+            world.entity_mut(player).insert(eq);
+        }
+
+        let query_dc_d6 = |world: &mut World, rx: &mut tokio::sync::mpsc::Receiver<EcsToNetEvent>| {
+            sender
+                .try_send(NetToEcsCommand::PlayerSingleClick {
+                    session_id: sid,
+                    player_serial: 0xF7,
+                    target_serial: item_serial,
+                })
+                .expect("送出 0x09 單擊失敗");
+            process_network_commands_in_world(world);
+            let click_evs = drain(rx);
+
+            sender
+                .try_send(NetToEcsCommand::PlayerMegaClilocQuery {
+                    session_id: sid,
+                    player_serial: 0xF7,
+                    target_serials: vec![item_serial],
+                })
+                .expect("送出 0xD6 查詢失敗");
+            process_network_commands_in_world(world);
+            let cliloc_evs = drain(rx);
+
+            let dc_hash = click_evs
+                .iter()
+                .find_map(|e| match e {
+                    EcsToNetEvent::SendPacket(UoPacket::OplInfo { serial, hash })
+                        if *serial == item_serial =>
+                    {
+                        Some(*hash)
+                    }
+                    _ => None,
+                })
+                .expect("0x09 應回傳 0xDC OplInfo");
+            let (d6_hash, props) = cliloc_evs
+                .iter()
+                .find_map(|e| match e {
+                    EcsToNetEvent::SendPacket(UoPacket::MegaClilocResponse {
+                        serial,
+                        hash,
+                        properties,
+                    }) if *serial == item_serial => Some((*hash, properties.clone())),
+                    _ => None,
+                })
+                .expect("0xD6 應回傳 MegaClilocResponse");
+
+            (dc_hash, d6_hash, props)
+        };
+
+        let (dc_hash_eq, d6_hash_eq, props_eq) = query_dc_d6(&mut world, &mut rx);
+        assert_eq!(dc_hash_eq, d6_hash_eq, "裝備時 0xDC 與 0xD6 hash 必須一致");
+        assert!(
+            props_eq
+                .iter()
+                .any(|p| p.arguments == "Durability: 20/40"),
+            "裝備於 Equipment MainHand 時應顯示 Durability: 20/40，實際={props_eq:?}"
+        );
+
+        // unequip 後槽為空，同一實體不應再顯示 Durability
+        world
+            .get_mut::<Equipment>(player)
+            .expect("玩家應有 Equipment")
+            .unequip(EquipSlot::MainHand);
+
+        let (dc_hash_uneq, d6_hash_uneq, props_uneq) = query_dc_d6(&mut world, &mut rx);
+        assert_eq!(dc_hash_uneq, d6_hash_uneq, "卸下後 0xDC 與 0xD6 hash 必須一致");
+        assert!(
+            !props_uneq
+                .iter()
+                .any(|p| p.arguments.starts_with("Durability:")),
+            "unequip 後同一實體不得顯示 Durability 行，實際={props_uneq:?}"
+        );
+    }
+
+    #[test]
+    fn test_opl_wearable_equipment_item_id_allowlist() {
+        use crate::core::item_network::{ITEM_ID_GOLD, ITEM_ID_SPELLBOOK};
+
+        assert!(is_wearable_equipment_item_id(0x13B4));
+        assert!(is_wearable_equipment_item_id(0x27AE));
+
+        assert!(!is_wearable_equipment_item_id(ITEM_ID_GOLD));
+        assert!(!is_wearable_equipment_item_id(0x1F2D));
+        assert!(!is_wearable_equipment_item_id(ITEM_ID_SPELLBOOK));
     }
 
     /// 購買成功後再次開啟商人視窗必須成功（回歸：買後重開出現「目前無法開啟商人視窗」）
