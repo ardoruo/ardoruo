@@ -5426,12 +5426,29 @@ pub(crate) fn build_item_opl_packet_with_worth(
     worth: u64,
     durability: Option<(u16, u16)>,
 ) -> (u32, UoPacket) {
+    build_item_opl_packet_with_props(serial, item_name, &[], worth, durability)
+}
+
+/// 建構物品 MegaCliloc (`0xD6`) 完整版回應封包；將額外屬性行插在名稱之後、Durability 之前。
+fn build_item_opl_packet_with_props(
+    serial: u32,
+    item_name: &str,
+    extra_props: &[String],
+    worth: u64,
+    durability: Option<(u16, u16)>,
+) -> (u32, UoPacket) {
     let sanitized = crate::core::item_network::sanitize_item_display_name(item_name);
     let clean_name = sanitize_opl_label(&sanitized, "Item");
     let mut properties = vec![OplProperty {
         cliloc_id: OPL_CLILOC_PLAIN_TEXT,
         arguments: clean_name,
     }];
+    for prop in extra_props {
+        properties.push(OplProperty {
+            cliloc_id: OPL_CLILOC_PLAIN_TEXT,
+            arguments: prop.clone(),
+        });
+    }
     if let Some((cur, max)) = durability
         && max > 0
     {
@@ -5505,15 +5522,31 @@ fn is_entity_equipped(world: &World, item_entity: Entity) -> bool {
         })
 }
 
+fn collect_item_opl_extra_props(world: &World, entity: Entity, item: &Item) -> Vec<String> {
+    let mut props = Vec::new();
+    if let Some(weapon) = world.get::<WeaponStats>(entity) {
+        props.push(format!("Damage: {}-{}", weapon.min_damage, weapon.max_damage));
+    }
+    if let Some(armor) = world.get::<crate::core::ecs::systems::item::ArmorStats>(entity) {
+        if armor.physical_resistance > 0 {
+            props.push(format!("Physical Resistance: {}", armor.physical_resistance));
+        }
+        if armor.magical_resistance > 0 {
+            props.push(format!("Magical Resistance: {}", armor.magical_resistance));
+        }
+    }
+    if item.poison_level > 0 {
+        props.push(format!("Poison: {}", item.poison_level));
+    }
+    props
+}
+
 fn gate_item_opl_durability_inner(
     world: &World,
     entity: Entity,
     item: &Item,
     equipped_set: Option<&HashSet<Entity>>,
 ) -> Option<(u16, u16)> {
-    if item.max_durability == 0 {
-        return None;
-    }
     let is_equipment = world.get::<WeaponStats>(entity).is_some()
         || world
             .get::<crate::core::ecs::systems::item::ArmorStats>(entity)
@@ -5523,10 +5556,16 @@ fn gate_item_opl_durability_inner(
             || is_entity_equipped(world, entity),
             |set| set.contains(&entity),
         );
-    is_equipment.then_some((item.durability, item.max_durability))
+    if !is_equipment {
+        return None;
+    }
+    if let Some(d) = world.get::<crate::core::ecs::systems::item::Durability>(entity) {
+        return (d.max > 0).then_some((d.current, d.max));
+    }
+    (item.max_durability > 0).then_some((item.durability, item.max_durability))
 }
 
-/// 穿戴類裝備耐久顯示判定閘：僅裝備實體且 `max_durability > 0` 時回傳 `Some((durability, max_durability))`。
+/// 穿戴類裝備耐久顯示判定閘：裝備實體優先取 `Durability` 元件（`max > 0`），否則取 `Item` 欄位（`max_durability > 0`）；非裝備或無有效耐久來源回傳 `None`。
 pub(crate) fn gate_item_opl_durability(
     world: &World,
     entity: Entity,
@@ -5543,8 +5582,9 @@ fn build_item_opl_packet_for_entity_with_equipped(
     equipped_set: Option<&HashSet<Entity>>,
 ) -> (u32, UoPacket) {
     let item_name = resolve_item_opl_name(world, entity, item.item_id);
+    let extra_props = collect_item_opl_extra_props(world, entity, item);
     let durability = gate_item_opl_durability_inner(world, entity, item, equipped_set);
-    build_item_opl_packet_with_worth(serial, &item_name, item.worth, durability)
+    build_item_opl_packet_with_props(serial, &item_name, &extra_props, item.worth, durability)
 }
 
 /// 依世界實體解析名稱、耐久閘與價值，統一建構 `0xD6` 封包與 `0xDC` 雜湊。
@@ -5614,6 +5654,28 @@ fn read_combat_skill_level(world: &World, entity: Entity, skill_id: SkillId) -> 
     0.0
 }
 
+/// 累加單件裝備的五系抗性至狀態面板總抗性（與 `aggregate_equipment_resistances` 同源：
+/// 優先採用 `ElementalResistances`；僅有 `ArmorStats` 時只計入 `physical_resistance`，
+/// 不再從衣物 `Item` 欄位推導回退抗性）。
+fn accumulate_status_item_resistance(
+    total: &mut crate::core::ecs::systems::combat::ElementalResistances,
+    armor: Option<&crate::core::ecs::systems::item::ArmorStats>,
+    elem: Option<&crate::core::ecs::systems::combat::ElementalResistances>,
+) {
+    if let Some(elem) = elem {
+        total.add_assign_weighted(elem, 1.0);
+    } else if let Some(armor) = armor {
+        let physical_only = crate::core::ecs::systems::combat::ElementalResistances::new(
+            i32::from(armor.physical_resistance),
+            0,
+            0,
+            0,
+            0,
+        );
+        total.add_assign_weighted(&physical_only, 1.0);
+    }
+}
+
 /// 計算角色於 `0x11`（`flag = 0x06`）狀態面板顯示之武器攻擊力區間、五系抗性／上限與完整戰鬥／法術加成
 pub(crate) fn compute_entity_status_combat_metrics(
     world: &World,
@@ -5622,8 +5684,8 @@ pub(crate) fn compute_entity_status_combat_metrics(
     use crate::core::ecs::components::Item;
     use crate::core::ecs::systems::combat::{
         ElementalResistances, EquipmentCombatBonuses, StatusCombatMetricsInput,
-        calculate_status_combat_metrics, infer_armor_resistances_from_item_id,
-        infer_weapon_damage_range_from_item_id, infer_weapon_skill_from_item_id, is_shield_item_id,
+        calculate_status_combat_metrics, infer_weapon_damage_range_from_item_id,
+        infer_weapon_skill_from_item_id, is_shield_item_id,
     };
     use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
     use crate::core::ecs::systems::item::{ArmorStats, WeaponStats};
@@ -5707,38 +5769,32 @@ pub(crate) fn compute_entity_status_combat_metrics(
     );
     let mut equip_bonuses = EquipmentCombatBonuses::default();
 
-    let mut accumulate_item = |item_ent: Entity, eq_layer: Option<u8>| {
-        if let Some(elem) = world.get::<ElementalResistances>(item_ent) {
-            total_resistances.add_assign_weighted(elem, 1.0);
-        } else if let Some(armor) = world.get::<ArmorStats>(item_ent) {
-            let phys = i32::from(armor.physical_resistance);
-            let magic = i32::from(armor.magical_resistance);
-            let piece = ElementalResistances::new(phys, magic, magic, magic, magic);
-            total_resistances.add_assign_weighted(&piece, 1.0);
-        } else if let (Some(layer_id), Some(item)) = (eq_layer, world.get::<Item>(item_ent)) {
-            let inferred = infer_armor_resistances_from_item_id(item.item_id, layer_id);
-            total_resistances.add_assign_weighted(&inferred, 1.0);
-        }
+    let mut accumulate_item = |item_ent: Entity| {
+        accumulate_status_item_resistance(
+            &mut total_resistances,
+            world.get::<ArmorStats>(item_ent),
+            world.get::<ElementalResistances>(item_ent),
+        );
         if let Some(bonus) = world.get::<EquipmentCombatBonuses>(item_ent) {
             equip_bonuses.add_assign(bonus);
         }
     };
 
     if let Some(peq) = world.get::<PlayerEquipment>(entity) {
-        for &(eq_layer, item_ent) in &peq.layers {
-            accumulate_item(item_ent, Some(eq_layer));
+        for &(_, item_ent) in &peq.layers {
+            accumulate_item(item_ent);
         }
         if let Some(eq) = world.get::<Equipment>(entity) {
             for (_, &item_ent) in eq.equipped_items() {
                 if peq.layers.iter().any(|&(_, e)| e == item_ent) {
                     continue;
                 }
-                accumulate_item(item_ent, None);
+                accumulate_item(item_ent);
             }
         }
     } else if let Some(eq) = world.get::<Equipment>(entity) {
         for (_, &item_ent) in eq.equipped_items() {
-            accumulate_item(item_ent, None);
+            accumulate_item(item_ent);
         }
     }
 
@@ -6339,15 +6395,7 @@ fn handle_player_single_click_in_world(
         let opl_hash = if is_book {
             None
         } else {
-            Some(
-                build_item_opl_packet_with_worth(
-                    target_serial,
-                    &item_name,
-                    item.worth,
-                    gate_item_opl_durability(world, target, item),
-                )
-                .0,
-            )
+            Some(build_item_opl_packet_for_entity(world, target, target_serial, item).0)
         };
         send_packet_to_session(
             world,
@@ -8050,8 +8098,8 @@ pub fn combat_health_sync_system(
 ) {
     use crate::core::ecs::systems::combat::{
         ElementalResistances, EquipmentCombatBonuses, StatusCombatMetricsInput,
-        calculate_status_combat_metrics, infer_armor_resistances_from_item_id,
-        infer_weapon_damage_range_from_item_id, infer_weapon_skill_from_item_id, is_shield_item_id,
+        calculate_status_combat_metrics, infer_weapon_damage_range_from_item_id,
+        infer_weapon_skill_from_item_id, is_shield_item_id,
     };
     use crate::core::ecs::systems::inventory::EquipSlot;
     use crate::core::ecs::systems::skill::implementations::combat_skills::weapon_skill_for_type;
@@ -8269,22 +8317,13 @@ pub fn combat_health_sync_system(
             let mut total_resistances = ElementalResistances::from_combat_stats(stats);
             let mut equip_bonuses = EquipmentCombatBonuses::default();
             if let Some(peq) = peq {
-                for &(eq_layer, item_ent) in &peq.layers {
-                    if let Ok((item_opt, _, armor_opt, elem_opt, bonus_opt)) =
-                        item_queries.get(item_ent)
-                    {
-                        if let Some(elem) = elem_opt {
-                            total_resistances.add_assign_weighted(elem, 1.0);
-                        } else if let Some(armor) = armor_opt {
-                            let phys = i32::from(armor.physical_resistance);
-                            let magic = i32::from(armor.magical_resistance);
-                            let piece = ElementalResistances::new(phys, magic, magic, magic, magic);
-                            total_resistances.add_assign_weighted(&piece, 1.0);
-                        } else if let Some(item) = item_opt {
-                            let inferred =
-                                infer_armor_resistances_from_item_id(item.item_id, eq_layer);
-                            total_resistances.add_assign_weighted(&inferred, 1.0);
-                        }
+                for &(_, item_ent) in &peq.layers {
+                    if let Ok((_, _, armor_opt, elem_opt, bonus_opt)) = item_queries.get(item_ent) {
+                        accumulate_status_item_resistance(
+                            &mut total_resistances,
+                            armor_opt,
+                            elem_opt,
+                        );
                         if let Some(bonus) = bonus_opt {
                             equip_bonuses.add_assign(bonus);
                         }
@@ -8297,14 +8336,11 @@ pub fn combat_health_sync_system(
                         continue;
                     }
                     if let Ok((_, _, armor_opt, elem_opt, bonus_opt)) = item_queries.get(item_ent) {
-                        if let Some(elem) = elem_opt {
-                            total_resistances.add_assign_weighted(elem, 1.0);
-                        } else if let Some(armor) = armor_opt {
-                            let phys = i32::from(armor.physical_resistance);
-                            let magic = i32::from(armor.magical_resistance);
-                            let piece = ElementalResistances::new(phys, magic, magic, magic, magic);
-                            total_resistances.add_assign_weighted(&piece, 1.0);
-                        }
+                        accumulate_status_item_resistance(
+                            &mut total_resistances,
+                            armor_opt,
+                            elem_opt,
+                        );
                         if let Some(bonus) = bonus_opt {
                             equip_bonuses.add_assign(bonus);
                         }
@@ -16540,6 +16576,206 @@ mod tests {
         assert!(
             after.backpack.iter().all(|i| i.item.item_id != 0x0F5E),
             "出售後快照不應包含該物品，實際={after:?}"
+        );
+    }
+
+    #[test]
+    fn test_opl_weapon_stats_and_explicit_durability() {
+        use crate::core::ecs::systems::item::WeaponType;
+
+        let (mut world, _) = setup_world();
+        let item = Item {
+            item_id: 0x13FF,
+            durability: 40,
+            max_durability: 80,
+            name: "katana".to_string(),
+            ..Item::default()
+        };
+        let entity = world
+            .spawn((
+                item.clone(),
+                WeaponStats {
+                    min_damage: 11,
+                    max_damage: 15,
+                    weapon_type: WeaponType::Sword,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+
+        let (_, pkt) = build_item_opl_packet_for_entity(&world, entity, 0x4000_1001, &item);
+        let UoPacket::MegaClilocResponse { properties, .. } = pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let args: Vec<&str> = properties.iter().map(|p| p.arguments.as_str()).collect();
+        let dmg_idx = args.iter().position(|s| *s == "Damage: 11-15");
+        let dur_idx = args.iter().position(|s| *s == "Durability: 40/80");
+        assert!(dmg_idx.is_some(), "應包含 Damage: 11-15，實際={args:?}");
+        assert!(dur_idx.is_some(), "應包含 Durability: 40/80，實際={args:?}");
+        assert!(
+            dmg_idx.unwrap() < dur_idx.unwrap(),
+            "Damage 應排在 Durability 之前，實際={args:?}"
+        );
+    }
+
+    #[test]
+    fn test_opl_armor_resistances() {
+        use crate::core::ecs::systems::item::{ArmorSlot, ArmorStats, ArmorType};
+
+        let (mut world, _) = setup_world();
+        let item = Item {
+            item_id: 0x1415,
+            name: "plate chest".to_string(),
+            ..Item::default()
+        };
+        let entity = world
+            .spawn((
+                item.clone(),
+                ArmorStats {
+                    physical_resistance: 25,
+                    magical_resistance: 12,
+                    armor_type: ArmorType::Plate,
+                    slot: ArmorSlot::Chest,
+                },
+            ))
+            .id();
+
+        let (_, pkt) = build_item_opl_packet_for_entity(&world, entity, 0x4000_1002, &item);
+        let UoPacket::MegaClilocResponse { properties, .. } = pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let args: Vec<&str> = properties.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            args.contains(&"Physical Resistance: 25"),
+            "應包含 Physical Resistance: 25，實際={args:?}"
+        );
+        assert!(
+            args.contains(&"Magical Resistance: 12"),
+            "應包含 Magical Resistance: 12，實際={args:?}"
+        );
+    }
+
+    #[test]
+    fn test_opl_plain_item_no_durability() {
+        let (mut world, _) = setup_world();
+        let item = Item {
+            item_id: 0x0F7A,
+            name: "Black Pearl".to_string(),
+            ..Item::default()
+        };
+        let entity = world.spawn(item.clone()).id();
+
+        let (_, pkt) = build_item_opl_packet_for_entity(&world, entity, 0x4000_1003, &item);
+        let UoPacket::MegaClilocResponse { properties, .. } = pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        assert!(
+            !properties
+                .iter()
+                .any(|p| p.arguments.starts_with("Durability:")),
+            "普通物品不應包含 Durability 行，實際={properties:?}"
+        );
+    }
+
+    #[test]
+    fn test_opl_poisoned_weapon() {
+        use crate::core::ecs::systems::item::WeaponType;
+
+        let (mut world, _) = setup_world();
+        let item = Item {
+            item_id: 0x0F51,
+            poison_level: 3,
+            name: "poisoned dagger".to_string(),
+            ..Item::default()
+        };
+        let entity = world
+            .spawn((
+                item.clone(),
+                WeaponStats {
+                    min_damage: 6,
+                    max_damage: 10,
+                    weapon_type: WeaponType::Dagger,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+
+        let (_, pkt) = build_item_opl_packet_for_entity(&world, entity, 0x4000_1004, &item);
+        let UoPacket::MegaClilocResponse { properties, .. } = pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let args: Vec<&str> = properties.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            args.contains(&"Poison: 3"),
+            "涂毒武器應包含 Poison: 3，實際={args:?}"
+        );
+    }
+
+    #[test]
+    fn test_opl_equipment_without_durability_source_omits_line() {
+        use crate::core::ecs::systems::item::WeaponType;
+
+        let (mut world, _) = setup_world();
+        let item = Item {
+            item_id: 0x13FF,
+            durability: 0,
+            max_durability: 0,
+            name: "katana".to_string(),
+            ..Item::default()
+        };
+        let entity = world
+            .spawn((
+                item.clone(),
+                WeaponStats {
+                    weapon_type: WeaponType::Sword,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+
+        let (_, pkt) = build_item_opl_packet_for_entity(&world, entity, 0x4000_1005, &item);
+        let UoPacket::MegaClilocResponse { properties, .. } = pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let args: Vec<&str> = properties.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            !args.iter().any(|s| s.starts_with("Durability:")),
+            "無 Durability 元件且 max_durability=0 的裝備不應輸出 Durability 行，實際={args:?}"
+        );
+    }
+
+    #[test]
+    fn test_opl_forged_weapon_shows_actual_durability() {
+        use crate::core::ecs::systems::item::{Durability, WeaponType};
+
+        let (mut world, _) = setup_world();
+        let item = Item {
+            item_id: 0x13FF,
+            name: "forged katana".to_string(),
+            ..Item::default()
+        };
+        let entity = world
+            .spawn((
+                item.clone(),
+                WeaponStats {
+                    weapon_type: WeaponType::Sword,
+                    ..WeaponStats::default()
+                },
+                Durability {
+                    current: 50,
+                    max: 100,
+                },
+            ))
+            .id();
+
+        let (_, pkt) = build_item_opl_packet_for_entity(&world, entity, 0x4000_1006, &item);
+        let UoPacket::MegaClilocResponse { properties, .. } = pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let args: Vec<&str> = properties.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            args.contains(&"Durability: 50/100"),
+            "鍛造武器應優先顯示 Durability 元件的 50/100，實際={args:?}"
         );
     }
 }

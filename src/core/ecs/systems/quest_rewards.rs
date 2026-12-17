@@ -506,13 +506,14 @@ pub fn quest_reward_system(
                 );
                 continue;
             };
-            let item = Item {
+            let mut item = Item {
                 item_id,
                 amount,
                 weight: 1,
                 stackable: amount > 1,
                 ..Item::default()
             };
+            crate::core::item_network::apply_item_defaults(&mut item);
             let weight = item.weight;
             if !inventory.can_add_item(weight) {
                 warn!(

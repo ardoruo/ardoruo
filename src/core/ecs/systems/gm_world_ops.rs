@@ -263,6 +263,7 @@ pub fn spawn_item_at(
     let Some((entity, serial)) = spawn_ground_item(world, item, x, y, z, map_id) else {
         return Err("缺少 EntityMappingManager，無法配發物品 Serial".to_string());
     };
+    crate::core::item_network::sync_item_entity_defaults(world, entity, None);
     world.entity_mut(entity).insert(NetworkSerial::new(serial));
     persist_entity_async(world, entity);
     Ok(SpawnResult { entity, serial })

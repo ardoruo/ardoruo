@@ -3793,6 +3793,11 @@ pub(crate) fn attach_npc_equipment(world: &mut World, npc: Entity, specs: &[Spaw
                 },
             ))
             .id();
+        crate::core::item_network::sync_item_entity_defaults(
+            world,
+            item_entity,
+            Some(spec.layer),
+        );
         if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
             let serial = mapping.register_item(item_entity);
             world

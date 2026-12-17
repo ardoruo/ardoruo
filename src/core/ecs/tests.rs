@@ -53,6 +53,8 @@ mod tests {
         assert_eq!(item.name, "Gold");
 
         let mut item = components::Item::default();
+        // Item::default() 已改為 0/0，is_broken() 需 max_durability > 0 才成立
+        item.max_durability = 100;
         item.durability = 0;
         assert!(item.is_broken());
     }

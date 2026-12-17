@@ -225,6 +225,7 @@ impl CraftActorContext for EcsCraftActorContext<'_> {
                 },
             ))
             .id();
+        crate::core::item_network::sync_item_entity_defaults(self.world, new_entity, None);
 
         if let Some(bp) = self
             .world

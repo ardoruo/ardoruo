@@ -748,6 +748,7 @@ fn execute_blacksmithy_craft(
                 let item_entity = add_new_item_to_backpack(world, player, ecs_item)
                     .map_err(|err| map_add_backpack_error(world, session_id, err))?;
                 attach_equipment_components(world, item_entity, item, recipe, &spec);
+                crate::core::item_network::sync_item_entity_defaults(world, item_entity, None);
             }
 
             try_gain_blacksmithy_skill(world, player, session_id, config.skill_gain_amount);

@@ -1549,4 +1549,27 @@ mod tests {
             .expect_err("佔地越界應拒絕");
         assert!(matches!(err, HousePlacementError::OutOfBounds { x, .. } if x < 0));
     }
+
+    #[test]
+    fn house_containers_and_deed_keep_zero_durability() {
+        let mut world = build_world(
+            flat_memory(0),
+            Some(registry_of(RegionKind::HousingAllowed)),
+        );
+        world.insert_resource(EntityMappingManager::default());
+
+        let (crate_entity, _) =
+            spawn_house_recovery_crate(&mut world, 42, 0, CENTER, CENTER, 0)
+                .expect("應能生成房屋恢復箱");
+        let mut crate_item = world
+            .get_mut::<Item>(crate_entity)
+            .expect("恢復箱應有 Item 元件");
+        crate::core::item_network::apply_item_defaults(&mut crate_item);
+        assert_eq!((crate_item.durability, crate_item.max_durability), (0, 0));
+
+        let deed = spawn_deed(&mut world, None);
+        let mut deed_item = world.get_mut::<Item>(deed).expect("契約應有 Item 元件");
+        crate::core::item_network::apply_item_defaults(&mut deed_item);
+        assert_eq!((deed_item.durability, deed_item.max_durability), (0, 0));
+    }
 }

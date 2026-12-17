@@ -11,7 +11,7 @@ use super::combat_abilities::{
 };
 use super::combat_effects::{CombatEffect, EffectType, StackType};
 use super::inventory::{Container, EquipSlot, Equipment, ItemWeight, Stackable};
-use super::item::{ArmorStats, ItemData, ItemType, WeaponStats, WeaponType};
+use super::item::{ArmorSlot, ArmorStats, ArmorType, ItemData, ItemType, WeaponStats, WeaponType};
 use super::magic_damage;
 use super::skill::implementations::combat_skills::{
     AnatomySkill, ParryingSkill, TacticsSkill, calculate_uo_hit_chance, is_two_handed_parry_weapon,
@@ -964,6 +964,7 @@ pub fn is_shield_item_id(item_id: u16) -> bool {
 /// 依 UO 防具／盾牌圖形 ID 與裝備層位推算基礎五系抗性。
 ///
 /// 當裝備實體尚未額外掛載 [`ElementalResistances`] 或 [`ArmorStats`] 時作為回退基準。
+/// [待確認規格] ArmorStats.magical_resistance = 四系能量均值，僅供 OPL 顯示；戰鬥減傷以 ElementalResistances 為準。
 #[must_use]
 pub fn infer_armor_resistances_from_item_id(item_id: u16, layer: u8) -> ElementalResistances {
     match item_id {
@@ -993,6 +994,91 @@ pub fn infer_armor_resistances_from_item_id(item_id: u16, layer: u8) -> Elementa
             _ => ElementalResistances::default(),
         },
     }
+}
+
+/// 依 UO 武器圖形 ID 推導 [`WeaponType`]。
+#[must_use]
+pub fn weapon_type_from_item_id(item_id: u16) -> WeaponType {
+    match item_id {
+        // 弓類（Bow / Composite Bow）
+        0x13B1 | 0x13B2 | 0x26C2 | 0x26C3 => WeaponType::Bow,
+        // 弩類（Crossbow / Heavy Crossbow）
+        0x0F4F | 0x0F50 | 0x13FC | 0x13FD => WeaponType::Crossbow,
+        // 投擲武器（Throwing）
+        0x27AE => WeaponType::Throwing,
+        _ => match infer_weapon_skill_from_item_id(item_id, 1) {
+            SkillId::Fencing => WeaponType::Dagger,
+            SkillId::MaceFighting => WeaponType::Mace,
+            SkillId::Archery => WeaponType::Bow,
+            SkillId::Wrestling => WeaponType::Fist,
+            _ => WeaponType::Sword,
+        },
+    }
+}
+
+/// 依 UO 武器圖形 ID 與裝備層位建構 [`WeaponStats`]（盾牌／法書／非武器層位回傳 `None`）。
+#[must_use]
+pub fn build_weapon_stats_for_item_id(item_id: u16, layer: u8) -> Option<WeaponStats> {
+    if !matches!(layer, 1 | 2)
+        || is_shield_item_id(item_id)
+        || item_id == crate::core::item_network::ITEM_ID_SPELLBOOK
+    {
+        return None;
+    }
+    let weapon_type = weapon_type_from_item_id(item_id);
+    let (min_damage, max_damage) = infer_weapon_damage_range_from_item_id(item_id, layer);
+    let range = if is_ranged_weapon(Some(weapon_type)) {
+        6
+    } else {
+        1
+    };
+    Some(WeaponStats {
+        min_damage,
+        max_damage,
+        attack_speed: 1.0,
+        weapon_type,
+        range,
+    })
+}
+
+/// 依 UO 防具圖形 ID 與裝備層位建構 [`ArmorStats`]（非護甲層位回傳 `None`，僅供 OPL 顯示）。
+///
+/// [待確認規格] ArmorStats.magical_resistance = 四系能量均值，僅供 OPL 顯示；戰鬥減傷以 ElementalResistances 為準。
+#[must_use]
+pub fn build_armor_stats_for_item_id(item_id: u16, layer: u8) -> Option<ArmorStats> {
+    let slot = match layer {
+        3 => ArmorSlot::Feet,
+        4 | 23 | 24 => ArmorSlot::Legs,
+        6 => ArmorSlot::Head,
+        7 => ArmorSlot::Hands,
+        13 | 17 | 22 => ArmorSlot::Chest,
+        19 => ArmorSlot::Arms,
+        _ => return None,
+    };
+    let resistances = infer_armor_resistances_from_item_id(item_id, layer);
+    let physical_resistance = u16::try_from(resistances.physical.max(0)).unwrap_or(u16::MAX);
+    // [待確認規格] 將四系元素抗性均值映射為 ArmorStats.magical_resistance 供 OPL 顯示；
+    // 實際戰鬥減傷仍以 ElementalResistances 元件為單一真相。
+    let magic_sum = i32::from(resistances.fire.max(0))
+        + i32::from(resistances.cold.max(0))
+        + i32::from(resistances.poison.max(0))
+        + i32::from(resistances.energy.max(0));
+    let magical_resistance = u16::try_from(magic_sum / 4).unwrap_or(u16::MAX);
+    let armor_type = match item_id {
+        0x1408..=0x141A | 0x1C04 | 0x1C05 => ArmorType::Plate,
+        0x13BB..=0x13C4 | 0x13EB..=0x13F2 => ArmorType::Chain,
+        0x13C5..=0x13E2 | 0x1C00..=0x1C03 | 0x1C06..=0x1C0D | 0x1DB9 | 0x1DBA => {
+            ArmorType::Leather
+        }
+        // [待確認規格] 其餘（含骨甲、靴子、一般衣物等無把握項目）一律 Cloth 兜底
+        _ => ArmorType::Cloth,
+    };
+    Some(ArmorStats {
+        physical_resistance,
+        magical_resistance,
+        armor_type,
+        slot,
+    })
 }
 
 /// 依基礎武器（或空手）攻擊區間、屬性、技能與傷害加成計算狀態面板顯示用之 `(damage_min, damage_max)`。
@@ -1769,6 +1855,54 @@ pub fn apply_damage_and_emit_events(
     }
 }
 
+fn resolve_equipped_main_hand_weapon(
+    w_ent: Entity,
+    weapon_items: &Query<
+        (
+            Option<&WeaponStats>,
+            Option<&crate::core::ecs::components::Item>,
+            Option<&crate::core::item_network::ItemLocation>,
+        ),
+        Without<Combatant>,
+    >,
+) -> Option<WeaponStats> {
+    let (stats_opt, item_opt, loc_opt) = weapon_items.get(w_ent).ok()?;
+    if let Some(stats) = stats_opt {
+        return Some(stats.clone());
+    }
+    // [待確認規格] 舊存檔武器可能尚未掛載 WeaponStats，僅在已同步至 Equipment::MainHand 後
+    // 依 Item.item_id 與層位（預設主手 layer=1）推算基礎傷害區間與武器類型作為回退。
+    let item = item_opt?;
+    let layer = match loc_opt {
+        Some(crate::core::item_network::ItemLocation::Equipped { layer, .. }) => *layer,
+        _ => 1,
+    };
+    build_weapon_stats_for_item_id(item.item_id, layer)
+}
+
+fn resolve_combat_weapon(
+    equipment: Option<&Equipment>,
+    weapon_items: &Query<
+        (
+            Option<&WeaponStats>,
+            Option<&crate::core::ecs::components::Item>,
+            Option<&crate::core::item_network::ItemLocation>,
+        ),
+        Without<Combatant>,
+    >,
+) -> Option<WeaponStats> {
+    let eq = equipment?;
+    if let Some(w_ent) = eq.get_equipped(EquipSlot::MainHand)
+        && let Some(weapon) = resolve_equipped_main_hand_weapon(w_ent, weapon_items)
+    {
+        return Some(weapon);
+    }
+    // 舊存檔未重同步時，兩手武器可能仍置於 OffHand；僅當 OffHand 實體具 WeaponStats 時才回退，避免盾牌誤判。
+    let off_ent = eq.get_equipped(EquipSlot::OffHand)?;
+    let (stats_opt, _, _) = weapon_items.get(off_ent).ok()?;
+    stats_opt.cloned()
+}
+
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub fn combat_attack_system(
     mut queries: ParamSet<(
@@ -1781,7 +1915,14 @@ pub fn combat_attack_system(
         >,
         Query<DefenderQueryItem<'_>, With<Combatant>>,
     )>,
-    weapon_items: Query<&WeaponStats, Without<Combatant>>,
+    weapon_items: Query<
+        (
+            Option<&WeaponStats>,
+            Option<&crate::core::ecs::components::Item>,
+            Option<&crate::core::item_network::ItemLocation>,
+        ),
+        Without<Combatant>,
+    >,
     armor_items: Query<(Option<&ArmorStats>, Option<&ElementalResistances>), Without<Combatant>>,
     item_meta: Query<(&ItemData, Option<&ItemWeight>), Without<Combatant>>,
     mut stackables: Query<&mut Stackable, Without<Combatant>>,
@@ -1860,12 +2001,9 @@ pub fn combat_attack_system(
                     skill_set,
                     _,
                 )| {
-                    let resolved_weapon = inline_weapon.cloned().or_else(|| {
-                        equipment
-                            .and_then(|eq| eq.get_equipped(EquipSlot::MainHand))
-                            .and_then(|w_ent| weapon_items.get(w_ent).ok())
-                            .cloned()
-                    });
+                    let resolved_weapon = inline_weapon
+                        .cloned()
+                        .or_else(|| resolve_combat_weapon(equipment, &weapon_items));
                     let target_entity = attack_target.target;
 
                     let atk_tf = transforms.get(attacker_entity).ok();
@@ -2087,10 +2225,8 @@ pub fn combat_attack_system(
                 _ => {}
             }
 
-            let defender_weapon_type = defender_equipment
-                .and_then(|eq| eq.get_equipped(EquipSlot::MainHand))
-                .and_then(|w_ent| weapon_items.get(w_ent).ok())
-                .map(|w| w.weapon_type);
+            let defender_weapon_type =
+                resolve_combat_weapon(defender_equipment, &weapon_items).map(|w| w.weapon_type);
             let defender_weapon_skill_id = weapon_skill_for_type(defender_weapon_type);
             let defender_weapon_skill =
                 defender_skills.map(|ss| ss.get_skill_value(defender_weapon_skill_id));
@@ -5798,6 +5934,197 @@ mod combat_skills {
         assert!(
             !world.get::<CombatState>(attacker).expect("cs").in_combat,
             "安全區內戰鬥執行必須立即結束 CombatState"
+        );
+    }
+
+    #[test]
+    fn test_build_weapon_stats_and_armor_stats_for_item_id() {
+        let sword = build_weapon_stats_for_item_id(0x13B9, 1).expect("viking sword weapon stats");
+        assert_eq!(sword.weapon_type, WeaponType::Sword);
+        assert_eq!((sword.min_damage, sword.max_damage), (14, 16));
+        assert_eq!(sword.range, 1);
+
+        let bow = build_weapon_stats_for_item_id(0x13B1, 2).expect("bow weapon stats");
+        assert_eq!(bow.weapon_type, WeaponType::Bow);
+        assert!(is_ranged_weapon(Some(bow.weapon_type)));
+        assert_eq!(bow.range, 6);
+
+        let xbow = build_weapon_stats_for_item_id(0x0F4F, 2).expect("crossbow weapon stats");
+        assert_eq!(xbow.weapon_type, WeaponType::Crossbow);
+        assert!(is_ranged_weapon(Some(xbow.weapon_type)));
+        assert_eq!(xbow.range, 6);
+
+        assert!(build_weapon_stats_for_item_id(0x1B72, 2).is_none());
+        assert!(build_weapon_stats_for_item_id(0x1B74, 2).is_none());
+        assert!(build_weapon_stats_for_item_id(0x0EFA, 1).is_none());
+        assert!(build_weapon_stats_for_item_id(0x1415, 13).is_none());
+
+        let plate = build_armor_stats_for_item_id(0x1415, 13).expect("plate chest armor stats");
+        assert_eq!(plate.armor_type, ArmorType::Plate);
+        assert_eq!(plate.slot, ArmorSlot::Chest);
+        assert_eq!(plate.physical_resistance, 5);
+        assert!(build_armor_stats_for_item_id(0x13B9, 1).is_none());
+        assert!(build_armor_stats_for_item_id(0x1B72, 2).is_none());
+    }
+
+    #[test]
+    fn eq_opl_4a_legacy_main_hand_without_weapon_stats_falls_back_to_item_id() {
+        use std::time::{Duration, Instant};
+
+        let mut world = World::new();
+        world.init_resource::<bevy_ecs::message::Messages<SkillUsedEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<DamageEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<EntityDiedEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<MonsterAggroEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<OffensiveActionEvent>>();
+
+        let legacy_sword = world
+            .spawn((
+                crate::core::ecs::components::Item::new(0x13B9, "Legacy Viking Sword"),
+                crate::core::item_network::ItemLocation::Equipped {
+                    owner: Entity::PLACEHOLDER,
+                    layer: 1,
+                },
+            ))
+            .id();
+
+        let defender = world
+            .spawn((
+                Combatant,
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    strength: 0,
+                    dexterity: 0,
+                    ..CombatStats::default()
+                },
+                CombatState::default(),
+                Transform::new(glam::Vec3::new(100.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+
+        let mut eq = Equipment::default();
+        eq.equip(EquipSlot::MainHand, legacy_sword);
+        let mut atk_state = CombatState::default();
+        atk_state.start_combat(defender);
+        let attacker = world
+            .spawn((
+                Combatant,
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    strength: 0,
+                    dexterity: 0,
+                    ..CombatStats::default()
+                },
+                atk_state,
+                AttackTarget { target: defender },
+                eq,
+                Transform::new(glam::Vec3::new(101.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(combat_attack_system);
+        let mut hit_damage = None;
+        for _ in 0..32 {
+            world
+                .get_mut::<CombatState>(attacker)
+                .expect("atk state")
+                .last_attack_time = Instant::now() - Duration::from_secs(10);
+            schedule.run(&mut world);
+            let hp = world.get::<CombatStats>(defender).expect("def stats").hit_points;
+            if hp < 100 {
+                hit_damage = Some(100 - hp);
+                break;
+            }
+        }
+        let dmg = hit_damage.expect("32 次揮擊內應至少命中一次");
+        assert!(
+            (14..=16).contains(&dmg),
+            "舊存檔缺 WeaponStats 回退傷害應落在 14..=16，實際={dmg}"
+        );
+    }
+
+    #[test]
+    fn eq_opl_4d_legacy_offhand_weapon_stats_fallback_deals_14_to_16() {
+        use std::time::{Duration, Instant};
+
+        let mut world = World::new();
+        world.init_resource::<bevy_ecs::message::Messages<SkillUsedEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<DamageEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<EntityDiedEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<MonsterAggroEvent>>();
+        world.init_resource::<bevy_ecs::message::Messages<OffensiveActionEvent>>();
+
+        let offhand_sword = world
+            .spawn((
+                crate::core::ecs::components::Item::new(0x0F61, "Legacy OffHand Longsword"),
+                WeaponStats {
+                    min_damage: 14,
+                    max_damage: 16,
+                    weapon_type: WeaponType::Sword,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+
+        let defender = world
+            .spawn((
+                Combatant,
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    strength: 0,
+                    dexterity: 0,
+                    ..CombatStats::default()
+                },
+                CombatState::default(),
+                Transform::new(glam::Vec3::new(100.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+
+        // 模擬舊存檔未重同步：僅 OffHand 持有帶 WeaponStats 的兩手武器，MainHand 為空
+        let mut eq = Equipment::default();
+        eq.equip(EquipSlot::OffHand, offhand_sword);
+        let mut atk_state = CombatState::default();
+        atk_state.start_combat(defender);
+        let attacker = world
+            .spawn((
+                Combatant,
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    strength: 0,
+                    dexterity: 0,
+                    ..CombatStats::default()
+                },
+                atk_state,
+                AttackTarget { target: defender },
+                eq,
+                Transform::new(glam::Vec3::new(101.0, 100.0, 0.0), 0, 0),
+            ))
+            .id();
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(combat_attack_system);
+        let mut hit_damage = None;
+        for _ in 0..32 {
+            world
+                .get_mut::<CombatState>(attacker)
+                .expect("atk state")
+                .last_attack_time = Instant::now() - Duration::from_secs(10);
+            schedule.run(&mut world);
+            let hp = world.get::<CombatStats>(defender).expect("def stats").hit_points;
+            if hp < 100 {
+                hit_damage = Some(100 - hp);
+                break;
+            }
+        }
+        let dmg = hit_damage.expect("32 次揮擊內應至少命中一次");
+        assert!(
+            (14..=16).contains(&dmg),
+            "僅 OffHand 具 WeaponStats 時回退傷害應落在 14..=16，實際={dmg}"
         );
     }
 }

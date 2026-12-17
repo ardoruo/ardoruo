@@ -17,6 +17,7 @@ use crate::core::ecs::components::{
     Item, Mobile, Player, SummonComponent, Tag, Tamable, VendorBuyItem, VendorShopContainer,
     VendorShopContainers, VendorShopSyncState,
 };
+use crate::core::ecs::systems::carpentry::is_carpentry_tool_item_id;
 use crate::core::ecs::systems::combat::CombatStats;
 use crate::core::ecs::systems::guards::GuardEntity;
 use crate::core::ecs::systems::healer::HealerComponent;
@@ -26,6 +27,7 @@ use crate::core::ecs::systems::npc::{
 };
 use crate::core::ecs::systems::skill::skill_learning::SkillTrainer;
 use crate::core::ecs::systems::stable::StablemasterComponent;
+use crate::core::ecs::systems::tinkering::is_tinker_tools_item_id;
 use crate::core::entity_mapping::{EntityMappingManager, NetworkSerial};
 use crate::core::item_network::{
     BankBox, Banker, ContainerPosition, ITEM_ID_BANK_BOX, ITEM_ID_BANK_CHECK, ITEM_ID_GOLD,
@@ -3756,6 +3758,7 @@ pub fn settle_purchase_batch(
                 ItemLocation::Backpack { owner: player },
             ))
             .id();
+        crate::core::item_network::sync_item_entity_defaults(world, item_entity, None);
         if let Some(mut mapping) = world.get_resource_mut::<EntityMappingManager>() {
             mapping.register_item(item_entity);
         }
@@ -4157,6 +4160,123 @@ fn find_existing_buy_item_in_container(
     })
 }
 
+fn recipe_item_type_to_id(system_key: &str, item_type: &str) -> Option<u16> {
+    match system_key {
+        "blacksmithy" => match item_type {
+            "dagger" => Some(0x0F52),
+            "katana" => Some(0x13FF),
+            "broadsword" => Some(0x0F5E),
+            "longsword" => Some(0x0F61),
+            "halberd" => Some(0x143E),
+            "war_mace" => Some(0x1407),
+            "kryss" => Some(0x1401),
+            "buckler" => Some(0x1B73),
+            "metal_shield" => Some(0x1B7B),
+            "heater_shield" => Some(0x1B76),
+            "ringmail_gloves" => Some(0x13EB),
+            "ringmail_tunic" => Some(0x13EC),
+            "chainmail_leggings" => Some(0x13BE),
+            "chainmail_tunic" => Some(0x13BF),
+            "plate_helm" => Some(0x1412),
+            "platemail_gorget" => Some(0x1413),
+            "platemail_arms" => Some(0x1410),
+            "platemail_gloves" => Some(0x1414),
+            "platemail_legs" => Some(0x1411),
+            "platemail_tunic" | "plate_chest" => Some(0x1415),
+            _ => None,
+        },
+        "carpentry" => match item_type {
+            "wooden_shield" => Some(0x1B7A),
+            "shepherds_crook" => Some(0x0E81),
+            "quarter_staff" => Some(0x0E89),
+            "gnarled_staff" => Some(0x13F8),
+            _ => None,
+        },
+        "tailoring" => {
+            let spec = crate::core::ecs::systems::tailoring::resolve_tailoring_item_spec(item_type, 1);
+            if spec.item_id == 0x1EFD && item_type != "fancy_shirt" {
+                None
+            } else {
+                Some(spec.item_id)
+            }
+        }
+        "tinkering" => {
+            crate::core::ecs::systems::tinkering::tinkering_item_spec(item_type).map(|s| s.item_id)
+        }
+        _ => None,
+    }
+}
+
+fn recipe_durability_map() -> &'static HashMap<u16, u16> {
+    static MAP: std::sync::OnceLock<HashMap<u16, u16>> = std::sync::OnceLock::new();
+    MAP.get_or_init(|| {
+        let sources = [
+            include_str!("../../../../data/crafting/blacksmithy.toml"),
+            include_str!("../../../../data/crafting/tinkering.toml"),
+            include_str!("../../../../data/crafting/carpentry.toml"),
+            include_str!("../../../../data/crafting/tailoring.toml"),
+        ];
+        let mut map = HashMap::new();
+        for toml_str in sources {
+            if let Ok(def) = toml::from_str::<crate::core::crafting::CraftSystemDef>(toml_str) {
+                for cat in &def.categories {
+                    for recipe in &cat.recipes {
+                        if let Some(dur) = recipe.base_durability
+                            && dur > 0
+                            && let Some(item_id) =
+                                recipe_item_type_to_id(&def.system_key, &recipe.item_type)
+                        {
+                            let val = u16::try_from(dur).unwrap_or(u16::MAX);
+                            map.entry(item_id).or_insert(val);
+                        }
+                    }
+                }
+            }
+        }
+        map
+    })
+}
+
+fn is_wearable_durability_fallback(item_id: u16) -> bool {
+    if crate::core::item_network::infer_equip_layer(item_id).is_some()
+        && item_id != crate::core::item_network::ITEM_ID_SPELLBOOK
+    {
+        return true;
+    }
+    matches!(
+        item_id,
+        0x0F51 | 0x0F52 | 0x1400..=0x1403 | 0x0F62 | 0x0F63
+        | 0x0F5C | 0x0F5D | 0x13B4 | 0x1406 | 0x1407 | 0x1438..=0x143D
+        | 0x0DF0 | 0x0DF1 | 0x0E89 | 0x0E8A | 0x13F8 | 0x13F9
+        | 0x13B1 | 0x13B2 | 0x0F4F | 0x0F50 | 0x13FC | 0x13FD | 0x26C2 | 0x26C3
+        | 0x27AE
+        | 0x1B72..=0x1B7B | 0x1BC3..=0x1BC5
+        | 0x0F43..=0x0F4E | 0x0F5E..=0x0F61 | 0x13AF..=0x13B0
+        | 0x13B5..=0x13BA | 0x13FE..=0x13FF | 0x143E..=0x1443
+        | 0x26BA..=0x26C1 | 0x26CE..=0x26D0
+        | 0x13BB..=0x13EB | 0x1408..=0x141A | 0x144E..=0x1452
+    )
+}
+
+/// 依製作配方 `base_durability` 與類別兜底規則解析物品的預設最大耐久度（`0` 表示無耐久屬性）。
+pub fn resolve_item_max_durability(item_id: u16) -> u16 {
+    if crate::core::item_network::is_clothing_or_cosmetic_item_id(item_id) {
+        return 0;
+    }
+    if let Some(&dur) = recipe_durability_map().get(&item_id) {
+        return dur;
+    }
+    if is_carpentry_tool_item_id(item_id) || is_tinker_tools_item_id(item_id) {
+        // 依 data/crafting/tinkering.toml（saw / tinker_tools）配方 base_durability = 50
+        return 50;
+    }
+    if is_wearable_durability_fallback(item_id) {
+        // [待確認規格] 無配方穿戴裝備預設耐久
+        return 100;
+    }
+    0
+}
+
 fn populate_shop_container_items(
     world: &mut World,
     vendor: Entity,
@@ -4186,6 +4306,11 @@ fn populate_shop_container_items(
                 item.value = spec.price;
                 item.color = spec.hue;
                 item.movable = false;
+                let max_durability = resolve_item_max_durability(spec.item_id);
+                if max_durability > 0 {
+                    item.durability = max_durability;
+                    item.max_durability = max_durability;
+                }
             }
             world.entity_mut(existing).insert((
                 NetworkSerial::new(serial),
@@ -4199,23 +4324,31 @@ fn populate_shop_container_items(
                     catalog_serial: spec.catalog_serial,
                 },
             ));
+            crate::core::item_network::attach_equipment_stats_if_missing(
+                world,
+                existing,
+                spec.item_id,
+                None,
+            );
             matched.insert(existing);
             ordered_items.push(existing);
             continue;
         }
 
+        let spawned_item = Item {
+            item_id: spec.item_id,
+            amount: spec.amount,
+            weight: spec.weight,
+            value: spec.price,
+            color: spec.hue,
+            movable: false,
+            name: format!("item_0x{:04X}", spec.item_id),
+            ..Item::default()
+        };
+
         let item_entity = world
             .spawn((
-                Item {
-                    item_id: spec.item_id,
-                    amount: spec.amount,
-                    weight: spec.weight,
-                    value: spec.price,
-                    color: spec.hue,
-                    movable: false,
-                    name: format!("item_0x{:04X}", spec.item_id),
-                    ..Item::default()
-                },
+                spawned_item,
                 ContainerPosition { x, y },
                 VendorBuyItem {
                     vendor,
@@ -4227,6 +4360,7 @@ fn populate_shop_container_items(
                 },
             ))
             .id();
+        crate::core::item_network::sync_item_entity_defaults(world, item_entity, None);
 
         let Some(serial) = ensure_registered_item_serial(world, item_entity) else {
             world.despawn(item_entity);
@@ -4235,6 +4369,12 @@ fn populate_shop_container_items(
         world
             .entity_mut(item_entity)
             .insert(NetworkSerial::new(serial));
+        crate::core::item_network::attach_equipment_stats_if_missing(
+            world,
+            item_entity,
+            spec.item_id,
+            None,
+        );
         matched.insert(item_entity);
         ordered_items.push(item_entity);
     }
@@ -6983,5 +7123,345 @@ mod tests {
         assert!(!all_item_serials.contains(&respawned_links.shop_buy_serial));
         assert!(!all_item_serials.contains(&respawned_links.shop_buy_restock_serial));
         assert!(is_vendor_shop_layers_complete(&world, respawned));
+    }
+
+    #[test]
+    fn shop_viking_sword_populates_real_durability_and_opl() {
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_9100,
+            item_id: 0x13B9, // Viking Sword
+            amount: 5,
+            weight: 6,
+            price: 55,
+        });
+        inv.max_stocks.insert(0x4000_9100, 10);
+        let vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+
+        let links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("blacksmith shop should initialize");
+
+        let container = world
+            .get::<Container>(links.shop_buy_container)
+            .expect("shop buy container should exist");
+        let sword_entity = container
+            .items
+            .iter()
+            .copied()
+            .find(|&e| world.get::<Item>(e).is_some_and(|it| it.item_id == 0x13B9))
+            .expect("blacksmith shop should sell Viking Sword 0x13B9");
+
+        let sword_item = world
+            .get::<Item>(sword_entity)
+            .expect("sword item component");
+        let expected = resolve_item_max_durability(0x13B9);
+        assert_eq!(expected, 100);
+        assert_eq!(sword_item.max_durability, expected);
+        assert_eq!(sword_item.durability, expected);
+
+        let serial = world
+            .get::<NetworkSerial>(sword_entity)
+            .expect("sword serial")
+            .serial;
+        let (_, pkt) = crate::core::network_bridge::build_item_opl_packet_for_entity(
+            &world,
+            sword_entity,
+            serial,
+            sword_item,
+        );
+        match pkt {
+            crate::network::codec::UoPacket::MegaClilocResponse { properties, .. } => {
+                assert!(
+                    properties
+                        .iter()
+                        .any(|p| p.arguments == format!("Durability: {expected}/{expected}")),
+                    "expected Durability: {expected}/{expected} in OPL, got: {properties:?}"
+                );
+            }
+            other => panic!("unexpected packet: {other:?}"),
+        }
+
+        // 配方表優先與非裝備 0/0 驗證
+        assert_eq!(resolve_item_max_durability(0x0F52), 40);
+        assert_eq!(resolve_item_max_durability(0x0F61), 65);
+        assert_eq!(resolve_item_max_durability(0x0EED), 0);
+    }
+
+    #[test]
+    fn shop_carpentry_tools_use_recipe_durability_50() {
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+
+        let mut inv = VendorInventoryComponent::new();
+        let saw_ids = [0x1028_u16, 0x1032_u16];
+        for (idx, &saw_id) in saw_ids.iter().enumerate() {
+            let serial = 0x4000_9200 + idx as u32;
+            inv.for_sale.push(VendorListEntry {
+                item_serial: serial,
+                item_id: saw_id,
+                amount: 10,
+                weight: 2,
+                price: 15 + idx as u32,
+            });
+            inv.max_stocks.insert(serial, 10);
+        }
+        let vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Carpenter"),
+                inv,
+            ))
+            .id();
+
+        let links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("carpenter shop should initialize");
+        let container = world
+            .get::<Container>(links.shop_buy_container)
+            .expect("shop buy container should exist");
+
+        for &saw_id in &saw_ids {
+            let saw_entity = container
+                .items
+                .iter()
+                .copied()
+                .find(|&e| world.get::<Item>(e).is_some_and(|it| it.item_id == saw_id))
+                .unwrap_or_else(|| panic!("carpenter shop should sell tool 0x{saw_id:04X}"));
+            let saw_item = world.get::<Item>(saw_entity).expect("saw item component");
+            // 依 data/crafting/tinkering.toml（saw / tinker_tools）base_durability = 50
+            assert_eq!(saw_item.durability, 50);
+            assert_eq!(saw_item.max_durability, 50);
+        }
+    }
+
+    #[test]
+    fn shop_existing_entity_branch_syncs_durability_without_clobbering_non_gear() {
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_9300,
+            item_id: 0x13B9, // Viking Sword (wearable fallback = 100)
+            amount: 5,
+            weight: 6,
+            price: 55,
+        });
+        inv.max_stocks.insert(0x4000_9300, 10);
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_9301,
+            item_id: 0x0EED, // Gold Coin (non-gear = 0)
+            amount: 10,
+            weight: 1,
+            price: 1,
+        });
+        inv.max_stocks.insert(0x4000_9301, 10);
+
+        let specs = build_shop_layer_item_specs(&inv, layer::SHOP_BUY);
+        let sword_spec = specs
+            .iter()
+            .copied()
+            .find(|s| s.item_id == 0x13B9)
+            .expect("sword spec");
+        let non_gear_spec = specs
+            .iter()
+            .copied()
+            .find(|s| s.item_id == 0x0EED)
+            .expect("non-gear spec");
+
+        let vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+        let (shop_buy_container, _) =
+            ensure_shop_layer_container(&mut world, vendor, layer::SHOP_BUY)
+                .expect("shop buy container");
+
+        let existing_sword = world
+            .spawn((
+                Item {
+                    item_id: 0x0F51, // 舊圖形
+                    durability: 10,
+                    max_durability: 20,
+                    ..Item::default()
+                },
+                VendorBuyItem {
+                    vendor,
+                    container: shop_buy_container,
+                    layer: layer::SHOP_BUY,
+                    price: sword_spec.price,
+                    hue: sword_spec.hue,
+                    catalog_serial: sword_spec.catalog_serial,
+                },
+            ))
+            .id();
+        let existing_non_gear = world
+            .spawn((
+                Item {
+                    item_id: 0x0EED,
+                    durability: 0,
+                    max_durability: 0,
+                    ..Item::default()
+                },
+                VendorBuyItem {
+                    vendor,
+                    container: shop_buy_container,
+                    layer: layer::SHOP_BUY,
+                    price: non_gear_spec.price,
+                    hue: non_gear_spec.hue,
+                    catalog_serial: non_gear_spec.catalog_serial,
+                },
+            ))
+            .id();
+
+        if let Some(mut container) = world.get_mut::<Container>(shop_buy_container) {
+            container.items.push(existing_sword);
+            container.items.push(existing_non_gear);
+        }
+
+        let links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("shop should reuse existing entities");
+        let container = world
+            .get::<Container>(links.shop_buy_container)
+            .expect("shop buy container");
+        assert!(container.items.contains(&existing_sword));
+        assert!(container.items.contains(&existing_non_gear));
+
+        let synced_sword = world.get::<Item>(existing_sword).expect("synced sword");
+        let expected_sword_dur = resolve_item_max_durability(sword_spec.item_id);
+        assert_eq!(synced_sword.item_id, sword_spec.item_id);
+        assert_eq!(synced_sword.durability, expected_sword_dur);
+        assert_eq!(synced_sword.max_durability, expected_sword_dur);
+
+        let synced_non_gear = world
+            .get::<Item>(existing_non_gear)
+            .expect("synced non-gear");
+        assert_eq!(synced_non_gear.item_id, non_gear_spec.item_id);
+        assert_eq!(synced_non_gear.durability, 0);
+        assert_eq!(synced_non_gear.max_durability, 0);
+    }
+
+    #[test]
+    fn shop_weapon_bow_and_shield_attach_expected_stats_and_opl() {
+        use crate::core::ecs::systems::combat::{
+            ElementalResistances, is_ranged_weapon, is_shield_item_id,
+        };
+        use crate::core::ecs::systems::item::{ArmorStats, WeaponStats, WeaponType};
+
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+
+        let mut inv = VendorInventoryComponent::new();
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_9201,
+            item_id: 0x13B9, // Viking Sword
+            amount: 1,
+            weight: 6,
+            price: 55,
+        });
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_9202,
+            item_id: 0x13B1, // Bow
+            amount: 1,
+            weight: 6,
+            price: 40,
+        });
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_9203,
+            item_id: 0x1B72, // Bronze Shield
+            amount: 1,
+            weight: 6,
+            price: 90,
+        });
+        inv.for_sale.push(VendorListEntry {
+            item_serial: 0x4000_9204,
+            item_id: 0x1415, // Platemail Tunic
+            amount: 1,
+            weight: 10,
+            price: 200,
+        });
+        let vendor = world
+            .spawn((
+                FunctionalNpc::new(FunctionalNpcRole::Vendor, "Blacksmith"),
+                inv,
+            ))
+            .id();
+
+        let links = ensure_vendor_shop_containers(&mut world, vendor)
+            .expect("shop containers should initialize");
+        let items = world
+            .get::<Container>(links.shop_buy_container)
+            .expect("shop buy container")
+            .items
+            .clone();
+
+        let find_item = |target_id: u16| -> Entity {
+            items
+                .iter()
+                .copied()
+                .find(|&e| world.get::<Item>(e).is_some_and(|it| it.item_id == target_id))
+                .expect("item should exist in shop")
+        };
+
+        // 1. 商店劍 0x13B9：WeaponStats(14..=16) + OPL Damage: 14-16
+        let sword_ent = find_item(0x13B9);
+        let sword_ws = world
+            .get::<WeaponStats>(sword_ent)
+            .expect("0x13B9 should have WeaponStats");
+        assert_eq!((sword_ws.min_damage, sword_ws.max_damage), (14, 16));
+        assert_eq!(sword_ws.weapon_type, WeaponType::Sword);
+        assert_eq!(sword_ws.range, 1);
+        let sword_item = world.get::<Item>(sword_ent).unwrap();
+        let sword_serial = world.get::<NetworkSerial>(sword_ent).unwrap().serial;
+        let (_, pkt) = crate::core::network_bridge::build_item_opl_packet_for_entity(
+            &world,
+            sword_ent,
+            sword_serial,
+            sword_item,
+        );
+        match pkt {
+            crate::network::codec::UoPacket::MegaClilocResponse { properties, .. } => {
+                assert!(
+                    properties.iter().any(|p| p.arguments == "Damage: 14-16"),
+                    "0x13B9 OPL should contain Damage: 14-16, got: {properties:?}"
+                );
+            }
+            other => panic!("unexpected packet: {other:?}"),
+        }
+
+        // 2. 弓 0x13B1：weapon_type 為 Bow 且 is_ranged_weapon 為真
+        let bow_ent = find_item(0x13B1);
+        let bow_ws = world
+            .get::<WeaponStats>(bow_ent)
+            .expect("0x13B1 should have WeaponStats");
+        assert_eq!(bow_ws.weapon_type, WeaponType::Bow);
+        assert!(is_ranged_weapon(Some(bow_ws.weapon_type)));
+        assert_eq!(bow_ws.range, 6);
+
+        // 3. 盾 0x1B72：無 WeaponStats 且 is_shield_item_id 為真，並具 ElementalResistances
+        let shield_ent = find_item(0x1B72);
+        assert!(is_shield_item_id(0x1B72));
+        assert!(world.get::<WeaponStats>(shield_ent).is_none());
+        assert!(world.get::<ElementalResistances>(shield_ent).is_some());
+
+        // 4. 板甲 0x1415：具 ArmorStats 與 ElementalResistances，且既有 ElementalResistances 不被覆寫
+        let plate_ent = find_item(0x1415);
+        assert!(world.get::<ArmorStats>(plate_ent).is_some());
+        let custom_res = ElementalResistances::new(9, 8, 7, 6, 5);
+        world.entity_mut(plate_ent).insert(custom_res);
+        let _ = ensure_vendor_shop_containers(&mut world, vendor);
+        assert_eq!(
+            world.get::<ElementalResistances>(plate_ent),
+            Some(&custom_res),
+            "existing ElementalResistances must not be overwritten"
+        );
     }
 }

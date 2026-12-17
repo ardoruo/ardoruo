@@ -463,8 +463,8 @@ impl Default for Item {
             item_id: 0,
             amount: 1,
             weight: 0,
-            durability: 100,
-            max_durability: 100,
+            durability: 0,
+            max_durability: 0,
             value: 0,
             quality: 0,
             color: 0,
@@ -503,7 +503,7 @@ impl Item {
     }
 
     pub fn is_broken(&self) -> bool {
-        self.durability == 0
+        self.max_durability > 0 && self.durability == 0
     }
 
     /// 為武器或食物塗毒：設定毒等級（1..=5）與可用次數。
