@@ -2400,6 +2400,7 @@ fn spawn_resource_node(
     item.amount = entry.amount.max(1);
     item.color = entry.hue;
     item.movable = false;
+    crate::core::item_network::apply_item_defaults(&mut item);
 
     let node = world
         .spawn((
@@ -7050,5 +7051,62 @@ resource_kind = "ore"
         assert!(mapping.get_entity(links.shop_buy_restock_serial).is_none());
         let remaining_buy_items = world.query::<&VendorBuyItem>().iter(&world).count();
         assert_eq!(remaining_buy_items, 0);
+    }
+
+    #[test]
+    fn spawn_resource_node_backfills_item_durability_without_breaking_non_equipment() {
+        let mut world = test_world();
+        let component = SpawnerComponent::new("res_dur_test", Vec::new(), 3, 1, 0, 0);
+        let spawner_entity = world
+            .spawn((
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                component.clone(),
+            ))
+            .id();
+        let mut rng = rand::thread_rng();
+
+        let sword_entry = SpawnEntry {
+            kind: SpawnEntityKind::ResourceNode,
+            item_id: 0x0F61,
+            name: "Longsword".to_string(),
+            ..SpawnEntry::default()
+        };
+        let sword_entity =
+            spawn_resource_node(&mut world, spawner_entity, &component, &sword_entry, &mut rng)
+                .expect("穿戴類資源節點應成功生成");
+        let sword_item = world.get::<Item>(sword_entity).expect("應有 Item 元件");
+        assert!(sword_item.max_durability > 0);
+        assert_eq!(sword_item.durability, sword_item.max_durability);
+        assert!(!sword_item.movable);
+
+        let tool_entry = SpawnEntry {
+            kind: SpawnEntityKind::ResourceNode,
+            item_id: 0x1EB8,
+            name: "Tinker's Tools".to_string(),
+            ..SpawnEntry::default()
+        };
+        let tool_entity =
+            spawn_resource_node(&mut world, spawner_entity, &component, &tool_entry, &mut rng)
+                .expect("工具類資源節點應成功生成");
+        let tool_item = world.get::<Item>(tool_entity).expect("應有 Item 元件");
+        assert!(tool_item.max_durability > 0);
+        assert_eq!(tool_item.durability, tool_item.max_durability);
+        assert!(!tool_item.movable);
+
+        let gold_baseline = Item::new(0x0EED, "Gold");
+        let gold_entry = SpawnEntry {
+            kind: SpawnEntityKind::ResourceNode,
+            item_id: 0x0EED,
+            name: "Gold".to_string(),
+            ..SpawnEntry::default()
+        };
+        let gold_entity =
+            spawn_resource_node(&mut world, spawner_entity, &component, &gold_entry, &mut rng)
+                .expect("非裝備類資源節點應成功生成");
+        let gold_item = world.get::<Item>(gold_entity).expect("應有 Item 元件");
+        assert_eq!(gold_item.max_durability, 0);
+        assert_eq!(gold_item.durability, 0);
+        assert_eq!(gold_item.stackable, gold_baseline.stackable);
+        assert!(!gold_item.movable);
     }
 }

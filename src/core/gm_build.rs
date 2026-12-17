@@ -567,6 +567,7 @@ pub fn apply_blueprint_at(
         item.amount = component.amount.max(1);
         item.color = component.hue;
         item.movable = false;
+        crate::core::item_network::apply_item_defaults(&mut item);
 
         let Some((entity, serial)) = spawn_ground_item(world, item, x, y, z, map_id) else {
             warn!(
@@ -621,6 +622,7 @@ pub fn restore_static_buildings(world: &mut World, records: &[StaticBuildingReco
         item.amount = record.amount.max(1);
         item.color = record.hue;
         item.movable = false;
+        crate::core::item_network::apply_item_defaults(&mut item);
         let x = record.x as u16;
         let y = record.y as u16;
         let z = record.z.clamp(-128, 127) as i8;
@@ -975,5 +977,137 @@ mod tests {
         assert!(sanitize_blueprint_name("../etc/passwd").is_err());
         assert!(sanitize_blueprint_name("").is_err());
         assert!(sanitize_blueprint_name("a b").is_err());
+    }
+
+    #[test]
+    fn blueprint_and_restore_backfill_durability_without_affecting_non_equipment() {
+        let gold_baseline = Item::new(0x0EED, "Gold");
+
+        let mut bp_world = test_world();
+        let blueprint = BlueprintDocument {
+            name: "dur_bp".to_string(),
+            map_id: 0,
+            origin: [100, 100, 0],
+            created_at_ms: 0,
+            components: vec![
+                BlueprintComponent {
+                    item_id: 0x0F61,
+                    hue: 0,
+                    amount: 1,
+                    facing: 0,
+                    dx: 0,
+                    dy: 0,
+                    dz: 0,
+                    name: "Longsword".to_string(),
+                },
+                BlueprintComponent {
+                    item_id: 0x1EB8,
+                    hue: 0,
+                    amount: 1,
+                    facing: 0,
+                    dx: 1,
+                    dy: 0,
+                    dz: 0,
+                    name: "Tinker's Tools".to_string(),
+                },
+                BlueprintComponent {
+                    item_id: 0x0EED,
+                    hue: 0,
+                    amount: 10,
+                    facing: 0,
+                    dx: 2,
+                    dy: 0,
+                    dz: 0,
+                    name: "Gold".to_string(),
+                },
+            ],
+        };
+        let placed = apply_blueprint_at(&mut bp_world, &blueprint, 0, (100, 100, 0), "dur_bp");
+        assert_eq!(placed.ok(), Some(3));
+
+        let mut bp_query = bp_world.query::<&Item>();
+        let bp_items: Vec<_> = bp_query.iter(&bp_world).collect();
+        assert_eq!(bp_items.len(), 3);
+        for item in bp_items {
+            assert!(!item.movable);
+            match item.item_id {
+                0x0F61 | 0x1EB8 => {
+                    assert!(item.max_durability > 0);
+                    assert_eq!(item.durability, item.max_durability);
+                }
+                0x0EED => {
+                    assert_eq!(item.max_durability, 0);
+                    assert_eq!(item.durability, 0);
+                    assert_eq!(item.stackable, gold_baseline.stackable);
+                }
+                other => panic!("預期外的 item_id: 0x{other:04X}"),
+            }
+        }
+
+        let mut restore_world = test_world();
+        let records = vec![
+            StaticBuildingRecord {
+                map_id: 0,
+                x: 200,
+                y: 200,
+                z: 0,
+                item_id: 0x0F61,
+                hue: 0,
+                amount: 1,
+                direction: 0,
+                name: "Longsword".to_string(),
+                region: "dur_restore".to_string(),
+                source: "lock".to_string(),
+                created_at_ms: 0,
+            },
+            StaticBuildingRecord {
+                map_id: 0,
+                x: 201,
+                y: 200,
+                z: 0,
+                item_id: 0x1EB8,
+                hue: 0,
+                amount: 1,
+                direction: 0,
+                name: "Tinker's Tools".to_string(),
+                region: "dur_restore".to_string(),
+                source: "lock".to_string(),
+                created_at_ms: 0,
+            },
+            StaticBuildingRecord {
+                map_id: 0,
+                x: 202,
+                y: 200,
+                z: 0,
+                item_id: 0x0EED,
+                hue: 0,
+                amount: 10,
+                direction: 0,
+                name: "Gold".to_string(),
+                region: "dur_restore".to_string(),
+                source: "lock".to_string(),
+                created_at_ms: 0,
+            },
+        ];
+        assert_eq!(restore_static_buildings(&mut restore_world, &records), 3);
+
+        let mut restore_query = restore_world.query::<&Item>();
+        let restore_items: Vec<_> = restore_query.iter(&restore_world).collect();
+        assert_eq!(restore_items.len(), 3);
+        for item in restore_items {
+            assert!(!item.movable);
+            match item.item_id {
+                0x0F61 | 0x1EB8 => {
+                    assert!(item.max_durability > 0);
+                    assert_eq!(item.durability, item.max_durability);
+                }
+                0x0EED => {
+                    assert_eq!(item.max_durability, 0);
+                    assert_eq!(item.durability, 0);
+                    assert_eq!(item.stackable, gold_baseline.stackable);
+                }
+                other => panic!("預期外的 item_id: 0x{other:04X}"),
+            }
+        }
     }
 }
