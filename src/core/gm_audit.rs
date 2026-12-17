@@ -18,8 +18,12 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use bevy_ecs::prelude::Resource;
 use chrono::{FixedOffset, Utc};
+use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
 use tracing::warn;
+
+static AUDIT_FALLBACK_RUNTIME: Lazy<tokio::runtime::Runtime> =
+    Lazy::new(|| tokio::runtime::Runtime::new().expect("GM 稽核 fallback runtime"));
 
 /// 預設稽核日誌檔案路徑（與 GM 指令稽核共用，Web 後台可讀取同一份紀錄）
 pub const GM_AUDIT_LOG_PATH: &str = "database/audit/admin_audit.log";
@@ -178,16 +182,8 @@ impl GmAuditLog {
         }
 
         let handle = match tokio::runtime::Handle::try_current() {
-            Ok(handle) => handle,
-            Err(_) => {
-                self.in_flight.fetch_sub(1, Ordering::Relaxed);
-                warn!(
-                    path = %self.path.display(),
-                    command = %record.command,
-                    "無 Tokio 執行環境，略過 GM 稽核寫入"
-                );
-                return false;
-            }
+            Ok(h) => h,
+            Err(_) => AUDIT_FALLBACK_RUNTIME.handle().clone(),
         };
 
         let path = Arc::clone(&self.path);
@@ -259,8 +255,12 @@ mod tests {
         let path = temp_path("noruntime");
         let log = GmAuditLog::new(&path);
         let handled = log.record(GmAuditRecord::new("Tester", 2, 7, 0x40, "go", "1 10 20"));
-        // 單元測試執行緒可能無 Tokio runtime；兩種情況皆不得 panic。
-        assert!(!handled || log.in_flight() == 0);
+        assert!(handled, "無當前 Tokio runtime 時應由 fallback runtime 接手寫入");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while log.in_flight() > 0 && std::time::Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert_eq!(log.in_flight(), 0);
         let _ = std::fs::remove_file(&path);
     }
 }
