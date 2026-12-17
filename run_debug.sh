@@ -11,7 +11,7 @@ WEB_DIR="web-admin"
 WEB_INDEX="${WEB_DIR}/dist/index.html"
 
 # 可依需求開啟 debug 日誌，預設沿用既有設定或 info
-export RUST_LOG="${RUST_LOG:-debug}"
+export RUST_LOG="${RUST_LOG:-info}"
 
 # 後端會掛載 web-admin/dist；缺少建置產物時先補建，避免 / 回傳 404
 if [[ ! -f "${WEB_INDEX}" ]]; then

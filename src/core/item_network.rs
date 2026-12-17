@@ -3033,7 +3033,8 @@ fn send_container_stack_refresh(
         session_id,
         UoPacket::AddToContainer(container_info(serial, item, coords, container_serial)),
     );
-    let (hash, _) = crate::core::network_bridge::build_item_opl_packet(serial, &item.name);
+    let (hash, _) =
+        crate::core::network_bridge::build_item_opl_packet_for_entity(world, entity, serial, item);
     send_packet(world, session_id, UoPacket::OplInfo { serial, hash });
 }
 
@@ -15858,6 +15859,7 @@ mod tests {
             check_serial,
             "Bank Check",
             25_000,
+            None,
         );
         let UoPacket::MegaClilocResponse { properties, .. } = opl_packet else {
             unreachable!("應為 0xD6 MegaClilocResponse");
