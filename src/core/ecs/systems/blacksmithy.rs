@@ -534,19 +534,30 @@ pub fn handle_blacksmithy_gump_response_with_roll(
             None
         }
         CraftGumpAction::CraftRecipe(rec_idx) => {
-            let recipe_id = engine
+            let recipe_id = match engine
                 .get_system(&state.system_key)
                 .and_then(|sys| sys.categories.get(state.selected_category))
                 .and_then(|cat| cat.recipes.get(rec_idx))
                 .map(|r| r.id.clone())
-                .ok_or_else(|| CraftError::RecipeNotFound(format!("index:{rec_idx}")))?;
+            {
+                Some(id) => id,
+                None => {
+                    let err = CraftError::RecipeNotFound(format!("index:{rec_idx}"));
+                    notify_craft_error(world, session_id, &err);
+                    return Err(BlacksmithyError::Craft(err));
+                }
+            };
             Some(recipe_id)
         }
         CraftGumpAction::MakeLast => {
-            let recipe_id = state
-                .last_recipe_id
-                .clone()
-                .ok_or_else(|| CraftError::RecipeNotFound("last".to_string()))?;
+            let recipe_id = match state.last_recipe_id.clone() {
+                Some(id) => id,
+                None => {
+                    let err = CraftError::RecipeNotFound("last".to_string());
+                    notify_craft_error(world, session_id, &err);
+                    return Err(BlacksmithyError::Craft(err));
+                }
+            };
             Some(recipe_id)
         }
         CraftGumpAction::Close | CraftGumpAction::Unknown(_) => None,
@@ -1120,6 +1131,238 @@ fn resolve_crafted_equipment_spec(
         "platemail_tunic" | "plate_chest" => CraftedEquipmentSpec {
             item_id: 0x1415,
             weight: 10,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "cutlass" => CraftedEquipmentSpec {
+            item_id: 0x1441,
+            weight: 8,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "scimitar" => CraftedEquipmentSpec {
+            item_id: 0x13B6,
+            weight: 5,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "viking_sword" => CraftedEquipmentSpec {
+            item_id: 0x13B9,
+            weight: 6,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "axe" => CraftedEquipmentSpec {
+            item_id: 0x0F49,
+            weight: 4,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "battle_axe" => CraftedEquipmentSpec {
+            item_id: 0x0F47,
+            weight: 4,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "double_axe" => CraftedEquipmentSpec {
+            item_id: 0x0F4B,
+            weight: 8,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "executioners_axe" => CraftedEquipmentSpec {
+            item_id: 0x0F45,
+            weight: 8,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "large_battle_axe" => CraftedEquipmentSpec {
+            item_id: 0x13FB,
+            weight: 6,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "two_handed_axe" => CraftedEquipmentSpec {
+            item_id: 0x1443,
+            weight: 8,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "war_axe" => CraftedEquipmentSpec {
+            item_id: 0x13B0,
+            weight: 8,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "bardiche" => CraftedEquipmentSpec {
+            item_id: 0x0F4D,
+            weight: 7,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "short_spear" => CraftedEquipmentSpec {
+            item_id: 0x1403,
+            weight: 4,
+            is_weapon: true,
+            weapon_type: WeaponType::Spear,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "spear" => CraftedEquipmentSpec {
+            item_id: 0x0F62,
+            weight: 7,
+            is_weapon: true,
+            weapon_type: WeaponType::Spear,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "war_fork" => CraftedEquipmentSpec {
+            item_id: 0x1405,
+            weight: 9,
+            is_weapon: true,
+            weapon_type: WeaponType::Spear,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "hammer_pick" => CraftedEquipmentSpec {
+            item_id: 0x143D,
+            weight: 9,
+            is_weapon: true,
+            weapon_type: WeaponType::Mace,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "mace" => CraftedEquipmentSpec {
+            item_id: 0x0F5C,
+            weight: 14,
+            is_weapon: true,
+            weapon_type: WeaponType::Mace,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "maul" => CraftedEquipmentSpec {
+            item_id: 0x143B,
+            weight: 10,
+            is_weapon: true,
+            weapon_type: WeaponType::Mace,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "war_hammer" => CraftedEquipmentSpec {
+            item_id: 0x1439,
+            weight: 10,
+            is_weapon: true,
+            weapon_type: WeaponType::Mace,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "bronze_shield" => CraftedEquipmentSpec {
+            item_id: 0x1B72,
+            weight: 6,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Hands,
+        },
+        "metal_kite_shield" => CraftedEquipmentSpec {
+            item_id: 0x1B74,
+            weight: 8,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Hands,
+        },
+        "wooden_kite_shield" => CraftedEquipmentSpec {
+            item_id: 0x1B78,
+            weight: 6,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Hands,
+        },
+        "ringmail_sleeves" => CraftedEquipmentSpec {
+            item_id: 0x13EE,
+            weight: 14,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Chain,
+            armor_slot: ArmorSlot::Arms,
+        },
+        "ringmail_leggings" => CraftedEquipmentSpec {
+            item_id: 0x13F0,
+            weight: 15,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Chain,
+            armor_slot: ArmorSlot::Legs,
+        },
+        "chainmail_coif" => CraftedEquipmentSpec {
+            item_id: 0x13BB,
+            weight: 1,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Chain,
+            armor_slot: ArmorSlot::Head,
+        },
+        "bascinet" => CraftedEquipmentSpec {
+            item_id: 0x140C,
+            weight: 5,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Head,
+        },
+        "close_helm" => CraftedEquipmentSpec {
+            item_id: 0x1408,
+            weight: 5,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Head,
+        },
+        "helmet" => CraftedEquipmentSpec {
+            item_id: 0x140A,
+            weight: 5,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Head,
+        },
+        "norse_helm" => CraftedEquipmentSpec {
+            item_id: 0x140E,
+            weight: 5,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Head,
+        },
+        "female_plate_chest" => CraftedEquipmentSpec {
+            item_id: 0x1C04,
+            weight: 4,
             is_weapon: false,
             weapon_type: WeaponType::Sword,
             armor_type: ArmorType::Plate,

@@ -35,22 +35,97 @@ fn bod_default_config() {
                     #{ recipe_id: "katana", name: "武士刀 (Katana)", item_type: "katana" },
                     #{ recipe_id: "broadsword", name: "闊劍 (Broadsword)", item_type: "broadsword" },
                     #{ recipe_id: "longsword", name: "長劍 (Longsword)", item_type: "longsword" },
-                    #{ recipe_id: "heater_shield", name: "大盾 (Heater Shield)", item_type: "heater_shield" },
-                    #{ recipe_id: "platemail_gorget", name: "鎧甲護頸 (Platemail Gorget)", item_type: "platemail_gorget" },
-                    #{ recipe_id: "platemail_gloves", name: "鎧甲手套 (Platemail Gloves)", item_type: "platemail_gloves" },
-                    #{ recipe_id: "platemail_legs", name: "鎧甲護腿 (Platemail Legs)", item_type: "platemail_legs" },
-                    #{ recipe_id: "platemail_tunic", name: "鎧甲胸甲 (Platemail Tunic)", item_type: "platemail_tunic" }
+                    #{ recipe_id: "heater_shield", name: "鳶盾 (Heater Shield)", item_type: "heater_shield" },
+                    #{ recipe_id: "platemail_gorget", name: "板甲護頸 (Platemail Gorget)", item_type: "platemail_gorget" },
+                    #{ recipe_id: "platemail_gloves", name: "板甲手套 (Platemail Gloves)", item_type: "platemail_gloves" },
+                    #{ recipe_id: "platemail_legs", name: "板甲護腿 (Platemail Legs)", item_type: "platemail_legs" },
+                    #{ recipe_id: "platemail_tunic", name: "板甲胸鎧 (Platemail Tunic)", item_type: "platemail_tunic" },
+                    #{ recipe_id: "plate_helm", name: "板甲頭盔 (Plate Helm)", item_type: "plate_helm" },
+                    #{ recipe_id: "platemail_arms", name: "板甲護臂 (Platemail Arms)", item_type: "platemail_arms" },
+                    #{ recipe_id: "female_plate_chest", name: "女式板甲胸鎧 (Female Plate Chest)", item_type: "female_plate_chest" },
+                    #{ recipe_id: "chainmail_coif", name: "鎖子頭巾 (Chainmail Coif)", item_type: "chainmail_coif" },
+                    #{ recipe_id: "chainmail_leggings", name: "鎖子護腿 (Chainmail Leggings)", item_type: "chainmail_leggings" },
+                    #{ recipe_id: "chainmail_tunic", name: "鎖子胸甲 (Chainmail Tunic)", item_type: "chainmail_tunic" },
+                    #{ recipe_id: "ringmail_gloves", name: "鎖環手套 (Ringmail Gloves)", item_type: "ringmail_gloves" },
+                    #{ recipe_id: "ringmail_sleeves", name: "鎖環護臂 (Ringmail Sleeves)", item_type: "ringmail_sleeves" },
+                    #{ recipe_id: "ringmail_leggings", name: "鎖環護腿 (Ringmail Leggings)", item_type: "ringmail_leggings" },
+                    #{ recipe_id: "ringmail_tunic", name: "鎖環胸甲 (Ringmail Tunic)", item_type: "ringmail_tunic" },
+                    #{ recipe_id: "bascinet", name: "輕頭盔 (Bascinet)", item_type: "bascinet" },
+                    #{ recipe_id: "close_helm", name: "密閉頭盔 (Close Helm)", item_type: "close_helm" },
+                    #{ recipe_id: "helmet", name: "鐵盔 (Helmet)", item_type: "helmet" },
+                    #{ recipe_id: "norse_helm", name: "諾斯頭盔 (Norse Helm)", item_type: "norse_helm" },
+                    #{ recipe_id: "buckler", name: "圓盾 (Buckler)", item_type: "buckler" },
+                    #{ recipe_id: "bronze_shield", name: "青銅盾 (Bronze Shield)", item_type: "bronze_shield" },
+                    #{ recipe_id: "metal_shield", name: "金屬盾 (Metal Shield)", item_type: "metal_shield" },
+                    #{ recipe_id: "metal_kite_shield", name: "金屬鳶盾 (Metal Kite Shield)", item_type: "metal_kite_shield" },
+                    #{ recipe_id: "wooden_kite_shield", name: "木製鳶盾 (Wooden Kite Shield)", item_type: "wooden_kite_shield" },
+                    #{ recipe_id: "cutlass", name: "彎刀 (Cutlass)", item_type: "cutlass" },
+                    #{ recipe_id: "scimitar", name: "彎月刀 (Scimitar)", item_type: "scimitar" },
+                    #{ recipe_id: "viking_sword", name: "維京劍 (Viking Sword)", item_type: "viking_sword" },
+                    #{ recipe_id: "kryss", name: "波形短劍 (Kryss)", item_type: "kryss" },
+                    #{ recipe_id: "axe", name: "戰斧 (Axe)", item_type: "axe" },
+                    #{ recipe_id: "battle_axe", name: "雙刃斧 (Battle Axe)", item_type: "battle_axe" },
+                    #{ recipe_id: "double_axe", name: "重雙刃斧 (Double Axe)", item_type: "double_axe" },
+                    #{ recipe_id: "executioners_axe", name: "處刑斧 (Executioner's Axe)", item_type: "executioners_axe" },
+                    #{ recipe_id: "large_battle_axe", name: "大型戰斧 (Large Battle Axe)", item_type: "large_battle_axe" },
+                    #{ recipe_id: "two_handed_axe", name: "雙手巨斧 (Two Handed Axe)", item_type: "two_handed_axe" },
+                    #{ recipe_id: "war_axe", name: "戰槌斧 (War Axe)", item_type: "war_axe" },
+                    #{ recipe_id: "bardiche", name: "長柄斧 (Bardiche)", item_type: "bardiche" },
+                    #{ recipe_id: "halberd", name: "戟 (Halberd)", item_type: "halberd" },
+                    #{ recipe_id: "short_spear", name: "短矛 (Short Spear)", item_type: "short_spear" },
+                    #{ recipe_id: "spear", name: "長矛 (Spear)", item_type: "spear" },
+                    #{ recipe_id: "war_fork", name: "戰叉 (War Fork)", item_type: "war_fork" },
+                    #{ recipe_id: "hammer_pick", name: "鎬錘 (Hammer Pick)", item_type: "hammer_pick" },
+                    #{ recipe_id: "mace", name: "釘頭錘 (Mace)", item_type: "mace" },
+                    #{ recipe_id: "maul", name: "大木錘 (Maul)", item_type: "maul" },
+                    #{ recipe_id: "war_mace", name: "戰錘 (War Mace)", item_type: "war_mace" },
+                    #{ recipe_id: "war_hammer", name: "戰鎚 (War Hammer)", item_type: "war_hammer" }
                 ],
                 large_sets: [
                     #{
                         set_id: "platemail_set",
                         name: "全套鎧甲訂單 (Platemail Set)",
-                        recipes: ["platemail_gorget", "platemail_gloves", "platemail_legs", "platemail_tunic"]
+                        recipes: ["plate_helm", "platemail_arms", "platemail_gorget", "platemail_gloves", "platemail_legs", "platemail_tunic"]
                     },
                     #{
                         set_id: "blades_set",
                         name: "名劍組合訂單 (Blades Set)",
                         recipes: ["dagger", "katana", "broadsword", "longsword"]
+                    },
+                    #{
+                        set_id: "chainmail_set",
+                        name: "全套鎖子甲訂單 (Chainmail Set)",
+                        recipes: ["chainmail_coif", "chainmail_leggings", "chainmail_tunic"]
+                    },
+                    #{
+                        set_id: "ringmail_set",
+                        name: "全套鎖環甲訂單 (Ringmail Set)",
+                        recipes: ["ringmail_gloves", "ringmail_tunic", "ringmail_sleeves", "ringmail_leggings"]
+                    },
+                    #{
+                        set_id: "swords_set",
+                        name: "劍類組合訂單 (Swords Set)",
+                        recipes: ["broadsword", "cutlass", "katana", "longsword", "scimitar", "viking_sword"]
+                    },
+                    #{
+                        set_id: "axes_set",
+                        name: "斧類組合訂單 (Axes Set)",
+                        recipes: ["axe", "battle_axe", "double_axe", "executioners_axe", "large_battle_axe", "two_handed_axe"]
+                    },
+                    #{
+                        set_id: "fencing_set",
+                        name: "刺擊武器訂單 (Fencing Set)",
+                        recipes: ["dagger", "short_spear", "spear", "war_fork", "kryss"]
+                    },
+                    #{
+                        set_id: "maces_set",
+                        name: "鈍器組合訂單 (Maces Set)",
+                        recipes: ["war_axe", "hammer_pick", "mace", "maul", "war_hammer", "war_mace"]
+                    },
+                    #{
+                        set_id: "polearms_set",
+                        name: "長柄武器訂單 (Polearms Set)",
+                        recipes: ["bardiche", "halberd"]
                     }
                 ]
             },
@@ -384,21 +459,30 @@ fn claim_bod(player_id, npc_id, skill_type, player_state, now_ts, rolls, config)
         kind = if skill_val >= 70.0 && large_roll <= 20 { "large" } else { "small" };
     }
 
-    // 決定目標數量（10 / 15 / 20）
+    // 決定目標數量（10 / 15 / 20，依技能權重對齊 ServUO）
     let amount = if ("amount" in r_map) {
         let a = bod_to_id(r_map["amount"], 10);
         if a == 10 || a == 15 || a == 20 { a } else { 10 }
     } else {
-        let tiers = [10, 15, 20];
-        let idx = Base::random(0, 2);
+        let tiers = if skill_val >= 70.1 {
+            [10, 15, 20, 20]
+        } else if skill_val >= 50.1 {
+            [10, 15, 15, 20]
+        } else {
+            [10, 10, 15, 20]
+        };
+        let idx = Base::random(0, 3);
         tiers[idx]
     };
 
-    // 決定是否要求卓越品質
+    // 決定是否要求卓越品質（ServUO: skill >= 70.1 -> (skill + 80) / 200）
     let exc_required = if ("exceptional_required" in r_map) && type_of(r_map["exceptional_required"]) == "bool" {
         r_map["exceptional_required"]
+    } else if skill_val >= 70.1 {
+        let exc_pct = ((skill_val + 80.0) / 2.0).to_int();
+        Base::random(1, 100) <= exc_pct
     } else {
-        skill_val >= 70.0 && Base::random(1, 100) <= 50
+        false
     };
 
     // 決定材質
@@ -1024,26 +1108,48 @@ fn bod_calculate_rewards(bod) {
     let gold_reward = points * 5;
     let rewards = [];
 
-    if skill_name == "Blacksmithy" {
-        if points >= 900 {
-            rewards.push(#{ item_type: "runic_hammer_valorite", name: "瓦洛瑞特符文鐵鎚" });
-        } else if points >= 600 {
-            rewards.push(#{ item_type: "ancient_smithy_hammer", name: "古代工匠鐵鎚 (+10)" });
-        } else if points >= 300 {
-            rewards.push(#{ item_type: "powder_of_fortifying", name: "強化粉末 (Powder of Fortifying)" });
-        } else {
-            rewards.push(#{ item_type: "sturdy_smith_hammer", name: "堅固鐵鎚" });
-        }
+    let reward_tiers = if skill_name == "Blacksmithy" {
+        [
+            #{ min_points: 1200, item_type: "runic_hammer_valorite", name: "瓦洛瑞特符文鐵鎚" },
+            #{ min_points: 1150, item_type: "runic_hammer_verite", name: "翠綠礦符文鐵鎚" },
+            #{ min_points: 1100, item_type: "ancient_smithy_hammer_60", name: "古代工匠鐵鎚 (+60)" },
+            #{ min_points: 1050, item_type: "runic_hammer_agapite", name: "瑪瑙符文鐵鎚" },
+            #{ min_points: 1000, item_type: "ancient_smithy_hammer_30", name: "古代工匠鐵鎚 (+30)" },
+            #{ min_points: 950, item_type: "runic_hammer_gold", name: "黃金符文鐵鎚" },
+            #{ min_points: 900, item_type: "powerscroll_blacksmithy_120", name: "鍛造大師卷軸 (120 Blacksmithy)" },
+            #{ min_points: 850, item_type: "ancient_smithy_hammer_15", name: "古代工匠鐵鎚 (+15)" },
+            #{ min_points: 800, item_type: "powerscroll_blacksmithy_115", name: "鍛造大師卷軸 (115 Blacksmithy)" },
+            #{ min_points: 750, item_type: "ancient_smithy_hammer_10", name: "古代工匠鐵鎚 (+10)" },
+            #{ min_points: 700, item_type: "runic_hammer_bronze", name: "青銅符文鐵鎚" },
+            #{ min_points: 675, item_type: "powerscroll_blacksmithy_110", name: "鍛造大師卷軸 (110 Blacksmithy)" },
+            #{ min_points: 650, item_type: "runic_hammer_copper", name: "銅符文鐵鎚" },
+            #{ min_points: 625, item_type: "powerscroll_blacksmithy_105", name: "鍛造大師卷軸 (105 Blacksmithy)" },
+            #{ min_points: 550, item_type: "runic_hammer_shadow_iron", name: "暗影鐵符文鐵鎚" },
+            #{ min_points: 500, item_type: "runic_hammer_dull_copper", name: "暗銅符文鐵鎚" },
+            #{ min_points: 450, item_type: "mining_gloves_5", name: "採礦手套 (+5)" },
+            #{ min_points: 300, item_type: "powder_of_fortifying", name: "強化粉末 (Powder of Fortifying)" },
+            #{ min_points: 200, item_type: "prospectors_tool", name: "探礦者工具 (Prospector's Tool)" },
+            #{ min_points: 25, item_type: "sturdy_pickaxe", name: "堅固十字鎬 (Sturdy Pickaxe)" },
+            #{ min_points: 0, item_type: "sturdy_shovel", name: "堅固鏟子 (Sturdy Shovel)" }
+        ]
     } else {
-        if points >= 800 {
-            rewards.push(#{ item_type: "runic_sewing_kit_barbed", name: "倒鉤皮符文縫紉包" });
-        } else if points >= 500 {
-            rewards.push(#{ item_type: "clothing_bless_deed", name: "服飾祝福捲軸" });
-        } else if points >= 250 {
-            rewards.push(#{ item_type: "leather_dye_tub", name: "皮革染缸" });
-        } else {
-            rewards.push(#{ item_type: "sturdy_sewing_kit", name: "堅固縫紉包" });
+        [
+            #{ min_points: 800, item_type: "runic_sewing_kit_barbed", name: "倒鉤皮符文縫紉包" },
+            #{ min_points: 500, item_type: "clothing_bless_deed", name: "服飾祝福捲軸" },
+            #{ min_points: 250, item_type: "leather_dye_tub", name: "皮革染缸" },
+            #{ min_points: 0, item_type: "sturdy_sewing_kit", name: "堅固縫紉包" }
+        ]
+    };
+
+    for tier in reward_tiers {
+        if points >= tier["min_points"] {
+            rewards.push(#{ item_type: tier["item_type"], name: tier["name"] });
+            break;
         }
+    }
+    if rewards.len() == 0 {
+        let fallback = reward_tiers[reward_tiers.len() - 1];
+        rewards.push(#{ item_type: fallback["item_type"], name: fallback["name"] });
     }
 
     #{

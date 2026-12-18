@@ -497,3 +497,58 @@ fn rejects_when_skill_or_materials_insufficient_without_consuming_ingots() {
         .unwrap_or(0);
     assert_eq!(inv_len, 1, "拒絕製作時背包應只保留原本那疊鐵錠");
 }
+
+#[test]
+fn crafts_new_recipes_with_expected_graphic_id_and_weight_via_public_api() {
+    let terrain = MemoryTerrain::new()
+        .with_flat_map(0, 64, 64, 0)
+        .with_tile(0, 21, 20, static_column(ITEM_ID_ANVIL_EAST))
+        .with_tile(0, 20, 21, static_column(ITEM_ID_FORGE_SMALL));
+
+    let mut world = setup_world_with_terrain(terrain);
+    let smith = spawn_smith(&mut world, SessionId(10), 100.0, 20.0, 20.0);
+    let (_hammer, _hammer_serial) = give_hammer(&mut world, &smith, 1);
+    give_ingots(&mut world, &smith, OreType::Iron, 100, 2);
+
+    let cases = [
+        ("cutlass", 0x1441_u16, 8_u16),
+        ("scimitar", 0x13B6_u16, 5_u16),
+        ("bronze_shield", 0x1B72_u16, 6_u16),
+        ("ringmail_sleeves", 0x13EE_u16, 14_u16),
+        ("bascinet", 0x140C_u16, 5_u16),
+        ("female_plate_chest", 0x1C04_u16, 4_u16),
+    ];
+
+    for (recipe_id, expected_item_id, expected_weight) in cases {
+        let outcome = craft_blacksmithy_by_recipe(
+            &mut world,
+            smith.player,
+            recipe_id,
+            0,
+            CraftRoll::new(0.01, 0.50),
+        )
+        .unwrap_or_else(|err| panic!("配方 {recipe_id} 應可成功鍛造，實際錯誤: {err:?}"));
+
+        match outcome {
+            CraftOutcome::Success { item, .. } => {
+                assert_eq!(item.recipe_id, recipe_id);
+            }
+            other => panic!("配方 {recipe_id} 預期成功，實際: {other:?}"),
+        }
+
+        let inv_items = world
+            .get::<Inventory>(smith.player)
+            .map(|inv| inv.items.clone())
+            .unwrap_or_default();
+
+        let found = inv_items.iter().any(|&e| {
+            world.get::<Item>(e).is_some_and(|i| {
+                i.item_id == expected_item_id && i.weight == expected_weight
+            })
+        });
+        assert!(
+            found,
+            "配方 {recipe_id} 產出應具 graphic id 0x{expected_item_id:04X} 與重量 {expected_weight}"
+        );
+    }
+}

@@ -174,8 +174,8 @@ name = "近戰武器 (Weapons)"
 id = "dagger"
 name = "匕首 (Dagger)"
 item_type = "dagger"
-min_skill = 0
-max_skill = 49
+min_skill = -0.4
+max_skill = 49.6
 base_durability = 40
 base_damage = 10
 base_armor = 0
@@ -188,8 +188,8 @@ ingredients = [
 id = "katana"
 name = "武士刀 (Katana)"
 item_type = "katana"
-min_skill = 44
-max_skill = 94
+min_skill = 44.1
+max_skill = 94.1
 base_durability = 55
 base_damage = 16
 base_armor = 0
@@ -202,8 +202,8 @@ ingredients = [
 id = "broadsword"
 name = "闊劍 (Broadsword)"
 item_type = "broadsword"
-min_skill = 35
-max_skill = 85
+min_skill = 35.4
+max_skill = 85.4
 base_durability = 60
 base_damage = 14
 base_armor = 0
@@ -230,8 +230,8 @@ ingredients = [
 id = "halberd"
 name = "戟 (Halberd)"
 item_type = "halberd"
-min_skill = 39
-max_skill = 89
+min_skill = 39.1
+max_skill = 89.1
 base_durability = 75
 base_damage = 19
 base_armor = 0
@@ -258,14 +258,266 @@ ingredients = [
 id = "kryss"
 name = "波形短劍 (Kryss)"
 item_type = "kryss"
-min_skill = 36
-max_skill = 86
+min_skill = 36.7
+max_skill = 86.7
 base_durability = 50
 base_damage = 13
 base_armor = 0
 smeltable = true
 ingredients = [
   { key = "ingot", name = "金屬錠", amount = 8, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "cutlass"
+name = "彎刀 (Cutlass)"
+item_type = "cutlass"
+min_skill = 24.3
+max_skill = 74.3
+base_durability = 55
+base_damage = 13
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 8, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "scimitar"
+name = "彎月刀 (Scimitar)"
+item_type = "scimitar"
+min_skill = 31.7
+max_skill = 81.7
+base_durability = 55
+base_damage = 14
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 10, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "viking_sword"
+name = "維京劍 (Viking Sword)"
+item_type = "viking_sword"
+min_skill = 24.3
+max_skill = 74.3
+base_durability = 65
+base_damage = 15
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 14, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "axe"
+name = "戰斧 (Axe)"
+item_type = "axe"
+min_skill = 34.2
+max_skill = 84.2
+base_durability = 65
+base_damage = 16
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 14, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "battle_axe"
+name = "雙刃斧 (Battle Axe)"
+item_type = "battle_axe"
+min_skill = 30.5
+max_skill = 80.5
+base_durability = 65
+base_damage = 16
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 14, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "double_axe"
+name = "重雙刃斧 (Double Axe)"
+item_type = "double_axe"
+min_skill = 29.3
+max_skill = 79.3
+base_durability = 65
+base_damage = 16
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 12, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "executioners_axe"
+name = "處刑斧 (Executioner's Axe)"
+item_type = "executioners_axe"
+min_skill = 34.2
+max_skill = 84.2
+base_durability = 65
+base_damage = 16
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 14, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "large_battle_axe"
+name = "大型戰斧 (Large Battle Axe)"
+item_type = "large_battle_axe"
+min_skill = 28.0
+max_skill = 78.0
+base_durability = 70
+base_damage = 17
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 12, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "two_handed_axe"
+name = "雙手巨斧 (Two Handed Axe)"
+item_type = "two_handed_axe"
+min_skill = 33.0
+max_skill = 83.0
+base_durability = 70
+base_damage = 17
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 16, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "war_axe"
+name = "戰槌斧 (War Axe)"
+item_type = "war_axe"
+min_skill = 39.1
+max_skill = 89.1
+base_durability = 70
+base_damage = 16
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 16, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "bardiche"
+name = "長柄斧 (Bardiche)"
+item_type = "bardiche"
+min_skill = 31.7
+max_skill = 81.7
+base_durability = 70
+base_damage = 18
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 18, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "short_spear"
+name = "短矛 (Short Spear)"
+item_type = "short_spear"
+min_skill = 45.3
+max_skill = 95.3
+base_durability = 55
+base_damage = 12
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 6, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "spear"
+name = "長矛 (Spear)"
+item_type = "spear"
+min_skill = 49.0
+max_skill = 99.0
+base_durability = 65
+base_damage = 15
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 12, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "war_fork"
+name = "戰叉 (War Fork)"
+item_type = "war_fork"
+min_skill = 42.9
+max_skill = 92.9
+base_durability = 60
+base_damage = 13
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 12, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "hammer_pick"
+name = "鎬錘 (Hammer Pick)"
+item_type = "hammer_pick"
+min_skill = 34.2
+max_skill = 84.2
+base_durability = 65
+base_damage = 16
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 16, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "mace"
+name = "釘頭錘 (Mace)"
+item_type = "mace"
+min_skill = 14.5
+max_skill = 64.5
+base_durability = 55
+base_damage = 13
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 6, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "maul"
+name = "大木錘 (Maul)"
+item_type = "maul"
+min_skill = 19.4
+max_skill = 69.4
+base_durability = 65
+base_damage = 15
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 10, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "war_hammer"
+name = "戰鎚 (War Hammer)"
+item_type = "war_hammer"
+min_skill = 34.2
+max_skill = 84.2
+base_durability = 75
+base_damage = 18
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 16, use_selected_material = true }
 ]
 
 [[categories]]
@@ -276,8 +528,8 @@ name = "金屬盾牌 (Shields)"
 id = "buckler"
 name = "圓盾 (Buckler)"
 item_type = "buckler"
-min_skill = 0
-max_skill = 50
+min_skill = -25.0
+max_skill = 25.0
 base_durability = 45
 base_damage = 0
 base_armor = 7
@@ -290,8 +542,8 @@ ingredients = [
 id = "metal_shield"
 name = "金屬盾 (Metal Shield)"
 item_type = "metal_shield"
-min_skill = 0
-max_skill = 60
+min_skill = -10.2
+max_skill = 39.8
 base_durability = 55
 base_damage = 0
 base_armor = 10
@@ -304,14 +556,56 @@ ingredients = [
 id = "heater_shield"
 name = "鳶盾 (Heater Shield)"
 item_type = "heater_shield"
-min_skill = 24
-max_skill = 74
+min_skill = 24.3
+max_skill = 74.3
 base_durability = 70
 base_damage = 0
 base_armor = 14
 smeltable = true
 ingredients = [
   { key = "ingot", name = "金屬錠", amount = 18, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "bronze_shield"
+name = "青銅盾 (Bronze Shield)"
+item_type = "bronze_shield"
+min_skill = -15.2
+max_skill = 34.8
+base_durability = 50
+base_damage = 0
+base_armor = 8
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 12, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "metal_kite_shield"
+name = "金屬鳶盾 (Metal Kite Shield)"
+item_type = "metal_kite_shield"
+min_skill = 4.6
+max_skill = 54.6
+base_durability = 60
+base_damage = 0
+base_armor = 12
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 16, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "wooden_kite_shield"
+name = "木製鳶盾 (Wooden Kite Shield)"
+item_type = "wooden_kite_shield"
+min_skill = -15.2
+max_skill = 34.8
+base_durability = 45
+base_damage = 0
+base_armor = 8
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 8, use_selected_material = true }
 ]
 
 [[categories]]
@@ -336,8 +630,8 @@ ingredients = [
 id = "ringmail_tunic"
 name = "鎖環胸甲 (Ringmail Tunic)"
 item_type = "ringmail_tunic"
-min_skill = 21
-max_skill = 71
+min_skill = 21.9
+max_skill = 71.9
 base_durability = 60
 base_damage = 0
 base_armor = 8
@@ -350,8 +644,8 @@ ingredients = [
 id = "chainmail_leggings"
 name = "鎖子護腿 (Chainmail Leggings)"
 item_type = "chainmail_leggings"
-min_skill = 36
-max_skill = 86
+min_skill = 36.7
+max_skill = 86.7
 base_durability = 65
 base_damage = 0
 base_armor = 9
@@ -364,8 +658,8 @@ ingredients = [
 id = "chainmail_tunic"
 name = "鎖子胸甲 (Chainmail Tunic)"
 item_type = "chainmail_tunic"
-min_skill = 38
-max_skill = 88
+min_skill = 39.1
+max_skill = 89.1
 base_durability = 70
 base_damage = 0
 base_armor = 10
@@ -378,8 +672,8 @@ ingredients = [
 id = "plate_helm"
 name = "板甲頭盔 (Plate Helm)"
 item_type = "plate_helm"
-min_skill = 62
-max_skill = 112
+min_skill = 62.6
+max_skill = 112.6
 base_durability = 75
 base_damage = 0
 base_armor = 11
@@ -392,8 +686,8 @@ ingredients = [
 id = "platemail_gorget"
 name = "板甲護頸 (Platemail Gorget)"
 item_type = "platemail_gorget"
-min_skill = 56
-max_skill = 106
+min_skill = 56.4
+max_skill = 106.4
 base_durability = 70
 base_damage = 0
 base_armor = 10
@@ -406,8 +700,8 @@ ingredients = [
 id = "platemail_arms"
 name = "板甲護臂 (Platemail Arms)"
 item_type = "platemail_arms"
-min_skill = 66
-max_skill = 116
+min_skill = 66.3
+max_skill = 116.3
 base_durability = 75
 base_damage = 0
 base_armor = 11
@@ -420,8 +714,8 @@ ingredients = [
 id = "platemail_gloves"
 name = "板甲手套 (Platemail Gloves)"
 item_type = "platemail_gloves"
-min_skill = 58
-max_skill = 108
+min_skill = 58.9
+max_skill = 108.9
 base_durability = 70
 base_damage = 0
 base_armor = 10
@@ -434,8 +728,8 @@ ingredients = [
 id = "platemail_legs"
 name = "板甲護腿 (Platemail Legs)"
 item_type = "platemail_legs"
-min_skill = 68
-max_skill = 118
+min_skill = 68.8
+max_skill = 118.8
 base_durability = 80
 base_damage = 0
 base_armor = 12
@@ -448,12 +742,124 @@ ingredients = [
 id = "plate_chest"
 name = "板甲胸鎧 (Platemail Tunic)"
 item_type = "platemail_tunic"
-min_skill = 75
-max_skill = 120
+min_skill = 75.0
+max_skill = 125.0
 base_durability = 85
 base_damage = 0
 base_armor = 14
 smeltable = true
 ingredients = [
   { key = "ingot", name = "金屬錠", amount = 25, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "ringmail_sleeves"
+name = "鎖環護臂 (Ringmail Sleeves)"
+item_type = "ringmail_sleeves"
+min_skill = 16.9
+max_skill = 66.9
+base_durability = 55
+base_damage = 0
+base_armor = 7
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 14, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "ringmail_leggings"
+name = "鎖環護腿 (Ringmail Leggings)"
+item_type = "ringmail_leggings"
+min_skill = 19.4
+max_skill = 69.4
+base_durability = 58
+base_damage = 0
+base_armor = 7
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 16, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "chainmail_coif"
+name = "鎖子頭巾 (Chainmail Coif)"
+item_type = "chainmail_coif"
+min_skill = 14.5
+max_skill = 64.5
+base_durability = 55
+base_damage = 0
+base_armor = 8
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 10, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "bascinet"
+name = "輕頭盔 (Bascinet)"
+item_type = "bascinet"
+min_skill = 8.3
+max_skill = 58.3
+base_durability = 55
+base_damage = 0
+base_armor = 8
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 15, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "close_helm"
+name = "密閉頭盔 (Close Helm)"
+item_type = "close_helm"
+min_skill = 37.9
+max_skill = 87.9
+base_durability = 65
+base_damage = 0
+base_armor = 10
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 15, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "helmet"
+name = "鐵盔 (Helmet)"
+item_type = "helmet"
+min_skill = 37.9
+max_skill = 87.9
+base_durability = 65
+base_damage = 0
+base_armor = 10
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 15, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "norse_helm"
+name = "諾斯頭盔 (Norse Helm)"
+item_type = "norse_helm"
+min_skill = 37.9
+max_skill = 87.9
+base_durability = 65
+base_damage = 0
+base_armor = 10
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 15, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "female_plate_chest"
+name = "女式板甲胸鎧 (Female Plate Chest)"
+item_type = "female_plate_chest"
+min_skill = 44.1
+max_skill = 94.1
+base_durability = 80
+base_damage = 0
+base_armor = 13
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 20, use_selected_material = true }
 ]

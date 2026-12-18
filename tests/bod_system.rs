@@ -484,3 +484,136 @@ fn bod_defends_against_missing_and_invalid_inputs() {
         Ok("invalid_entity")
     );
 }
+
+#[test]
+fn bod_claim_skill_boundaries_for_amount_and_exceptional() {
+    const SAMPLES: usize = 400;
+    let (_guard, mut world, engine, ast) = setup_bod_world();
+    let npc_id = spawn_artisan_npc(&mut world, "工匠大師");
+
+    let mut rolls = Map::new();
+    rolls.insert("kind".into(), Dynamic::from("small"));
+    rolls.insert("material_key".into(), Dynamic::from("iron"));
+    rolls.insert("recipe_index".into(), Dynamic::from(0_i64));
+
+    let mut scope = Scope::new();
+
+    for (idx, skill) in [49.0_f32, 50.0_f32, 70.0_f32, 71.0_f32]
+        .into_iter()
+        .enumerate()
+    {
+        let crafter_id = spawn_crafter(
+            &mut world,
+            &format!("鐵匠_{skill}"),
+            800 + idx as u32,
+            skill,
+            0.0,
+        );
+        process_and_snapshot(&mut world);
+
+        let mut c10 = 0usize;
+        let mut c15 = 0usize;
+        let mut c20 = 0usize;
+        let mut exc_true = 0usize;
+
+        for _ in 0..SAMPLES {
+            let res: Map = engine
+                .call_fn(
+                    &mut scope,
+                    &ast,
+                    "claim_bod",
+                    (
+                        crafter_id,
+                        npc_id,
+                        "Blacksmithy",
+                        Map::new(),
+                        1_000_i64,
+                        rolls.clone(),
+                        Dynamic::UNIT,
+                    ),
+                )
+                .expect("claim_bod 應成功回傳");
+            assert_eq!(res["ok"].as_bool(), Ok(true));
+
+            let bod = res["bod"].clone().cast::<Map>();
+            match bod["amount_required"].as_int() {
+                Ok(10) => c10 += 1,
+                Ok(15) => c15 += 1,
+                Ok(20) => c20 += 1,
+                other => panic!("skill={skill} 產出非預期數量: {other:?}"),
+            }
+            if bod["exceptional_required"].as_bool() == Ok(true) {
+                exc_true += 1;
+            }
+        }
+
+        assert_eq!(c10 + c15 + c20, SAMPLES);
+        assert!(
+            c10 > 0 && c15 > 0 && c20 > 0,
+            "skill={skill} 應涵蓋 {{10,15,20}}，實際=({c10},{c15},{c20})"
+        );
+
+        if skill < 70.1 {
+            assert_eq!(
+                exc_true, 0,
+                "skill={skill} < 70.1 時 exceptional_required 必為 false"
+            );
+            assert!(
+                c20 < 120,
+                "skill={skill} < 70.1 時 20 權重應明顯低於 71 級，實際 {c20}/{SAMPLES}"
+            );
+        } else {
+            assert!(
+                c20 >= 120,
+                "skill={skill} >= 70.1 時 20 權重應較高（約 50%），實際 {c20}/{SAMPLES}"
+            );
+            let exc_ratio = exc_true as f64 / SAMPLES as f64;
+            assert!(
+                exc_true > 0 && (0.60..=0.90).contains(&exc_ratio),
+                "skill={skill} exceptional_required 比例應接近 (71+80)/200=0.755，實際 {exc_true}/{SAMPLES} ({exc_ratio:.3})"
+            );
+        }
+    }
+}
+
+#[test]
+fn bod_calculate_rewards_tiers_match_point_thresholds() {
+    let (_guard, _world, engine, ast) = setup_bod_world();
+    let mut scope = Scope::new();
+
+    let cases = [
+        (0_i64, "sturdy_shovel"),
+        (24_i64, "sturdy_shovel"),
+        (25_i64, "sturdy_pickaxe"),
+        (549_i64, "runic_hammer_dull_copper"),
+        (550_i64, "runic_hammer_shadow_iron"),
+        (1199_i64, "runic_hammer_verite"),
+        (1200_i64, "runic_hammer_valorite"),
+    ];
+
+    for (target_points, expected_item_type) in cases {
+        let mut bod = Map::new();
+        bod.insert("kind".into(), Dynamic::from("small"));
+        bod.insert("skill_type".into(), Dynamic::from("Blacksmithy"));
+        bod.insert("amount_required".into(), Dynamic::from(10_i64));
+        bod.insert("exceptional_required".into(), Dynamic::from(false));
+        bod.insert(
+            "material_points_bonus".into(),
+            Dynamic::from(target_points - 50_i64),
+        );
+
+        let result: Map = engine
+            .call_fn(&mut scope, &ast, "bod_calculate_rewards", (bod,))
+            .expect("bod_calculate_rewards 應成功回傳");
+        assert_eq!(result["points"].as_int(), Ok(target_points));
+
+        let rewards = result["rewards"].clone().cast::<rhai::Array>();
+        assert_eq!(rewards.len(), 1);
+        let first_reward = rewards[0].clone().cast::<Map>();
+        assert_eq!(
+            first_reward["item_type"].clone().into_string().as_deref(),
+            Ok(expected_item_type),
+            "points={target_points} 應對應 {expected_item_type}"
+        );
+    }
+}
