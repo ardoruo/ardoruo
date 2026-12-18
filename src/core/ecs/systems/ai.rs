@@ -80,6 +80,9 @@ impl Behavior {
             ActionId::Idle => Behavior::Idle,
         }
     }
+
+    /// 施法等效基礎行為（對外與既有窮舉匹配保持 `Behavior::Attack` 語意相容）。
+    pub const CAST_BEHAVIOR: Behavior = Behavior::Attack;
 }
 
 impl Default for AIController {

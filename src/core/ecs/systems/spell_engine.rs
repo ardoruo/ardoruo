@@ -92,6 +92,8 @@ pub enum CastSource {
     ///
     /// `[待確認規格]`：捲軸施法藥材免除／減耗與 Mana 折減規則待確認，目前採免藥材並扣除法術定義 Mana。
     Scroll { scroll_entity: Entity },
+    /// NPC／魔法怪原生施法：無須法術書、藥材、什一稅、Mana 與技能門檻檢定，僅檢核生存／封鎖與區域。
+    NpcInnate,
 }
 
 /// Magery 法術捲軸起始圖形 ID（`0x1F2D`..=`0x1F6C` 對應法術 ID `1..=64`）。
@@ -306,6 +308,13 @@ pub struct SpellCasting {
     pub source: Option<CastSource>,
 }
 
+/// NPC／魔法怪施法請求組件：由怪物 AI 寫入，並由 `spell_dispatch_system` 消費啟動詠唱。
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PendingNpcSpellCast {
+    pub spell_id: u16,
+    pub target: Entity,
+}
+
 /// 施法開始結果
 #[derive(Debug, Clone)]
 pub struct CastStart {
@@ -367,6 +376,28 @@ impl SpellEngine {
     pub fn with_registry(mut self, registry: SpellRegistry) -> Self {
         self.registry = registry;
         self
+    }
+
+    /// 取得唯讀法術註冊表（供怪物 AI 查詢法力消耗與法術定義）。
+    pub fn registry(&self) -> &SpellRegistry {
+        &self.registry
+    }
+
+    /// 啟動 NPC／魔法怪施法：重用 [`SpellEngine::begin_cast_inner`] 詠唱狀態機與結算管線。
+    pub fn begin_npc_cast(
+        &self,
+        world: &mut World,
+        caster: Entity,
+        spell_id: u16,
+        target: Entity,
+    ) -> Result<CastStart, SpellEngineError> {
+        self.begin_cast_inner(
+            world,
+            caster,
+            spell_id,
+            Some(target),
+            Some(CastSource::NpcInnate),
+        )
     }
 
     /// 開始詠唱（舊版相容入口：不檢查法術書持有權，但仍強制執行區域限制與原子性資源檢核）。
@@ -450,38 +481,40 @@ impl SpellEngine {
             Some(CastSource::Scroll { scroll_entity }) => {
                 validate_scroll_ownership(world, caster, scroll_entity, spell_id)?;
             }
-            None => {}
+            Some(CastSource::NpcInnate) | None => {}
         }
 
-        // 5. 技能門檻檢定（[待確認規格]：成功率檢定公式目前採 min_skill 門檻制）
-        let skill_id = def.book_type.to_skill_id();
-        let skill_set =
-            world
-                .get::<SkillSet>(caster)
-                .ok_or(SpellEngineError::InsufficientSkill {
+        // 5. 技能門檻檢定（[待確認規格]：成功率檢定公式目前採 min_skill 門檻制；NPC 原生施法豁免）
+        if !matches!(source, Some(CastSource::NpcInnate)) {
+            let skill_id = def.book_type.to_skill_id();
+            let skill_set =
+                world
+                    .get::<SkillSet>(caster)
+                    .ok_or(SpellEngineError::InsufficientSkill {
+                        skill_id,
+                        skill_value: 0.0,
+                        min_skill: def.min_skill,
+                    })?;
+            let skill_value = skill_set.get_skill_value(skill_id);
+            if skill_value < def.min_skill {
+                return Err(SpellEngineError::InsufficientSkill {
                     skill_id,
-                    skill_value: 0.0,
+                    skill_value,
                     min_skill: def.min_skill,
-                })?;
-        let skill_value = skill_set.get_skill_value(skill_id);
-        if skill_value < def.min_skill {
-            return Err(SpellEngineError::InsufficientSkill {
-                skill_id,
-                skill_value,
-                min_skill: def.min_skill,
-            });
-        }
+                });
+            }
 
-        // 5.5 死靈法術業力限制檢定（T-02-10 串接，[待確認規格]）
-        if let Err((current, required_max)) =
-            crate::core::ecs::systems::necromancy::check_necromancy_karma_restriction(
-                world, caster, spell_id,
-            )
-        {
-            return Err(SpellEngineError::KarmaRestriction {
-                current,
-                required_max,
-            });
+            // 5.5 死靈法術業力限制檢定（T-02-10 串接，[待確認規格]）
+            if let Err((current, required_max)) =
+                crate::core::ecs::systems::necromancy::check_necromancy_karma_restriction(
+                    world, caster, spell_id,
+                )
+            {
+                return Err(SpellEngineError::KarmaRestriction {
+                    current,
+                    required_max,
+                });
+            }
         }
 
         // 5.5 隱身／潛行前置檢定（T-03-08 整合：支援 Mobile.hidden 與 ActiveBuffs stealth 標記）
@@ -489,16 +522,16 @@ impl SpellEngine {
             return Err(SpellEngineError::RequiresHidden { spell_id });
         }
 
-        // 6. 法力充足檢定（唯讀，不提前扣除）
-        if current_mana < def.mana {
+        // 6. 法力充足檢定（唯讀，不提前扣除；NPC 原生施法豁免）
+        if !matches!(source, Some(CastSource::NpcInnate)) && current_mana < def.mana {
             return Err(SpellEngineError::InsufficientMana {
                 need: def.mana,
                 have: current_mana,
             });
         }
 
-        // 7. 什一稅點數充足檢定（唯讀，不提前扣除）
-        if def.tithing > 0 {
+        // 7. 什一稅點數充足檢定（唯讀，不提前扣除；NPC 原生施法豁免）
+        if !matches!(source, Some(CastSource::NpcInnate)) && def.tithing > 0 {
             let player = world
                 .get::<Player>(caster)
                 .ok_or(SpellEngineError::CasterDead)?;
@@ -510,10 +543,13 @@ impl SpellEngine {
             }
         }
 
-        // 8. 藥材充足檢定（唯讀，不提前扣除；捲軸施法目前採免藥材 [待確認規格]）
+        // 8. 藥材充足檢定（唯讀，不提前扣除；捲軸與 NPC 原生施法免藥材 [待確認規格]）
         // 注意：所有資源（Mana／什一稅／藥材／捲軸）均於詠唱正常完成時再原子扣除，
         // 確保詠唱期間被打斷（移動／受擊）時不誤扣任何資源。
-        let requires_reagents = !matches!(source, Some(CastSource::Scroll { .. }));
+        let requires_reagents = !matches!(
+            source,
+            Some(CastSource::Scroll { .. } | CastSource::NpcInnate)
+        );
         if requires_reagents {
             validate_reagents(world, caster, &def.reagents)?;
         }
@@ -612,18 +648,21 @@ impl SpellEngine {
         def: &SpellDefinition,
         source: Option<CastSource>,
     ) -> Result<(), SpellEngineError> {
-        let current_mana = world
-            .get::<CombatStats>(caster)
-            .ok_or(SpellEngineError::CasterDead)?
-            .mana;
-        if current_mana < def.mana {
-            return Err(SpellEngineError::InsufficientMana {
-                need: def.mana,
-                have: current_mana,
-            });
+        let requires_mana = !matches!(source, Some(CastSource::NpcInnate));
+        if requires_mana {
+            let current_mana = world
+                .get::<CombatStats>(caster)
+                .ok_or(SpellEngineError::CasterDead)?
+                .mana;
+            if current_mana < def.mana {
+                return Err(SpellEngineError::InsufficientMana {
+                    need: def.mana,
+                    have: current_mana,
+                });
+            }
         }
 
-        if def.tithing > 0 {
+        if !matches!(source, Some(CastSource::NpcInnate)) && def.tithing > 0 {
             let player = world
                 .get::<Player>(caster)
                 .ok_or(SpellEngineError::CasterDead)?;
@@ -635,7 +674,10 @@ impl SpellEngine {
             }
         }
 
-        let requires_reagents = !matches!(source, Some(CastSource::Scroll { .. }));
+        let requires_reagents = !matches!(
+            source,
+            Some(CastSource::Scroll { .. } | CastSource::NpcInnate)
+        );
         if requires_reagents {
             validate_reagents(world, caster, &def.reagents)?;
         } else if let Some(CastSource::Scroll { scroll_entity }) = source {
@@ -643,7 +685,7 @@ impl SpellEngine {
         }
 
         // --- 全部唯讀檢核通過，以下執行原子扣除 ---
-        {
+        if requires_mana {
             let mut stats_mut = world
                 .get_mut::<CombatStats>(caster)
                 .ok_or(SpellEngineError::CasterDead)?;
@@ -655,7 +697,7 @@ impl SpellEngine {
             }
         }
 
-        if def.tithing > 0 {
+        if !matches!(source, Some(CastSource::NpcInnate)) && def.tithing > 0 {
             let mut player = world
                 .get_mut::<Player>(caster)
                 .ok_or(SpellEngineError::CasterDead)?;
@@ -816,7 +858,10 @@ pub fn spell_interrupt_on_damage_system(
     let interrupted: Vec<Entity> = damage_events.read().map(|ev| ev.target).collect();
 
     for target in interrupted {
-        if casts.get(target).is_ok() {
+        if let Ok(casting) = casts.get(target) {
+            if matches!(casting.source, Some(CastSource::NpcInnate)) {
+                continue;
+            }
             commands.entity(target).remove::<SpellCasting>();
             if let Some(ref mut b) = bridge {
                 let serial = links.get(target).map(|l| l.player_serial).unwrap_or(0);
@@ -860,7 +905,10 @@ pub fn spell_interrupt_on_move_system(
         .collect();
 
     for caster in moved {
-        if casts.get(caster).is_ok() {
+        if let Ok(casting) = casts.get(caster) {
+            if matches!(casting.source, Some(CastSource::NpcInnate)) {
+                continue;
+            }
             commands.entity(caster).remove::<SpellCasting>();
             if let Some(ref mut b) = bridge {
                 let serial = links.get(caster).map(|l| l.player_serial).unwrap_or(0);
@@ -1186,6 +1234,12 @@ fn notify_cast_start(
             .get::<Player>(caster)
             .map(|p| p.character_name.clone())
             .filter(|n| !n.is_empty())
+            .or_else(|| {
+                world
+                    .get::<crate::core::ecs::components::Tag>(caster)
+                    .map(|t| t.0.clone())
+                    .filter(|n| !n.is_empty())
+            })
             .unwrap_or_else(|| "Caster".to_string());
         let body_type = world
             .get::<Mobile>(caster)
@@ -1270,15 +1324,21 @@ fn entity_serial(world: &World, entity: Entity) -> Option<u32> {
     mapping.get_serial(entity)
 }
 
-/// 獨佔系統：消費 [`SkillDispatchQueue`] 中的 `CastSpell` 請求，透過法術書路徑啟動施法。
+/// 獨佔系統：消費 [`SkillDispatchQueue`] 中的 `CastSpell` 請求與 NPC [`PendingNpcSpellCast`] 請求。
 pub fn spell_dispatch_system(world: &mut World) {
-    let requests = {
-        let Some(mut queue) = world.get_resource_mut::<SkillDispatchQueue>() else {
-            return;
-        };
-        queue.drain_cast_spells()
-    };
-    if requests.is_empty() {
+    let requests = world
+        .get_resource_mut::<SkillDispatchQueue>()
+        .map(|mut queue| queue.drain_cast_spells())
+        .unwrap_or_default();
+
+    let mut npc_requests: Vec<(Entity, PendingNpcSpellCast)> = Vec::new();
+    {
+        let mut query = world.query::<(Entity, &PendingNpcSpellCast)>();
+        for (entity, req) in query.iter(world) {
+            npc_requests.push((entity, *req));
+        }
+    }
+    if requests.is_empty() && npc_requests.is_empty() {
         return;
     }
 
@@ -1301,6 +1361,22 @@ pub fn spell_dispatch_system(world: &mut World) {
                 req.entity, req.player_serial, spell_id, err
             );
             send_spell_system_message(world, req.entity, &format_spell_error(&err));
+        }
+    }
+
+    for (caster, req) in npc_requests {
+        match engine.begin_npc_cast(world, caster, req.spell_id, req.target) {
+            Ok(_) => {
+                if let Ok(mut entity_mut) = world.get_entity_mut(caster) {
+                    entity_mut.remove::<PendingNpcSpellCast>();
+                }
+            }
+            Err(err) => {
+                debug!(
+                    "🚫 NPC 施法請求被拒：實體 {:?} 法術 {} 目標 {:?}：{}",
+                    caster, req.spell_id, req.target, err
+                );
+            }
         }
     }
 }
@@ -1495,7 +1571,11 @@ pub fn spell_scroll_use_system(world: &mut World) {
 pub fn register_spell_systems(schedule: &mut bevy_ecs::schedule::Schedule) {
     schedule.add_systems(
         (
-            (spell_dispatch_system, spell_scroll_use_system),
+            (
+                spell_dispatch_system
+                    .after(crate::core::ecs::systems::monster_ai::monster_ai_system),
+                spell_scroll_use_system,
+            ),
             (
                 spell_interrupt_on_damage_system,
                 spell_interrupt_on_move_system,
@@ -3322,6 +3402,310 @@ mod tests {
                 .is_ok(),
             "on_cast(-1,-1,bad) 應僅警告略過且不 panic"
         );
+    }
+
+    #[test]
+    fn test_pending_npc_spell_cast_retained_on_error_and_removed_on_success() {
+        let mut world = test_world();
+        let target = world.spawn(Transform::new(Vec3::new(102.0, 100.0, 0.0), 0, 0)).id();
+        let mut skill_set = SkillSet::new();
+        skill_set.add_skill(crate::core::ecs::systems::skill::Skill::new(
+            SkillId::Magery,
+            "Magery",
+        ));
+        if let Some(skill) = skill_set.get_skill_mut(SkillId::Magery) {
+            skill.value = 100.0;
+        }
+        let caster = world
+            .spawn((
+                CombatStats {
+                    mana: 100,
+                    max_mana: 100,
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    ..Default::default()
+                },
+                Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                skill_set,
+                PendingNpcSpellCast {
+                    spell_id: 5,
+                    target,
+                },
+                SpellCasting {
+                    spell_id: 1,
+                    target: None,
+                    elapsed_ms: 0,
+                    cast_ms: 500,
+                    source: Some(CastSource::NpcInnate),
+                },
+            ))
+            .id();
+
+        spell_dispatch_system(&mut world);
+        assert!(
+            world.get::<PendingNpcSpellCast>(caster).is_some(),
+            "begin_npc_cast 失敗時應保留 PendingNpcSpellCast 供下幀重試"
+        );
+
+        world.entity_mut(caster).remove::<SpellCasting>();
+        spell_dispatch_system(&mut world);
+        assert!(
+            world.get::<PendingNpcSpellCast>(caster).is_none(),
+            "begin_npc_cast 成功後應移除 PendingNpcSpellCast"
+        );
+        let casting = world
+            .get::<SpellCasting>(caster)
+            .expect("成功啟動後應建立 SpellCasting");
+        assert_eq!(casting.spell_id, 5);
+        assert_eq!(casting.target, Some(target));
+    }
+
+    #[test]
+    fn test_npc_innate_cast_exempts_mana_check_and_consumption() {
+        let mut world = test_world();
+        let target = spawn_caster(&mut world, 0x101, 50, 0.0);
+        let npc = spawn_caster(&mut world, 0x102, 50, 0.0);
+        let engine = build_engine(&mut world);
+        world.entity_mut(npc).get_mut::<CombatStats>().expect("stats").mana = 0;
+
+        // 即使 mana = 0，NpcInnate 仍可開始並完成 Lightning (spell_id = 30, mana = 11)
+        engine
+            .begin_npc_cast(&mut world, npc, 30, target)
+            .expect("NpcInnate 0 mana 應允許開始施法");
+        let outcome = CastOutcome {
+            spell_id: 30,
+            target: Some(target),
+            source: Some(CastSource::NpcInnate),
+        };
+        engine
+            .complete_cast(&mut world, npc, &outcome)
+            .expect("NpcInnate 0 mana 應允許完成施法");
+        assert_eq!(
+            world.get::<CombatStats>(npc).expect("stats").mana,
+            0,
+            "NpcInnate 不應扣除法力"
+        );
+
+        // 若有 50 mana，完成施法後仍維持 50 mana
+        world.entity_mut(npc).get_mut::<CombatStats>().expect("stats").mana = 50;
+        engine
+            .complete_cast(&mut world, npc, &outcome)
+            .expect("NpcInnate 應完成施法");
+        assert_eq!(
+            world.get::<CombatStats>(npc).expect("stats").mana,
+            50,
+            "NpcInnate 完成後法力應保持 50 不減"
+        );
+    }
+
+    #[test]
+    fn test_spell_interrupt_on_damage_exempts_npc_innate() {
+        let mut world = test_world();
+        world.init_resource::<Messages<DamageEvent>>();
+
+        let npc = world
+            .spawn(SpellCasting {
+                spell_id: 30,
+                target: None,
+                elapsed_ms: 0,
+                cast_ms: 1000,
+                source: Some(CastSource::NpcInnate),
+            })
+            .id();
+        let player = world
+            .spawn(SpellCasting {
+                spell_id: 30,
+                target: None,
+                elapsed_ms: 0,
+                cast_ms: 1000,
+                source: Some(CastSource::Spellbook),
+            })
+            .id();
+        let scroll_caster = world
+            .spawn(SpellCasting {
+                spell_id: 30,
+                target: None,
+                elapsed_ms: 0,
+                cast_ms: 1000,
+                source: Some(CastSource::Scroll {
+                    scroll_entity: Entity::PLACEHOLDER,
+                }),
+            })
+            .id();
+
+        {
+            let mut events = world.resource_mut::<Messages<DamageEvent>>();
+            for target in [npc, player, scroll_caster] {
+                events.write(DamageEvent {
+                    source: Entity::PLACEHOLDER,
+                    target,
+                    damage: 10,
+                    damage_type: crate::core::ecs::events::DamageType::Physical,
+                    timestamp: std::time::Instant::now(),
+                });
+            }
+        }
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(spell_interrupt_on_damage_system);
+        schedule.run(&mut world);
+
+        assert!(
+            world.get::<SpellCasting>(npc).is_some(),
+            "NpcInnate 詠唱應豁免受擊打斷"
+        );
+        assert!(
+            world.get::<SpellCasting>(player).is_none(),
+            "玩家 Spellbook 詠唱受擊應被打斷"
+        );
+        assert!(
+            world.get::<SpellCasting>(scroll_caster).is_none(),
+            "捲軸 Scroll 詠唱受擊應被打斷"
+        );
+    }
+
+    #[test]
+    fn test_spell_interrupt_on_move_exempts_only_npc_innate() {
+        use tokio::sync::mpsc;
+
+        let mut world = test_world();
+        world.init_resource::<Messages<TransformChangedEvent>>();
+        let (out_tx, mut out_rx) = mpsc::channel::<EcsToNetEvent>(16);
+        {
+            let mut bridge = world
+                .get_resource_mut::<EcsNetworkBridge>()
+                .expect("EcsNetworkBridge 應存在");
+            bridge.register_session(
+                SessionId(7),
+                "127.0.0.1:12345".parse().expect("合法位址"),
+                out_tx,
+            );
+        }
+
+        let npc_innate = world
+            .spawn(SpellCasting {
+                spell_id: 30,
+                target: None,
+                elapsed_ms: 0,
+                cast_ms: 1000,
+                source: Some(CastSource::NpcInnate),
+            })
+            .id();
+        let regular_npc = world
+            .spawn(SpellCasting {
+                spell_id: 30,
+                target: None,
+                elapsed_ms: 0,
+                cast_ms: 1000,
+                source: None,
+            })
+            .id();
+        let player_spellbook = world
+            .spawn((
+                SpellCasting {
+                    spell_id: 30,
+                    target: None,
+                    elapsed_ms: 0,
+                    cast_ms: 1000,
+                    source: Some(CastSource::Spellbook),
+                },
+                crate::core::network_bridge::SessionLink {
+                    session_id: SessionId(7),
+                    player_serial: 0x0000_0007,
+                    persistent_entity_id: 7,
+                },
+            ))
+            .id();
+        let player_scroll = world
+            .spawn((
+                SpellCasting {
+                    spell_id: 30,
+                    target: None,
+                    elapsed_ms: 0,
+                    cast_ms: 1000,
+                    source: Some(CastSource::Scroll {
+                        scroll_entity: Entity::PLACEHOLDER,
+                    }),
+                },
+                crate::core::network_bridge::SessionLink {
+                    session_id: SessionId(7),
+                    player_serial: 0x0000_0008,
+                    persistent_entity_id: 8,
+                },
+            ))
+            .id();
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(spell_interrupt_on_move_system);
+
+        // 1. NpcInnate 移動：不可 fizzle，且不得廣播 0x005C
+        world
+            .resource_mut::<Messages<TransformChangedEvent>>()
+            .write(TransformChangedEvent {
+                entity: npc_innate,
+                old_position: (10.0, 10.0, 0),
+                new_position: (11.0, 10.0, 0),
+                old_rotation: 0.0,
+                new_rotation: 0.0,
+                timestamp: Instant::now(),
+            });
+        schedule.run(&mut world);
+
+        assert!(
+            world.get::<SpellCasting>(npc_innate).is_some(),
+            "NpcInnate 移動不應 fizzle"
+        );
+        assert!(
+            out_rx.try_recv().is_err(),
+            "NpcInnate 移動不應廣播 0x005C"
+        );
+
+        // 2. 普通 NPC 與玩家（Spellbook / Scroll）移動：皆須 fizzle 並維持 0x005C 行為
+        {
+            let mut events = world.resource_mut::<Messages<TransformChangedEvent>>();
+            for entity in [regular_npc, player_spellbook, player_scroll] {
+                events.write(TransformChangedEvent {
+                    entity,
+                    old_position: (10.0, 10.0, 0),
+                    new_position: (11.0, 10.0, 0),
+                    old_rotation: 0.0,
+                    new_rotation: 0.0,
+                    timestamp: Instant::now(),
+                });
+            }
+        }
+        schedule.run(&mut world);
+
+        assert!(
+            world.get::<SpellCasting>(regular_npc).is_none(),
+            "普通 NPC 移動仍應 fizzle"
+        );
+        assert!(
+            world.get::<SpellCasting>(player_spellbook).is_none(),
+            "玩家 Spellbook 移動仍應 fizzle"
+        );
+        assert!(
+            world.get::<SpellCasting>(player_scroll).is_none(),
+            "玩家 Scroll 移動仍應 fizzle"
+        );
+
+        let mut sound_005c_count = 0usize;
+        let mut fizzle_msg_count = 0usize;
+        while let Ok(ev) = out_rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(pkt) = ev {
+                match pkt {
+                    UoPacket::Sound { sound_id: 0x005C, .. } => sound_005c_count += 1,
+                    UoPacket::MessageUnicode { text, .. }
+                        if text.contains("你在詠唱期間移動，施法失敗。") =>
+                    {
+                        fizzle_msg_count += 1;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        assert_eq!(sound_005c_count, 3, "非 NpcInnate 的 3 次移動打斷應各廣播一次 0x005C");
+        assert_eq!(fizzle_msg_count, 2, "兩位玩家施法者應各收到一次移動打斷系統訊息");
     }
 }
 

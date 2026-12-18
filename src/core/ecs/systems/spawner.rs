@@ -48,11 +48,14 @@ use crate::core::ecs::systems::followers::PetAiState;
 use crate::core::ecs::systems::guards::GuardEntity;
 use crate::core::ecs::systems::healer::HealerComponent;
 use crate::core::ecs::systems::housing::HouseBlockers;
-use crate::core::ecs::systems::monster_ai::{MonsterAiConfig, MonsterAiState};
+use crate::core::ecs::systems::monster_ai::{
+    MonsterAiConfig, MonsterAiState, is_magic_monster_name_fallback,
+};
 use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
 use crate::core::ecs::systems::region_notice::RegionRegistryResource;
 use crate::core::ecs::systems::ship::ShipBlockers;
 use crate::core::ecs::systems::skill::skill_learning::{SkillTrainer, TRAIN_SKILL_CAP};
+use crate::core::ecs::systems::skill::{SkillId, SkillSet};
 use crate::core::ecs::systems::stable::StablemasterComponent;
 use crate::core::ecs::systems::vendor::{
     VendorPreset, VendorPresetHint, can_mount_vendor_inventory, ensure_vendor_inventory_with_preset,
@@ -113,6 +116,52 @@ impl CreatureHabitat {
     pub const fn can_walk(self) -> bool {
         matches!(self, Self::LandOnly | Self::Amphibious)
     }
+}
+
+/// 依真實生物資料（NPC 機能角色、`SkillSet`、UO `body_id` 模板）判定是否具備施法能力；
+/// 僅在模板資料無法明確歸類（例如通用占位 `body_id` 或無角色標記的人形）時，才退回名稱啟發式 fallback。
+pub(crate) fn classify_creature_spell_caster(
+    world: &World,
+    entity: Entity,
+    body_id: u16,
+    name: &str,
+    spawn_id: &str,
+    is_service_npc: bool,
+) -> bool {
+    // 1. 城鎮機能 NPC（守衛／銀行員／治療師／馴獸師／訓練師／商店）非施法怪。
+    if is_service_npc
+        || world.get::<GuardEntity>(entity).is_some()
+        || world.get::<Banker>(entity).is_some()
+        || world.get::<HealerComponent>(entity).is_some()
+        || world.get::<StablemasterComponent>(entity).is_some()
+        || world.get::<SkillTrainer>(entity).is_some()
+        || world.get::<FunctionalNpc>(entity).is_some()
+    {
+        return false;
+    }
+
+    // 2. 真實技能資料優先：已掛載 Magery / Necromancy 者為施法者。
+    if let Some(skills) = world.get::<SkillSet>(entity)
+        && (skills.get_skill_value(SkillId::Magery) > 0.0
+            || skills.get_skill_value(SkillId::Necromancy) > 0.0)
+    {
+        return true;
+    }
+
+    // 3. 真實 UO Body ID 生物模板對照（對齊 champion_spawn / treasure_hunt 與 ServUO BaseCreature）。
+    //    9=Daemon, 12/49/59/60/61/106/172/180=Dragon/Wyrm/Drake, 13..=16=Elementals,
+    //    22=Gazer/ElderGazer, 24/78/79=Lich/AncientLich/LichLord, 26=Spectre/Wraith,
+    //    40=Balron, 47=Reaper, 58/128=Wisp/Pixie, 74=Imp, 75/149=Succubus, 131=Efreet
+    if matches!(
+        body_id,
+        9 | 12..=16 | 22 | 24 | 26 | 40 | 47 | 49 | 58..=61 | 74 | 75 | 78 | 79 | 106 | 128
+            | 131 | 149 | 172 | 180
+    ) {
+        return true;
+    }
+
+    // 4. 名稱啟發式 fallback：僅在生物資料缺失（如通用占位 body_id=50 或未帶職能標記之人形成員）時使用。
+    is_magic_monster_name_fallback(name) || is_magic_monster_name_fallback(spawn_id)
 }
 
 /// 依 UO `body_id` 與顯示名稱分類生物棲地（支援純水生／水陸兩棲／陸生）
@@ -2298,6 +2347,7 @@ fn spawn_npc(
     if is_banker {
         world.entity_mut(npc).insert(Banker);
     }
+    let is_healer = healer_comp.is_some();
     if let Some(healer) = healer_comp {
         world.entity_mut(npc).insert(healer);
     }
@@ -2319,6 +2369,16 @@ fn spawn_npc(
     // `[待確認規格]`：暫以「非人類且非 Banker NPC」預設開啟主動索敵
     // 以刷怪點中心為家座標（符合 ServUO RangeHome 語意），避免出生偏移與巡邏半徑疊加成 2 倍範圍
     let aggro_enabled = !is_human && !is_banker_npc(&component.spawn_id, &entry.name);
+    let is_service_npc =
+        is_guard || is_banker || is_healer || is_stablemaster || is_trainer;
+    let is_spell_caster = classify_creature_spell_caster(
+        world,
+        npc,
+        entry.body_id,
+        &entry.name,
+        &component.spawn_id,
+        is_service_npc,
+    );
     let home_x = u16::try_from(center_x).unwrap_or(x);
     let home_y = u16::try_from(center_y).unwrap_or(y);
     match MonsterAiConfig::with_defaults(
@@ -2332,7 +2392,8 @@ fn spawn_npc(
             world.entity_mut(npc).insert((
                 ai_config
                     .with_habitat(habitat)
-                    .with_body_profile(body_profile),
+                    .with_body_profile(body_profile)
+                    .with_spell_caster(is_spell_caster),
                 MonsterAiState::new(npc.to_bits()),
             ));
         }
@@ -7110,5 +7171,57 @@ resource_kind = "ore"
         assert_eq!(gold_item.durability, 0);
         assert_eq!(gold_item.stackable, gold_baseline.stackable);
         assert!(!gold_item.movable);
+    }
+
+    #[test]
+    fn test_spawn_npc_sets_spell_caster_from_creature_data() {
+        let mut world = test_world();
+        let terrain = crate::core::asset_manager::MemoryTerrain::new().with_flat_map(0, 64, 64, 0);
+        world.insert_resource(SharedAssetManager(AssetManager::from_memory_terrain(
+            terrain,
+        )));
+
+        let spawn_one = |world: &mut World, spawn_id: &str, body_id: u16, name: &str, x: f32| {
+            let sp = world
+                .spawn((
+                    Transform::new(Vec3::new(x, 20.0, 0.0), 0, 0),
+                    SpawnerComponent::new(
+                        spawn_id,
+                        vec![SpawnEntry::creature(body_id, name)],
+                        1,
+                        0,
+                        1,
+                        2,
+                    ),
+                ))
+                .id();
+            spawner_tick_at(world, Instant::now());
+            let comp = world
+                .get::<SpawnerComponent>(sp)
+                .expect("應取得 SpawnerComponent");
+            let ent = comp.active_entities[0]
+                .entity
+                .expect("生產路徑應生成實體");
+            world
+                .get::<MonsterAiConfig>(ent)
+                .expect("生成實體應掛載 MonsterAiConfig")
+                .spell_caster()
+        };
+
+        // 1. 典型魔法怪（依真實 UO body_id 模板設定，即使名稱不含法師關鍵字亦應為 true）
+        assert!(spawn_one(&mut world, "lich_sp", 24, "Lich", 10.0));
+        assert!(spawn_one(&mut world, "daemon_sp", 9, "Abyssal Fiend", 15.0));
+        // 2. 占位 body_id=50 時透過名稱啟發式 fallback 識別
+        assert!(spawn_one(&mut world, "efreet_sp", 50, "Efreet", 20.0));
+        // 3. 非施法生物（動物／守衛／魔法訓練師）皆應為 false
+        assert!(!spawn_one(&mut world, "rat_sp", 238, "Rat", 25.0));
+        assert!(!spawn_one(&mut world, "britain_guard", 400, "Guard", 30.0));
+        assert!(!spawn_one(
+            &mut world,
+            "mage_trainer_sp",
+            400,
+            "Magery Trainer",
+            35.0
+        ));
     }
 }

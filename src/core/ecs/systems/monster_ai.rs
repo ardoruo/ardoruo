@@ -25,7 +25,7 @@ use bevy_ecs::prelude::*;
 use thiserror::Error;
 
 use crate::core::asset_manager::{MoveBody, SharedAssetManager};
-use crate::core::ecs::components::{AccessControl, Mobile, Player, SummonComponent, Transform};
+use crate::core::ecs::components::{AccessControl, Mobile, Player, SummonComponent, Tag, Transform};
 use crate::core::ecs::events::{DamageEvent, MonsterAggroEvent};
 use crate::core::ecs::systems::ai::Behavior;
 use crate::core::ecs::systems::ai_tiered::{
@@ -40,7 +40,9 @@ use crate::core::ecs::systems::movement::terrain::TerrainManager;
 use crate::core::ecs::systems::region_notice::{
     RegionRegistryResource, is_pair_in_protected_zone, is_position_in_protected_zone,
 };
-use crate::core::ecs::systems::spawner::CreatureHabitat;
+use crate::core::ecs::systems::skill::{SkillId, SkillSet};
+use crate::core::ecs::systems::spawner::{CreatureHabitat, SpawnedNpc};
+use crate::core::ecs::systems::spell_engine::{PendingNpcSpellCast, SpellCasting};
 use crate::core::ecs::systems::world_objects::DoorBlockers;
 use crate::core::region::MapFacet;
 
@@ -55,6 +57,15 @@ pub const DEFAULT_LEASH_DISTANCE: u16 = 18;
 
 /// 預設近戰接觸距離（格）。
 pub const DEFAULT_MELEE_RANGE: u16 = 1;
+
+/// 預設魔法怪施法距離（格，切比雪夫距離）。
+pub const DEFAULT_CAST_RANGE: u16 = 10;
+
+/// 預設魔法怪施法冷卻（ECS Ticks，40Hz 下 80 ticks ≈ 2 秒）。
+pub const DEFAULT_CAST_COOLDOWN_TICKS: u32 = 80;
+
+/// 預設魔法怪攻擊法術池（依優先級排列：Lightning -> Fireball -> Magic Arrow）。
+const DEFAULT_MONSTER_ATTACK_SPELLS: [u16; 3] = [30, 18, 5];
 
 /// `[待確認規格]` 預設怪物 AI 行動步頻（每 N 個 ECS Tick 執行一次移動決策；40Hz 下 24 ticks = 600ms/格，慢於玩家奔跑 200ms/格與步行 400ms/格）。
 pub const DEFAULT_MONSTER_STEP_INTERVAL_TICKS: u32 = 24;
@@ -120,6 +131,14 @@ pub struct MonsterAiConfig {
     habitat: CreatureHabitat,
     /// 生物體型（身高與步高上限）：預設標準人形，小型動物由出生端依 body ID 覆寫。
     body: MoveBody,
+    /// 是否顯式啟用魔法怪施法能力（未啟用時仍可依外觀／標籤／技能自動識別經典魔法怪）。
+    spell_caster: bool,
+    /// 施法最大射程（格）。
+    cast_range: u16,
+    /// 施法成功後的冷卻時間（ECS Ticks）。
+    cast_cooldown_ticks: u32,
+    /// 自訂可用法術 ID 清單（空時使用預設魔法怪攻擊法術池）。
+    spell_ids: Vec<u16>,
 }
 
 impl MonsterAiConfig {
@@ -154,6 +173,10 @@ impl MonsterAiConfig {
             aggro_enabled,
             habitat: CreatureHabitat::LandOnly,
             body: MoveBody::PLAYER,
+            spell_caster: false,
+            cast_range: DEFAULT_CAST_RANGE,
+            cast_cooldown_ticks: DEFAULT_CAST_COOLDOWN_TICKS,
+            spell_ids: Vec::new(),
         })
     }
 
@@ -267,6 +290,43 @@ impl MonsterAiConfig {
     pub fn set_aggro_enabled(&mut self, enabled: bool) {
         self.aggro_enabled = enabled;
     }
+
+    /// 顯式設定是否啟用魔法怪施法能力（維持既有射程與冷卻設定）。
+    pub fn with_spell_caster(mut self, enabled: bool) -> Self {
+        self.spell_caster = enabled;
+        self
+    }
+
+    /// 顯式啟用魔法怪施法設定（射程與冷卻 Ticks）。
+    pub fn with_spell_casting(mut self, cast_range: u16, cast_cooldown_ticks: u32) -> Self {
+        self.spell_caster = true;
+        self.cast_range = cast_range.max(1);
+        self.cast_cooldown_ticks = cast_cooldown_ticks;
+        self
+    }
+
+    /// 設定魔法怪可用法術 ID 清單（會自動開啟 `spell_caster`）。
+    pub fn with_spell_ids(mut self, spell_ids: Vec<u16>) -> Self {
+        self.spell_caster = true;
+        self.spell_ids = spell_ids;
+        self
+    }
+
+    pub fn spell_caster(&self) -> bool {
+        self.spell_caster
+    }
+
+    pub fn cast_range(&self) -> u16 {
+        self.cast_range
+    }
+
+    pub fn cast_cooldown_ticks(&self) -> u32 {
+        self.cast_cooldown_ticks
+    }
+
+    pub fn spell_ids(&self) -> &[u16] {
+        &self.spell_ids
+    }
 }
 
 /// 怪物基礎 AI 運行期狀態組件。
@@ -282,6 +342,8 @@ pub struct MonsterAiState {
     rng_seed: u64,
     /// `[待確認規格]` 安撫（Peacemaking）效果結束時間點；未到期前強制停止追擊且不主動索敵。
     pacified_until: Option<Instant>,
+    /// 施法冷卻剩餘 Ticks（歸零時可再次決策施法）。
+    cast_cooldown_ticks_remaining: u32,
 }
 
 impl Default for MonsterAiState {
@@ -308,6 +370,7 @@ impl MonsterAiState {
             turn_clockwise: (non_zero_seed & 1) == 0,
             rng_seed: non_zero_seed,
             pacified_until: None,
+            cast_cooldown_ticks_remaining: 0,
         }
     }
 
@@ -409,6 +472,14 @@ impl MonsterAiState {
         self.pacified_until = None;
     }
 
+    pub fn cast_cooldown_ticks_remaining(&self) -> u32 {
+        self.cast_cooldown_ticks_remaining
+    }
+
+    pub fn set_cast_cooldown(&mut self, ticks: u32) {
+        self.cast_cooldown_ticks_remaining = ticks;
+    }
+
     /// 停止敵對索敵並清除追擊目標，切回閒置狀態（例如馴服成功時呼叫）。
     pub fn stop_hostile_and_idle(&mut self, idle_duration_ticks: u32) {
         self.pacified_until = None;
@@ -456,6 +527,8 @@ pub enum MonsterAiStepOutcome {
     Returning { x: u16, y: u16 },
     /// 已回歸出生點附近，恢復閒置。
     ReturnedHome,
+    /// 在施法射程內決定對目標施放法術（維持追擊仇恨）。
+    CastSpell { target: Entity, spell_id: u16 },
 }
 
 /// Bevy ECS 系統：接收受擊仇恨事件與傷害事件，將存活怪物的 AI 仇恨目標切換至攻擊者（`T-02-04`）。
@@ -530,6 +603,15 @@ const MONSTER_AI_DORMANT_STEP_BUDGET: usize = 32;
 
 /// Bevy ECS 系統：驅動所有掛載 [`MonsterAiConfig`] 的非玩家怪物執行基礎 AI 狀態機。
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+/// 怪物施法判斷所需之唯讀組件打包（維持主 Query 欄位精簡）。
+#[derive(bevy_ecs::query::QueryData)]
+pub struct MonsterCasterComponents {
+    tag: Option<&'static Tag>,
+    spawned_npc: Option<&'static SpawnedNpc>,
+    skill_set: Option<&'static SkillSet>,
+    spell_casting: Option<&'static SpellCasting>,
+}
+
 pub fn monster_ai_system(
     terrain: Option<Res<TerrainManager>>,
     assets: Option<Res<SharedAssetManager>>,
@@ -551,6 +633,7 @@ pub fn monster_ai_system(
             Option<&mut TieredAiComponent>,
             Option<&mut CombatState>,
             Option<&AttackTarget>,
+            MonsterCasterComponents,
         ),
         (Without<Player>, Without<SummonComponent>),
     >,
@@ -609,7 +692,7 @@ pub fn monster_ai_system(
     // 避免每幀無條件將上萬隻怪物全數插入全新 HashMap。
     let mut total_monsters = 0usize;
     let mut needed_non_player_targets: HashSet<Entity> = HashSet::new();
-    for (_, _, _, state, _, _, _, _, _) in monsters.iter() {
+    for (_, _, _, state, _, _, _, _, _, _) in monsters.iter() {
         total_monsters += 1;
         if state.kind() == MonsterAiStateKind::Chase
             && let Some(target_id) = state.target()
@@ -630,7 +713,7 @@ pub fn monster_ai_system(
             HashMap::with_capacity(needed_non_player_targets.len())
         };
     if !needed_non_player_targets.is_empty() {
-        for (entity, transform, _, _, stats, mobile, _, _, _) in monsters.iter() {
+        for (entity, transform, _, _, stats, mobile, _, _, _, _) in monsters.iter() {
             if !needed_non_player_targets.contains(&entity) {
                 continue;
             }
@@ -817,6 +900,7 @@ pub fn monster_ai_system(
             mut tiered,
             mut combat_state,
             current_attack_target,
+            caster_meta,
         ),
     ) in monsters.iter_mut().enumerate()
     {
@@ -906,6 +990,7 @@ pub fn monster_ai_system(
         }
 
         // 先於 deref_mut(Transform) 處理冷卻倒數，避免未移動怪物無謂觸發 Bevy `Changed<Transform>`
+        state.cast_cooldown_ticks_remaining = state.cast_cooldown_ticks_remaining.saturating_sub(1);
         let is_pacified = if let Some(until) = state.pacified_until {
             if now < until {
                 true
@@ -962,46 +1047,110 @@ pub fn monster_ai_system(
             None
         };
 
-        let habitat = config.habitat();
-        let body = config.body_profile();
-        let step_fn = |map: MapFacet, cx: u16, cy: u16, cz: i8, nx: u16, ny: u16| {
-            resolve_monster_step(habitat, body, map, cx, cy, cz, nx, ny)
-        };
-        let empty_candidates: [MonsterTargetCandidate; 0] = [];
-        let outcome = if monster_in_protected {
-            step_monster_ai_with_z(
+        let outcome = if !monster_in_protected
+            && state.kind() == MonsterAiStateKind::Chase
+            && caster_meta.spell_casting.is_some()
+        {
+            // 詠唱期間若目標仍有效且未超脫戰距離，原地維持詠唱避免移動觸發 fizzle
+            if let Some(target_id) = state.target()
+                && let Some(target) = find_chase_candidate(
+                    target_id,
+                    &player_candidates,
+                    chased_non_player,
+                    config.map_id(),
+                )
+                && !is_chase_out_of_leash(&transform, config, &target)
+            {
+                state.ticks_until_action = config.step_interval_ticks().saturating_sub(1);
+                MonsterAiStepOutcome::Cooldown
+            } else {
+                let habitat = config.habitat();
+                let body = config.body_profile();
+                let step_fn = |map: MapFacet, cx: u16, cy: u16, cz: i8, nx: u16, ny: u16| {
+                    resolve_monster_step(habitat, body, map, cx, cy, cz, nx, ny)
+                };
+                if let Some(extra_target) = chased_non_player {
+                    let mut local_candidates = player_candidates.clone();
+                    local_candidates.push(extra_target);
+                    step_monster_ai_with_z(
+                        &mut transform,
+                        config,
+                        &mut state,
+                        &local_candidates,
+                        now,
+                        step_fn,
+                    )
+                } else {
+                    step_monster_ai_with_z(
+                        &mut transform,
+                        config,
+                        &mut state,
+                        &player_candidates,
+                        now,
+                        step_fn,
+                    )
+                }
+            }
+        } else if !monster_in_protected
+            && state.kind() == MonsterAiStateKind::Chase
+            && let Some(spell_id) = try_decide_monster_spell_cast(
                 &mut transform,
                 config,
                 &mut state,
-                &empty_candidates,
-                now,
-                step_fn,
-            )
-        } else if let Some(extra_target) = chased_non_player {
-            let mut local_candidates = player_candidates.clone();
-            local_candidates.push(extra_target);
-            step_monster_ai_with_z(
-                &mut transform,
-                config,
-                &mut state,
-                &local_candidates,
-                now,
-                step_fn,
-            )
-        } else {
-            step_monster_ai_with_z(
-                &mut transform,
-                config,
-                &mut state,
+                stats,
+                &caster_meta,
                 &player_candidates,
-                now,
-                step_fn,
+                chased_non_player,
             )
+            && let Some(target) = state.target()
+        {
+            commands
+                .entity(entity)
+                .insert(PendingNpcSpellCast { spell_id, target });
+            MonsterAiStepOutcome::CastSpell { target, spell_id }
+        } else {
+            let habitat = config.habitat();
+            let body = config.body_profile();
+            let step_fn = |map: MapFacet, cx: u16, cy: u16, cz: i8, nx: u16, ny: u16| {
+                resolve_monster_step(habitat, body, map, cx, cy, cz, nx, ny)
+            };
+            let empty_candidates: [MonsterTargetCandidate; 0] = [];
+            if monster_in_protected {
+                step_monster_ai_with_z(
+                    &mut transform,
+                    config,
+                    &mut state,
+                    &empty_candidates,
+                    now,
+                    step_fn,
+                )
+            } else if let Some(extra_target) = chased_non_player {
+                let mut local_candidates = player_candidates.clone();
+                local_candidates.push(extra_target);
+                step_monster_ai_with_z(
+                    &mut transform,
+                    config,
+                    &mut state,
+                    &local_candidates,
+                    now,
+                    step_fn,
+                )
+            } else {
+                step_monster_ai_with_z(
+                    &mut transform,
+                    config,
+                    &mut state,
+                    &player_candidates,
+                    now,
+                    step_fn,
+                )
+            }
         };
 
-        // 依 AI 狀態機結果同步怪物的戰鬥目標（近身進入反擊、脫戰／回歸時清除目標）
+        // 依 AI 狀態機結果同步怪物的戰鬥目標（近身／施法保持仇恨、脫戰／回歸時清除目標）
         match outcome {
-            MonsterAiStepOutcome::EngagedInRange { target } => {
+            MonsterAiStepOutcome::EngagedInRange { target }
+            | MonsterAiStepOutcome::CastSpell { target, .. } => {
                 let already_targeting = current_attack_target.is_some_and(|at| at.target == target);
                 if !already_targeting {
                     commands.entity(entity).insert(AttackTarget { target });
@@ -1032,7 +1181,13 @@ pub fn monster_ai_system(
         }
 
         if let Some(tiered) = tiered.as_deref_mut() {
-            let behavior = monster_state_behavior(state.kind());
+            let behavior = if matches!(outcome, MonsterAiStepOutcome::CastSpell { .. })
+                || caster_meta.spell_casting.is_some()
+            {
+                Behavior::CAST_BEHAVIOR
+            } else {
+                monster_state_behavior(state.kind())
+            };
             if tiered.config.mode == AiTierMode::LlmLightGbm {
                 let _ = tiered.try_enqueue_llm(
                     entity,
@@ -1067,6 +1222,162 @@ fn monster_state_behavior(kind: MonsterAiStateKind) -> Behavior {
         MonsterAiStateKind::Chase => Behavior::CombatChase,
         MonsterAiStateKind::ReturnHome => Behavior::ReturnHome,
     }
+}
+
+fn find_chase_candidate(
+    target_id: Entity,
+    player_candidates: &[MonsterTargetCandidate],
+    chased_non_player: Option<MonsterTargetCandidate>,
+    map_id: u8,
+) -> Option<MonsterTargetCandidate> {
+    player_candidates
+        .iter()
+        .find(|c| c.entity == target_id)
+        .copied()
+        .or_else(|| chased_non_player.filter(|c| c.entity == target_id))
+        .filter(|c| is_valid_aggro_target(c, map_id))
+}
+
+fn is_chase_out_of_leash(
+    transform: &Transform,
+    config: &MonsterAiConfig,
+    target: &MonsterTargetCandidate,
+) -> bool {
+    let Some(cur_x) = coord_to_u16(transform.position.x) else {
+        return true;
+    };
+    let Some(cur_y) = coord_to_u16(transform.position.y) else {
+        return true;
+    };
+    let monster_from_home = chebyshev_distance(cur_x, cur_y, config.home_x(), config.home_y());
+    let target_from_home = chebyshev_distance(target.x, target.y, config.home_x(), config.home_y());
+    monster_from_home > config.leash_distance() || target_from_home > config.leash_distance()
+}
+
+/// 名稱啟發式判斷魔法怪（僅供未掛載 `spell_caster` / `SkillSet` / Body 模板資料缺失時作為相容 fallback）。
+pub(crate) fn is_magic_monster_name_fallback(raw: &str) -> bool {
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("trainer")
+        || lower.contains("vendor")
+        || lower.contains("banker")
+        || lower.contains("guard")
+        || lower.contains("healer")
+    {
+        return false;
+    }
+    lower.contains("mage")
+        || lower.contains("magi")
+        || lower.contains("lich")
+        || lower.contains("wizard")
+        || lower.contains("sorcer")
+        || lower.contains("warlock")
+        || lower.contains("necromancer")
+        || lower.contains("daemon")
+        || lower.contains("demon")
+        || lower.contains("balron")
+        || lower.contains("gazer")
+        || lower.contains("wisp")
+        || lower.contains("imp")
+        || lower.contains("matriarch")
+        || lower.contains("elemental")
+        || lower.contains("wraith")
+        || lower.contains("spectre")
+        || lower.contains("specter")
+        || lower.contains("drake")
+        || lower.contains("dragon")
+        || lower.contains("wyrm")
+        || lower.contains("efreet")
+        || lower.contains("succubus")
+        || lower.contains("pixie")
+        || lower.contains("reaper")
+        || raw.contains("法師")
+        || raw.contains("巫妖")
+        || raw.contains("惡魔")
+        || raw.contains("炎魔")
+        || raw.contains("凝視者")
+        || raw.contains("元素")
+        || raw.contains("死靈")
+        || raw.contains("巨龍")
+        || raw.contains("亞龍")
+        || raw.contains("樹妖")
+        || raw.contains("魅魔")
+        || raw.contains("火精靈")
+}
+
+fn is_magic_monster(config: &MonsterAiConfig, meta: &MonsterCasterComponentsItem<'_, '_>) -> bool {
+    if config.spell_caster() {
+        return true;
+    }
+    if let Some(skills) = meta.skill_set
+        && (skills.get_skill_value(SkillId::Magery) > 0.0
+            || skills.get_skill_value(SkillId::Necromancy) > 0.0)
+    {
+        return true;
+    }
+    // 資料缺失時的相容 fallback：當生成端或舊存檔未設定 `spell_caster` 且無 `SkillSet` 時，
+    // 才退回以 Tag / SpawnedNpc 名稱關鍵字推斷。
+    meta.tag
+        .is_some_and(|t| is_magic_monster_name_fallback(&t.0))
+        || meta
+            .spawned_npc
+            .is_some_and(|s| is_magic_monster_name_fallback(&s.spawn_id))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn try_decide_monster_spell_cast(
+    transform: &mut Transform,
+    config: &MonsterAiConfig,
+    state: &mut MonsterAiState,
+    stats: Option<&CombatStats>,
+    meta: &MonsterCasterComponentsItem<'_, '_>,
+    player_candidates: &[MonsterTargetCandidate],
+    chased_non_player: Option<MonsterTargetCandidate>,
+) -> Option<u16> {
+    if !is_magic_monster(config, meta)
+        || meta.spell_casting.is_some()
+        || state.cast_cooldown_ticks_remaining > 0
+        || transform.map_id != config.map_id()
+    {
+        return None;
+    }
+    let stats = stats?;
+    if !stats.is_alive() {
+        return None;
+    }
+    let target_id = state.target()?;
+    let target = find_chase_candidate(
+        target_id,
+        player_candidates,
+        chased_non_player,
+        config.map_id(),
+    )?;
+    if is_chase_out_of_leash(transform, config, &target) {
+        return None;
+    }
+    let cur_x = coord_to_u16(transform.position.x)?;
+    let cur_y = coord_to_u16(transform.position.y)?;
+    let dist = chebyshev_distance(cur_x, cur_y, target.x, target.y);
+    if dist > config.cast_range() {
+        return None;
+    }
+
+    let candidate_spells: &[u16] = if config.spell_ids().is_empty() {
+        &DEFAULT_MONSTER_ATTACK_SPELLS
+    } else {
+        config.spell_ids()
+    };
+    // 魔法怪統一走 PendingNpcSpellCast -> CastSource::NpcInnate，法力與藥材豁免由 SpellEngine 處理
+    let chosen_spell = candidate_spells.first().copied()?;
+
+    if let Some(dir) = direction_toward(cur_x, cur_y, target.x, target.y) {
+        transform.facing = dir.to_angle();
+        state.current_direction = dir;
+    }
+    state.cast_cooldown_ticks_remaining = config
+        .cast_cooldown_ticks()
+        .max(config.step_interval_ticks().saturating_add(1));
+    state.ticks_until_action = config.step_interval_ticks().saturating_sub(1);
+    Some(chosen_spell)
 }
 
 /// 執行單隻怪物的單次 AI Tick 狀態更新與位移決策（可注入地形可通行檢查以利單元測試）。
@@ -2524,6 +2835,115 @@ mod tests {
         assert!(
             !world.get::<CombatState>(monster).expect("cs").in_combat,
             "安全區內必須立即結束 CombatState"
+        );
+    }
+
+    #[test]
+    fn test_magic_monster_zero_mana_ai_to_spell_cast_e2e() {
+        use std::time::Duration;
+        use crate::core::ecs::events::{DamageEvent, SpellCastCompletedEvent};
+        use crate::core::ecs::systems::spell_engine::{
+            CastSource, SpellEngine, spell_casting_system, spell_dispatch_system,
+        };
+        use crate::core::ecs::systems::spell_resolution::{
+            SpellEffectRegistry, spell_cast_resolution_dispatch_system,
+        };
+
+        let mut world = World::new();
+        world.insert_resource(TerrainManager::new());
+        world.insert_resource(SpellEngine::default());
+        world.init_resource::<SpellEffectRegistry>();
+        world.init_resource::<bevy_time::Time<()>>();
+        world.init_resource::<Messages<SpellCastCompletedEvent>>();
+        world.init_resource::<Messages<DamageEvent>>();
+
+        let config = MonsterAiConfig::new(200, 200, 0, 4, 8, 14, 1, true)
+            .expect("valid config")
+            .with_spell_casting(8, 1)
+            .with_spell_ids(vec![30]); // Lightning (mana=11)
+
+        let mut ai_state = MonsterAiState::new(1);
+        let player = world
+            .spawn((
+                make_transform(204, 200, 0),
+                Mobile::default(),
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    ..CombatStats::default()
+                },
+                Player {
+                    account_name: "acc".to_string(),
+                    character_name: "Hero".to_string(),
+                    player_id: 1,
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    ..Player::default()
+                },
+            ))
+            .id();
+        ai_state.on_hit_aggro(player);
+
+        let monster = world
+            .spawn((
+                make_transform(200, 200, 0),
+                Mobile::default(),
+                CombatStats {
+                    hit_points: 100,
+                    max_hit_points: 100,
+                    mana: 0,
+                    max_mana: 0,
+                    ..CombatStats::default()
+                },
+                config,
+                ai_state,
+            ))
+            .id();
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(
+            (
+                monster_ai_system,
+                spell_dispatch_system,
+                spell_casting_system,
+                spell_cast_resolution_dispatch_system,
+            )
+                .chain(),
+        );
+
+        // 第 1 幀：AI 決策施法並由 spell_dispatch_system 啟動 NpcInnate 詠唱
+        schedule.run(&mut world);
+        assert!(
+            world.get::<PendingNpcSpellCast>(monster).is_none(),
+            "PendingNpcSpellCast 應已被 spell_dispatch_system 消費"
+        );
+        let casting = world
+            .get::<SpellCasting>(monster)
+            .expect("0 mana 魔法怪應進入 SpellCasting");
+        assert_eq!(casting.spell_id, 30);
+        assert_eq!(casting.source, Some(CastSource::NpcInnate));
+
+        // 第 2 幀：推進時間完成詠唱並結算傷害落地
+        let cast_ms = casting.cast_ms.max(1500) + 100;
+        world
+            .resource_mut::<bevy_time::Time<()>>()
+            .advance_by(Duration::from_millis(u64::from(cast_ms)));
+        schedule.run(&mut world);
+
+        assert!(
+            world.get::<SpellCasting>(monster).is_none(),
+            "詠唱完成後應移除 SpellCasting"
+        );
+        assert_eq!(
+            world.get::<CombatStats>(monster).expect("stats").mana,
+            0,
+            "NpcInnate 施法後 mana 應保持 0"
+        );
+        let player_hp = world.get::<CombatStats>(player).expect("player stats").hit_points;
+        assert!(
+            player_hp < 100,
+            "Lightning 法術應實際落地造成傷害（目前 HP={}）",
+            player_hp
         );
     }
 }
