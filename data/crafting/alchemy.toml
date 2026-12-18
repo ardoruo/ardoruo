@@ -369,3 +369,27 @@ ingredients = [
   { key = "empty_keg", name = "空木桶", amount = 1, retain_on_fail = true },
   { key = "empty_bottle", name = "空瓶", amount = 10, retain_on_fail = true }
 ]
+
+[[categories]]
+key = "utility_and_enhancement"
+name = "輔助與強化藥水 (Utility & Enhancement)"
+
+# 別名 0x0F0C，效果待規格確認
+[[categories.recipes]]
+id = "regeneration_potion"
+name = "再生藥水 (Regeneration Potion)"
+item_type = "regeneration_potion"
+min_skill = 40
+max_skill = 90
+cooldown_group = "regeneration"
+cooldown_ms = 10000
+effect_type = "regeneration"
+min_power = 2
+max_power = 5
+buff_duration = 60
+hue = 253
+ingredients = [
+  { key = "ginseng", name = "人參", amount = 3 },
+  { key = "garlic", name = "大蒜", amount = 2 },
+  { key = "empty_bottle", name = "空瓶", amount = 1, retain_on_fail = true }
+]

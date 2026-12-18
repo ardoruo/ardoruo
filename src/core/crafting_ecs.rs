@@ -225,6 +225,7 @@ impl CraftActorContext for EcsCraftActorContext<'_> {
                 },
             ))
             .id();
+        // 配方效果/冷卻尚未接至 ConsumableStats，需規格確認
         crate::core::item_network::sync_item_entity_defaults(self.world, new_entity, None);
 
         if let Some(bp) = self

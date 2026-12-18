@@ -26,6 +26,7 @@ use crate::core::ecs::components::{
 use crate::core::ecs::events::{
     DetailedItemPickedUpEvent, EntityDiedEvent, ItemPickedUpEvent, ItemUsedEvent,
 };
+use crate::core::ecs::systems::alchemy::{begin_alchemy, is_alchemy_tool_item_id};
 use crate::core::ecs::systems::blacksmithy::{begin_blacksmithy, is_smith_tool_item_id};
 use crate::core::ecs::systems::carpentry::{begin_carpentry, is_carpentry_tool_item_id};
 use crate::core::ecs::systems::combat::CombatStats;
@@ -7332,6 +7333,15 @@ pub fn handle_use_item(
 
     if is_usable_sewing_kit(world, item_entity) {
         let _ = begin_tailoring(world, player);
+        return;
+    }
+
+    if is_alchemy_tool_item_id(item_id as u16)
+        || world
+            .get::<Tag>(item_entity)
+            .is_some_and(|tag| tag.0 == "mortar_pestle")
+    {
+        let _ = begin_alchemy(world, player, item_entity);
         return;
     }
 

@@ -13,6 +13,7 @@ pub mod ai_metrics;
 pub mod ai_model;
 pub mod ai_tiered;
 pub mod ai_worker;
+pub mod alchemy;
 pub mod bank;
 pub mod blacksmithy;
 pub mod bleed;
