@@ -1,6 +1,6 @@
 // scripts/npcs/loot_tables.rhai
 // [W-22] ServUO LootPack 對齊戰利品表鏡像（對應 Rust 端 `item_network::LOOT_PACK_*` 與 `roll_creature_loot`）。
-// Rhai 層無 RNG，依怪物類別對應之 LootPack 回傳代表掉落清單與金幣範圍註解。
+// Rhai 層無 RNG，僅回傳代表固定清單，非與 Rust 端隨機抽樣之分布等價（實際隨機掉落以 Rust `roll_loot_pack` 為準）。
 // 異常或缺參一律安全回傳 MEAGER 代表少量金幣，絕不 panic；本檔供腳本層查詢／鏡像，請勿刪除。
 
 /// 依怪物類型回傳代表戰利品清單 `[[item_id, amount], ...]`（與 Rust `LootPack` 模型對齊）。
@@ -33,8 +33,8 @@ fn roll_monster_loot(corpse_id, monster_type) {
         return [[0x0EED, 44], [0x0F8D, 2]];
     }
     if contains(t, "beast") || contains(t, "animal") || contains(t, "rat") || contains(t, "deer") || contains(t, "sheep") || contains(t, "bird") || contains(t, "wolf") || contains(t, "bear") || contains(t, "alligator") {
-        // ANIMAL_POOR: 金幣 1..=9；生肉(0x09F1)/獸皮(0x1079)/羽毛(0x1BD1)/羊毛(0x0DF8)
-        return [[0x0EED, 2], [0x09F1, 1], [0x1079, 1]];
+        // ANIMAL_POOR: 無金幣；Rhai 無 RNG，僅為代表固定清單（生肉 0x09F1 + 獸皮 0x1079），非分布等價（Rust 端僅生肉保底，其餘依機率隨機）
+        return [[0x09F1, 1], [0x1079, 1]];
     }
     if contains(t, "generic") || size_of(t) == 0 {
         // MEAGER: 金幣 44..=80 (4d10+40)

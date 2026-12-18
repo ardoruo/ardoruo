@@ -3962,7 +3962,7 @@ pub const LOOT_PACK_ANIMAL_POOR: LootPack = LootPack {
     entries: &[
         LootPackEntry {
             chance: 10000,
-            items: &[LootPackItem { item_id: ITEM_ID_GOLD, min: 1, max: 9 }],
+            items: &[LootPackItem { item_id: ITEM_ID_RAW_MEAT, min: 1, max: 1 }],
         },
         LootPackEntry {
             chance: 7500,
@@ -10545,7 +10545,7 @@ mod tests {
     }
 
     #[test]
-    fn test_all_default_loot_packs_always_return_gold() {
+    fn test_all_default_loot_packs_always_non_empty() {
         let mut rng = rand::thread_rng();
         let packs = [
             &LOOT_PACK_POOR,
@@ -10560,11 +10560,41 @@ mod tests {
                 let drops = roll_loot_pack(pack, &mut rng);
                 assert!(!drops.is_empty(), "LootPack 抽取結果不應為空");
                 assert!(
-                    drops.iter().any(|(id, amount)| *id == ITEM_ID_GOLD && *amount > 0),
-                    "LootPack 抽取結果應必含金幣: {:?}",
+                    drops.iter().all(|(_, amount)| *amount > 0),
+                    "LootPack 抽取結果數量應大於 0: {:?}",
                     drops
                 );
             }
+        }
+    }
+
+    #[test]
+    fn test_loot_pack_animal_poor_excludes_gold_and_keeps_animal_resources() {
+        let pool_ids: Vec<u16> = LOOT_PACK_ANIMAL_POOR
+            .entries
+            .iter()
+            .flat_map(|entry| entry.items.iter().map(|item| item.item_id))
+            .collect();
+        assert!(
+            !pool_ids.contains(&ITEM_ID_GOLD),
+            "LOOT_PACK_ANIMAL_POOR 不應包含金幣"
+        );
+        for expected in [ITEM_ID_RAW_MEAT, ITEM_ID_HIDES, ITEM_ID_FEATHER, ITEM_ID_WOOL] {
+            assert!(
+                pool_ids.contains(&expected),
+                "LOOT_PACK_ANIMAL_POOR 應保留動物資源 0x{:04X}",
+                expected
+            );
+        }
+
+        let mut rng = rand::thread_rng();
+        for _ in 0..50 {
+            let drops = roll_loot_pack(&LOOT_PACK_ANIMAL_POOR, &mut rng);
+            assert!(
+                drops.iter().all(|(id, _)| *id != ITEM_ID_GOLD),
+                "動物掉落不應出現金幣: {:?}",
+                drops
+            );
         }
     }
 
@@ -19360,11 +19390,20 @@ mod starter_kit_tests {
         }
         assert_eq!(open_gump, Some(CORPSE_GUMP_ID));
         assert!(
-            content_items.iter().any(|info| info.item_id == 0x09F1)
+            !content_items.is_empty()
                 && content_items
                     .iter()
-                    .any(|info| info.item_id == ITEM_ID_GOLD),
-            "雙擊老鼠屍體 0x3C 應包含生肉與金幣，實際：{content_items:?}"
+                    .any(|info| info.item_id == ITEM_ID_RAW_MEAT)
+                && !content_items
+                    .iter()
+                    .any(|info| info.item_id == ITEM_ID_GOLD)
+                && content_items.iter().all(|info| {
+                    matches!(
+                        info.item_id,
+                        ITEM_ID_RAW_MEAT | ITEM_ID_HIDES | ITEM_ID_FEATHER | ITEM_ID_WOOL
+                    )
+                }),
+            "雙擊老鼠屍體 0x3C 應包含生肉(0x09F1)且僅含動物資源、不含金幣，實際：{content_items:?}"
         );
     }
 
