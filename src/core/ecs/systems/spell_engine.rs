@@ -2502,6 +2502,11 @@ mod tests {
         use glam::Vec3;
         use rhai::Engine;
 
+        let _assets_guard = crate::core::asset_manager::SCRIPT_ASSETS_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::core::asset_manager::clear_script_assets();
+
         set_script_assets(AssetManager::from_memory_terrain(
             MemoryTerrain::new().with_flat_map(0, 64, 64, 0),
         ));
@@ -2779,6 +2784,7 @@ mod tests {
             Vec3::new(150.0, 200.0, 0.0),
             "Recall 應循符石儲存的座標傳送"
         );
+        crate::core::asset_manager::clear_script_assets();
     }
 
     #[test]
@@ -3202,6 +3208,11 @@ mod tests {
         use glam::Vec3;
         use rhai::Engine;
 
+        let _assets_guard = crate::core::asset_manager::SCRIPT_ASSETS_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::core::asset_manager::clear_script_assets();
+
         set_script_assets(AssetManager::from_memory_terrain(
             MemoryTerrain::new().with_flat_map(0, 64, 64, 0),
         ));
@@ -3410,6 +3421,7 @@ mod tests {
                 .is_ok(),
             "on_cast(-1,-1,bad) 應僅警告略過且不 panic"
         );
+        crate::core::asset_manager::clear_script_assets();
     }
 
     #[test]

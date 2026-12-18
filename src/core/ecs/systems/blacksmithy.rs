@@ -1189,6 +1189,8 @@ fn attach_equipment_components(
             attack_speed: 1.0,
             weapon_type: spec.weapon_type,
             range: 1,
+            damage_bonus: 0,
+            hit_chance_bonus: 0,
         });
     } else {
         let base_arm = recipe.and_then(|r| r.base_armor).unwrap_or(5);

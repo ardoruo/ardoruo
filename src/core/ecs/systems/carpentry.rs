@@ -1368,6 +1368,8 @@ fn attach_carpentry_components(
             attack_speed: 1.25,
             weapon_type,
             range: 2,
+            damage_bonus: 0,
+            hit_chance_bonus: 0,
         });
     } else if let Some(slot) = spec.armor_slot {
         let phys_res = output.armor_bonus.max(0) as u16;

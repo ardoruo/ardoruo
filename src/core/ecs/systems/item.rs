@@ -57,6 +57,8 @@ pub struct WeaponStats {
     pub attack_speed: f32,
     pub weapon_type: WeaponType,
     pub range: u8,
+    pub damage_bonus: i16,
+    pub hit_chance_bonus: i16,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,6 +83,8 @@ impl Default for WeaponStats {
             attack_speed: 1.0,
             weapon_type: WeaponType::Sword,
             range: 1,
+            damage_bonus: 0,
+            hit_chance_bonus: 0,
         }
     }
 }
@@ -487,6 +491,8 @@ impl ItemFactory {
                     attack_speed: 1.0,
                     weapon_type,
                     range: 1,
+                    damage_bonus: 0,
+                    hit_chance_bonus: 0,
                 },
                 equippable: Equippable {
                     slot: EquipSlot::MainHand,

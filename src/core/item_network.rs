@@ -19033,6 +19033,103 @@ mod tests {
             "持盾牌 0x1B72 受擊時應維持 has_shield=true 並觸發 Parrying 判定"
         );
     }
+
+    #[test]
+    fn test_weapon_hit_chance_bonus_flows_into_attack_system() {
+        use std::time::{Duration, Instant};
+
+        use crate::core::ecs::events::{
+            DamageEvent, EntityDiedEvent, MonsterAggroEvent, OffensiveActionEvent, SkillUsedEvent,
+        };
+        use crate::core::ecs::systems::combat::{
+            AttackTarget, CombatState, Combatant, combat_attack_system,
+        };
+        use crate::core::ecs::systems::combat_abilities::{
+            CombatAbilityManager, WeaponAbilityConfig,
+        };
+        use crate::core::ecs::systems::inventory::{EquipSlot, Equipment};
+        use crate::core::ecs::systems::item::WeaponStats;
+
+        fn run_32_ticks_with_hit_bonus(hit_chance_bonus: i16) -> u16 {
+            let mut world = World::new();
+            world.init_resource::<bevy_ecs::message::Messages<SkillUsedEvent>>();
+            world.init_resource::<bevy_ecs::message::Messages<DamageEvent>>();
+            world.init_resource::<bevy_ecs::message::Messages<EntityDiedEvent>>();
+            world.init_resource::<bevy_ecs::message::Messages<MonsterAggroEvent>>();
+            world.init_resource::<bevy_ecs::message::Messages<OffensiveActionEvent>>();
+            world.init_resource::<CombatAbilityManager>();
+            world.init_resource::<WeaponAbilityConfig>();
+
+            let weapon = world
+                .spawn(WeaponStats {
+                    min_damage: 20,
+                    max_damage: 20,
+                    hit_chance_bonus,
+                    ..WeaponStats::default()
+                })
+                .id();
+
+            let defender = world
+                .spawn((
+                    Combatant,
+                    CombatStats {
+                        hit_points: 100,
+                        max_hit_points: 100,
+                        strength: 0,
+                        dexterity: 0,
+                        ..CombatStats::default()
+                    },
+                    CombatState::default(),
+                    Transform::new(glam::Vec3::new(101.0, 100.0, 0.0), 0, 0),
+                ))
+                .id();
+
+            let mut eq = Equipment::default();
+            eq.slots.insert(EquipSlot::MainHand, weapon);
+            let mut atk_state = CombatState::default();
+            atk_state.start_combat(defender);
+            let attacker = world
+                .spawn((
+                    Combatant,
+                    CombatStats {
+                        hit_points: 100,
+                        max_hit_points: 100,
+                        strength: 0,
+                        dexterity: 0,
+                        ..CombatStats::default()
+                    },
+                    atk_state,
+                    AttackTarget { target: defender },
+                    Transform::new(glam::Vec3::new(100.0, 100.0, 0.0), 0, 0),
+                    eq,
+                ))
+                .id();
+
+            let mut schedule = Schedule::default();
+            schedule.add_systems(combat_attack_system);
+            for _ in 0..32 {
+                world
+                    .get_mut::<CombatState>(attacker)
+                    .expect("atk state")
+                    .last_attack_time = Instant::now() - Duration::from_secs(10);
+                schedule.run(&mut world);
+            }
+            world
+                .get::<CombatStats>(defender)
+                .expect("def stats")
+                .hit_points
+        }
+
+        assert_eq!(
+            run_32_ticks_with_hit_bonus(-200),
+            100,
+            "hit_chance_bonus=-200 命中率必 clamp 至 0.0，32 次揮擊不應命中"
+        );
+        assert!(
+            run_32_ticks_with_hit_bonus(200) < 100,
+            "hit_chance_bonus=+200 命中率必 clamp 至 1.0，32 tick 內 defender HP 必下降"
+        );
+    }
 }
 
 #[cfg(test)]
@@ -19715,6 +19812,11 @@ mod starter_kit_tests {
     fn test_vendor_item_display_name_resolution_and_machine_guard() {
         use crate::core::asset_manager::{AssetManager, TileDataTable};
 
+        let _assets_guard = crate::core::asset_manager::SCRIPT_ASSETS_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::core::asset_manager::clear_script_assets();
+
         let mut world = World::new();
         world.insert_resource(EntityMappingManager::new());
 
@@ -19799,11 +19901,17 @@ mod starter_kit_tests {
             vendor_item_display_name_with_assets(None, Some(&assets), 0, 0x09D0),
             "apple"
         );
+        crate::core::asset_manager::clear_script_assets();
     }
 
     #[test]
     fn test_vendor_item_display_name_for_entity_unregistered_serial() {
         use crate::core::asset_manager::{AssetManager, TileDataTable};
+
+        let _assets_guard = crate::core::asset_manager::SCRIPT_ASSETS_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::core::asset_manager::clear_script_assets();
 
         let mut world = World::new();
         world.insert_resource(EntityMappingManager::new());
@@ -19851,6 +19959,7 @@ mod starter_kit_tests {
             ),
             "apple"
         );
+        crate::core::asset_manager::clear_script_assets();
     }
 
     #[test]
@@ -19926,14 +20035,20 @@ mod starter_kit_tests {
         assert_ne!(resolved, "item_2512");
         assert_ne!(resolved, "Item_2512");
 
+        let _assets_guard = crate::core::asset_manager::SCRIPT_ASSETS_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::core::asset_manager::clear_script_assets();
+
+        assert_eq!(tiledata_item_display_name(0x09D0), "");
+
+        crate::core::asset_manager::set_script_assets(std::sync::Arc::clone(&assets));
         let global_resolved = tiledata_item_display_name(0x09D0);
+        assert_eq!(global_resolved, "apple");
         assert_ne!(global_resolved, "item_2512");
         assert_ne!(global_resolved, "Item_2512");
-        if crate::core::asset_manager::script_assets().is_some() {
-            assert!(!global_resolved.is_empty());
-        } else {
-            assert!(global_resolved.is_empty());
-        }
+
+        crate::core::asset_manager::clear_script_assets();
     }
 
     #[test]
@@ -20331,6 +20446,7 @@ mod starter_kit_tests {
         let ws = world.get::<WeaponStats>(sword_ent).expect("sword WeaponStats");
         assert_eq!(ws.weapon_type, WeaponType::Sword);
         assert_eq!(ws.range, 1);
+        assert_eq!(ws.damage_bonus, 0);
 
         // 3. 金幣（0x0EED）→ stats 與耐久皆為空
         let gold_ent = spawn_item_with_defaults(
@@ -20346,6 +20462,35 @@ mod starter_kit_tests {
         assert!(world
             .get::<crate::core::ecs::systems::combat::ElementalResistances>(gold_ent)
             .is_none());
+    }
+
+    #[test]
+    fn test_weapon_damage_bonus_default_and_attach_does_not_overwrite() {
+        use crate::core::ecs::systems::item::WeaponStats;
+
+        let mut world = World::new();
+        let sword_ent =
+            spawn_item_with_defaults(&mut world, Item::new(0x13B9, "Viking Sword"), None);
+        let ws = world.get::<WeaponStats>(sword_ent).expect("sword WeaponStats");
+        assert_eq!(ws.damage_bonus, 0);
+
+        let custom_ent = world
+            .spawn((
+                Item::new(0x13B9, "Custom Viking Sword"),
+                WeaponStats {
+                    damage_bonus: 25,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+        attach_equipment_stats_if_missing(
+            &mut world,
+            custom_ent,
+            0x13B9,
+            Some(layer::ONE_HANDED),
+        );
+        let preserved = world.get::<WeaponStats>(custom_ent).expect("custom WeaponStats");
+        assert_eq!(preserved.damage_bonus, 25);
     }
 
     #[test]

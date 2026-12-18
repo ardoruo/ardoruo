@@ -554,6 +554,8 @@ impl ItemFactory {
             attack_speed: 1.0,
             weapon_type,
             range: 1,
+            damage_bonus: 0,
+            hit_chance_bonus: 0,
         };
 
         let extended_weapon = ExtendedWeaponStats::new(weapon_stats, DamageType::Physical);
@@ -905,6 +907,8 @@ mod tests {
             attack_speed: 1.0,
             weapon_type: WeaponType::Sword,
             range: 1,
+            damage_bonus: 0,
+            hit_chance_bonus: 0,
         };
 
         let mut weapon = ExtendedWeaponStats::new(base_stats.clone(), DamageType::Physical);

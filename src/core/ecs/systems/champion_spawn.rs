@@ -1824,6 +1824,7 @@ fn default_waves_for(champion_type: ChampionSpawnType) -> Vec<ChampionWaveConfig
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::asset_manager::{AssetManager, MemoryTerrain, SharedAssetManager};
     use crate::core::ecs::systems::spawner::spawner_tick_at;
     use glam::Vec3;
 
@@ -1899,6 +1900,9 @@ mod tests {
     #[test]
     fn test_wave_progression_spawns_next_wave_and_reaches_boss_ready() {
         let mut world = init_champion_world();
+        world.insert_resource(SharedAssetManager(AssetManager::from_memory_terrain(
+            MemoryTerrain::new().with_flat_map(0, 1024, 1024, 0),
+        )));
         let t0 = Instant::now();
         let altar = spawn_champion_altar(
             &mut world,
@@ -2264,6 +2268,9 @@ mod tests {
     #[test]
     fn test_final_wave_spawns_unique_champion_boss_and_prevents_duplicates() {
         let mut world = init_champion_world();
+        world.insert_resource(SharedAssetManager(AssetManager::from_memory_terrain(
+            MemoryTerrain::new().with_flat_map(1, 1024, 1024, 5),
+        )));
         let t0 = Instant::now();
         let mut cfg = test_config("boss_unique");
         cfg.waves[0].required_kills = 1;
@@ -2355,6 +2362,9 @@ mod tests {
         use crate::core::item_network::ItemLocation;
 
         let mut world = init_champion_world();
+        world.insert_resource(SharedAssetManager(AssetManager::from_memory_terrain(
+            MemoryTerrain::new().with_flat_map(0, 1024, 1024, 0),
+        )));
         let t0 = Instant::now();
         let mut cfg = test_config("boss_reward_altar");
         cfg.waves[0].required_kills = 1;
@@ -2392,13 +2402,12 @@ mod tests {
         // 推進第 1 波次滿進度並生成 Boss
         spawner_tick_at(&mut world, t0 + Duration::from_secs(1));
         champion_spawn_sync_world(&mut world);
-        let m1 = world
-            .get::<SpawnerComponent>(altar)
-            .unwrap()
+        let spawner = world.get::<SpawnerComponent>(altar).unwrap();
+        let m1 = spawner
             .active_entities
             .iter()
             .find_map(|s| s.entity)
-            .unwrap();
+            .unwrap_or_else(|| panic!("wave1 tick 後應有 active 生成實體；spawner={:?}", spawner));
         champion_spawn_process_kills_at(
             &mut world,
             &[EntityDiedEvent {
