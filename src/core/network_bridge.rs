@@ -10058,7 +10058,27 @@ mod tests {
         drain(&mut rx_near);
         drain(&mut rx_far);
 
-        spawn_test_spawner(&mut world, 105.0, 100.0);
+        // 217=犬（非施法生物）；`spawn_test_spawner` 的 body_id=9 為 Daemon，會被分類為施法怪而在追擊首步後原地施法。
+        {
+            use crate::core::ecs::systems::spawner::{SpawnEntry, SpawnerComponent};
+            world.spawn((
+                Transform::new(Vec3::new(105.0, 100.0, 0.0), 0, 0),
+                SpawnerComponent::new(
+                    "test_spawn",
+                    vec![SpawnEntry {
+                        body_id: 217,
+                        name: "Dog".to_string(),
+                        hue: 0,
+                        equipment: Vec::new(),
+                        ..SpawnEntry::default()
+                    }],
+                    1,
+                    0,
+                    0,
+                    0,
+                ),
+            ));
+        }
 
         // 登入流程未必寫入 `CombatStats`；建立同步基準後再變更，避免面板指紋被覆蓋
         // 而讓 `combat_health_sync_system` 在首幀錯誤地補送整包 0x11。
@@ -10084,7 +10104,7 @@ mod tests {
         assert!(
             initial_events.iter().any(|e| matches!(
                 e,
-                EcsToNetEvent::SendPacket(UoPacket::DrawObject { body_type: 9, .. })
+                EcsToNetEvent::SendPacket(UoPacket::DrawObject { body_type: 217, .. })
             )),
             "首幀應收到新生成生物的 0x78 DrawObject"
         );
