@@ -562,3 +562,232 @@ ingredients = [
   { key = "iron_ingot", name = "鐵錠", amount = 1, use_selected_material = false },
   { key = "purple_potion", name = "爆炸藥水", amount = 1, use_selected_material = false }
 ]
+
+[[categories]]
+key = "mechanical_devices"
+name = "機械裝置 (Mechanical Devices)"
+
+[[categories.recipes]]
+id = "clock_frame"
+name = "時鐘框 (Clock Frame)"
+item_type = "clock_frame"
+min_skill = 0
+max_skill = 50
+base_durability = 30
+base_damage = 0
+base_armor = 0
+use_selected_material = false
+ingredients = [
+  { key = "regular_board", name = "普通木板", amount = 6, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "clock"
+name = "時鐘 (Clock)"
+item_type = "clock"
+min_skill = 50.7
+max_skill = 100.7
+base_durability = 35
+base_damage = 0
+base_armor = 0
+use_selected_material = false
+ingredients = [
+  { key = "clock_parts", name = "時鐘零件", amount = 1, use_selected_material = false },
+  { key = "axle", name = "軸心", amount = 1, use_selected_material = false },
+  { key = "regular_board", name = "普通木板", amount = 6, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "sextant_parts"
+name = "六分儀零件 (Sextant Parts)"
+item_type = "sextant_parts"
+min_skill = 15
+max_skill = 65
+base_durability = 30
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 4, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "sextant"
+name = "六分儀 (Sextant)"
+item_type = "sextant"
+min_skill = 17.5
+max_skill = 67.5
+base_durability = 40
+base_damage = 0
+base_armor = 0
+use_selected_material = false
+ingredients = [
+  { key = "sextant_parts", name = "六分儀零件", amount = 1, use_selected_material = false },
+  { key = "iron_ingot", name = "鐵錠", amount = 2, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "spyglass"
+name = "望遠鏡 (Spyglass)"
+item_type = "spyglass"
+min_skill = 60
+max_skill = 110
+base_durability = 45
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 4, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "scales"
+name = "天平 (Scales)"
+item_type = "scales"
+min_skill = 60
+max_skill = 110
+base_durability = 45
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 4, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "globe"
+name = "地球儀 (Globe)"
+item_type = "globe"
+min_skill = 55
+max_skill = 105
+base_durability = 40
+base_damage = 0
+base_armor = 0
+use_selected_material = false
+ingredients = [
+  { key = "iron_ingot", name = "鐵錠", amount = 4, use_selected_material = false },
+  { key = "regular_board", name = "普通木板", amount = 4, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "heating_stand"
+name = "加熱架 (Heating Stand)"
+item_type = "heating_stand"
+min_skill = 60
+max_skill = 110
+base_durability = 45
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 4, use_selected_material = true }
+]
+
+[[categories]]
+key = "potion_kegs"
+name = "藥水桶組件 (Potion Kegs)"
+
+[[categories.recipes]]
+id = "barrel_tap"
+name = "木桶龍頭 (Barrel Tap)"
+item_type = "barrel_tap"
+min_skill = 35
+max_skill = 85
+base_durability = 30
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 2, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "potion_keg"
+name = "藥水桶 (Potion Keg)"
+item_type = "potion_keg"
+min_skill = 75
+max_skill = 100
+base_durability = 60
+base_damage = 0
+base_armor = 0
+use_selected_material = false
+ingredients = [
+  { key = "potion_keg_frame", name = "空藥水桶架", amount = 1, use_selected_material = false },
+  { key = "barrel_tap", name = "木桶龍頭", amount = 1, use_selected_material = false },
+  { key = "barrel_lid", name = "木桶蓋", amount = 1, use_selected_material = false },
+  { key = "empty_bottle", name = "空瓶", amount = 10, use_selected_material = false }
+]
+
+[[categories]]
+key = "keys"
+name = "鑰匙與鎖具 (Keys & Locks)"
+
+[[categories.recipes]]
+id = "key_ring"
+name = "鑰匙圈 (Key Ring)"
+item_type = "key_ring"
+min_skill = 10
+max_skill = 60
+base_durability = 40
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 2, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "iron_key"
+name = "鐵鑰匙 (Iron Key)"
+item_type = "iron_key"
+min_skill = 20
+max_skill = 70
+base_durability = 40
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 3, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "copper_key"
+name = "銅鑰匙 (Copper Key)"
+item_type = "copper_key"
+min_skill = 20
+max_skill = 70
+base_durability = 35
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 3, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "gold_key"
+name = "金鑰匙 (Gold Key)"
+item_type = "gold_key"
+min_skill = 25
+max_skill = 75
+base_durability = 35
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 3, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "magic_key"
+name = "魔法鑰匙 (Magic Key)"
+item_type = "magic_key"
+min_skill = 65
+max_skill = 105
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 4, use_selected_material = true }
+]

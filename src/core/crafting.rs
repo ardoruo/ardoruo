@@ -44,6 +44,10 @@ pub const INSCRIPTION_TOOL_TAG: &str = "scribes_pen";
 pub const BLANK_SCROLL_ITEM_KEY: &str = "blank_scroll";
 /// `[待確認規格]` 內建抄寫配方設定檔（`data/crafting/inscription.toml`）
 pub const INSCRIPTION_RECIPE_TOML: &str = include_str!("../../data/crafting/inscription.toml");
+/// 修補（細工）系統識別鍵
+pub const TINKERING_SYSTEM_KEY: &str = "tinkering";
+/// `[待確認規格]` 內建修補配方設定檔（`data/crafting/tinkering.toml`）
+pub const TINKERING_RECIPE_TOML: &str = include_str!("../../data/crafting/tinkering.toml");
 
 /// 製作系統資料驅動定義（對應 `data/crafting/*.toml`）
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -518,7 +522,10 @@ impl CraftEngine {
         Ok(())
     }
 
-    /// `[待確認規格]` 依 `SpellRegistry` 同步抄寫配方的法力消耗量（保留擴充點）
+    /// `[待確認規格]` 註冊內建修補（Tinkering）技能配方表至共用 Craft Gump 引擎
+    pub fn register_tinkering(&mut self) -> Result<(), CraftError> {
+        self.register_from_toml(TINKERING_RECIPE_TOML)
+    }
     ///
     /// 若配方設有 `required_spell_id` 且在 `registry` 中可查得對應法術定義，
     /// 則將 `required_mana` 同步為 `SpellDefinition::mana`；回傳成功同步的配方筆數。
