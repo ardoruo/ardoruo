@@ -159,6 +159,351 @@ ingredients = [
   { key = "cloth", name = "布匹", amount = 15, use_selected_material = false }
 ]
 
+[[categories.recipes]]
+id = "skull_cap"
+name = "骷髏帽 (Skull Cap)"
+item_type = "skull_cap"
+min_skill = 0
+max_skill = 50
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 8, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "bandana"
+name = "頭巾 (Bandana)"
+item_type = "bandana"
+min_skill = 0
+max_skill = 50
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 8, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "floppy_hat"
+name = "軟帽 (Floppy Hat)"
+item_type = "floppy_hat"
+min_skill = 6
+max_skill = 56
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 11, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "cap"
+name = "布帽 (Cap)"
+item_type = "cap"
+min_skill = 6
+max_skill = 56
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 11, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "wide_brim_hat"
+name = "寬邊帽 (Wide-Brim Hat)"
+item_type = "wide_brim_hat"
+min_skill = 6
+max_skill = 56
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 12, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "straw_hat"
+name = "草帽 (Straw Hat)"
+item_type = "straw_hat"
+min_skill = 6
+max_skill = 56
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 10, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "tall_straw_hat"
+name = "高草帽 (Tall Straw Hat)"
+item_type = "tall_straw_hat"
+min_skill = 7
+max_skill = 57
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 13, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "bonnet"
+name = "太陽帽 (Bonnet)"
+item_type = "bonnet"
+min_skill = 6
+max_skill = 56
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 11, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "feathered_hat"
+name = "羽毛帽 (Feathered Hat)"
+item_type = "feathered_hat"
+min_skill = 6
+max_skill = 56
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 12, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "tricorne_hat"
+name = "三角帽 (Tricorne Hat)"
+item_type = "tricorne_hat"
+min_skill = 6
+max_skill = 56
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 12, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "jester_hat"
+name = "小丑帽 (Jester Hat)"
+item_type = "jester_hat"
+min_skill = 7
+max_skill = 57
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 15, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "shirt"
+name = "襯衫 (Shirt)"
+item_type = "shirt"
+min_skill = 21
+max_skill = 71
+base_durability = 30
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 8, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "tunic"
+name = "布質短衣 (Tunic)"
+item_type = "tunic"
+min_skill = 0
+max_skill = 50
+base_durability = 30
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 12, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "surcoat"
+name = "罩袍 (Surcoat)"
+item_type = "surcoat"
+min_skill = 8
+max_skill = 58
+base_durability = 30
+base_damage = 0
+base_armor = 2
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 14, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "plain_dress"
+name = "素色長裙 (Plain Dress)"
+item_type = "plain_dress"
+min_skill = 12
+max_skill = 62
+base_durability = 30
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 10, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "fancy_dress"
+name = "華麗長裙 (Fancy Dress)"
+item_type = "fancy_dress"
+min_skill = 33
+max_skill = 83
+base_durability = 30
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 12, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "jester_suit"
+name = "小丑服 (Jester Suit)"
+item_type = "jester_suit"
+min_skill = 8
+max_skill = 58
+base_durability = 35
+base_damage = 0
+base_armor = 2
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 16, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "short_pants"
+name = "短褲 (Short Pants)"
+item_type = "short_pants"
+min_skill = 25
+max_skill = 75
+base_durability = 30
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 8, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "kilt"
+name = "蘇格蘭裙 (Kilt)"
+item_type = "kilt"
+min_skill = 21
+max_skill = 71
+base_durability = 30
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 8, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "skirt"
+name = "長裙 (Skirt)"
+item_type = "skirt"
+min_skill = 29
+max_skill = 79
+base_durability = 30
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 10, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "body_sash"
+name = "飾帶 (Body Sash)"
+item_type = "body_sash"
+min_skill = 4
+max_skill = 54
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 8, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "half_apron"
+name = "半身圍裙 (Half Apron)"
+item_type = "half_apron"
+min_skill = 21
+max_skill = 71
+base_durability = 25
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 8, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "full_apron"
+name = "全身圍裙 (Full Apron)"
+item_type = "full_apron"
+min_skill = 29
+max_skill = 79
+base_durability = 30
+base_damage = 0
+base_armor = 1
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 10, use_selected_material = false }
+]
+
 [[categories]]
 key = "cloaks"
 name = "披風 (Cloaks)"
@@ -366,6 +711,21 @@ ingredients = [
   { key = "leather", name = "皮革", amount = 14, use_selected_material = true }
 ]
 
+[[categories.recipes]]
+id = "studded_cap"
+name = "鑲釘皮帽 (Studded Cap)"
+item_type = "studded_cap"
+min_skill = 75
+max_skill = 120
+base_durability = 50
+base_damage = 0
+base_armor = 6
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 4, use_selected_material = true }
+]
+
 [[categories]]
 key = "bone_armor"
 name = "骨甲 (Bone Armor)"
@@ -400,4 +760,210 @@ use_selected_material = true
 ingredients = [
   { key = "leather", name = "皮革", amount = 10, use_selected_material = true },
   { key = "bone", name = "骨頭", amount = 10, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "bone_gloves"
+name = "骨手套 (Bone Gloves)"
+item_type = "bone_gloves"
+min_skill = 89
+max_skill = 120
+base_durability = 60
+base_damage = 0
+base_armor = 8
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 6, use_selected_material = true },
+  { key = "bone", name = "骨頭", amount = 2, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "bone_arms"
+name = "骨護臂 (Bone Arms)"
+item_type = "bone_arms"
+min_skill = 92
+max_skill = 120
+base_durability = 65
+base_damage = 0
+base_armor = 8
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 8, use_selected_material = true },
+  { key = "bone", name = "骨頭", amount = 4, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "bone_legs"
+name = "骨護腿 (Bone Legs)"
+item_type = "bone_legs"
+min_skill = 95
+max_skill = 120
+base_durability = 70
+base_damage = 0
+base_armor = 9
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 10, use_selected_material = true },
+  { key = "bone", name = "骨頭", amount = 6, use_selected_material = false }
+]
+
+[[categories]]
+key = "female_armor"
+name = "女式皮甲 (Female Armor)"
+
+[[categories.recipes]]
+id = "leather_shorts"
+name = "皮短褲 (Leather Shorts)"
+item_type = "leather_shorts"
+min_skill = 62
+max_skill = 112
+base_durability = 50
+base_damage = 0
+base_armor = 5
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 8, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "leather_skirt"
+name = "皮裙 (Leather Skirt)"
+item_type = "leather_skirt"
+min_skill = 58
+max_skill = 108
+base_durability = 50
+base_damage = 0
+base_armor = 5
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 6, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "leather_bustier"
+name = "皮胸衣 (Leather Bustier)"
+item_type = "leather_bustier"
+min_skill = 58
+max_skill = 108
+base_durability = 50
+base_damage = 0
+base_armor = 5
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 6, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "studded_bustier"
+name = "鑲釘胸衣 (Studded Bustier)"
+item_type = "studded_bustier"
+min_skill = 83
+max_skill = 120
+base_durability = 55
+base_damage = 0
+base_armor = 7
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 8, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "female_leather_armor"
+name = "女式皮甲 (Female Leather Armor)"
+item_type = "female_leather_armor"
+min_skill = 62
+max_skill = 112
+base_durability = 55
+base_damage = 0
+base_armor = 6
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 8, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "female_studded_armor"
+name = "女式鑲釘甲 (Female Studded Armor)"
+item_type = "female_studded_armor"
+min_skill = 87
+max_skill = 120
+base_durability = 60
+base_damage = 0
+base_armor = 8
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 10, use_selected_material = true }
+]
+
+[[categories]]
+key = "footwear"
+name = "鞋靴 (Footwear)"
+
+[[categories.recipes]]
+id = "sandals"
+name = "涼鞋 (Sandals)"
+item_type = "sandals"
+min_skill = 12
+max_skill = 62
+base_durability = 35
+base_damage = 0
+base_armor = 2
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 4, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "shoes"
+name = "布鞋 (Shoes)"
+item_type = "shoes"
+min_skill = 17
+max_skill = 67
+base_durability = 40
+base_damage = 0
+base_armor = 2
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 6, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "boots"
+name = "長靴 (Boots)"
+item_type = "boots"
+min_skill = 33
+max_skill = 83
+base_durability = 45
+base_damage = 0
+base_armor = 3
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 8, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "thigh_boots"
+name = "高筒靴 (Thigh Boots)"
+item_type = "thigh_boots"
+min_skill = 41
+max_skill = 91
+base_durability = 50
+base_damage = 0
+base_armor = 3
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 10, use_selected_material = true }
 ]

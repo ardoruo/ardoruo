@@ -134,11 +134,12 @@ fn bod_default_config() {
                 materials: [
                     #{ key: "cloth", name: "布匹 (Cloth)", tier: 0, points_bonus: 0, min_skill: 0.0 },
                     #{ key: "leather", name: "普通皮革 (Leather)", tier: 0, points_bonus: 0, min_skill: 0.0 },
-                    #{ key: "spined", name: "棘皮 (Spined Leather)", tier: 1, points_bonus: 200, min_skill: 65.0 },
-                    #{ key: "horned", name: "角皮 (Horned Leather)", tier: 2, points_bonus: 300, min_skill: 80.0 },
-                    #{ key: "barbed", name: "倒鉤皮 (Barbed Leather)", tier: 3, points_bonus: 450, min_skill: 95.0 }
+                    #{ key: "spined", name: "棘皮 (Spined Leather)", tier: 1, points_bonus: 50, min_skill: 65.0 },
+                    #{ key: "horned", name: "角皮 (Horned Leather)", tier: 2, points_bonus: 100, min_skill: 80.0 },
+                    #{ key: "barbed", name: "倒鉤皮 (Barbed Leather)", tier: 3, points_bonus: 150, min_skill: 95.0 }
                 ],
                 small_recipes: [
+                    // 既有 8 項
                     #{ recipe_id: "fancy_shirt", name: "華麗襯衫 (Fancy Shirt)", item_type: "fancy_shirt" },
                     #{ recipe_id: "doublet", name: "緊身短衣 (Doublet)", item_type: "doublet" },
                     #{ recipe_id: "robe", name: "長袍 (Robe)", item_type: "robe" },
@@ -146,7 +147,57 @@ fn bod_default_config() {
                     #{ recipe_id: "leather_cap", name: "皮帽 (Leather Cap)", item_type: "leather_cap" },
                     #{ recipe_id: "leather_gorget", name: "皮護頸 (Leather Gorget)", item_type: "leather_gorget" },
                     #{ recipe_id: "leather_gloves", name: "皮手套 (Leather Gloves)", item_type: "leather_gloves" },
-                    #{ recipe_id: "leather_sleeves", name: "皮護臂 (Leather Sleeves)", item_type: "leather_sleeves" }
+                    #{ recipe_id: "leather_sleeves", name: "皮護臂 (Leather Sleeves)", item_type: "leather_sleeves" },
+                    // 補齊 ServUO SmallTailorBOD 布料與帽子
+                    #{ recipe_id: "skull_cap", name: "骷髏帽 (Skull Cap)", item_type: "skull_cap" },
+                    #{ recipe_id: "bandana", name: "頭巾 (Bandana)", item_type: "bandana" },
+                    #{ recipe_id: "floppy_hat", name: "軟帽 (Floppy Hat)", item_type: "floppy_hat" },
+                    #{ recipe_id: "cap", name: "布帽 (Cap)", item_type: "cap" },
+                    #{ recipe_id: "wide_brim_hat", name: "寬邊帽 (Wide-Brim Hat)", item_type: "wide_brim_hat" },
+                    #{ recipe_id: "straw_hat", name: "草帽 (Straw Hat)", item_type: "straw_hat" },
+                    #{ recipe_id: "tall_straw_hat", name: "高草帽 (Tall Straw Hat)", item_type: "tall_straw_hat" },
+                    #{ recipe_id: "wizard_hat", name: "巫師帽 (Wizard's Hat)", item_type: "wizard_hat" },
+                    #{ recipe_id: "bonnet", name: "太陽帽 (Bonnet)", item_type: "bonnet" },
+                    #{ recipe_id: "feathered_hat", name: "羽毛帽 (Feathered Hat)", item_type: "feathered_hat" },
+                    #{ recipe_id: "tricorne_hat", name: "三角帽 (Tricorne Hat)", item_type: "tricorne_hat" },
+                    #{ recipe_id: "jester_hat", name: "小丑帽 (Jester Hat)", item_type: "jester_hat" },
+                    #{ recipe_id: "shirt", name: "襯衫 (Shirt)", item_type: "shirt" },
+                    #{ recipe_id: "tunic", name: "布質短衣 (Tunic)", item_type: "tunic" },
+                    #{ recipe_id: "surcoat", name: "罩袍 (Surcoat)", item_type: "surcoat" },
+                    #{ recipe_id: "plain_dress", name: "素色長裙 (Plain Dress)", item_type: "plain_dress" },
+                    #{ recipe_id: "fancy_dress", name: "華麗長裙 (Fancy Dress)", item_type: "fancy_dress" },
+                    #{ recipe_id: "jester_suit", name: "小丑服 (Jester Suit)", item_type: "jester_suit" },
+                    #{ recipe_id: "short_pants", name: "短褲 (Short Pants)", item_type: "short_pants" },
+                    #{ recipe_id: "long_pants", name: "長褲 (Long Pants)", item_type: "long_pants" },
+                    #{ recipe_id: "kilt", name: "蘇格蘭裙 (Kilt)", item_type: "kilt" },
+                    #{ recipe_id: "skirt", name: "長裙 (Skirt)", item_type: "skirt" },
+                    #{ recipe_id: "body_sash", name: "飾帶 (Body Sash)", item_type: "body_sash" },
+                    #{ recipe_id: "half_apron", name: "半身圍裙 (Half Apron)", item_type: "half_apron" },
+                    #{ recipe_id: "full_apron", name: "全身圍裙 (Full Apron)", item_type: "full_apron" },
+                    // 補齊 ServUO SmallTailorBOD 皮革、鑲釘、女式、骨甲與鞋靴
+                    #{ recipe_id: "leather_leggings", name: "皮護腿 (Leather Leggings)", item_type: "leather_leggings" },
+                    #{ recipe_id: "leather_tunic", name: "皮胸甲 (Leather Tunic)", item_type: "leather_tunic" },
+                    #{ recipe_id: "studded_cap", name: "鑲釘皮帽 (Studded Cap)", item_type: "studded_cap" },
+                    #{ recipe_id: "studded_gorget", name: "鑲釘護頸 (Studded Gorget)", item_type: "studded_gorget" },
+                    #{ recipe_id: "studded_gloves", name: "鑲釘手套 (Studded Gloves)", item_type: "studded_gloves" },
+                    #{ recipe_id: "studded_sleeves", name: "鑲釘護臂 (Studded Sleeves)", item_type: "studded_sleeves" },
+                    #{ recipe_id: "studded_leggings", name: "鑲釘護腿 (Studded Leggings)", item_type: "studded_leggings" },
+                    #{ recipe_id: "studded_tunic", name: "鑲釘胸甲 (Studded Tunic)", item_type: "studded_tunic" },
+                    #{ recipe_id: "leather_shorts", name: "皮短褲 (Leather Shorts)", item_type: "leather_shorts" },
+                    #{ recipe_id: "leather_skirt", name: "皮裙 (Leather Skirt)", item_type: "leather_skirt" },
+                    #{ recipe_id: "leather_bustier", name: "皮胸衣 (Leather Bustier)", item_type: "leather_bustier" },
+                    #{ recipe_id: "studded_bustier", name: "鑲釘胸衣 (Studded Bustier)", item_type: "studded_bustier" },
+                    #{ recipe_id: "female_leather_armor", name: "女式皮甲 (Female Leather Armor)", item_type: "female_leather_armor" },
+                    #{ recipe_id: "female_studded_armor", name: "女式鑲釘甲 (Female Studded Armor)", item_type: "female_studded_armor" },
+                    #{ recipe_id: "bone_helm", name: "骨盔 (Bone Helm)", item_type: "bone_helm" },
+                    #{ recipe_id: "bone_gloves", name: "骨手套 (Bone Gloves)", item_type: "bone_gloves" },
+                    #{ recipe_id: "bone_arms", name: "骨護臂 (Bone Arms)", item_type: "bone_arms" },
+                    #{ recipe_id: "bone_legs", name: "骨護腿 (Bone Legs)", item_type: "bone_legs" },
+                    #{ recipe_id: "bone_tunic", name: "骨甲胸鎧 (Bone Armor)", item_type: "bone_tunic" },
+                    #{ recipe_id: "sandals", name: "涼鞋 (Sandals)", item_type: "sandals" },
+                    #{ recipe_id: "shoes", name: "布鞋 (Shoes)", item_type: "shoes" },
+                    #{ recipe_id: "boots", name: "長靴 (Boots)", item_type: "boots" },
+                    #{ recipe_id: "thigh_boots", name: "高筒靴 (Thigh Boots)", item_type: "thigh_boots" }
                 ],
                 large_sets: [
                     #{
@@ -158,6 +209,36 @@ fn bod_default_config() {
                         set_id: "townsfolk_cloth_set",
                         name: "城鎮服飾訂單 (Townsfolk Cloth Set)",
                         recipes: ["fancy_shirt", "doublet", "robe", "cloak"]
+                    },
+                    #{
+                        set_id: "male_leather_set",
+                        name: "男式皮甲訂單 (Male Leather Set)",
+                        recipes: ["leather_gorget", "leather_cap", "leather_gloves", "leather_sleeves", "leather_leggings", "leather_tunic"]
+                    },
+                    #{
+                        set_id: "female_leather_set",
+                        name: "女式皮甲訂單 (Female Leather Set)",
+                        recipes: ["leather_skirt", "leather_bustier", "leather_shorts", "female_leather_armor", "female_studded_armor", "studded_bustier"]
+                    },
+                    #{
+                        set_id: "studded_armor_set",
+                        name: "鑲釘皮甲訂單 (Studded Armor Set)",
+                        recipes: ["studded_gorget", "studded_gloves", "studded_sleeves", "studded_leggings", "studded_tunic"]
+                    },
+                    #{
+                        set_id: "bone_armor_set",
+                        name: "骨甲訂單 (Bone Armor Set)",
+                        recipes: ["bone_helm", "bone_gloves", "bone_arms", "bone_legs", "bone_tunic"]
+                    },
+                    #{
+                        set_id: "hat_set",
+                        name: "帽飾訂單 (Hat Set)",
+                        recipes: ["tricorne_hat", "cap", "wide_brim_hat", "tall_straw_hat"]
+                    },
+                    #{
+                        set_id: "shoe_set",
+                        name: "鞋靴訂單 (Shoe Set)",
+                        recipes: ["sandals", "shoes", "boots", "thigh_boots"]
                     }
                 ]
             }
@@ -1080,26 +1161,59 @@ fn bod_calculate_rewards(bod) {
     let exc_req = bod_to_bool(if ("exceptional_required" in bod) { bod["exceptional_required"] } else { false }, false);
     let mat_bonus = bod_to_id(if ("material_points_bonus" in bod) { bod["material_points_bonus"] } else { 0 }, 0);
 
-    let base_points = if kind == "large" {
-        let entries_len = if ("entries" in bod) && type_of(bod["entries"]) == "array" {
-            bod["entries"].len()
+    let base_points = if skill_name == "Blacksmithy" {
+        if kind == "large" {
+            let entries_len = if ("entries" in bod) && type_of(bod["entries"]) == "array" {
+                bod["entries"].len()
+            } else {
+                4
+            };
+            let slot_amt = if entries_len > 0 {
+                bod_to_id(bod["amount_required"], 40) / entries_len
+            } else {
+                10
+            };
+            let per_amt_base = if slot_amt >= 20 { 300 } else if slot_amt >= 15 { 200 } else { 100 };
+            per_amt_base + (entries_len * 100)
         } else {
-            4
-        };
-        let slot_amt = if entries_len > 0 {
-            bod_to_id(bod["amount_required"], 40) / entries_len
-        } else {
-            10
-        };
-        let per_amt_base = if slot_amt >= 20 { 300 } else if slot_amt >= 15 { 200 } else { 100 };
-        per_amt_base + (entries_len * 100)
+            let amt = bod_to_id(bod["amount_required"], 10);
+            if amt >= 20 { 150 } else if amt >= 15 { 100 } else { 50 }
+        }
     } else {
-        let amt = bod_to_id(bod["amount_required"], 10);
-        if amt >= 20 { 150 } else if amt >= 15 { 100 } else { 50 }
+        if kind == "large" {
+            let entries_len = if ("entries" in bod) && type_of(bod["entries"]) == "array" {
+                bod["entries"].len()
+            } else {
+                4
+            };
+            let slot_amt = if entries_len > 0 {
+                bod_to_id(bod["amount_required"], 40) / entries_len
+            } else {
+                10
+            };
+            let per_amt_base = if slot_amt >= 20 { 50 } else if slot_amt >= 15 { 25 } else { 10 };
+            let item_count_pts = if entries_len >= 6 {
+                500
+            } else if entries_len == 5 {
+                400
+            } else if entries_len == 4 {
+                300
+            } else {
+                entries_len * 100
+            };
+            per_amt_base + item_count_pts
+        } else {
+            let amt = bod_to_id(bod["amount_required"], 10);
+            if amt >= 20 { 50 } else if amt >= 15 { 25 } else { 10 }
+        }
     };
 
     let exc_bonus = if exc_req {
-        if kind == "large" { 200 } else { 100 }
+        if skill_name == "Blacksmithy" {
+            if kind == "large" { 200 } else { 100 }
+        } else {
+            100
+        }
     } else {
         0
     };
@@ -1134,10 +1248,23 @@ fn bod_calculate_rewards(bod) {
         ]
     } else {
         [
-            #{ min_points: 800, item_type: "runic_sewing_kit_barbed", name: "倒鉤皮符文縫紉包" },
-            #{ min_points: 500, item_type: "clothing_bless_deed", name: "服飾祝福捲軸" },
-            #{ min_points: 250, item_type: "leather_dye_tub", name: "皮革染缸" },
-            #{ min_points: 0, item_type: "sturdy_sewing_kit", name: "堅固縫紉包" }
+            #{ min_points: 700, item_type: "runic_sewing_kit_barbed", name: "倒鉤皮符文縫紉包 (30 充能)" },
+            #{ min_points: 650, item_type: "powerscroll_tailoring_120", name: "裁縫大師卷軸 (+20)" },
+            #{ min_points: 600, item_type: "runic_sewing_kit_horned", name: "角皮符文縫紉包 (45 充能)" },
+            #{ min_points: 575, item_type: "powerscroll_tailoring_115", name: "裁縫大師卷軸 (+15)" },
+            #{ min_points: 550, item_type: "clothing_bless_deed", name: "服飾祝福捲軸" },
+            #{ min_points: 500, item_type: "powerscroll_tailoring_110", name: "裁縫大師卷軸 (+10)" },
+            #{ min_points: 450, item_type: "bear_rug_deed", name: "熊皮地毯" },
+            #{ min_points: 400, item_type: "powerscroll_tailoring_105", name: "裁縫大師卷軸 (+5)" },
+            #{ min_points: 350, item_type: "runic_sewing_kit_spined", name: "棘皮符文縫紉包 (60 充能)" },
+            #{ min_points: 300, item_type: "stretched_hide_deed", name: "伸展皮" },
+            #{ min_points: 200, item_type: "craftsman_talisman_tailoring_10", name: "布匹與工匠符文護符 (+10)" },
+            #{ min_points: 150, item_type: "cloth_sandals_reward", name: "布匹與涼鞋" },
+            #{ min_points: 100, item_type: "cloth_tier_2", name: "布匹 (Tier 2)" },
+            #{ min_points: 50, item_type: "cloth_tier_1", name: "布匹 (Tier 1)" },
+            #{ min_points: 25, item_type: "cloth_tier_0", name: "布匹 (Tier 0)" },
+            #{ min_points: 10, item_type: "sewing_kit_250", name: "縫紉包 (250 次)" },
+            #{ min_points: 0, item_type: "sewing_kit_250", name: "縫紉包 (250 次)" }
         ]
     };
 
@@ -1259,8 +1386,10 @@ fn redeem_bod(player_id, npc_id, bod, player_state) {
     #{
         ok: true,
         points_earned: earned,
+        points_awarded: earned,
         total_points: total_points,
         gold_reward: gold_reward,
+        gold_awarded: gold_reward,
         rewards: rewards,
         bod: redeemed_bod,
         player_state: next_state,

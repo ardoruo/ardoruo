@@ -617,3 +617,421 @@ fn bod_calculate_rewards_tiers_match_point_thresholds() {
         );
     }
 }
+
+#[test]
+fn tailoring_bod_claim_cooldown_skill_boundaries_and_independence() {
+    let (_guard, mut world, engine, ast) = setup_bod_world();
+    let crafter_low = spawn_crafter(&mut world, "裁縫學徒", 801, 0.0, 70.0);
+    let crafter_high = spawn_crafter(&mut world, "裁縫宗師", 802, 0.0, 95.0);
+    let npc_id = spawn_artisan_npc(&mut world, "裁縫大師");
+    process_and_snapshot(&mut world);
+
+    let mut scope = Scope::new();
+    let mut rolls = Map::new();
+    rolls.insert("kind".into(), Dynamic::from("small"));
+    rolls.insert("recipe_index".into(), Dynamic::from(8_i64)); // skull_cap (新配方)
+
+    // 70.0 技能領取 Tailoring BOD：不要求卓越、數量應為 10
+    let first: Map = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "claim_bod",
+            (
+                crafter_low,
+                npc_id,
+                "Tailoring",
+                Map::new(),
+                1_000_i64,
+                rolls.clone(),
+                Dynamic::UNIT,
+            ),
+        )
+        .expect("Tailoring 首次領取 BOD 應成功");
+    assert_eq!(first["ok"].as_bool(), Ok(true));
+    let bod_low = first["bod"].clone().cast::<Map>();
+    assert_eq!(bod_low["skill_type"].clone().into_string().as_deref(), Ok("Tailoring"));
+    let amt = bod_low["amount_required"].as_int().unwrap_or(-1);
+    assert!([10_i64, 15, 20].contains(&amt));
+    assert_eq!(bod_low["exceptional_required"].as_bool(), Ok(false));
+
+    let state_after_first = first["player_state"].clone().cast::<Map>();
+
+    // 冷卻內再次領取 Tailoring BOD 應遭拒
+    let blocked: Map = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "claim_bod",
+            (
+                crafter_low,
+                npc_id,
+                "Tailoring",
+                state_after_first.clone(),
+                2_000_i64,
+                rolls.clone(),
+                Dynamic::UNIT,
+            ),
+        )
+        .expect("冷卻中呼叫應回傳 Map");
+    assert_eq!(blocked["ok"].as_bool(), Ok(false));
+    assert_eq!(
+        blocked["reason"].clone().into_string().as_deref(),
+        Ok("cooldown_active")
+    );
+
+    // 同一時間領取 Blacksmithy BOD 應不受 Tailoring 冷卻影響
+    let bs_claim: Map = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "claim_bod",
+            (
+                crafter_low,
+                npc_id,
+                "Blacksmithy",
+                state_after_first.clone(),
+                2_000_i64,
+                rolls.clone(),
+                Dynamic::UNIT,
+            ),
+        )
+        .expect("Blacksmithy 領取不應受 Tailoring 冷卻影響");
+    assert_eq!(bs_claim["ok"].as_bool(), Ok(true));
+
+    // 冷卻期滿（1_000 + 21_600）後可再度領取 Tailoring BOD
+    let after_cd: Map = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "claim_bod",
+            (
+                crafter_low,
+                npc_id,
+                "Tailoring",
+                state_after_first,
+                22_600_i64,
+                rolls,
+                Dynamic::UNIT,
+            ),
+        )
+        .expect("冷卻期滿後應可再度領取 Tailoring BOD");
+    assert_eq!(after_cd["ok"].as_bool(), Ok(true));
+
+    // 95.0 技能領取新 SmallTailorBOD 配方（studded_cap）與 barbed 材質
+    let mut high_rolls = Map::new();
+    high_rolls.insert("kind".into(), Dynamic::from("small"));
+    high_rolls.insert("amount".into(), Dynamic::from(20_i64));
+    high_rolls.insert("material_key".into(), Dynamic::from("barbed"));
+    high_rolls.insert("exceptional_required".into(), Dynamic::from(true));
+    high_rolls.insert("recipe_index".into(), Dynamic::from(35_i64)); // studded_cap
+
+    let high_claim: Map = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "claim_bod",
+            (
+                crafter_high,
+                npc_id,
+                "Tailoring",
+                Map::new(),
+                3_000_i64,
+                high_rolls,
+                Dynamic::UNIT,
+            ),
+        )
+        .expect("高技能 Tailoring 領取應成功");
+    assert_eq!(high_claim["ok"].as_bool(), Ok(true));
+    let bod_high = high_claim["bod"].clone().cast::<Map>();
+    assert_eq!(bod_high["recipe_id"].clone().into_string().as_deref(), Ok("studded_cap"));
+    assert_eq!(bod_high["material_key"].clone().into_string().as_deref(), Ok("barbed"));
+    assert_eq!(bod_high["material_points_bonus"].as_int(), Ok(150));
+}
+
+#[test]
+fn tailoring_bod_fill_validates_material_and_exceptional() {
+    let (_guard, mut world, engine, ast) = setup_bod_world();
+    let crafter_id = spawn_crafter(&mut world, "裁縫師", 803, 0.0, 90.0);
+    let npc_id = spawn_artisan_npc(&mut world, "裁縫大師");
+    process_and_snapshot(&mut world);
+
+    let mut scope = Scope::new();
+    let mut rolls = Map::new();
+    rolls.insert("kind".into(), Dynamic::from("small"));
+    rolls.insert("amount".into(), Dynamic::from(10_i64));
+    rolls.insert("material_key".into(), Dynamic::from("spined"));
+    rolls.insert("exceptional_required".into(), Dynamic::from(true));
+    rolls.insert("recipe_index".into(), Dynamic::from(49_i64)); // bone_arms
+
+    let claimed: Map = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "claim_bod",
+            (
+                crafter_id,
+                npc_id,
+                "Tailoring",
+                Map::new(),
+                4_000_i64,
+                rolls,
+                Dynamic::UNIT,
+            ),
+        )
+        .expect("領取 Tailoring BOD 應成功");
+    let bod = claimed["bod"].clone().cast::<Map>();
+    assert_eq!(bod["recipe_id"].clone().into_string().as_deref(), Ok("bone_arms"));
+
+    // 材質不符（leather != spined）拒絕填入
+    let mut wrong_mat = Map::new();
+    wrong_mat.insert("recipe_id".into(), Dynamic::from("bone_arms"));
+    wrong_mat.insert("material_key".into(), Dynamic::from("leather"));
+    wrong_mat.insert("exceptional".into(), Dynamic::from(true));
+
+    let res_mat: Map = engine
+        .call_fn(&mut scope, &ast, "fill_bod", (crafter_id, bod.clone(), wrong_mat))
+        .expect("材質不符應回傳 Map");
+    assert_eq!(res_mat["ok"].as_bool(), Ok(false));
+    assert_eq!(
+        res_mat["reason"].clone().into_string().as_deref(),
+        Ok("material_mismatch")
+    );
+
+    // 卓越度不符（exceptional == false）拒絕填入
+    let mut non_exc = Map::new();
+    non_exc.insert("recipe_id".into(), Dynamic::from("bone_arms"));
+    non_exc.insert("material_key".into(), Dynamic::from("spined"));
+    non_exc.insert("exceptional".into(), Dynamic::from(false));
+
+    let res_exc: Map = engine
+        .call_fn(&mut scope, &ast, "fill_bod", (crafter_id, bod.clone(), non_exc))
+        .expect("卓越度不符應回傳 Map");
+    assert_eq!(res_exc["ok"].as_bool(), Ok(false));
+    assert_eq!(
+        res_exc["reason"].clone().into_string().as_deref(),
+        Ok("exceptional_required")
+    );
+
+    // 正確材質與卓越度應成功填入
+    let mut valid_item = Map::new();
+    valid_item.insert("recipe_id".into(), Dynamic::from("bone_arms"));
+    valid_item.insert("material_key".into(), Dynamic::from("spined"));
+    valid_item.insert("exceptional".into(), Dynamic::from(true));
+
+    let res_ok: Map = engine
+        .call_fn(&mut scope, &ast, "fill_bod", (crafter_id, bod, valid_item))
+        .expect("符合條件應成功填入");
+    assert_eq!(res_ok["ok"].as_bool(), Ok(true));
+    assert_eq!(res_ok["amount_filled"].as_int(), Ok(1));
+}
+
+#[test]
+fn tailoring_bod_redeem_awards_points_gold_and_rewards() {
+    let (_guard, mut world, engine, ast) = setup_bod_world();
+    let crafter_id = spawn_crafter(&mut world, "宗師裁縫", 804, 0.0, 100.0);
+    let npc_id = spawn_artisan_npc(&mut world, "裁縫大師");
+    process_and_snapshot(&mut world);
+
+    let mut scope = Scope::new();
+    let mut rolls = Map::new();
+    rolls.insert("kind".into(), Dynamic::from("large"));
+    rolls.insert("amount".into(), Dynamic::from(20_i64));
+    rolls.insert("material_key".into(), Dynamic::from("barbed"));
+    rolls.insert("exceptional_required".into(), Dynamic::from(true));
+    rolls.insert("set_index".into(), Dynamic::from(5_i64)); // bone_armor_set (5 件)
+
+    let claimed: Map = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "claim_bod",
+            (
+                crafter_id,
+                npc_id,
+                "Tailoring",
+                Map::new(),
+                10_000_i64,
+                rolls,
+                Dynamic::UNIT,
+            ),
+        )
+        .expect("領取 Large Tailoring BOD 應成功");
+    let mut large_bod = claimed["bod"].clone().cast::<Map>();
+    let player_state = claimed["player_state"].clone().cast::<Map>();
+    assert_eq!(large_bod["set_id"].clone().into_string().as_deref(), Ok("bone_armor_set"));
+
+    let recipes = ["bone_helm", "bone_gloves", "bone_arms", "bone_legs", "bone_tunic"];
+    for recipe in recipes {
+        for _ in 0..20 {
+            let mut item = Map::new();
+            item.insert("recipe_id".into(), Dynamic::from(recipe));
+            item.insert("material_key".into(), Dynamic::from("barbed"));
+            item.insert("exceptional".into(), Dynamic::from(true));
+            let res: Map = engine
+                .call_fn(&mut scope, &ast, "fill_bod", (crafter_id, large_bod, item))
+                .expect("填充 Large Tailoring BOD 應成功");
+            assert_eq!(res["ok"].as_bool(), Ok(true));
+            large_bod = res["bod"].clone().cast::<Map>();
+        }
+    }
+    assert_eq!(large_bod["completed"].as_bool(), Ok(true));
+
+    let redeemed: Map = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "redeem_bod",
+            (crafter_id, npc_id, large_bod, player_state),
+        )
+        .expect("兌換 Large Tailoring BOD 應成功");
+    assert_eq!(redeemed["ok"].as_bool(), Ok(true));
+    // 5 件 (400) + qty 20 (50) + barbed (150) + exceptional (100) = 700
+    assert_eq!(redeemed["points_awarded"].as_int(), Ok(700));
+    assert_eq!(redeemed["gold_awarded"].as_int(), Ok(3500));
+
+    let rewards = redeemed["rewards"].clone().cast::<rhai::Array>();
+    assert_eq!(rewards.len(), 1);
+    let first_reward = rewards[0].clone().cast::<Map>();
+    assert_eq!(
+        first_reward["item_type"].clone().into_string().as_deref(),
+        Ok("runic_sewing_kit_barbed")
+    );
+
+    let updated_state = redeemed["player_state"].clone().cast::<Map>();
+    let points_by_skill = updated_state["points_by_skill"].clone().cast::<Map>();
+    assert_eq!(points_by_skill["Tailoring"].as_int(), Ok(700));
+}
+
+#[test]
+fn tailoring_bod_calculate_rewards_tiers_match_servuo_thresholds() {
+    let (_guard, _world, engine, ast) = setup_bod_world();
+    let mut scope = Scope::new();
+
+    // Small BOD: 10 qty = 10 base points
+    let cases = [
+        (10_i64, "sewing_kit_250"),
+        (25_i64, "cloth_tier_0"),
+        (50_i64, "cloth_tier_1"),
+        (100_i64, "cloth_tier_2"),
+        (150_i64, "cloth_sandals_reward"),
+        (200_i64, "craftsman_talisman_tailoring_10"),
+        (300_i64, "stretched_hide_deed"),
+        (350_i64, "runic_sewing_kit_spined"),
+        (400_i64, "powerscroll_tailoring_105"),
+        (450_i64, "bear_rug_deed"),
+        (500_i64, "powerscroll_tailoring_110"),
+        (550_i64, "clothing_bless_deed"),
+        (575_i64, "powerscroll_tailoring_115"),
+        (600_i64, "runic_sewing_kit_horned"),
+        (650_i64, "powerscroll_tailoring_120"),
+        (700_i64, "runic_sewing_kit_barbed"),
+    ];
+
+    for (target_points, expected_item_type) in cases {
+        let mut bod = Map::new();
+        bod.insert("kind".into(), Dynamic::from("small"));
+        bod.insert("skill_type".into(), Dynamic::from("Tailoring"));
+        bod.insert("amount_required".into(), Dynamic::from(10_i64));
+        bod.insert("exceptional_required".into(), Dynamic::from(false));
+        bod.insert(
+            "material_points_bonus".into(),
+            Dynamic::from(target_points - 10_i64),
+        );
+
+        let result: Map = engine
+            .call_fn(&mut scope, &ast, "bod_calculate_rewards", (bod,))
+            .expect("Tailoring bod_calculate_rewards 應成功回傳");
+        assert_eq!(result["points"].as_int(), Ok(target_points));
+
+        let rewards = result["rewards"].clone().cast::<rhai::Array>();
+        assert_eq!(rewards.len(), 1);
+        let first_reward = rewards[0].clone().cast::<Map>();
+        assert_eq!(
+            first_reward["item_type"].clone().into_string().as_deref(),
+            Ok(expected_item_type),
+            "Tailoring points={target_points} 應對應 {expected_item_type}"
+        );
+    }
+
+    // 驗證 ServUO Large BOD 積分公式：非例外 4 件 300 / 5 件 400 / 6 件 500 + 數量(10->10)
+    for (entry_count, expected_pts, expected_reward) in [
+        (4_usize, 310_i64, "stretched_hide_deed"),
+        (5_usize, 410_i64, "powerscroll_tailoring_105"),
+        (6_usize, 510_i64, "powerscroll_tailoring_110"),
+    ] {
+        let entries: rhai::Array = (0..entry_count).map(|_| Dynamic::from(Map::new())).collect();
+        let mut large_bod = Map::new();
+        large_bod.insert("kind".into(), Dynamic::from("large"));
+        large_bod.insert("skill_type".into(), Dynamic::from("Tailoring"));
+        large_bod.insert("amount_required".into(), Dynamic::from((entry_count * 10) as i64));
+        large_bod.insert("exceptional_required".into(), Dynamic::from(false));
+        large_bod.insert("material_points_bonus".into(), Dynamic::from(0_i64));
+        large_bod.insert("entries".into(), Dynamic::from(entries));
+
+        let result: Map = engine
+            .call_fn(&mut scope, &ast, "bod_calculate_rewards", (large_bod,))
+            .expect("Large Tailoring bod_calculate_rewards 應成功");
+        assert_eq!(result["points"].as_int(), Ok(expected_pts));
+        let rewards = result["rewards"].clone().cast::<rhai::Array>();
+        let first_reward = rewards[0].clone().cast::<Map>();
+        assert_eq!(
+            first_reward["item_type"].clone().into_string().as_deref(),
+            Ok(expected_reward)
+        );
+    }
+}
+
+#[test]
+fn tailoring_bod_defends_against_invalid_inputs() {
+    let (_guard, mut world, engine, ast) = setup_bod_world();
+    let crafter_id = spawn_crafter(&mut world, "裁縫防禦測試", 805, 0.0, 80.0);
+    let npc_id = spawn_artisan_npc(&mut world, "裁縫大師");
+    process_and_snapshot(&mut world);
+
+    let mut scope = Scope::new();
+
+    let bad_skill: Map = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "claim_bod",
+            (
+                crafter_id,
+                npc_id,
+                "TailoringInvalid",
+                Map::new(),
+                1_000_i64,
+                Map::new(),
+                Dynamic::UNIT,
+            ),
+        )
+        .expect("無效技能應回傳 Map");
+    assert_eq!(bad_skill["ok"].as_bool(), Ok(false));
+    assert_eq!(
+        bad_skill["reason"].clone().into_string().as_deref(),
+        Ok("invalid_skill")
+    );
+
+    let bad_entity: Map = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "claim_bod",
+            (
+                -1_i64,
+                npc_id,
+                "Tailoring",
+                Map::new(),
+                1_000_i64,
+                Map::new(),
+                Dynamic::UNIT,
+            ),
+        )
+        .expect("無效實體應回傳 Map");
+    assert_eq!(bad_entity["ok"].as_bool(), Ok(false));
+    assert_eq!(
+        bad_entity["reason"].clone().into_string().as_deref(),
+        Ok("invalid_entity")
+    );
+}
