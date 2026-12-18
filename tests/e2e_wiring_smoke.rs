@@ -346,9 +346,12 @@ fn double_click_ship_deed_carpentry_and_tailoring_tools_dispatch_correctly() {
     );
 
     // 木工鋸子 (0x1034)
+    let mut saw_item = Item::new(0x1034, "Saw");
+    saw_item.durability = 50;
+    saw_item.max_durability = 50;
     let saw_entity = world
         .spawn((
-            Item::new(0x1034, "Saw"),
+            saw_item,
             ItemLocation::Backpack {
                 owner: player_entity,
             },

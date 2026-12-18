@@ -1318,6 +1318,17 @@ pub fn resolve_carpentry_item_spec(
             armor_slot: None,
             is_container: false,
         },
+        // 工具 (Tools) — 圖形 ID 與重量對齊 ServUO Scripts/Items/Tools/*.cs
+        "jointing_plane" => carpentry_misc_spec(0x1030, display_name, 2),
+        "moulding_plane" => carpentry_misc_spec(0x102C, display_name, 2),
+        "smoothing_plane" => carpentry_misc_spec(0x1032, display_name, 1),
+        "saw" => carpentry_misc_spec(0x1034, display_name, 2),
+        "dovetail_saw" => carpentry_misc_spec(0x1028, display_name, 2),
+        "froe" => carpentry_misc_spec(0x10E5, display_name, 1),
+        "draw_knife" => carpentry_misc_spec(0x10E4, display_name, 1),
+        "inshave" => carpentry_misc_spec(0x10E6, display_name, 1),
+        "scorp" => carpentry_misc_spec(0x10E7, display_name, 1),
+        "fishing_pole" => carpentry_misc_spec(0x0DC0, display_name, 8),
         _ => CarpentryItemSpec {
             item_id: ITEM_ID_BOARD,
             display_name,
@@ -1328,6 +1339,20 @@ pub fn resolve_carpentry_item_spec(
             armor_slot: None,
             is_container: false,
         },
+    }
+}
+
+/// 建立非堆疊、無容器／武器／護甲屬性的 `ItemType::Misc` 木工成品規格
+fn carpentry_misc_spec(item_id: u16, display_name: String, weight: u16) -> CarpentryItemSpec {
+    CarpentryItemSpec {
+        item_id,
+        display_name,
+        weight,
+        stackable: false,
+        item_type: ItemType::Misc,
+        weapon_type: None,
+        armor_slot: None,
+        is_container: false,
     }
 }
 

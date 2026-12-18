@@ -7,16 +7,17 @@ use glam::Vec3;
 
 use ardor_uo::core::crafting::{
     BUTTON_CATEGORY_BASE, BUTTON_CLOSE, BUTTON_MAKE_LAST, BUTTON_MATERIAL_BASE, BUTTON_RECIPE_BASE,
-    CraftError, CraftOutcome, CraftQuality, CraftRoll,
+    CraftError, CraftOutcome, CraftQuality, CraftRoll, CraftedItemOutput,
 };
 use ardor_uo::core::ecs::components::{Item, Mobile, Player, Transform};
 use ardor_uo::core::ecs::systems::carpentry::{
-    CARPENTRY_GUMP_ID, CarpentryConfig, CarpentryError, CarpentrySessions, ITEM_ID_BOARD,
-    ITEM_ID_CLOTH, begin_carpentry, convert_logs_to_boards, craft_carpentry_by_recipe,
-    handle_carpentry_gump_response_with_roll, new_carpentry_craft_engine,
+    CARPENTRY_GUMP_ID, CarpentryConfig, CarpentryError, CarpentrySessions,
+    DEFAULT_CARPENTRY_ITEM_WEIGHT, ITEM_ID_BOARD, ITEM_ID_CLOTH, begin_carpentry,
+    convert_logs_to_boards, craft_carpentry_by_recipe, handle_carpentry_gump_response_with_roll,
+    new_carpentry_craft_engine, resolve_carpentry_item_spec,
 };
 use ardor_uo::core::ecs::systems::inventory::{Container, Inventory};
-use ardor_uo::core::ecs::systems::item::{ArmorStats, WeaponStats};
+use ardor_uo::core::ecs::systems::item::{ArmorStats, ItemData, ItemType, WeaponStats};
 use ardor_uo::core::ecs::systems::mining::ITEM_ID_INGOT;
 use ardor_uo::core::ecs::systems::skill::lumberjacking::ITEM_ID_LOG;
 use ardor_uo::core::ecs::systems::skill::{Skill, SkillId, SkillSet};
@@ -55,7 +56,7 @@ fn spawn_carpenter(
     {
         bridge.register_session(
             session_id,
-            SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 2593),
+            SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0),
             out_tx,
         );
     }
@@ -95,6 +96,7 @@ fn give_backpack_item(
     amount: u16,
     color: u16,
     stackable: bool,
+    durability: Option<u16>,
 ) -> Entity {
     let mut item = Item::new(item_id, name);
     item.amount = amount;
@@ -102,6 +104,10 @@ fn give_backpack_item(
     item.weight = amount;
     item.stackable = stackable;
     item.movable = true;
+    if let Some(dur) = durability {
+        item.durability = dur;
+        item.max_durability = dur;
+    }
     let entity = world
         .spawn((item, ItemLocation::Backpack { owner: player }))
         .id();
@@ -158,6 +164,23 @@ fn carpentry_recipe_registry_covers_furniture_containers_weapons_and_shields() {
     assert!(category_keys.contains(&"weapons_and_shields"));
     assert!(category_keys.contains(&"instruments"));
     assert!(category_keys.contains(&"cooperage"));
+    assert!(category_keys.contains(&"tools"));
+
+    let expected_woods = [
+        ("regular", 0.0_f32, 0_u16),
+        ("oak", 65.0, 2010),
+        ("ash", 80.0, 1191),
+        ("yew", 95.0, 1192),
+        ("heartwood", 100.0, 1193),
+        ("bloodwood", 100.0, 1194),
+        ("frostwood", 100.0, 1151),
+    ];
+    for (idx, (key, min_skill, hue)) in expected_woods.iter().enumerate() {
+        let mat = &sys.materials[idx];
+        assert_eq!(mat.key, *key);
+        assert_eq!(mat.min_skill, *min_skill);
+        assert_eq!(mat.hue, *hue);
+    }
 }
 
 #[test]
@@ -166,15 +189,18 @@ fn begin_carpentry_requires_usable_tool_and_sends_craft_gump() {
     let (player, mut rx) = spawn_carpenter(&mut world, "SawMaster", 0x0101, SessionId(11), 80.0);
 
     // 未持有有效木工工具應拒絕
-    let invalid_tool = give_backpack_item(&mut world, player, ITEM_ID_CLOTH, "Cloth", 1, 0, true);
+    let invalid_tool =
+        give_backpack_item(&mut world, player, ITEM_ID_CLOTH, "Cloth", 1, 0, true, None);
     assert_eq!(
         begin_carpentry(&mut world, player, invalid_tool),
         Err(CarpentryError::NotACarpentryTool)
     );
 
     // 損壞（耐久度 0）的工具應拒絕
-    let broken_saw = give_backpack_item(&mut world, player, 0x1034, "Broken Saw", 1, 0, false);
+    let broken_saw =
+        give_backpack_item(&mut world, player, 0x1034, "Broken Saw", 1, 0, false, Some(50));
     if let Some(mut item) = world.get_mut::<Item>(broken_saw) {
+        // 顯式將初始耐久度 50 歸零，模擬已損壞工具以驗證 begin_carpentry 拒絕邏輯（避免與上方預設值混用）
         item.durability = 0;
     }
     assert_eq!(
@@ -183,7 +209,8 @@ fn begin_carpentry_requires_usable_tool_and_sends_craft_gump() {
     );
 
     // 持有正常鋸子應開啟選單並送出 GenericGump 封包
-    let saw = give_backpack_item(&mut world, player, 0x1034, "Saw", 1, 0, false);
+    let saw = give_backpack_item(&mut world, player, 0x1034, "Saw", 1, 0, false, Some(50));
+    assert_eq!(world.get::<Item>(saw).unwrap().durability, 50);
     let payload = begin_carpentry(&mut world, player, saw).expect("持有木工鋸子應成功開啟選單");
     assert_eq!(payload.gump_id, CARPENTRY_GUMP_ID);
     assert!(payload.texts.iter().any(|t| t.contains("Carpentry")));
@@ -203,10 +230,11 @@ fn begin_carpentry_requires_usable_tool_and_sends_craft_gump() {
 fn convert_logs_to_boards_preserves_wood_hue_and_consumes_logs() {
     let mut world = setup_carpentry_world();
     let (player, _rx) = spawn_carpenter(&mut world, "Logger", 0x0102, SessionId(12), 70.0);
-    give_backpack_item(&mut world, player, 0x1034, "Saw", 1, 0, false);
+    give_backpack_item(&mut world, player, 0x1034, "Saw", 1, 0, false, Some(50));
 
     // 橡木原木（Hue = 2010）
-    let oak_logs = give_backpack_item(&mut world, player, ITEM_ID_LOG, "Oak Log", 10, 2010, true);
+    let oak_logs =
+        give_backpack_item(&mut world, player, ITEM_ID_LOG, "Oak Log", 10, 2010, true, None);
     let board_entity = convert_logs_to_boards(&mut world, player, oak_logs, 6)
         .expect("持有木工工具時應能將原木轉換為木板");
 
@@ -229,7 +257,7 @@ fn convert_logs_to_boards_preserves_wood_hue_and_consumes_logs() {
 fn craft_carpentry_consumes_boards_and_auxiliaries_and_inherits_wood_properties() {
     let mut world = setup_carpentry_world();
     let (player, _rx) = spawn_carpenter(&mut world, "MasterCarp", 0x0103, SessionId(13), 100.0);
-    give_backpack_item(&mut world, player, 0x1034, "Saw", 1, 0, false);
+    give_backpack_item(&mut world, player, 0x1034, "Saw", 1, 0, false, Some(50));
 
     // 放置 35 塊橡木木板（materials[1] = oak, hue = 2010）與 5 塊鐵錠
     give_backpack_item(
@@ -240,8 +268,9 @@ fn craft_carpentry_consumes_boards_and_auxiliaries_and_inherits_wood_properties(
         35,
         2010,
         true,
+        None,
     );
-    give_backpack_item(&mut world, player, ITEM_ID_INGOT, "Iron Ingot", 5, 0, true);
+    give_backpack_item(&mut world, player, ITEM_ID_INGOT, "Iron Ingot", 5, 0, true, None);
 
     // 1. 製作高品質橡木製寶箱（需要 20 oak_board + 2 iron_ingot）
     let outcome = craft_carpentry_by_recipe(
@@ -307,7 +336,7 @@ fn craft_carpentry_consumes_boards_and_auxiliaries_and_inherits_wood_properties(
     );
 
     // 3. 製作普通木四分棍（使用直接原木折算模式：給予 6 根普通原木 Hue=0，不給木板）
-    give_backpack_item(&mut world, player, ITEM_ID_LOG, "Regular Log", 6, 0, true);
+    give_backpack_item(&mut world, player, ITEM_ID_LOG, "Regular Log", 6, 0, true, None);
     let staff_outcome = craft_carpentry_by_recipe(
         &mut world,
         player,
@@ -344,6 +373,7 @@ fn craft_carpentry_rejects_insufficient_materials_skill_or_tool_without_consumin
         10,
         0,
         true,
+        None,
     );
     give_backpack_item(
         &mut world,
@@ -353,6 +383,7 @@ fn craft_carpentry_rejects_insufficient_materials_skill_or_tool_without_consumin
         1,
         0,
         true,
+        None,
     );
 
     // 1. 缺少工具 -> 拒絕且不扣材料
@@ -371,7 +402,7 @@ fn craft_carpentry_rejects_insufficient_materials_skill_or_tool_without_consumin
     );
 
     // 給予可消耗耐久的工具
-    let saw = give_backpack_item(&mut world, apprentice, 0x1034, "Saw", 1, 0, false);
+    let saw = give_backpack_item(&mut world, apprentice, 0x1034, "Saw", 1, 0, false, Some(50));
     if let Some(mut item) = world.get_mut::<Item>(saw) {
         item.breakable = true;
         item.durability = 20;
@@ -427,7 +458,7 @@ fn craft_carpentry_rejects_insufficient_materials_skill_or_tool_without_consumin
 fn craft_carpentry_failure_retains_half_materials_and_gump_flow_works() {
     let mut world = setup_carpentry_world();
     let (player, _rx) = spawn_carpenter(&mut world, "Journeyman", 0x0105, SessionId(15), 20.0);
-    let saw = give_backpack_item(&mut world, player, 0x1034, "Saw", 1, 0, false);
+    let saw = give_backpack_item(&mut world, player, 0x1034, "Saw", 1, 0, false, Some(50));
     give_backpack_item(
         &mut world,
         player,
@@ -436,6 +467,7 @@ fn craft_carpentry_failure_retains_half_materials_and_gump_flow_works() {
         16,
         0,
         true,
+        None,
     );
 
     begin_carpentry(&mut world, player, saw).expect("開啟木工選單應成功");
@@ -500,4 +532,325 @@ fn craft_carpentry_failure_retains_half_materials_and_gump_flow_works() {
     .expect("關閉選單應成功");
     assert!(closed.is_none());
     assert!(world.resource::<CarpentrySessions>().get(player).is_none());
+}
+
+#[test]
+fn craft_carpentry_tools_category_consumes_boards_and_auxiliaries() {
+    let engine = new_carpentry_craft_engine().expect("應能載入 carpentry.toml");
+    let sys = engine.get_system("carpentry").expect("應包含 carpentry 系統");
+    let tools_cat = sys
+        .categories
+        .iter()
+        .find(|c| c.key == "tools")
+        .expect("應包含 tools 分類");
+    assert!(tools_cat.recipes.iter().any(|r| r.id == "saw"));
+    assert!(tools_cat.recipes.iter().any(|r| r.id == "fishing_pole"));
+
+    let mut world = setup_carpentry_world();
+    let (player, _rx) = spawn_carpenter(&mut world, "ToolMaker", 0x0106, SessionId(16), 80.0);
+    give_backpack_item(&mut world, player, 0x1034, "Saw", 1, 0, false, Some(50));
+
+    // 1. 製作 saw（普通木板 x2 + 鐵錠 x4）
+    give_backpack_item(
+        &mut world,
+        player,
+        ITEM_ID_BOARD,
+        "Regular Board",
+        5,
+        0,
+        true,
+        None,
+    );
+    give_backpack_item(&mut world, player, ITEM_ID_INGOT, "Iron Ingot", 6, 0, true, None);
+
+    let saw_outcome = craft_carpentry_by_recipe(
+        &mut world,
+        player,
+        "saw",
+        0,
+        CraftRoll::new(0.05, 0.99),
+    )
+    .expect("材料與技能達標應成功製作木工鋸");
+    assert!(matches!(saw_outcome, CraftOutcome::Success { .. }));
+    let crafted_saws = find_backpack_items_by_id(&mut world, player, 0x1034);
+    assert_eq!(crafted_saws.len(), 2, "應包含初始鋸子與新製成的木工鋸");
+    let crafted_saw_entity = crafted_saws
+        .iter()
+        .find(|(_, item)| item.name == "木工鋸 (Saw)")
+        .map(|(entity, _)| *entity)
+        .expect("應產出名為 木工鋸 (Saw) 的成品");
+    assert_eq!(
+        world
+            .get::<ItemData>(crafted_saw_entity)
+            .expect("成品應附加 ItemData")
+            .item_type,
+        ItemType::Misc
+    );
+    let remaining_regular_boards: u32 = find_backpack_items_by_id(&mut world, player, ITEM_ID_BOARD)
+        .into_iter()
+        .filter(|(_, item)| item.stackable && item.color == 0)
+        .map(|(_, item)| u32::from(item.amount))
+        .sum();
+    assert_eq!(remaining_regular_boards, 3);
+    assert_eq!(
+        count_backpack_items(&mut world, player, ITEM_ID_INGOT, None),
+        2
+    );
+
+    // 2. 使用橡木板（hue = 2010）製作 fishing_pole（橡木板 x5 + 布匹 x5）
+    give_backpack_item(
+        &mut world,
+        player,
+        ITEM_ID_BOARD,
+        "Oak Board",
+        7,
+        2010,
+        true,
+        None,
+    );
+    give_backpack_item(&mut world, player, ITEM_ID_CLOTH, "Cloth", 6, 0, true, None);
+
+    let pole_outcome = craft_carpentry_by_recipe(
+        &mut world,
+        player,
+        "fishing_pole",
+        1,
+        CraftRoll::new(0.05, 0.99),
+    )
+    .expect("橡木與布匹充足應成功製作釣魚竿");
+    match pole_outcome {
+        CraftOutcome::Success { item, .. } => assert_eq!(item.hue, 2010),
+        CraftOutcome::Failed { .. } => panic!("預期釣魚竿製作應成功"),
+    }
+    let crafted_poles = find_backpack_items_by_id(&mut world, player, 0x0DC0);
+    assert_eq!(crafted_poles.len(), 1, "釣魚竿應以 item_id 0x0DC0 產出");
+    assert_eq!(crafted_poles[0].1.color, 2010);
+    assert_eq!(
+        world
+            .get::<ItemData>(crafted_poles[0].0)
+            .expect("釣魚竿應附加 ItemData")
+            .item_type,
+        ItemType::Misc
+    );
+    let remaining_oak_boards: u32 = find_backpack_items_by_id(&mut world, player, ITEM_ID_BOARD)
+        .into_iter()
+        .filter(|(_, item)| item.stackable && item.color == 2010)
+        .map(|(_, item)| u32::from(item.amount))
+        .sum();
+    assert_eq!(remaining_oak_boards, 2);
+    assert_eq!(
+        count_backpack_items(&mut world, player, ITEM_ID_CLOTH, Some(0)),
+        1
+    );
+}
+
+#[test]
+fn craft_carpentry_tools_and_wood_tier_skill_boundaries() {
+    let engine = new_carpentry_craft_engine().expect("應能載入 carpentry.toml");
+    let sys = engine.get_system("carpentry").expect("應包含 carpentry 系統");
+    let tools_cat = sys
+        .categories
+        .iter()
+        .find(|c| c.key == "tools")
+        .expect("應包含 tools 分類");
+    let saw_min_skill = tools_cat
+        .recipes
+        .iter()
+        .find(|r| r.id == "saw")
+        .expect("應包含 saw 配方")
+        .min_skill;
+    let oak_min_skill = sys
+        .materials
+        .iter()
+        .find(|m| m.key == "oak")
+        .expect("應包含 oak 木材")
+        .min_skill;
+
+    let mut world = setup_carpentry_world();
+    let (player, _rx) = spawn_carpenter(
+        &mut world,
+        "BoundaryTester",
+        0x0107,
+        SessionId(17),
+        saw_min_skill - 0.1,
+    );
+    give_backpack_item(&mut world, player, 0x1034, "Saw", 1, 0, false, Some(50));
+    give_backpack_item(
+        &mut world,
+        player,
+        ITEM_ID_BOARD,
+        "Regular Board",
+        4,
+        0,
+        true,
+        None,
+    );
+    give_backpack_item(&mut world, player, ITEM_ID_INGOT, "Iron Ingot", 4, 0, true, None);
+
+    // 1. 工具配方技能邊界：saw_min_skill - 0.1 -> 拒絕且不扣料；達標 -> 成功
+    let below_recipe_err = craft_carpentry_by_recipe(
+        &mut world,
+        player,
+        "saw",
+        0,
+        CraftRoll::new(0.0, 0.99),
+    )
+    .expect_err("低於 saw min_skill 應拒絕");
+    assert!(matches!(
+        below_recipe_err,
+        CarpentryError::Craft(CraftError::InsufficientSkill { .. })
+    ));
+    assert_eq!(
+        count_backpack_items(&mut world, player, ITEM_ID_BOARD, Some(0)),
+        4
+    );
+    assert_eq!(
+        count_backpack_items(&mut world, player, ITEM_ID_INGOT, None),
+        4
+    );
+
+    if let Some(mut skills) = world.get_mut::<SkillSet>(player) {
+        skills.get_skill_mut(SkillId::Carpentry).unwrap().value = saw_min_skill;
+    }
+    let at_recipe_ok = craft_carpentry_by_recipe(
+        &mut world,
+        player,
+        "saw",
+        0,
+        CraftRoll::new(0.0, 0.99),
+    );
+    assert!(at_recipe_ok.is_ok(), "剛好達 saw min_skill 應通過技能門檻檢核");
+
+    // 2. 特殊木種技能邊界：oak_min_skill - 0.1 -> 拒絕且不扣橡木；達標 -> 成功
+    give_backpack_item(
+        &mut world,
+        player,
+        ITEM_ID_BOARD,
+        "Oak Board",
+        4,
+        2010,
+        true,
+        None,
+    );
+    give_backpack_item(&mut world, player, ITEM_ID_INGOT, "Iron Ingot", 1, 0, true, None);
+    if let Some(mut skills) = world.get_mut::<SkillSet>(player) {
+        skills.get_skill_mut(SkillId::Carpentry).unwrap().value = oak_min_skill - 0.1;
+    }
+
+    let below_oak_err = craft_carpentry_by_recipe(
+        &mut world,
+        player,
+        "jointing_plane",
+        1,
+        CraftRoll::new(0.0, 0.99),
+    )
+    .expect_err("低於橡木 min_skill 應拒絕");
+    assert!(matches!(
+        below_oak_err,
+        CarpentryError::Craft(CraftError::InsufficientSkill { .. })
+    ));
+    assert_eq!(
+        count_backpack_items(&mut world, player, ITEM_ID_BOARD, Some(2010)),
+        4
+    );
+
+    if let Some(mut skills) = world.get_mut::<SkillSet>(player) {
+        skills.get_skill_mut(SkillId::Carpentry).unwrap().value = oak_min_skill;
+    }
+    let at_oak_ok = craft_carpentry_by_recipe(
+        &mut world,
+        player,
+        "jointing_plane",
+        1,
+        CraftRoll::new(0.0, 0.99),
+    )
+    .expect("剛好達橡木 min_skill 應可成功製作");
+    assert!(matches!(at_oak_ok, CraftOutcome::Success { .. }));
+    let crafted_planes = find_backpack_items_by_id(&mut world, player, 0x1030);
+    assert_eq!(crafted_planes.len(), 1, "jointing_plane 應以 item_id 0x1030 產出");
+    assert_eq!(crafted_planes[0].1.color, 2010);
+    assert_eq!(
+        world
+            .get::<ItemData>(crafted_planes[0].0)
+            .expect("jointing_plane 應附加 ItemData")
+            .item_type,
+        ItemType::Misc
+    );
+    let remaining_oak_after: u32 = find_backpack_items_by_id(&mut world, player, ITEM_ID_BOARD)
+        .into_iter()
+        .filter(|(_, item)| item.stackable && item.color == 2010)
+        .map(|(_, item)| u32::from(item.amount))
+        .sum();
+    assert_eq!(remaining_oak_after, 0);
+}
+
+#[test]
+fn carpentry_toml_recipes_all_resolve_to_explicit_specs_and_tools_ids() {
+    let engine = new_carpentry_craft_engine().expect("應能載入 carpentry.toml");
+    let sys = engine.get_system("carpentry").expect("應包含 carpentry 系統");
+
+    let expected_tools: &[(&str, u16)] = &[
+        ("jointing_plane", 0x1030),
+        ("moulding_plane", 0x102C),
+        ("smoothing_plane", 0x1032),
+        ("saw", 0x1034),
+        ("dovetail_saw", 0x1028),
+        ("froe", 0x10E5),
+        ("draw_knife", 0x10E4),
+        ("inshave", 0x10E6),
+        ("scorp", 0x10E7),
+        ("fishing_pole", 0x0DC0),
+    ];
+
+    let tools_cat = sys
+        .categories
+        .iter()
+        .find(|c| c.key == "tools")
+        .expect("應包含 tools 分類");
+    assert_eq!(
+        tools_cat.recipes.len(),
+        expected_tools.len(),
+        "tools 分類配方數量應與預期對照表一致"
+    );
+
+    for cat in &sys.categories {
+        for recipe in &cat.recipes {
+            let output = CraftedItemOutput {
+                recipe_id: recipe.id.clone(),
+                item_type: recipe.item_type.clone(),
+                amount: 1,
+                quality: CraftQuality::Normal,
+                hue: 0,
+                durability: recipe.base_durability,
+                damage_bonus: 0,
+                armor_bonus: 0,
+                maker_mark: None,
+                potion_effect: None,
+            };
+            let spec = resolve_carpentry_item_spec(&output, Some(recipe), DEFAULT_CARPENTRY_ITEM_WEIGHT);
+            assert_ne!(
+                spec.item_id, ITEM_ID_BOARD,
+                "配方 {} ({}) 不應回退為木板 ITEM_ID_BOARD",
+                recipe.id, recipe.item_type
+            );
+            if cat.key == "tools" {
+                let (_, expected_id) = expected_tools
+                    .iter()
+                    .find(|(item_type, _)| *item_type == recipe.item_type)
+                    .unwrap_or_else(|| {
+                        panic!("未預期之 tools item_type: {}", recipe.item_type)
+                    });
+                assert_eq!(
+                    spec.item_id, *expected_id,
+                    "tools 配方 {} item_id 應對齊 ServUO",
+                    recipe.item_type
+                );
+                assert_eq!(spec.item_type, ItemType::Misc);
+                assert!(!spec.stackable);
+                assert!(spec.weapon_type.is_none());
+                assert!(spec.armor_slot.is_none());
+                assert!(!spec.is_container);
+            }
+        }
+    }
 }

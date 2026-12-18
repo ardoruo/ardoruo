@@ -1,6 +1,6 @@
-# [待確認規格] 木工（Carpentry）配方清單、技能門檻、木材種類加成與輔料要求
-# - 原木轉木板比率（預設 1:1）與木材 Hue 對應伐木系統 T-03-25（0, 2010, 1191, 1192, 1193, 1194, 1151）
-# - 失敗損耗比例 failure_retain_ratio = 0.5 與高品質加成 [exceptional_bonus] 均可依營運平衡調整
+# [待確認規格] 營運平衡參數：
+# - 原木轉木板比率（預設 1:1）、失敗損耗比例 failure_retain_ratio = 0.5 與 [exceptional_bonus] 加成數值可依營運平衡調整
+# - tools 分類配方成品已於 src/core/ecs/systems/carpentry.rs 的 resolve_carpentry_item_spec 映射對應圖形 ID（ItemType::Misc）
 schema_version = 1
 system_key = "carpentry"
 title = "木工選單 (Carpentry)"
@@ -427,3 +427,174 @@ ingredients = [
   { key = "barrel_lid", name = "木桶蓋", amount = 1, use_selected_material = false },
   { key = "barrel_hoops", name = "鐵箍", amount = 1, use_selected_material = false }
 ]
+
+[[categories]]
+key = "tools"
+name = "工具 (Tools)"
+
+[[categories.recipes]]
+id = "jointing_plane"
+name = "接合刨 (Jointing Plane)"
+item_type = "jointing_plane"
+min_skill = 0
+max_skill = 50
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 4, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 1, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "moulding_plane"
+name = "線條刨 (Moulding Plane)"
+item_type = "moulding_plane"
+min_skill = 10
+max_skill = 60
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 4, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 1, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "smoothing_plane"
+name = "光面刨 (Smoothing Plane)"
+item_type = "smoothing_plane"
+min_skill = 20
+max_skill = 70
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 4, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 1, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "saw"
+name = "木工鋸 (Saw)"
+item_type = "saw"
+min_skill = 31.5
+max_skill = 81.5
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 2, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 4, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "dovetail_saw"
+name = "燕尾鋸 (Dovetail Saw)"
+item_type = "dovetail_saw"
+min_skill = 33.2
+max_skill = 83.2
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 1, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 3, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "froe"
+name = "劈木刀 (Froe)"
+item_type = "froe"
+min_skill = 35
+max_skill = 85
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 1, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 2, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "draw_knife"
+name = "拉刀 (Draw Knife)"
+item_type = "draw_knife"
+min_skill = 38
+max_skill = 88
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 2, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 2, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "inshave"
+name = "內刮刀 (Inshave)"
+item_type = "inshave"
+min_skill = 40
+max_skill = 90
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 2, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 2, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "scorp"
+name = "圓刮刀 (Scorp)"
+item_type = "scorp"
+min_skill = 42
+max_skill = 92
+base_durability = 50
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 2, use_selected_material = true },
+  { key = "iron_ingot", name = "鐵錠", amount = 2, use_selected_material = false }
+]
+
+[[categories.recipes]]
+id = "fishing_pole"
+name = "釣魚竿 (Fishing Pole)"
+item_type = "fishing_pole"
+min_skill = 68.4
+max_skill = 118.4
+base_durability = 60
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 5, use_selected_material = true },
+  { key = "cloth", name = "布匹", amount = 5, use_selected_material = false }
+]
+
+# ============================================================================
+# craft_engine.rhai Schema 衝突檢查結果
+# ============================================================================
+# 1. 結構欄位完全相容：schema_version=1、system_key、title、skill_name、tool_tag、
+#    failure_retain_ratio、[exceptional_bonus]、[[materials]]、[[categories]]、
+#    [[categories.recipes]] 與 ingredients 皆符合 scripts/systems/craft_engine.rhai
+#    與 src/core/crafting.rs (CraftSystemDef) 之解析契約。
+# 2. 擴充欄位無衝突：本檔提供之 requires_anvil_and_forge、materials[*].*_resist
+#    與 recipes[*].use_selected_material 由 Rust CraftSystemDef 解析；
+#    craft_engine.rhai 僅讀取其所需鍵值，未存取之欄位不影響 Rhai 腳本執行。
+# 3. 預設值差異說明：craft_engine.rhai 的 craft_registry_defaults().carpentry
+#    僅含精簡示範資料（2 種木料、1 分類、damage_bonus=3、oak.durability_bonus=40），
+#    實際運行以本檔（7 種對齊 T-03-25 之木料與 6 分類完整配方）為準。
+# 4. 輔料鍵相容性：tools 分類使用 board、iron_ingot 與 cloth，均已存在於
+#    src/core/ecs/systems/carpentry.rs 的 resolve_ingredient_item_id 與
+#    craft_engine.rhai 的材料扣減路徑中。
