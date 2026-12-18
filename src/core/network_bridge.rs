@@ -10163,6 +10163,181 @@ mod tests {
     }
 
     #[test]
+    fn test_spellcaster_npc_holds_position_while_casting_then_resumes_chase_with_update_mobile() {
+        use crate::core::ecs::events::{DamageEvent, SpellCastCompletedEvent};
+        use crate::core::ecs::systems::movement::terrain::TerrainManager;
+        use crate::core::ecs::systems::spell_engine::{
+            SpellCasting, SpellEngine, spell_casting_system, spell_dispatch_system,
+        };
+        use crate::core::ecs::systems::spell_resolution::{
+            SpellEffectRegistry, spell_cast_resolution_dispatch_system,
+        };
+        use bevy_ecs::message::Messages;
+        use bevy_ecs::schedule::{IntoScheduleConfigs, Schedule};
+        use std::time::Duration;
+
+        let (mut world, sender) = setup_world();
+        install_flat_test_assets(&mut world);
+        world.insert_resource(TerrainManager::new());
+        world.insert_resource(SpellEngine::default());
+        world.init_resource::<SpellEffectRegistry>();
+        world.init_resource::<bevy_time::Time<()>>();
+        world.init_resource::<Messages<SpellCastCompletedEvent>>();
+        world.init_resource::<Messages<DamageEvent>>();
+
+        let (_near, mut rx_near) = join(&mut world, &sender, 1, 100, 100);
+        let (_far, mut rx_far) = join(&mut world, &sender, 2, 500, 500);
+        drain(&mut rx_near);
+        drain(&mut rx_far);
+
+        // body_id=9 為 Daemon（施法怪），距離玩家 5 格（射程內），進入 Chase 後會原地詠唱
+        spawn_test_spawner(&mut world, 105.0, 100.0);
+        mark_player_stats_changed(&mut world, 1);
+        mark_player_stats_changed(&mut world, 2);
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems((
+            crate::core::ecs::systems::spawner::spawner_tick_system,
+            crate::core::ecs::systems::monster_ai::monster_ai_system
+                .after(crate::core::ecs::systems::spawner::spawner_tick_system),
+            spell_dispatch_system
+                .after(crate::core::ecs::systems::monster_ai::monster_ai_system),
+            spell_casting_system.after(spell_dispatch_system),
+            spell_cast_resolution_dispatch_system.after(spell_casting_system),
+            spawned_npc_visibility_system
+                .after(crate::core::ecs::systems::spawner::spawner_tick_system)
+                .after(crate::core::ecs::systems::monster_ai::monster_ai_system),
+            npc_movement_sync_system
+                .after(spawned_npc_visibility_system)
+                .after(crate::core::ecs::systems::monster_ai::monster_ai_system),
+        ));
+
+        // 首幀生成並廣播初始 0x78 DrawObject
+        schedule.run(&mut world);
+        let initial_events = drain(&mut rx_near);
+        assert!(
+            initial_events.iter().any(|e| matches!(
+                e,
+                EcsToNetEvent::SendPacket(UoPacket::DrawObject { body_type: 9, .. })
+            )),
+            "首幀應收到新生成施法怪的 0x78 DrawObject"
+        );
+        drain(&mut rx_far);
+
+        let npc_entity = world
+            .query_filtered::<Entity, With<crate::core::ecs::systems::spawner::SpawnedNpc>>()
+            .iter(&world)
+            .next()
+            .expect("應已生成施法怪實體");
+        let npc_serial = world
+            .resource::<EntityMappingManager>()
+            .get_serial(npc_entity)
+            .expect("施法怪應具網路序列號");
+
+        // 推進直到施法怪進入詠唱（SpellCasting）
+        for _ in 0..32 {
+            if world.get::<SpellCasting>(npc_entity).is_some() {
+                break;
+            }
+            schedule.run(&mut world);
+            drain(&mut rx_near);
+            drain(&mut rx_far);
+        }
+        let cast_ms = world
+            .get::<SpellCasting>(npc_entity)
+            .expect("施法怪進入射程後應啟動 SpellCasting")
+            .cast_ms;
+        let cast_pos = {
+            let tf = world.get::<Transform>(npc_entity).expect("transform");
+            (tf.position.x.round() as u16, tf.position.y.round() as u16)
+        };
+
+        // 1. 詠唱期間（未推進 Time）跨越完整步頻週期，NPC 應原地不動且不下發新座標 0x77
+        for _ in 0..30 {
+            schedule.run(&mut world);
+            assert!(
+                world.get::<SpellCasting>(npc_entity).is_some(),
+                "未推進遊戲時鐘前應維持在詠唱狀態"
+            );
+            let tf = world.get::<Transform>(npc_entity).expect("transform");
+            let cur_pos = (tf.position.x.round() as u16, tf.position.y.round() as u16);
+            assert_eq!(cur_pos, cast_pos, "施法怪在詠唱期間應原地停留");
+            for ev in drain(&mut rx_near) {
+                if let EcsToNetEvent::SendPacket(UoPacket::UpdateMobile { serial, x, y, .. }) = ev
+                    && serial == npc_serial
+                {
+                    assert_eq!(
+                        (x, y),
+                        cast_pos,
+                        "詠唱期間不應向玩家發送移動後的新座標 0x77 UpdateMobile"
+                    );
+                }
+            }
+            assert!(
+                drain(&mut rx_far).iter().all(|ev| !matches!(
+                    ev,
+                    EcsToNetEvent::SendPacket(UoPacket::UpdateMobile { serial, .. })
+                        if *serial == npc_serial
+                )),
+                "視野外玩家不應收到施法怪 0x77 UpdateMobile"
+            );
+        }
+
+        // 2. 推進 Time 資源使詠唱完成
+        world
+            .resource_mut::<bevy_time::Time<()>>()
+            .advance_by(Duration::from_millis(u64::from(cast_ms) + 100));
+        schedule.run(&mut world);
+        assert!(
+            world.get::<SpellCasting>(npc_entity).is_none(),
+            "推進遊戲時鐘後詠唱應完成並移除 SpellCasting"
+        );
+        drain(&mut rx_near);
+        drain(&mut rx_far);
+
+        // 3. 詠唱完成後應恢復追擊移動，並向視野內玩家下發新座標 0x77 UpdateMobile（視野外不發）
+        let mut saw_moved_update = false;
+        let mut moved_to = cast_pos;
+        for _ in 0..48 {
+            schedule.run(&mut world);
+            for ev in drain(&mut rx_near) {
+                if let EcsToNetEvent::SendPacket(UoPacket::UpdateMobile { serial, x, y, .. }) = ev
+                    && serial == npc_serial
+                    && (x, y) != cast_pos
+                {
+                    saw_moved_update = true;
+                    moved_to = (x, y);
+                }
+            }
+            assert!(
+                drain(&mut rx_far).iter().all(|ev| !matches!(
+                    ev,
+                    EcsToNetEvent::SendPacket(UoPacket::UpdateMobile { serial, .. })
+                        if *serial == npc_serial
+                )),
+                "視野外玩家不應收到遠處施法怪移動封包"
+            );
+            if saw_moved_update {
+                break;
+            }
+        }
+
+        assert!(
+            saw_moved_update,
+            "施法怪詠唱完成後應繼續追擊並向視野內玩家發送新座標的 0x77 UpdateMobile"
+        );
+        let final_tf = world.get::<Transform>(npc_entity).expect("transform");
+        assert_eq!(
+            (
+                final_tf.position.x.round() as u16,
+                final_tf.position.y.round() as u16
+            ),
+            moved_to,
+            "客戶端收到的 0x77 座標應與伺服器端 Transform 一致"
+        );
+    }
+
+    #[test]
     fn test_npc_movement_sync_handles_enter_and_leave_aoi() {
         use bevy_ecs::schedule::Schedule;
 
