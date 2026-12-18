@@ -5526,6 +5526,12 @@ fn collect_item_opl_extra_props(world: &World, entity: Entity, item: &Item) -> V
     let mut props = Vec::new();
     if let Some(weapon) = world.get::<WeaponStats>(entity) {
         props.push(format!("Damage: {}-{}", weapon.min_damage, weapon.max_damage));
+        if weapon.damage_bonus != 0 {
+            props.push(format!("Damage Increase {:+}%", weapon.damage_bonus));
+        }
+        if weapon.hit_chance_bonus != 0 {
+            props.push(format!("Hit Chance Increase {:+}%", weapon.hit_chance_bonus));
+        }
     }
     if let Some(armor) = world.get::<crate::core::ecs::systems::item::ArmorStats>(entity) {
         if armor.physical_resistance > 0 {
@@ -5533,6 +5539,21 @@ fn collect_item_opl_extra_props(world: &World, entity: Entity, item: &Item) -> V
         }
         if armor.magical_resistance > 0 {
             props.push(format!("Magical Resistance: {}", armor.magical_resistance));
+        }
+    }
+    if let Some(elem) = world.get::<crate::core::ecs::systems::combat::ElementalResistances>(entity)
+    {
+        if elem.fire > 0 {
+            props.push(format!("Fire Resistance: {}", elem.fire));
+        }
+        if elem.cold > 0 {
+            props.push(format!("Cold Resistance: {}", elem.cold));
+        }
+        if elem.poison > 0 {
+            props.push(format!("Poison Resistance: {}", elem.poison));
+        }
+        if elem.energy > 0 {
+            props.push(format!("Energy Resistance: {}", elem.energy));
         }
     }
     if item.poison_level > 0 {
@@ -14692,6 +14713,8 @@ mod tests {
                     attack_speed: 1.5,
                     weapon_type: crate::core::ecs::systems::item::WeaponType::Sword,
                     range: 1,
+                    damage_bonus: 0,
+                    hit_chance_bonus: 0,
                 },
             ))
             .id();
@@ -15512,6 +15535,8 @@ mod tests {
                     attack_speed: 2.5,
                     weapon_type: WeaponType::Sword,
                     range: 1,
+                    damage_bonus: 0,
+                    hit_chance_bonus: 0,
                 },
                 EquipmentCombatBonuses {
                     hit_chance_increase: 10,
@@ -17122,6 +17147,217 @@ mod tests {
         assert!(
             args.contains(&"Durability: 50/100"),
             "鍛造武器應優先顯示 Durability 元件的 50/100，實際={args:?}"
+        );
+    }
+
+    #[test]
+    fn test_opl_weapon_damage_bonus() {
+        use crate::core::ecs::systems::item::WeaponType;
+
+        let (mut world, _) = setup_world();
+        let item = Item {
+            item_id: 0x13B9,
+            name: "viking sword".to_string(),
+            ..Item::default()
+        };
+
+        let zero_ent = world
+            .spawn((
+                item.clone(),
+                WeaponStats {
+                    min_damage: 11,
+                    max_damage: 15,
+                    weapon_type: WeaponType::Sword,
+                    damage_bonus: 0,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+        let (_, zero_pkt) = build_item_opl_packet_for_entity(&world, zero_ent, 0x4000_1007, &item);
+        let UoPacket::MegaClilocResponse { properties: zero_props, .. } = zero_pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let zero_args: Vec<&str> = zero_props.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            !zero_args.iter().any(|s| s.starts_with("Damage Increase")),
+            "damage_bonus=0 不應輸出 Damage Increase 屬性，實際={zero_args:?}"
+        );
+
+        let bonus_ent = world
+            .spawn((
+                item.clone(),
+                WeaponStats {
+                    min_damage: 11,
+                    max_damage: 15,
+                    weapon_type: WeaponType::Sword,
+                    damage_bonus: 15,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+        let (_, bonus_pkt) = build_item_opl_packet_for_entity(&world, bonus_ent, 0x4000_1008, &item);
+        let UoPacket::MegaClilocResponse { properties: bonus_props, .. } = bonus_pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let bonus_args: Vec<&str> = bonus_props.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            bonus_args.contains(&"Damage Increase +15%"),
+            "damage_bonus=15 應輸出 Damage Increase +15%，實際={bonus_args:?}"
+        );
+
+        let neg_ent = world
+            .spawn((
+                item.clone(),
+                WeaponStats {
+                    min_damage: 11,
+                    max_damage: 15,
+                    weapon_type: WeaponType::Sword,
+                    damage_bonus: -10,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+        let (_, neg_pkt) = build_item_opl_packet_for_entity(&world, neg_ent, 0x4000_1009, &item);
+        let UoPacket::MegaClilocResponse { properties: neg_props, .. } = neg_pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let neg_args: Vec<&str> = neg_props.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            neg_args.contains(&"Damage Increase -10%"),
+            "damage_bonus=-10 應輸出 Damage Increase -10%，實際={neg_args:?}"
+        );
+    }
+
+    #[test]
+    fn test_opl_weapon_hit_chance_bonus() {
+        use crate::core::ecs::systems::item::WeaponType;
+
+        let (mut world, _) = setup_world();
+        let item = Item {
+            item_id: 0x13B9,
+            name: "viking sword".to_string(),
+            ..Item::default()
+        };
+
+        let zero_ent = world
+            .spawn((
+                item.clone(),
+                WeaponStats {
+                    min_damage: 11,
+                    max_damage: 15,
+                    weapon_type: WeaponType::Sword,
+                    hit_chance_bonus: 0,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+        let (_, zero_pkt) = build_item_opl_packet_for_entity(&world, zero_ent, 0x4000_1017, &item);
+        let UoPacket::MegaClilocResponse { properties: zero_props, .. } = zero_pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let zero_args: Vec<&str> = zero_props.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            !zero_args.iter().any(|s| s.starts_with("Hit Chance Increase")),
+            "hit_chance_bonus=0 不應輸出 Hit Chance Increase 屬性，實際={zero_args:?}"
+        );
+
+        let bonus_ent = world
+            .spawn((
+                item.clone(),
+                WeaponStats {
+                    min_damage: 11,
+                    max_damage: 15,
+                    weapon_type: WeaponType::Sword,
+                    hit_chance_bonus: 25,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+        let (_, bonus_pkt) = build_item_opl_packet_for_entity(&world, bonus_ent, 0x4000_1018, &item);
+        let UoPacket::MegaClilocResponse { properties: bonus_props, .. } = bonus_pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let bonus_args: Vec<&str> = bonus_props.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            bonus_args.contains(&"Hit Chance Increase +25%"),
+            "hit_chance_bonus=25 應輸出 Hit Chance Increase +25%，實際={bonus_args:?}"
+        );
+
+        let neg_ent = world
+            .spawn((
+                item.clone(),
+                WeaponStats {
+                    min_damage: 11,
+                    max_damage: 15,
+                    weapon_type: WeaponType::Sword,
+                    hit_chance_bonus: -10,
+                    ..WeaponStats::default()
+                },
+            ))
+            .id();
+        let (_, neg_pkt) = build_item_opl_packet_for_entity(&world, neg_ent, 0x4000_1019, &item);
+        let UoPacket::MegaClilocResponse { properties: neg_props, .. } = neg_pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let neg_args: Vec<&str> = neg_props.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            neg_args.contains(&"Hit Chance Increase -10%"),
+            "hit_chance_bonus=-10 應輸出 Hit Chance Increase -10%，實際={neg_args:?}"
+        );
+    }
+
+    #[test]
+    fn test_opl_five_resistances() {
+        use crate::core::ecs::systems::combat::ElementalResistances;
+
+        let (mut world, _) = setup_world();
+        let item = Item {
+            item_id: 0x1415,
+            name: "plate chest".to_string(),
+            ..Item::default()
+        };
+
+        let elem_ent = world
+            .spawn((
+                item.clone(),
+                ElementalResistances::new(0, 15, 10, 0, 5),
+            ))
+            .id();
+        let (_, elem_pkt) = build_item_opl_packet_for_entity(&world, elem_ent, 0x4000_1020, &item);
+        let UoPacket::MegaClilocResponse { properties: elem_props, .. } = elem_pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let elem_args: Vec<&str> = elem_props.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(elem_args.contains(&"Fire Resistance: 15"), "實際={elem_args:?}");
+        assert!(elem_args.contains(&"Cold Resistance: 10"), "實際={elem_args:?}");
+        assert!(elem_args.contains(&"Energy Resistance: 5"), "實際={elem_args:?}");
+        assert!(
+            !elem_args.iter().any(|s| s.starts_with("Poison Resistance")),
+            "poison=0 不應輸出 Poison Resistance，實際={elem_args:?}"
+        );
+
+        let zero_ent = world
+            .spawn((item.clone(), ElementalResistances::new(0, 0, 0, 0, 0)))
+            .id();
+        let (_, zero_pkt) = build_item_opl_packet_for_entity(&world, zero_ent, 0x4000_1021, &item);
+        let UoPacket::MegaClilocResponse { properties: zero_props, .. } = zero_pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let zero_args: Vec<&str> = zero_props.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            !zero_args.iter().any(|s| s.ends_with("Resistance: 0") || s.contains("Fire Resistance") || s.contains("Cold Resistance") || s.contains("Poison Resistance") || s.contains("Energy Resistance")),
+            "全 0 不應輸出任何元素抗性，實際={zero_args:?}"
+        );
+
+        let plain_ent = world.spawn(item.clone()).id();
+        let (_, plain_pkt) = build_item_opl_packet_for_entity(&world, plain_ent, 0x4000_1022, &item);
+        let UoPacket::MegaClilocResponse { properties: plain_props, .. } = plain_pkt else {
+            panic!("應為 MegaClilocResponse");
+        };
+        let plain_args: Vec<&str> = plain_props.iter().map(|p| p.arguments.as_str()).collect();
+        assert!(
+            !plain_args.iter().any(|s| s.contains("Resistance:")),
+            "無組件不應輸出抗性，實際={plain_args:?}"
         );
     }
 }

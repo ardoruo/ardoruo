@@ -487,6 +487,8 @@ mod tests {
             attack_speed: 2.0,
             weapon_type: WeaponType::Sword,
             range: 1,
+            damage_bonus: 0,
+            hit_chance_bonus: 0,
         };
 
         assert_eq!(weapon.average_damage(), 15.0);
@@ -862,6 +864,8 @@ mod tests {
             attack_speed: 1.0,
             weapon_type: WeaponType::Sword,
             range: 1,
+            damage_bonus: 0,
+            hit_chance_bonus: 0,
         };
 
         let armor = ArmorStats {

@@ -4033,6 +4033,17 @@ pub fn script_assets() -> Option<Arc<AssetManager>> {
     }
 }
 
+/// 清除腳本唯讀查詢使用之全域 `AssetManager`（僅測試隔離用）
+pub fn clear_script_assets() {
+    match SCRIPT_ASSETS.write() {
+        Ok(mut g) => *g = None,
+        Err(p) => *p.into_inner() = None,
+    }
+}
+
+/// 僅測試用全域鎖：凡 set／讀取斷言／clear `SCRIPT_ASSETS` 者必須先持鎖；生產程式碼嚴禁使用。
+pub static SCRIPT_ASSETS_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[cfg(test)]
 mod tests {
     use super::*;

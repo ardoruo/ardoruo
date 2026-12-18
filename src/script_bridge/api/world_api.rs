@@ -1000,14 +1000,14 @@ pub mod world_module {
 mod tests {
     use super::*;
     use crate::core::ecs::systems::harvest::HarvestKind;
-    use crate::core::script_host_bridge::{clear_script_host, create_script_host_bridge};
+    use crate::core::script_host_bridge::{create_script_host_bridge, ScopedScriptHostGuard};
     use std::time::{Duration, Instant};
 
     #[test]
     fn rhai_harvest_consume_bank_reports_depletion_and_cooldown_respawn() {
         let (handle, _bridge) = create_script_host_bridge(32);
         handle.configure_harvest_chunk(0, 16, 24, HarvestKind::Ore, 5, Duration::from_secs(600));
-        WorldAPI::set_script_host(handle.clone());
+        let _guard = ScopedScriptHostGuard::install(handle.clone());
 
         let mut engine = Engine::new();
         WorldAPI::new()
@@ -1064,7 +1064,5 @@ mod tests {
         assert!(respawned.ok);
         assert!(respawned.respawned);
         assert_eq!(respawned.remaining, 3);
-
-        clear_script_host();
     }
 }

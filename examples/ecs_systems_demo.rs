@@ -83,6 +83,8 @@ fn main() {
                 attack_speed: 1.2,
                 weapon_type: WeaponType::Sword,
                 range: 1,
+                damage_bonus: 0,
+                hit_chance_bonus: 0,
             },
             ItemWeight(5),
             Durability::new(100),
