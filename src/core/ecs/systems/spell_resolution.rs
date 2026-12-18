@@ -2103,7 +2103,7 @@ fn broadcast_spell_resolution_vfx(
         })
         .unwrap_or((0, 0, 0));
 
-    let effect = UoPacket::GraphicalEffect {
+    let raw_effect = crate::network::packets::server::HuedGraphicalEffectPacket {
         effect_type: if to_serial != 0 { 0x03 } else { 0x02 },
         from: from_serial,
         to: to_serial,
@@ -2118,7 +2118,10 @@ fn broadcast_spell_resolution_vfx(
         duration: 32,
         fixed_direction: true,
         explode: false,
-    };
+        hue: 0,
+        render_mode: 0,
+    }
+    .encode();
     let sound = crate::core::sound::build_sound_packet(
         if to_serial != 0 {
             to_serial
@@ -2132,7 +2135,7 @@ fn broadcast_spell_resolution_vfx(
     );
 
     if let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>() {
-        let _ = bridge.broadcast_event(|_| Some(EcsToNetEvent::SendPacket(effect.clone())));
+        let _ = bridge.broadcast_event(|_| Some(EcsToNetEvent::SendRawPacket(raw_effect.clone())));
         let _ = bridge.broadcast_event(|_| Some(EcsToNetEvent::SendPacket(sound.clone())));
     }
 }

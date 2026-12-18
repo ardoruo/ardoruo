@@ -310,25 +310,34 @@ fn broadcast_dispel_effect(world: &mut World, summon_entity: Entity) {
         })
         .unwrap_or_default();
 
-    broadcast_packet(
-        world,
-        UoPacket::GraphicalEffect {
-            effect_type: 0x00,
-            from: serial,
-            to: serial,
-            item_id: SUMMON_DISPEL_ITEM_ID,
-            from_x: x,
-            from_y: y,
-            from_z: z,
-            to_x: x,
-            to_y: y,
-            to_z: z,
-            speed: 10,
-            duration: 10,
-            fixed_direction: true,
-            explode: false,
-        },
-    );
+    let raw_effect = crate::network::packets::server::HuedGraphicalEffectPacket {
+        effect_type: 0x00,
+        from: serial,
+        to: serial,
+        item_id: SUMMON_DISPEL_ITEM_ID,
+        from_x: x,
+        from_y: y,
+        from_z: z,
+        to_x: x,
+        to_y: y,
+        to_z: z,
+        speed: 10,
+        duration: 10,
+        fixed_direction: true,
+        explode: false,
+        hue: 0,
+        render_mode: 0,
+    }
+    .encode();
+    if let Some(mut bridge) =
+        world.get_resource_mut::<crate::core::network_bridge::EcsNetworkBridge>()
+    {
+        let _ = bridge.broadcast_event(|_| {
+            Some(crate::core::network_bridge::EcsToNetEvent::SendRawPacket(
+                raw_effect.clone(),
+            ))
+        });
+    }
     broadcast_packet(
         world,
         UoPacket::Sound {
