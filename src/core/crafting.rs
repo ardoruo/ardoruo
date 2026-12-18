@@ -526,6 +526,8 @@ impl CraftEngine {
     pub fn register_tinkering(&mut self) -> Result<(), CraftError> {
         self.register_from_toml(TINKERING_RECIPE_TOML)
     }
+
+    /// `[待確認規格]` 依 `SpellRegistry` 同步抄寫配方的法力消耗量（保留擴充點）
     ///
     /// 若配方設有 `required_spell_id` 且在 `registry` 中可查得對應法術定義，
     /// 則將 `required_mana` 同步為 `SpellDefinition::mana`；回傳成功同步的配方筆數。

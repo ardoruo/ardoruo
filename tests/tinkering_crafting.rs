@@ -248,3 +248,25 @@ fn tinkering_failure_retains_half_materials() {
     assert_eq!(actor.item_count("iron_ingot"), 2);
     assert!(actor.backpack.is_empty());
 }
+
+#[test]
+fn tinkering_startup_smoke_test_registers_all_categories_and_recipes() {
+    let engine = ardor_uo::core::ecs::systems::tinkering::tinkering_craft_engine()
+        .expect("tinkering_craft_engine 應成功建立並註冊細工配方");
+    let system = engine
+        .get_system(TINKERING_SYSTEM_KEY)
+        .expect("應可取得 tinkering 系統定義");
+
+    assert_eq!(system.categories.len(), 7, "細工系統應包含 7 個分類");
+    let total_recipes: usize = system.categories.iter().map(|c| c.recipes.len()).sum();
+    assert_eq!(total_recipes, 40, "細工系統應包含 40 個配方");
+
+    let recipe_ids: HashSet<&str> = system
+        .categories
+        .iter()
+        .flat_map(|c| c.recipes.iter().map(|r| r.id.as_str()))
+        .collect();
+    assert!(recipe_ids.contains("iron_key"), "應包含鐵鑰匙 (iron_key)");
+    assert!(recipe_ids.contains("potion_keg"), "應包含藥水桶 (potion_keg)");
+    assert!(recipe_ids.contains("clock"), "應包含時鐘 (clock)");
+}

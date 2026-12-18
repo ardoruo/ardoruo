@@ -21,7 +21,7 @@ use tracing::{debug, info};
 
 use crate::core::crafting::{
     CraftActorContext, CraftEngine, CraftError, CraftGumpPayload, CraftGumpState, CraftOutcome,
-    CraftQuality, CraftRoll, CraftedItemOutput,
+    CraftQuality, CraftRoll, CraftedItemOutput, TINKERING_SYSTEM_KEY,
 };
 use crate::core::ecs::components::{Item, Player, Tag, Transform};
 use crate::core::ecs::systems::inventory::{Container, Inventory};
@@ -37,9 +37,6 @@ use crate::core::item_network::{
     ItemLocation, PlayerEquipment, consume_backpack_item_entity, stack_or_add_item_to_backpack,
 };
 use crate::network::codec::UoPacket;
-
-/// 共用製作引擎中修補系統的識別鍵
-pub const TINKERING_SYSTEM_KEY: &str = "tinkering";
 
 /// `[待確認規格]` UO 標準修補工具組（Tinker's Tools）圖形編號
 pub const ITEM_ID_TINKER_TOOLS: u16 = 0x1EB8;
@@ -290,7 +287,7 @@ pub fn tinkering_item_spec(item_type: &str) -> Option<TinkeringItemSpec> {
 /// 建立並註冊修補配方表（`data/crafting/tinkering.toml`）的共用 [`CraftEngine`]
 pub fn tinkering_craft_engine() -> Result<CraftEngine, CraftError> {
     let mut engine = CraftEngine::new();
-    engine.register_from_toml(include_str!("../../../../data/crafting/tinkering.toml"))?;
+    engine.register_tinkering()?;
     Ok(engine)
 }
 
