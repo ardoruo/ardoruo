@@ -1282,8 +1282,8 @@ fn notify_effect(
         .and_then(|t| entity_serial(world, t))
         .unwrap_or(from_serial);
 
-    // 0xC0 GraphicalEffect：特效圖形由 spell_id 決定
-    let effect = UoPacket::GraphicalEffect {
+    // 0xC0 HuedGraphicalEffect（36 bytes）：特效圖形由 spell_id 決定
+    let raw = crate::network::packets::server::HuedGraphicalEffectPacket {
         effect_type: 0x00,
         from: from_serial,
         to: to_serial,
@@ -1298,8 +1298,13 @@ fn notify_effect(
         duration: 10,
         fixed_direction: false,
         explode: false,
-    };
-    broadcast_packet(world, effect)?;
+        hue: 0,
+        render_mode: 0,
+    }
+    .encode();
+    if let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>() {
+        let _ = bridge.broadcast_event(|_| Some(EcsToNetEvent::SendRawPacket(raw.clone())));
+    }
 
     Ok(())
 }
@@ -2963,13 +2968,16 @@ mod tests {
         let mut has_e2 = false;
         let mut effect_ids = Vec::new();
         while let Ok(ev) = out_rx.try_recv() {
-            if let EcsToNetEvent::SendPacket(pkt) = ev {
-                match pkt {
+            match ev {
+                EcsToNetEvent::SendPacket(pkt) => match pkt {
                     UoPacket::CharacterAnimation { .. } => has_6e = true,
                     UoPacket::NewCharacterAnimation { .. } => has_e2 = true,
-                    UoPacket::GraphicalEffect { item_id, .. } => effect_ids.push(item_id),
                     _ => {}
+                },
+                EcsToNetEvent::SendRawPacket(raw) if raw.len() == 36 && raw[0] == 0xC0 => {
+                    effect_ids.push(u16::from_be_bytes([raw[10], raw[11]]));
                 }
+                _ => {}
             }
         }
         assert!(has_6e, "應下發 0x6E CharacterAnimation");
