@@ -244,6 +244,25 @@ pub fn calculate_physical_damage(
     )
 }
 
+/// 套用武器 `damage_bonus` 百分比加成。
+///
+/// 備註: damage_bonus 僅於 DamageType::Physical 套用；元素/魔法攻擊不加 weapon.damage_bonus。
+fn apply_weapon_damage_bonus(
+    damage: u16,
+    weapon: Option<&WeaponStats>,
+    damage_type: DamageType,
+) -> u16 {
+    if damage_type != DamageType::Physical {
+        return damage;
+    }
+    let Some(w) = weapon else {
+        return damage;
+    };
+    let factor = 100_i32.saturating_add(i32::from(w.damage_bonus));
+    let scaled = i32::from(damage).saturating_mul(factor) / 100;
+    scaled.clamp(0, i32::from(u16::MAX)) as u16
+}
+
 pub fn calculate_damage(
     attacker_stats: &CombatStats,
     weapon: Option<&WeaponStats>,
@@ -266,7 +285,7 @@ pub fn calculate_damage(
         | DamageType::Energy => attacker_stats.intelligence / 10,
     };
 
-    let raw_damage = base_damage + attribute_bonus;
+    let raw_damage = apply_weapon_damage_bonus(base_damage + attribute_bonus, weapon, damage_type);
 
     // 計算減免
     let reduction = match damage_type {
@@ -290,7 +309,6 @@ pub fn calculate_damage(
 
     let reduction_percent = (reduction as f32 / 100.0).min(0.75);
     let final_damage = (raw_damage as f32 * (1.0 - reduction_percent)) as u16;
-
     final_damage.max(1)
 }
 
@@ -570,7 +588,8 @@ pub fn calculate_damage_with_resistances(
         | DamageType::Poison
         | DamageType::Energy => attacker_stats.intelligence / 10,
     };
-    let raw_damage = base_damage.saturating_add(attribute_bonus);
+    let raw_damage =
+        apply_weapon_damage_bonus(base_damage.saturating_add(attribute_bonus), weapon, damage_type);
     apply_resistance_mitigation(raw_damage, damage_type, resistances).max(1)
 }
 
@@ -1038,7 +1057,23 @@ pub fn build_weapon_stats_for_item_id(item_id: u16, layer: u8) -> Option<WeaponS
         attack_speed: 1.0,
         weapon_type,
         range,
+        damage_bonus: 0,
+        hit_chance_bonus: 0,
     })
+}
+
+fn resolve_weapon_hit_chance(base: f32, weapon: Option<&WeaponStats>) -> f32 {
+    let bonus = weapon.map_or(0, |w| w.hit_chance_bonus);
+    (base + f32::from(bonus) / 100.0).clamp(0.0, 1.0)
+}
+
+fn assemble_physical_hit_chance(
+    base: f32,
+    bushido: f32,
+    ability: f32,
+    weapon: Option<&WeaponStats>,
+) -> f32 {
+    resolve_weapon_hit_chance(base + bushido + ability, weapon)
 }
 
 /// 依 UO 防具圖形 ID 與裝備層位建構 [`ArmorStats`]（非護甲層位回傳 `None`，僅供 OPL 顯示）。
@@ -1677,7 +1712,8 @@ fn calculate_raw_physical_damage(
         .map(|w| (w.min_damage + w.max_damage) / 2)
         .unwrap_or(1);
     let attribute_bonus = attacker_stats.strength / 10;
-    base_damage.saturating_add(attribute_bonus).max(1)
+    let raw_damage = base_damage.saturating_add(attribute_bonus);
+    apply_weapon_damage_bonus(raw_damage, weapon, DamageType::Physical).max(1)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2260,8 +2296,12 @@ pub fn combat_attack_system(
                     .map_or(0.0, |(_, spec, _)| spec.hit_chance_bonus);
                 (
                     DamageType::Physical,
-                    (hit_chance + attack.bushido_hit_bonus + weapon_ability_hit_bonus)
-                        .clamp(0.0, 1.0),
+                    assemble_physical_hit_chance(
+                        hit_chance,
+                        attack.bushido_hit_bonus,
+                        weapon_ability_hit_bonus,
+                        attack.weapon_stats.as_ref(),
+                    ),
                 )
             };
 
@@ -3668,6 +3708,8 @@ mod combat_skills {
                     attack_speed: 1.0,
                     weapon_type: WeaponType::Bow,
                     range: 10,
+                    damage_bonus: 0,
+                    hit_chance_bonus: 0,
                 },
                 Equippable {
                     slot: EquipSlot::MainHand,
@@ -4059,6 +4101,8 @@ mod combat_skills {
                     attack_speed: 1.0,
                     weapon_type: WeaponType::Bow,
                     range: 10,
+                    damage_bonus: 0,
+                    hit_chance_bonus: 0,
                 },
                 Equippable {
                     slot: EquipSlot::MainHand,
@@ -4315,6 +4359,8 @@ mod combat_skills {
                 attack_speed: 1.0,
                 weapon_type: WeaponType::Sword,
                 range: 1,
+                damage_bonus: 0,
+                hit_chance_bonus: 0,
             })
             .id();
         let mut atk_eq = Equipment::default();
@@ -5722,6 +5768,8 @@ mod combat_skills {
                 attack_speed: 1.5,
                 weapon_type: WeaponType::Bow,
                 range: 10,
+                damage_bonus: 0,
+                hit_chance_bonus: 0,
             })
             .id();
         let arrows = world
@@ -6126,5 +6174,247 @@ mod combat_skills {
             (14..=16).contains(&dmg),
             "僅 OffHand 具 WeaponStats 時回退傷害應落在 14..=16，實際={dmg}"
         );
+    }
+
+    #[test]
+    fn test_calculate_damage_weapon_damage_bonus() {
+        use crate::core::ecs::systems::item::{ArmorSlot, ArmorStats, ArmorType, WeaponStats, WeaponType};
+
+        let attacker = CombatStats {
+            strength: 0,
+            dexterity: 0,
+            intelligence: 0,
+            ..CombatStats::default()
+        };
+        let defender = CombatStats {
+            strength: 0,
+            dexterity: 0,
+            intelligence: 0,
+            ..CombatStats::default()
+        };
+        let mut weapon = WeaponStats {
+            min_damage: 20,
+            max_damage: 20,
+            weapon_type: WeaponType::Sword,
+            damage_bonus: 0,
+            ..WeaponStats::default()
+        };
+        let zero_res = ElementalResistances::default().clamp_with_caps(ResistanceCaps::default());
+        let half_phys_res =
+            ElementalResistances::new(50, 0, 0, 0, 0).clamp_with_caps(ResistanceCaps::default());
+        let armor = ArmorStats {
+            physical_resistance: 50,
+            magical_resistance: 0,
+            armor_type: ArmorType::Plate,
+            slot: ArmorSlot::Chest,
+        };
+
+        // 三路徑對 bonus = 0 / +50 / -50 結果一致
+        for (bonus, expected) in [(0_i16, 20_u16), (50, 30), (-50, 10)] {
+            weapon.damage_bonus = bonus;
+            let dmg_calc = calculate_damage(
+                &attacker,
+                Some(&weapon),
+                &defender,
+                None,
+                DamageType::Physical,
+                None,
+            );
+            let dmg_res = calculate_damage_with_resistances(
+                &attacker,
+                Some(&weapon),
+                DamageType::Physical,
+                &zero_res,
+            );
+            let dmg_raw = calculate_raw_physical_damage(&attacker, Some(&weapon));
+
+            assert_eq!(dmg_calc, expected);
+            assert_eq!(dmg_res, expected);
+            assert_eq!(dmg_raw, expected);
+        }
+
+        // 有防具／無防具目標，bonus 增幅比例一致（減傷前套用）
+        weapon.damage_bonus = 0;
+        let unarmored_zero = calculate_damage(
+            &attacker,
+            Some(&weapon),
+            &defender,
+            None,
+            DamageType::Physical,
+            None,
+        );
+        let armored_zero = calculate_damage(
+            &attacker,
+            Some(&weapon),
+            &defender,
+            Some(&armor),
+            DamageType::Physical,
+            None,
+        );
+        let res_armored_zero = calculate_damage_with_resistances(
+            &attacker,
+            Some(&weapon),
+            DamageType::Physical,
+            &half_phys_res,
+        );
+
+        weapon.damage_bonus = 50;
+        let unarmored_pos = calculate_damage(
+            &attacker,
+            Some(&weapon),
+            &defender,
+            None,
+            DamageType::Physical,
+            None,
+        );
+        let armored_pos = calculate_damage(
+            &attacker,
+            Some(&weapon),
+            &defender,
+            Some(&armor),
+            DamageType::Physical,
+            None,
+        );
+        let res_armored_pos = calculate_damage_with_resistances(
+            &attacker,
+            Some(&weapon),
+            DamageType::Physical,
+            &half_phys_res,
+        );
+        assert_eq!(armored_zero, 10);
+        assert_eq!(armored_pos, 15);
+        assert_eq!(res_armored_zero, 10);
+        assert_eq!(res_armored_pos, 15);
+        assert_eq!(
+            u32::from(armored_pos) * u32::from(unarmored_zero),
+            u32::from(armored_zero) * u32::from(unarmored_pos)
+        );
+
+        // calculate_raw_physical_damage（ignore_armor 路徑）bonus=+50 確實生效
+        assert_eq!(calculate_raw_physical_damage(&attacker, Some(&weapon)), 30);
+
+        // 極端負加成：calculate_damage 最低為 1，另兩路徑不 panic 且不超過原值
+        weapon.damage_bonus = -200;
+        let dmg_min = calculate_damage(
+            &attacker,
+            Some(&weapon),
+            &defender,
+            None,
+            DamageType::Physical,
+            None,
+        );
+        let dmg_res_min = calculate_damage_with_resistances(
+            &attacker,
+            Some(&weapon),
+            DamageType::Physical,
+            &zero_res,
+        );
+        let dmg_raw_min = calculate_raw_physical_damage(&attacker, Some(&weapon));
+        assert_eq!(dmg_min, 1);
+        assert_eq!(dmg_res_min, 1);
+        assert_eq!(dmg_raw_min, 1);
+
+        // 無武器行為不變
+        let dmg_unarmed = calculate_damage(
+            &attacker,
+            None,
+            &defender,
+            None,
+            DamageType::Physical,
+            None,
+        );
+        assert_eq!(dmg_unarmed, 1);
+    }
+
+    #[test]
+    fn test_calculate_damage_weapon_damage_bonus_physical_only() {
+        use crate::core::ecs::systems::item::{WeaponStats, WeaponType};
+
+        let attacker = CombatStats {
+            strength: 0,
+            dexterity: 0,
+            intelligence: 0,
+            ..CombatStats::default()
+        };
+        let defender = CombatStats {
+            strength: 0,
+            dexterity: 0,
+            intelligence: 0,
+            ..CombatStats::default()
+        };
+        let zero_res = ElementalResistances::default().clamp_with_caps(ResistanceCaps::default());
+
+        let non_physical_types = [
+            DamageType::Magical,
+            DamageType::Fire,
+            DamageType::Cold,
+            DamageType::Poison,
+            DamageType::Energy,
+        ];
+
+        for damage_type in non_physical_types {
+            let mut weapon = WeaponStats {
+                min_damage: 20,
+                max_damage: 20,
+                weapon_type: WeaponType::Sword,
+                damage_bonus: 0,
+                ..WeaponStats::default()
+            };
+            let baseline_calc =
+                calculate_damage(&attacker, Some(&weapon), &defender, None, damage_type, None);
+            let baseline_res =
+                calculate_damage_with_resistances(&attacker, Some(&weapon), damage_type, &zero_res);
+
+            for bonus in [50_i16, -50_i16] {
+                weapon.damage_bonus = bonus;
+                let dmg_calc =
+                    calculate_damage(&attacker, Some(&weapon), &defender, None, damage_type, None);
+                let dmg_res = calculate_damage_with_resistances(
+                    &attacker,
+                    Some(&weapon),
+                    damage_type,
+                    &zero_res,
+                );
+                assert_eq!(
+                    dmg_calc, baseline_calc,
+                    "calculate_damage should ignore weapon damage_bonus={bonus} for {damage_type:?}"
+                );
+                assert_eq!(
+                    dmg_res, baseline_res,
+                    "calculate_damage_with_resistances should ignore weapon damage_bonus={bonus} for {damage_type:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_weapon_hit_chance_bonus() {
+        let mut weapon = WeaponStats::default();
+        assert!((resolve_weapon_hit_chance(0.6, None) - 0.6).abs() < 1e-6);
+        assert!((resolve_weapon_hit_chance(0.6, Some(&weapon)) - 0.6).abs() < 1e-6);
+
+        weapon.hit_chance_bonus = 25;
+        assert!((resolve_weapon_hit_chance(0.6, Some(&weapon)) - 0.85).abs() < 1e-6);
+        assert!((resolve_weapon_hit_chance(0.9, Some(&weapon)) - 1.0).abs() < 1e-6);
+
+        weapon.hit_chance_bonus = -50;
+        assert!((resolve_weapon_hit_chance(0.5, Some(&weapon)) - 0.0).abs() < 1e-6);
+        assert!((resolve_weapon_hit_chance(0.1, Some(&weapon)) - 0.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_assemble_physical_hit_chance_semantics() {
+        assert!((assemble_physical_hit_chance(0.5, 0.1, 0.0, None) - 0.6).abs() < 1e-6);
+
+        let mut weapon = WeaponStats::default();
+        weapon.hit_chance_bonus = 25;
+        assert!((assemble_physical_hit_chance(0.5, 0.0, 0.0, Some(&weapon)) - 0.75).abs() < 1e-6);
+
+        // floor 對照：先總和 (0.1 + 0.2 - 0.5 = -0.2) 再單點 clamp -> 0.0
+        weapon.hit_chance_bonus = -50;
+        assert!((assemble_physical_hit_chance(0.1, 0.2, 0.0, Some(&weapon)) - 0.0).abs() < 1e-6);
+
+        weapon.hit_chance_bonus = 45;
+        assert!((assemble_physical_hit_chance(0.9, 0.05, 0.0, Some(&weapon)) - 1.0).abs() < 1e-6);
     }
 }
