@@ -103,8 +103,8 @@ fn is_valid_land_coord(map_id, x, y) {
     let cx = to_id(x);
     let cy = to_id(y);
 
-    // 經典 UO 主大陸陸地邊界防禦（排除界外與深海邊緣）
-    if cx < 512 || cx > 5120 || cy < 512 || cy > 4096 {
+    // 經典 UO 主大陸陸地邊界防禦（排除界外與深海邊緣）；y 上界對齊地圖合法上界 4095
+    if cx < 512 || cx > 5120 || cy < 512 || cy > 4095 {
         return false;
     }
 
@@ -279,10 +279,10 @@ fn draw_local_map(caster, map_tier) {
 
     let px = to_id(pos[0]);
     let py = to_id(pos[1]);
-    let x_min = clamp_i64(px - radius, 0, 6144);
-    let y_min = clamp_i64(py - radius, 0, 4096);
-    let x_max = clamp_i64(px + radius, 0, 6144);
-    let y_max = clamp_i64(py + radius, 0, 4096);
+    let x_min = clamp_i64(px - radius, 0, 7167);
+    let y_min = clamp_i64(py - radius, 0, 4095);
+    let x_max = clamp_i64(px + radius, 0, 7167);
+    let y_max = clamp_i64(py + radius, 0, 4095);
 
     let item_id = Item::create_item_for_entity(`map_${tier}`, c);
     if to_id(item_id) > 0 {

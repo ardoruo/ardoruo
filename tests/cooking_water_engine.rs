@@ -1163,3 +1163,52 @@ fn cook_recipe_invalid_positions_reject_without_panic() {
         );
     }
 }
+
+#[test]
+fn water_tile_guard_accepts_felucca_upper_bound_and_rejects_out_of_bounds() {
+    // 記憶體地形 7168×4096（= region::MapFacet::Felucca.dimensions()）
+    let (w, h) = ardor_uo::core::region::MapFacet::Felucca.dimensions();
+    assert_eq!((w, h), (7168, 4096));
+    let terrain = MemoryTerrain::new()
+        .with_flat_map(0, w, h, 0)
+        .with_tile(0, 6500, 20, water_land_column(0x00A8, 0));
+    let assets = AssetManager::from_memory_terrain(terrain);
+
+    let (_guard, mut world, engine, ast) = setup_cooking_water_world();
+    let _assets_guard = ScriptAssetsGuard::install(Arc::clone(&assets));
+    spawn_cook(&mut world, "岸邊廚師", 870, Vec3::new(6500.0, 20.0, 0.0), 50.0);
+    process_and_snapshot(&mut world);
+
+    let call = |engine: &Engine, x: i64, y: i64| -> i64 {
+        let mut scope = Scope::new();
+        engine
+            .call_fn::<i64>(&mut scope, &ast, "is_water_tile_raw", (0_i64, x, y))
+            .expect("is_water_tile_raw 不應 panic")
+    };
+
+    // 關鍵回歸：x=6500（舊守衛 6144 會誤判越界回 -1）應為水域 1
+    assert_eq!(call(&engine, 6500, 20), 1, "x=6500 應為水域（舊 6144 守衛誤判）");
+    // 界內最後一格 x=w-1：非水域但不得是越界 -1
+    assert_eq!(call(&engine, w as i64 - 1, 20), 0, "x=7167 應在界內（非水域）");
+    assert_eq!(call(&engine, w as i64, 20), -1, "x=7168 應越界");
+    assert_eq!(call(&engine, 6500, h as i64 - 1), 0, "y=4095 應在界內（非水域）");
+    assert_eq!(call(&engine, 6500, h as i64), -1, "y=4096 應越界");
+    assert_eq!(call(&engine, -1, 20), -1, "x=-1 應越界");
+}
+
+#[test]
+fn scripts_contain_no_stale_6144_coordinate_guard() {
+    // 盤點回歸：腳本層守衛一律使用 7167/4095，不得再出現 6144
+    let scripts = [
+        ("gathering/mining.rhai", include_str!("../scripts/skills/gathering/mining.rhai")),
+        ("gathering/lumberjacking.rhai", include_str!("../scripts/skills/gathering/lumberjacking.rhai")),
+        ("gathering/fishing.rhai", include_str!("../scripts/skills/gathering/fishing.rhai")),
+        ("crafting/alchemy_cooking.rhai", include_str!("../scripts/skills/crafting/alchemy_cooking.rhai")),
+        ("active/cartography_camping.rhai", include_str!("../scripts/skills/active/cartography_camping.rhai")),
+    ];
+    for (name, src) in scripts {
+        assert!(!src.contains("6144"), "{name} 仍含過期上界 6144");
+    }
+    assert!(scripts[0].1.contains("tx > 7167 || ty > 4095"));
+    assert!(scripts[3].1.contains("tx > 7167 || ty > 4095"));
+}

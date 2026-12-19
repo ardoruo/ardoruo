@@ -954,7 +954,7 @@ fn is_water_tile_raw(map_id, target_x, target_y) {
     let m = to_id(map_id);
     let tx = to_id(target_x);
     let ty = to_id(target_y);
-    if m < 0 || m > 5 || tx < 0 || ty < 0 || tx > 6144 || ty > 4096 {
+    if m < 0 || m > 5 || tx < 0 || ty < 0 || tx > 7167 || ty > 4095 {
         return -1;
     }
 

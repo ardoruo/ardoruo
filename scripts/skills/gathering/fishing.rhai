@@ -174,7 +174,7 @@ fn is_water_tile_raw(map_id, target_x, target_y) {
     let m = to_id(map_id);
     let tx = to_id(target_x);
     let ty = to_id(target_y);
-    if m < 0 || m > 5 || tx < 0 || ty < 0 || tx > 6144 || ty > 4096 {
+    if m < 0 || m > 5 || tx < 0 || ty < 0 || tx > 7167 || ty > 4095 {
         return -1;
     }
 
@@ -304,7 +304,7 @@ fn cast_fishing_line(player_id, rod_id, map_id, target_x, target_y, target_z, ba
         Base::log_warn(`fishing::cast_fishing_line 無效玩家或釣竿 player=${player_id}, rod=${rod_id}`);
         return #{ ok: false, reason: "invalid_actor" };
     }
-    if m < 0 || m > 5 || tx < 0 || ty < 0 || tx > 6144 || ty > 4096 {
+    if m < 0 || m > 5 || tx < 0 || ty < 0 || tx > 7167 || ty > 4095 {
         Base::log_warn(`fishing::cast_fishing_line 無效座標 map=${map_id}, x=${target_x}, y=${target_y}`);
         notice(pid, "無法朝該位置拋竿。");
         return #{ ok: false, reason: "invalid_target" };
