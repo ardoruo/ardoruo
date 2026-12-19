@@ -702,11 +702,6 @@ fn execute_tailoring_craft(
         }
     }
 
-    // 消耗縫紉包耐久度（僅在實際執行製作後扣減）
-    if let Some(kit_entity) = tool_entity {
-        apply_tool_wear(world, player, kit_entity, config.tool_wear_per_craft);
-    }
-
     match &outcome {
         CraftOutcome::Success { item, .. } => {
             let spec = resolve_tailoring_item_spec(&item.item_type, config.default_item_weight);
@@ -764,6 +759,11 @@ fn execute_tailoring_craft(
             );
             debug!("🧵 裁縫失敗：player={:?} recipe={}", player, recipe_id);
         }
+    }
+
+    // 消耗縫紉包耐久度（僅在製作流程完整結束、未中止時扣減）
+    if let Some(kit_entity) = tool_entity {
+        apply_tool_wear(world, player, kit_entity, config.tool_wear_per_craft);
     }
 
     Ok(outcome)
@@ -1118,4 +1118,162 @@ fn map_add_backpack_error(
         AddBackpackItemError::BackpackNotFound | AddBackpackItemError::SerialAllocationFailed => {}
     }
     TailoringError::BackpackFull(format!("{err:?}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::ecs::components::{Mobile, Transform};
+    use crate::core::ecs::systems::skill::Skill;
+    use crate::core::entity_mapping::EntityMappingManager;
+    use crate::core::item_network::ItemLocation;
+
+    fn setup_tailoring_test_world(tailoring_skill: f32, max_weight: u16) -> (World, Entity) {
+        let mut world = World::new();
+        world.init_resource::<EntityMappingManager>();
+        world.init_resource::<TailoringConfig>();
+
+        let mut skills = SkillSet::new();
+        let mut tl = Skill::new(SkillId::Tailoring, "Tailoring");
+        tl.value = tailoring_skill;
+        tl.cap = 120.0;
+        skills.add_skill(tl);
+
+        let player = world
+            .spawn((
+                Player::new("acc_tailor", "TailorMaster", 1001),
+                Mobile::default(),
+                Transform::default(),
+                Inventory::new(125, max_weight),
+                skills,
+            ))
+            .id();
+
+        (world, player)
+    }
+
+    fn add_test_backpack_item(
+        world: &mut World,
+        player: Entity,
+        item_id: u16,
+        name: &str,
+        amount: u16,
+        weight: u16,
+        durability: Option<u16>,
+        tag: Option<&str>,
+    ) -> Entity {
+        let mut item = Item::new(item_id, name);
+        item.amount = amount;
+        item.weight = weight;
+        item.stackable = durability.is_none();
+        if let Some(dur) = durability {
+            item.durability = dur;
+            item.max_durability = dur;
+        }
+
+        let mut entity_cmd = world.spawn((item, ItemLocation::Backpack { owner: player }));
+        if let Some(dur) = durability {
+            entity_cmd.insert(Durability {
+                current: dur,
+                max: dur,
+            });
+        }
+        if let Some(tag_name) = tag {
+            entity_cmd.insert(Tag::new(tag_name));
+        }
+        let entity = entity_cmd.id();
+
+        if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+            inv.items.push(entity);
+            inv.current_weight = inv.current_weight.saturating_add(weight);
+        }
+        entity
+    }
+
+    #[test]
+    fn tailoring_craft_aborted_grant_failure_keeps_tool_durability() {
+        let (mut world, player) = setup_tailoring_test_world(60.0, u16::MAX);
+        let kit = add_test_backpack_item(
+            &mut world,
+            player,
+            0x0F9D,
+            "Sewing Kit",
+            1,
+            1,
+            Some(20),
+            Some(SEWING_KIT_TOOL_TAG),
+        );
+        add_test_backpack_item(
+            &mut world,
+            player,
+            ITEM_ID_CLOTH,
+            "Cut Cloth",
+            20,
+            0,
+            None,
+            None,
+        );
+        // 讓前置 ensure_backpack_can_receive_items（saturating_add）通過，
+        // 但在 add_new_item_to_backpack（checked_add）發放成品時溢位中止
+        world
+            .get_mut::<Inventory>(player)
+            .expect("應有背包")
+            .current_weight = u16::MAX;
+
+        let err = craft_tailoring_by_recipe(
+            &mut world,
+            player,
+            "fancy_shirt",
+            0,
+            CraftRoll::new(0.1, 0.99),
+        )
+        .expect_err("成品發放失敗應回傳錯誤並中止");
+        assert!(matches!(err, TailoringError::BackpackFull(_)));
+
+        let kit_dur = world.get::<Durability>(kit).expect("縫紉包應有耐久度");
+        assert_eq!(kit_dur.current, 20);
+        let kit_item = world.get::<Item>(kit).expect("縫紉包應有 Item 元件");
+        assert_eq!(kit_item.durability, 20);
+    }
+
+    #[test]
+    fn tailoring_craft_completed_applies_tool_wear() {
+        let (mut world, player) = setup_tailoring_test_world(60.0, 400);
+        let wear = world.resource::<TailoringConfig>().tool_wear_per_craft;
+        let kit = add_test_backpack_item(
+            &mut world,
+            player,
+            0x0F9D,
+            "Sewing Kit",
+            1,
+            1,
+            Some(20),
+            Some(SEWING_KIT_TOOL_TAG),
+        );
+        add_test_backpack_item(
+            &mut world,
+            player,
+            ITEM_ID_CLOTH,
+            "Cut Cloth",
+            20,
+            20,
+            None,
+            None,
+        );
+
+        let outcome = craft_tailoring_by_recipe(
+            &mut world,
+            player,
+            "fancy_shirt",
+            0,
+            CraftRoll::new(0.1, 0.99),
+        )
+        .expect("技能、材料與背包空間充足時應製作成功");
+        assert!(matches!(outcome, CraftOutcome::Success { .. }));
+
+        let kit_dur = world.get::<Durability>(kit).expect("縫紉包應有耐久度");
+        assert_eq!(kit_dur.current, 20 - wear);
+        let kit_item = world.get::<Item>(kit).expect("縫紉包應有 Item 元件");
+        assert_eq!(kit_item.durability, 20 - wear);
+    }
 }
