@@ -688,6 +688,19 @@ pub enum TrainOutcome {
 
 /// 訓練上限：訓練師僅能將技能提升至 30.0。
 pub const TRAIN_SKILL_CAP: f32 = 30.0;
+/// 訓練師預設可教授的技能 ID 清單（單一真實來源；依序對應 Blacksmithy .. Glassblowing）。
+pub const TRAINER_SKILL_IDS: &[u16] = &[
+    skill_id_to_u16(SkillId::Blacksmithy),
+    skill_id_to_u16(SkillId::Carpentry),
+    skill_id_to_u16(SkillId::Tailoring),
+    skill_id_to_u16(SkillId::Alchemy),
+    skill_id_to_u16(SkillId::Inscription),
+    skill_id_to_u16(SkillId::Tinkering),
+    skill_id_to_u16(SkillId::BowcraftFletching),
+    skill_id_to_u16(SkillId::Cooking),
+    skill_id_to_u16(SkillId::Masonry),
+    skill_id_to_u16(SkillId::Glassblowing),
+];
 /// 訓練單價：每提升 1 點技能消耗 10 金幣。
 pub const TRAIN_COST_PER_POINT: u32 = 10;
 /// 訓練師可交互的最大磚塊距離。

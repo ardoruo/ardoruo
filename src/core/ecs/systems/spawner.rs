@@ -54,7 +54,9 @@ use crate::core::ecs::systems::monster_ai::{
 use crate::core::ecs::systems::npc::{FunctionalNpc, FunctionalNpcRole};
 use crate::core::ecs::systems::region_notice::RegionRegistryResource;
 use crate::core::ecs::systems::ship::ShipBlockers;
-use crate::core::ecs::systems::skill::skill_learning::{SkillTrainer, TRAIN_SKILL_CAP};
+use crate::core::ecs::systems::skill::skill_learning::{
+    SkillTrainer, TRAINER_SKILL_IDS, TRAIN_SKILL_CAP,
+};
 use crate::core::ecs::systems::skill::{SkillId, SkillSet};
 use crate::core::ecs::systems::stable::StablemasterComponent;
 use crate::core::ecs::systems::vendor::{
@@ -2355,18 +2357,11 @@ fn spawn_npc(
         world.entity_mut(npc).insert(StablemasterComponent);
     } else if is_human && is_trainer {
         world.entity_mut(npc).insert(SkillTrainer {
-            available_skills: vec![
-                SkillId::Blacksmithy,
-                SkillId::Carpentry,
-                SkillId::Tailoring,
-                SkillId::Alchemy,
-                SkillId::Inscription,
-                SkillId::Tinkering,
-                SkillId::BowcraftFletching,
-                SkillId::Cooking,
-                SkillId::Masonry,
-                SkillId::Glassblowing,
-            ],
+            available_skills: TRAINER_SKILL_IDS
+                .iter()
+                .copied()
+                .map(SkillId::from)
+                .collect(),
             max_skill_level: TRAIN_SKILL_CAP,
             ..SkillTrainer::default()
         });

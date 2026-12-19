@@ -21,7 +21,9 @@ use crate::core::ecs::components::{Mobile, Tag, Transform};
 use crate::core::ecs::systems::guards::GuardEntity;
 use crate::core::ecs::systems::healer::HealerComponent;
 use crate::core::ecs::systems::skill::SkillId;
-use crate::core::ecs::systems::skill::skill_learning::{SkillTrainer, TRAIN_SKILL_CAP};
+use crate::core::ecs::systems::skill::skill_learning::{
+    SkillTrainer, TRAINER_SKILL_IDS, TRAIN_SKILL_CAP,
+};
 use crate::core::ecs::systems::stable::StablemasterComponent;
 use crate::core::ecs::systems::vendor::{
     VendorPreset, ensure_vendor_shop_containers, insert_vendor_inventory,
@@ -267,18 +269,11 @@ pub fn spawn_functional_npc(
         }
         FunctionalNpcRole::Trainer => {
             entity_mut.insert(SkillTrainer {
-                available_skills: vec![
-                    SkillId::Blacksmithy,
-                    SkillId::Carpentry,
-                    SkillId::Tailoring,
-                    SkillId::Alchemy,
-                    SkillId::Inscription,
-                    SkillId::Tinkering,
-                    SkillId::BowcraftFletching,
-                    SkillId::Cooking,
-                    SkillId::Masonry,
-                    SkillId::Glassblowing,
-                ],
+                available_skills: TRAINER_SKILL_IDS
+                    .iter()
+                    .copied()
+                    .map(SkillId::from)
+                    .collect(),
                 max_skill_level: TRAIN_SKILL_CAP,
                 ..SkillTrainer::default()
             });
