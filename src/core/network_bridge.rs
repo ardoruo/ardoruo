@@ -6797,6 +6797,23 @@ fn handle_player_gump_response_in_world(
         }
         return;
     }
+    if gump_id == crate::core::item_network::inscription::INSCRIPTION_GUMP_ID {
+        if let Some(player_entity) =
+            resolve_in_world_player(world, session_id, effective_player_serial)
+            && let Err(err) =
+                crate::core::item_network::inscription::handle_inscription_gump_response(
+                    world,
+                    player_entity,
+                    button_id,
+                )
+        {
+            debug!(
+                "📜 抄寫回應未執行製作：{} serial=0x{:08X} error={:?}",
+                session_id, serial, err
+            );
+        }
+        return;
+    }
     // 月門選單 Gump 回應閉環：由 world_objects 處理跨圖傳送，取消後續 PendingInteractions 流程
     if gump_id == MOONGATE_GUMP_ID {
         debug!(

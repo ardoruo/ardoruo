@@ -62,6 +62,8 @@ pub struct EcsCraftActorContext<'w> {
     world: &'w mut World,
     crafter: Entity,
     item_id_resolver: ItemIdResolver,
+    /// 本次製作中 `grant_item` 實際 spawn 出的 entity（供抄寫等需要後處理成品的技能取用）
+    granted: Vec<Entity>,
 }
 
 impl<'w> EcsCraftActorContext<'w> {
@@ -71,7 +73,13 @@ impl<'w> EcsCraftActorContext<'w> {
             world,
             crafter,
             item_id_resolver: default_crafting_item_id,
+            granted: Vec::new(),
         }
+    }
+
+    /// 最近一次 `grant_item` 產出的 entity（尚未產出則為 `None`）
+    pub fn last_granted(&self) -> Option<Entity> {
+        self.granted.last().copied()
     }
 
     /// 指定自訂物品鍵至 UO `item_id` 的解析器（保留擴充點）
@@ -227,6 +235,7 @@ impl CraftActorContext for EcsCraftActorContext<'_> {
             .id();
         // 配方效果/冷卻尚未接至 ConsumableStats，需規格確認
         crate::core::item_network::sync_item_entity_defaults(self.world, new_entity, None);
+        self.granted.push(new_entity);
 
         if let Some(bp) = self
             .world

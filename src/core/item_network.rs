@@ -27,6 +27,12 @@ use crate::core::ecs::events::{
     DetailedItemPickedUpEvent, EntityDiedEvent, ItemPickedUpEvent, ItemUsedEvent,
 };
 use crate::core::ecs::systems::alchemy::{begin_alchemy, is_alchemy_tool_item_id};
+#[path = "ecs/systems/inscription.rs"]
+pub mod inscription;
+use self::inscription::{
+    ITEM_ID_RUNEBOOK, begin_inscription, is_inscription_tool_item_id,
+    necro_scroll_item_id_to_spell_id,
+};
 use crate::core::ecs::systems::blacksmithy::{begin_blacksmithy, is_smith_tool_item_id};
 use crate::core::ecs::systems::carpentry::{begin_carpentry, is_carpentry_tool_item_id};
 use crate::core::ecs::systems::combat::CombatStats;
@@ -7345,6 +7351,15 @@ pub fn handle_use_item(
         return;
     }
 
+    if is_inscription_tool_item_id(item_id as u16)
+        || world
+            .get::<Tag>(item_entity)
+            .is_some_and(|tag| tag.0 == "scribes_pen")
+    {
+        let _ = begin_inscription(world, player, item_entity);
+        return;
+    }
+
     if let Some(mut events) = world.get_resource_mut::<Messages<ItemUsedEvent>>() {
         events.write(ItemUsedEvent {
             entity: player,
@@ -9329,12 +9344,14 @@ fn try_scribe_scroll_into_spellbook(
     if book_entity == carried.item {
         return false;
     }
-    let Some(book_type) = world
-        .get::<Item>(book_entity)
-        .and_then(|book_item| SpellbookType::from_item_id(book_item.item_id))
-    else {
+    let Some(book_item_id) = world.get::<Item>(book_entity).map(|b| b.item_id) else {
         return false;
     };
+    let book_type = SpellbookType::from_item_id(book_item_id);
+    let is_runebook = book_item_id == ITEM_ID_RUNEBOOK;
+    if book_type.is_none() && !is_runebook {
+        return false;
+    }
     let owned = world
         .get::<PlayerEquipment>(player)
         .is_some_and(|eq| eq.layers.iter().any(|&(_, entity)| entity == book_entity))
@@ -9342,28 +9359,55 @@ fn try_scribe_scroll_into_spellbook(
     if !owned {
         return false;
     }
-    // 目前僅 Magery 卷軸具備 `item_id → spell_id` 對照表，其餘法書暫交回一般流程。
-    if book_type != SpellbookType::Magery {
-        return false;
-    }
-    let Some(spell_id) =
-        crate::core::ecs::systems::spell_engine::scroll_item_id_to_spell_id(item.item_id)
-    else {
+
+    let spell_id = match book_type {
+        Some(SpellbookType::Magery) => {
+            crate::core::ecs::systems::spell_engine::scroll_item_id_to_spell_id(item.item_id)
+        }
+        Some(SpellbookType::Necromancy) => necro_scroll_item_id_to_spell_id(item.item_id),
+        None if is_runebook => {
+            // 符文書依 ServUO：Recall 卷軸（0x1F4C, spell_id=32）與 Gate Travel 卷軸（0x1F60, spell_id=52）皆可充能／寫入
+            match item.item_id {
+                0x1F4C => Some(32),
+                0x1F60 => Some(52),
+                _ => None,
+            }
+        }
+        _ => None,
+    };
+    let Some(spell_id) = spell_id else {
         return false;
     };
-    let Some(already_known) = world
-        .get::<SpellbookComponent>(book_entity)
-        .map(|book| book.has_spell(spell_id))
-    else {
-        return false;
-    };
-    if already_known {
-        send_sys_message(world, session_id, "該法術已存在於該法術書中。");
-        bounce_carried(world, session_id, player, carried, reject::OTHER);
-        return true;
-    }
-    if let Some(mut book) = world.get_mut::<SpellbookComponent>(book_entity) {
-        book.unlock_spell(spell_id);
+
+    if is_runebook && world.get::<SpellbookComponent>(book_entity).is_none() {
+        let (cur, max_c) = world
+            .get::<Item>(book_entity)
+            .map(|b| (b.durability, b.max_durability.max(10)))
+            .unwrap_or((0, 10));
+        if cur >= max_c {
+            send_sys_message(world, session_id, "該符文書充能已滿。");
+            bounce_carried(world, session_id, player, carried, reject::OTHER);
+            return true;
+        }
+        if let Some(mut b) = world.get_mut::<Item>(book_entity) {
+            b.max_durability = max_c;
+            b.durability = cur.saturating_add(1).min(max_c);
+        }
+    } else {
+        let Some(already_known) = world
+            .get::<SpellbookComponent>(book_entity)
+            .map(|book| book.has_spell(spell_id))
+        else {
+            return false;
+        };
+        if already_known {
+            send_sys_message(world, session_id, "該法術已存在於該法術書中。");
+            bounce_carried(world, session_id, player, carried, reject::OTHER);
+            return true;
+        }
+        if let Some(mut book) = world.get_mut::<SpellbookComponent>(book_entity) {
+            book.unlock_spell(spell_id);
+        }
     }
     if item.amount > 1 {
         if let Some(mut stack) = world.get_mut::<Item>(carried.item) {
@@ -9386,7 +9430,17 @@ fn try_scribe_scroll_into_spellbook(
     }
 
     crate::core::sound::send_player_action_sound(world, session_id, player, 0x0249, false);
-    send_spellbook_content_update(world, session_id, book_entity, book_type, Some(spell_id));
+    if let Some(bt) = book_type {
+        send_spellbook_content_update(world, session_id, book_entity, bt, Some(spell_id));
+    } else if is_runebook {
+        send_spellbook_content_update(
+            world,
+            session_id,
+            book_entity,
+            SpellbookType::Magery,
+            Some(spell_id),
+        );
+    }
     sync_player_items_snapshot(world, player);
     crate::core::network_bridge::persist_player_entity_non_blocking(world, player);
     true
@@ -10805,6 +10859,87 @@ mod tests {
             updated_mask.map(|mask| mask & 1),
             Some(1),
             "抄錄後應重新下發含 Clumsy 位元的內容遮罩"
+        );
+    }
+
+    #[test]
+    fn dropping_recall_and_gate_scroll_on_runebook_charges_it() {
+        let (mut world, sender) = setup();
+        let player_serial = 0x0000_00BC;
+        let (sid, mut out_rx) = join(&mut world, &sender, player_serial, 100, 100);
+        let player = player_entity_of(&world, player_serial);
+        let bp_entity = world
+            .get::<PlayerEquipment>(player)
+            .and_then(|eq| eq.backpack_entity)
+            .expect("玩家應有背包");
+
+        let book_entity = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_RUNEBOOK,
+                    amount: 1,
+                    durability: 0,
+                    max_durability: 10,
+                    ..Item::default()
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let book_serial = world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity(book_entity);
+        if let Some(mut container) = world.get_mut::<Container>(bp_entity) {
+            container.items.push(book_entity);
+        }
+
+        let spawn_scroll = |world: &mut World, item_id: u16| {
+            let ent = world
+                .spawn((
+                    Item {
+                        item_id,
+                        amount: 1,
+                        weight: 0,
+                        movable: true,
+                        ..Item::default()
+                    },
+                    ItemLocation::Backpack { owner: player },
+                ))
+                .id();
+            if let Some(mut inv) = world.get_mut::<Inventory>(player) {
+                inv.add_item(ent, 0);
+            }
+            if let Some(mut container) = world.get_mut::<Container>(bp_entity) {
+                container.items.push(ent);
+            }
+            world
+                .resource_mut::<EntityMappingManager>()
+                .register_entity(ent)
+        };
+
+        let recall_serial = spawn_scroll(&mut world, 0x1F4C);
+        let gate_serial = spawn_scroll(&mut world, 0x1F60);
+        let _ = drain_packets(&mut out_rx);
+
+        for scroll_serial in [recall_serial, gate_serial] {
+            handle_lift_item(&mut world, sid, player_serial, scroll_serial, 1);
+            handle_drop_item(
+                &mut world,
+                sid,
+                player_serial,
+                scroll_serial,
+                0,
+                0,
+                0,
+                book_serial,
+            );
+        }
+
+        let book = world.get::<Item>(book_entity).expect("符文書應存在");
+        assert_eq!(book.durability, 2, "Recall 與 Gate Travel 卷軸都應各充能 1");
+        assert_eq!(book.max_durability, 10);
+        assert!(
+            world.get::<SpellbookComponent>(book_entity).is_none(),
+            "充能路徑不應把符文書變成法術書"
         );
     }
 
