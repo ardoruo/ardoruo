@@ -104,7 +104,8 @@ fn is_valid_land_coord(map_id, x, y) {
     let cy = to_id(y);
 
     // 經典 UO 主大陸陸地邊界防禦（排除界外與深海邊緣）；y 上界對齊地圖合法上界 4095
-    if cx < 512 || cx > 5120 || cy < 512 || cy > 4095 {
+    // x/y 皆對齊 Felucca 子範圍合法上界 5119/4095
+    if cx < 512 || cx > 5119 || cy < 512 || cy > 4095 {
         return false;
     }
 

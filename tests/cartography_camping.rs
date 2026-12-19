@@ -324,3 +324,22 @@ fn cartography_camping_missing_args_and_invalid_targets_do_not_panic() {
         Some(false)
     );
 }
+
+#[test]
+fn cartography_is_valid_land_coord_rejects_x_5120_boundary() {
+    let (_guard, _world, engine, ast) = setup_cartography_camping_world();
+    let mut scope = Scope::new();
+
+    let out_of_bounds: bool = engine
+        .call_fn(
+            &mut scope,
+            &ast,
+            "is_valid_land_coord",
+            (0_i64, 5120_i64, 1696_i64),
+        )
+        .expect("is_valid_land_coord 應安全執行");
+    assert!(
+        !out_of_bounds,
+        "x=5120 超出合法陸地上界 5119，應回傳 false"
+    );
+}
