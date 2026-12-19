@@ -1198,17 +1198,153 @@ fn water_tile_guard_accepts_felucca_upper_bound_and_rejects_out_of_bounds() {
 
 #[test]
 fn scripts_contain_no_stale_6144_coordinate_guard() {
-    // 盤點回歸：腳本層守衛一律使用 7167/4095，不得再出現 6144
-    let scripts = [
-        ("gathering/mining.rhai", include_str!("../scripts/skills/gathering/mining.rhai")),
-        ("gathering/lumberjacking.rhai", include_str!("../scripts/skills/gathering/lumberjacking.rhai")),
-        ("gathering/fishing.rhai", include_str!("../scripts/skills/gathering/fishing.rhai")),
-        ("crafting/alchemy_cooking.rhai", include_str!("../scripts/skills/crafting/alchemy_cooking.rhai")),
-        ("active/cartography_camping.rhai", include_str!("../scripts/skills/active/cartography_camping.rhai")),
-    ];
-    for (name, src) in scripts {
-        assert!(!src.contains("6144"), "{name} 仍含過期上界 6144");
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    // 遞迴收集 scripts/ 下所有 .rhai 檔案
+    fn collect_rhai_files(dir: &Path, out: &mut Vec<PathBuf>) {
+        let entries = fs::read_dir(dir)
+            .unwrap_or_else(|err| panic!("無法掃描腳本目錄 {}: {err}", dir.display()));
+        for entry in entries {
+            let entry = entry
+                .unwrap_or_else(|err| panic!("無法讀取目錄項目 {}: {err}", dir.display()));
+            let path = entry.path();
+            let file_type = entry
+                .file_type()
+                .unwrap_or_else(|err| panic!("無法取得檔案類型 {}: {err}", path.display()));
+            if file_type.is_dir() {
+                collect_rhai_files(&path, out);
+            } else if file_type.is_file()
+                && path.extension().and_then(|ext| ext.to_str()) == Some("rhai")
+            {
+                out.push(path);
+            }
+        }
     }
-    assert!(scripts[0].1.contains("tx > 7167 || ty > 4095"));
-    assert!(scripts[3].1.contains("tx > 7167 || ty > 4095"));
+
+    // 剝除 // 行內註解、/* ... */ 區塊註解與 # 開頭行，同時保留換行以維持原始行號
+    fn strip_rhai_comments(src: &str) -> String {
+        let mut out = String::with_capacity(src.len());
+        let mut chars = src.chars().peekable();
+        let mut in_block_comment = false;
+
+        while let Some(c) = chars.next() {
+            if in_block_comment {
+                if c == '*' && chars.peek() == Some(&'/') {
+                    chars.next();
+                    in_block_comment = false;
+                } else if c == '\n' {
+                    out.push('\n');
+                }
+                continue;
+            }
+
+            if c == '/' {
+                match chars.peek() {
+                    Some(&'/') => {
+                        chars.next();
+                        while let Some(&next) = chars.peek() {
+                            if next == '\n' {
+                                break;
+                            }
+                            chars.next();
+                        }
+                        continue;
+                    }
+                    Some(&'*') => {
+                        chars.next();
+                        in_block_comment = true;
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
+
+            out.push(c);
+        }
+
+        out.split('\n')
+            .map(|line| {
+                let trimmed = line.trim_start();
+                if trimmed.starts_with('#') && !trimmed.starts_with("#{") {
+                    ""
+                } else {
+                    line
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    // 判斷字串是否包含前後皆非數字字元的獨立數字子串
+    fn contains_standalone_number(haystack: &str, needle: &str) -> bool {
+        let bytes = haystack.as_bytes();
+        let needle_len = needle.len();
+        let mut search_from = 0;
+
+        while let Some(rel_idx) = haystack[search_from..].find(needle) {
+            let start = search_from + rel_idx;
+            let end = start + needle_len;
+            let prev_is_digit = start > 0 && bytes[start - 1].is_ascii_digit();
+            let next_is_digit = end < bytes.len() && bytes[end].is_ascii_digit();
+            if !prev_is_digit && !next_is_digit {
+                return true;
+            }
+            search_from = start + 1;
+        }
+
+        false
+    }
+
+    // 盤點回歸：執行期掃描 scripts/ 全目錄，腳本層守衛一律使用 7167/4095，不得再出現獨立數字 6144
+    let scripts_dir = Path::new("scripts");
+    if !scripts_dir.is_dir() {
+        panic!("找不到腳本目錄: {}", scripts_dir.display());
+    }
+
+    let mut rhai_files = Vec::new();
+    collect_rhai_files(scripts_dir, &mut rhai_files);
+    rhai_files.sort();
+    assert!(
+        !rhai_files.is_empty(),
+        "目錄 {} 下未找到任何 .rhai 檔案",
+        scripts_dir.display()
+    );
+
+    let mut guard_file_count = 0usize;
+
+    for path in &rhai_files {
+        let src = fs::read_to_string(path)
+            .unwrap_or_else(|err| panic!("無法讀取腳本檔案 {}: {err}", path.display()));
+        let stripped = strip_rhai_comments(&src);
+
+        for (line_idx, line) in stripped.lines().enumerate() {
+            assert!(
+                !contains_standalone_number(line, "6144"),
+                "{} 第 {} 行仍含過期座標上界 6144: {}",
+                path.display(),
+                line_idx + 1,
+                line.trim()
+            );
+        }
+
+        let has_7167 = contains_standalone_number(&stripped, "7167");
+        let has_4095 = contains_standalone_number(&stripped, "4095");
+        if has_7167 || has_4095 {
+            guard_file_count += 1;
+            assert!(
+                has_7167 && has_4095,
+                "{} 為座標守衛檔，但未同時包含 7167 與 4095（has_7167={}, has_4095={}）",
+                path.display(),
+                has_7167,
+                has_4095
+            );
+        }
+    }
+
+    assert!(
+        guard_file_count >= 1,
+        "scripts/ 下應至少存在 1 個包含 7167/4095 的座標守衛檔（共掃描 {} 支 .rhai 檔）",
+        rhai_files.len()
+    );
 }
