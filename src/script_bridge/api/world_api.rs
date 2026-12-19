@@ -55,7 +55,7 @@ pub mod world_module {
         server_monotonic_uptime_ms,
     };
     use rhai::plugin::*;
-    use rhai::{Array, Dynamic, FuncRegistration, Module, NativeCallContext};
+    use rhai::{Array, Dynamic, FuncRegistration, Map, Module, NativeCallContext};
     use std::any::TypeId;
     use std::mem;
     use std::sync::Arc;
@@ -118,6 +118,22 @@ pub mod world_module {
 
     fn map_u8(v: i64) -> Option<u8> {
         u8::try_from(v).ok()
+    }
+
+    /// 唯讀查詢地圖邊界尺寸與名稱；非法地圖編號回傳空 Map
+    pub fn map_dimensions(map_id: i64) -> Map {
+        let Some(facet) =
+            map_u8(map_id).and_then(|m| crate::core::region::MapFacet::try_from(m).ok())
+        else {
+            warn!("World::map_dimensions 無效地圖編號: {}", map_id);
+            return Map::new();
+        };
+        let (width, height) = facet.dimensions();
+        let mut map = Map::new();
+        map.insert("width".into(), (width as i64).into());
+        map.insert("height".into(), (height as i64).into());
+        map.insert("name".into(), facet.to_string().into());
+        map
     }
 
     /// 唯讀視線檢查；參數越界或資產未就緒時回傳 false
@@ -1064,5 +1080,48 @@ mod tests {
         assert!(respawned.ok);
         assert!(respawned.respawned);
         assert_eq!(respawned.remaining, 3);
+    }
+
+    #[test]
+    fn rhai_map_dimensions_matches_all_facets() {
+        use crate::core::region::MapFacet;
+
+        let mut engine = Engine::new();
+        WorldAPI::new().register(&mut engine);
+
+        for facet in MapFacet::ALL {
+            let map_id = facet.as_u8() as i64;
+            let expr = format!("World::map_dimensions({map_id})");
+            let result: rhai::Map = engine
+                .eval(&expr)
+                .expect("Rhai map_dimensions 呼叫失敗");
+            let (expected_w, expected_h) = facet.dimensions();
+            assert_eq!(
+                result.get("width").and_then(|v| v.as_int().ok()),
+                Some(expected_w as i64)
+            );
+            assert_eq!(
+                result.get("height").and_then(|v| v.as_int().ok()),
+                Some(expected_h as i64)
+            );
+            assert_eq!(
+                result.get("name").and_then(|v| v.clone().into_string().ok()),
+                Some(facet.to_string())
+            );
+        }
+    }
+
+    #[test]
+    fn rhai_map_dimensions_invalid_id_does_not_panic() {
+        let mut engine = Engine::new();
+        WorldAPI::new().register(&mut engine);
+
+        for invalid_id in [-1_i64, 6, 255] {
+            let expr = format!("World::map_dimensions({invalid_id})");
+            let result: rhai::Map = engine
+                .eval(&expr)
+                .expect("Rhai map_dimensions 非法參數不應失敗或 panic");
+            assert!(result.is_empty());
+        }
     }
 }
