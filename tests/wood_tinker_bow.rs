@@ -557,3 +557,845 @@ fn test_tinker_chest_trap_craft_and_installation() {
         "invalid_crafter"
     );
 }
+
+mod bowcraft_engine_tests {
+    use std::collections::HashMap;
+
+    use ardor_uo::core::crafting::{
+        CraftActorContext, CraftEngine, CraftError, CraftGumpState, CraftOutcome, CraftQuality,
+        CraftRoll, CraftedItemOutput,
+    };
+
+    struct MockBowcraftActor {
+        skills: HashMap<String, f32>,
+        items: HashMap<String, u32>,
+        granted: Vec<CraftedItemOutput>,
+        has_tool: bool,
+        crafter: Option<String>,
+    }
+
+    impl MockBowcraftActor {
+        fn new(bowcraft_skill: f32, crafter_name: &str) -> Self {
+            let mut skills = HashMap::new();
+            skills.insert("Bowcraft/Fletching".to_string(), bowcraft_skill);
+            Self {
+                skills,
+                items: HashMap::new(),
+                granted: Vec::new(),
+                has_tool: true,
+                crafter: Some(crafter_name.to_string()),
+            }
+        }
+
+        fn with_item(mut self, key: &str, amount: u32) -> Self {
+            *self.items.entry(key.to_string()).or_insert(0) += amount;
+            self
+        }
+    }
+
+    impl CraftActorContext for MockBowcraftActor {
+        fn skill_value(&self, skill_name: &str) -> f32 {
+            *self.skills.get(skill_name).unwrap_or(&0.0)
+        }
+
+        fn item_count(&self, item_key: &str) -> u32 {
+            *self.items.get(item_key).unwrap_or(&0)
+        }
+
+        fn consume_item(&mut self, item_key: &str, amount: u32) -> Result<(), CraftError> {
+            let entry = self
+                .items
+                .get_mut(item_key)
+                .ok_or_else(|| CraftError::InventoryFailure(item_key.to_string()))?;
+            if *entry < amount {
+                return Err(CraftError::InventoryFailure(item_key.to_string()));
+            }
+            *entry -= amount;
+            Ok(())
+        }
+
+        fn grant_item(&mut self, item: CraftedItemOutput) -> Result<(), CraftError> {
+            self.granted.push(item);
+            Ok(())
+        }
+
+        fn has_tool(&self, _tool_tag: &str) -> bool {
+            self.has_tool
+        }
+
+        fn crafter_name(&self) -> Option<&str> {
+            self.crafter.as_deref()
+        }
+    }
+
+    fn load_bowcraft_engine() -> CraftEngine {
+        let mut engine = CraftEngine::new();
+        engine
+            .register_from_toml(include_str!("../data/crafting/bowcraft.toml"))
+            .expect("bowcraft.toml 應成功註冊至 CraftEngine");
+        engine
+    }
+
+    #[allow(dead_code)]
+    struct BowcraftMaterialSpec {
+        key: String,
+        resource_item: String,
+        hue: u16,
+        min_skill: f32,
+        success_mod: f32,
+        exceptional_mod: f32,
+        durability_bonus: u32,
+        damage_bonus: i32,
+        armor_bonus: i32,
+    }
+
+    struct BowcraftIngredientSpec {
+        key: String,
+        amount: u32,
+        use_selected_material: bool,
+    }
+
+    struct BowcraftRecipeSpec {
+        min_skill: f32,
+        max_skill: f32,
+        base_durability: u32,
+        base_damage: i32,
+        base_armor: i32,
+        ingredients: Vec<BowcraftIngredientSpec>,
+    }
+
+    impl BowcraftRecipeSpec {
+        fn selected_material_amount(&self) -> u32 {
+            self.ingredients
+                .iter()
+                .filter(|ing| ing.use_selected_material)
+                .map(|ing| ing.amount)
+                .sum()
+        }
+
+        fn ingredient_amount(&self, key: &str) -> u32 {
+            self.ingredients
+                .iter()
+                .find(|ing| ing.key == key)
+                .unwrap_or_else(|| panic!("配方缺少原料: {key}"))
+                .amount
+        }
+    }
+
+    struct BowcraftExceptionalSpec {
+        durability_multiplier: f32,
+        damage_bonus: i32,
+        armor_bonus: i32,
+        maker_mark_prefix: String,
+    }
+
+    struct BowcraftTomlSpec {
+        materials: Vec<BowcraftMaterialSpec>,
+        exceptional_bonus: BowcraftExceptionalSpec,
+        recipes: HashMap<String, BowcraftRecipeSpec>,
+    }
+
+    impl BowcraftTomlSpec {
+        fn load() -> Self {
+            Self::from_toml_str(include_str!("../data/crafting/bowcraft.toml"))
+        }
+
+        fn from_toml_str(toml_str: &str) -> Self {
+            fn parse_num(v: &toml::Value, field: &str) -> f32 {
+                v.as_integer()
+                    .map(|n| n as f32)
+                    .or_else(|| v.as_float().map(|f| f as f32))
+                    .unwrap_or_else(|| panic!("{field} 應為數值"))
+            }
+
+            let root: toml::Value =
+                toml::from_str(toml_str).expect("bowcraft.toml 應為合法 TOML");
+            let tbl = root.as_table().expect("bowcraft.toml 根節點應為 table");
+
+            let exc_tbl = tbl
+                .get("exceptional_bonus")
+                .and_then(|v| v.as_table())
+                .expect("exceptional_bonus 應為 table");
+            let exceptional_bonus = BowcraftExceptionalSpec {
+                durability_multiplier: exc_tbl
+                    .get("durability_multiplier")
+                    .and_then(|v| v.as_float())
+                    .expect("exceptional_bonus.durability_multiplier 應為浮點數")
+                    as f32,
+                damage_bonus: exc_tbl
+                    .get("damage_bonus")
+                    .and_then(|v| v.as_integer())
+                    .expect("exceptional_bonus.damage_bonus 應為整數")
+                    as i32,
+                armor_bonus: exc_tbl
+                    .get("armor_bonus")
+                    .and_then(|v| v.as_integer())
+                    .expect("exceptional_bonus.armor_bonus 應為整數")
+                    as i32,
+                maker_mark_prefix: exc_tbl
+                    .get("maker_mark_prefix")
+                    .and_then(|v| v.as_str())
+                    .expect("exceptional_bonus.maker_mark_prefix 應為字串")
+                    .to_string(),
+            };
+
+            let materials = tbl
+                .get("materials")
+                .and_then(|v| v.as_array())
+                .expect("materials 應為陣列")
+                .iter()
+                .map(|m| {
+                    let m = m.as_table().expect("material 項應為 table");
+                    BowcraftMaterialSpec {
+                        key: m
+                            .get("key")
+                            .and_then(|v| v.as_str())
+                            .expect("material.key")
+                            .to_string(),
+                        resource_item: m
+                            .get("resource_item")
+                            .and_then(|v| v.as_str())
+                            .expect("material.resource_item")
+                            .to_string(),
+                        hue: m
+                            .get("hue")
+                            .and_then(|v| v.as_integer())
+                            .expect("material.hue") as u16,
+                        min_skill: parse_num(
+                            m.get("min_skill").expect("material.min_skill"),
+                            "material.min_skill",
+                        ),
+                        success_mod: parse_num(
+                            m.get("success_mod").expect("material.success_mod"),
+                            "material.success_mod",
+                        ),
+                        exceptional_mod: parse_num(
+                            m.get("exceptional_mod").expect("material.exceptional_mod"),
+                            "material.exceptional_mod",
+                        ),
+                        durability_bonus: m
+                            .get("durability_bonus")
+                            .and_then(|v| v.as_integer())
+                            .expect("material.durability_bonus")
+                            as u32,
+                        damage_bonus: m
+                            .get("damage_bonus")
+                            .and_then(|v| v.as_integer())
+                            .expect("material.damage_bonus")
+                            as i32,
+                        armor_bonus: m
+                            .get("armor_bonus")
+                            .and_then(|v| v.as_integer())
+                            .expect("material.armor_bonus")
+                            as i32,
+                    }
+                })
+                .collect();
+
+            let mut recipes = HashMap::new();
+            for cat in tbl
+                .get("categories")
+                .and_then(|v| v.as_array())
+                .expect("categories 應為陣列")
+            {
+                for r in cat
+                    .get("recipes")
+                    .and_then(|v| v.as_array())
+                    .expect("recipes 應為陣列")
+                {
+                    let r = r.as_table().expect("recipe 項應為 table");
+                    let id = r
+                        .get("id")
+                        .and_then(|v| v.as_str())
+                        .expect("recipe.id")
+                        .to_string();
+                    let min_skill = parse_num(
+                        r.get("min_skill").expect("recipe.min_skill"),
+                        "recipe.min_skill",
+                    );
+                    let max_skill = parse_num(
+                        r.get("max_skill").expect("recipe.max_skill"),
+                        "recipe.max_skill",
+                    );
+                    let base_durability = r
+                        .get("base_durability")
+                        .and_then(|v| v.as_integer())
+                        .expect("recipe.base_durability")
+                        as u32;
+                    let base_damage = r
+                        .get("base_damage")
+                        .and_then(|v| v.as_integer())
+                        .expect("recipe.base_damage")
+                        as i32;
+                    let base_armor = r
+                        .get("base_armor")
+                        .and_then(|v| v.as_integer())
+                        .expect("recipe.base_armor")
+                        as i32;
+                    let ingredients = r
+                        .get("ingredients")
+                        .and_then(|v| v.as_array())
+                        .expect("recipe.ingredients")
+                        .iter()
+                        .map(|ing| {
+                            let ing = ing.as_table().expect("ingredient 項應為 table");
+                            BowcraftIngredientSpec {
+                                key: ing
+                                    .get("key")
+                                    .and_then(|v| v.as_str())
+                                    .expect("ingredient.key")
+                                    .to_string(),
+                                amount: ing
+                                    .get("amount")
+                                    .and_then(|v| v.as_integer())
+                                    .expect("ingredient.amount")
+                                    as u32,
+                                use_selected_material: ing
+                                    .get("use_selected_material")
+                                    .and_then(|v| v.as_bool())
+                                    .expect("ingredient.use_selected_material"),
+                            }
+                        })
+                        .collect();
+                    recipes.insert(
+                        id,
+                        BowcraftRecipeSpec {
+                            min_skill,
+                            max_skill,
+                            base_durability,
+                            base_damage,
+                            base_armor,
+                            ingredients,
+                        },
+                    );
+                }
+            }
+
+            Self {
+                materials,
+                exceptional_bonus,
+                recipes,
+            }
+        }
+
+        fn material(&self, key: &str) -> (usize, &BowcraftMaterialSpec) {
+            self.materials
+                .iter()
+                .enumerate()
+                .find(|(_, m)| m.key == key)
+                .unwrap_or_else(|| panic!("bowcraft.toml 找不到木種: {key}"))
+        }
+
+        fn recipe(&self, id: &str) -> &BowcraftRecipeSpec {
+            self.recipes
+                .get(id)
+                .unwrap_or_else(|| panic!("bowcraft.toml 找不到配方: {id}"))
+        }
+    }
+
+    #[test]
+    fn test_bowcraft_wood_material_skill_gate_blocks_below_min_skill() {
+        let engine = load_bowcraft_engine();
+        let spec = BowcraftTomlSpec::load();
+        let (oak_idx, oak) = spec.material("oak");
+        let bow = spec.recipe("bow");
+
+        // 1. Bowcraft 60.0 配 oak (min_skill = 65) 製長弓 (min_skill = 30) → InsufficientSkill { required: 65.0, .. }
+        let mut state_oak = CraftGumpState::new("bowcraft");
+        state_oak.selected_material = oak_idx;
+        let mut actor_low = MockBowcraftActor::new(60.0, "ApprenticeFletcher")
+            .with_item(&oak.resource_item, 20);
+        let err = engine
+            .craft_by_recipe_id(&mut state_oak, &mut actor_low, "bow", CraftRoll::new(0.0, 0.999))
+            .expect_err("技能低於木種 min_skill 時應回傳 InsufficientSkill");
+        assert!(matches!(
+            err,
+            CraftError::InsufficientSkill {
+                required,
+                actual
+            } if (required - oak.min_skill).abs() < f32::EPSILON && (actual - 60.0).abs() < f32::EPSILON
+        ));
+        assert_eq!(actor_low.item_count(&oak.resource_item), 20, "技能不足不得扣減木板");
+
+        // 2. Bowcraft 65.0 配 oak (min_skill = 65) 製長弓 → 可製作且消耗 7 oak_board
+        let mut actor_ok = MockBowcraftActor::new(oak.min_skill, "JourneymanFletcher")
+            .with_item(&oak.resource_item, 20);
+        let outcome = engine
+            .craft_by_recipe_id(&mut state_oak, &mut actor_ok, "bow", CraftRoll::new(0.0, 0.999))
+            .expect("技能達標時應可製作 oak 長弓");
+        assert!(matches!(outcome, CraftOutcome::Success { .. }));
+        assert_eq!(
+            actor_ok.item_count(&oak.resource_item),
+            20 - bow.selected_material_amount()
+        );
+    }
+
+    #[test]
+    fn test_bowcraft_oak_bonuses_and_exceptional_output() {
+        let engine = load_bowcraft_engine();
+        let spec = BowcraftTomlSpec::load();
+        let (oak_idx, oak) = spec.material("oak");
+        let bow = spec.recipe("bow");
+        let exc = &spec.exceptional_bonus;
+
+        let expected_normal_dur = bow.base_durability + oak.durability_bonus;
+        let expected_normal_dmg = bow.base_damage + oak.damage_bonus;
+        let expected_exc_dur =
+            ((expected_normal_dur as f32) * exc.durability_multiplier).round() as u32;
+        let expected_exc_dmg = expected_normal_dmg + exc.damage_bonus;
+
+        let mut state_oak = CraftGumpState::new("bowcraft");
+        state_oak.selected_material = oak_idx;
+        let mut actor_normal = MockBowcraftActor::new(100.0, "MasterFletcher")
+            .with_item(&oak.resource_item, 20);
+        let normal_outcome = engine
+            .craft_by_recipe_id(
+                &mut state_oak,
+                &mut actor_normal,
+                "bow",
+                CraftRoll::new(0.0, 0.999),
+            )
+            .expect("一般 oak 長弓應製作成功");
+        let CraftOutcome::Success { item: normal_bow, .. } = normal_outcome else {
+            panic!("預期一般製作成功");
+        };
+        assert_eq!(normal_bow.quality, CraftQuality::Normal);
+        assert_eq!(normal_bow.durability, Some(expected_normal_dur));
+        assert_eq!(normal_bow.damage_bonus, expected_normal_dmg);
+        assert_eq!(normal_bow.armor_bonus, bow.base_armor + oak.armor_bonus);
+        assert_eq!(normal_bow.hue, oak.hue);
+        assert_eq!(normal_bow.maker_mark, None);
+
+        let mut actor_exc = MockBowcraftActor::new(100.0, "MasterFletcher")
+            .with_item(&oak.resource_item, 20);
+        let exc_outcome = engine
+            .craft_by_recipe_id(
+                &mut state_oak,
+                &mut actor_exc,
+                "bow",
+                CraftRoll::new(0.0, 0.0),
+            )
+            .expect("卓越 oak 長弓應製作成功");
+        let CraftOutcome::Success { item: exc_bow, .. } = exc_outcome else {
+            panic!("預期卓越製作成功");
+        };
+        assert_eq!(exc_bow.quality, CraftQuality::Exceptional);
+        assert_eq!(exc_bow.durability, Some(expected_exc_dur));
+        assert_eq!(exc_bow.damage_bonus, expected_exc_dmg);
+        assert_eq!(
+            exc_bow.armor_bonus,
+            bow.base_armor + oak.armor_bonus + exc.armor_bonus
+        );
+        assert_eq!(exc_bow.hue, oak.hue);
+        let mark = exc_bow
+            .maker_mark
+            .as_deref()
+            .expect("卓越弓類應含 maker_mark");
+        assert!(
+            mark.starts_with(&exc.maker_mark_prefix),
+            "maker_mark 應以 {} 為前綴，實際為: {mark}",
+            exc.maker_mark_prefix
+        );
+    }
+
+    #[test]
+    fn test_bowcraft_all_wood_materials_skill_gate_table_driven() {
+        let engine = load_bowcraft_engine();
+        let spec = BowcraftTomlSpec::load();
+        let bow = spec.recipe("bow");
+        assert!(
+            !spec.materials.is_empty(),
+            "bowcraft.toml 應至少包含一種木種"
+        );
+
+        let board_amount = bow.selected_material_amount();
+        for mat in &spec.materials {
+            let (idx, _) = spec.material(&mat.key);
+            let mut state = CraftGumpState::new("bowcraft");
+            state.selected_material = idx;
+
+            // skill = material.min_skill - 1（regular 除外）→ InsufficientSkill 且不扣材
+            if mat.key != "regular" && mat.min_skill > 0.0 {
+                let low_skill = mat.min_skill - 1.0;
+                let mut actor_low = MockBowcraftActor::new(low_skill, "LowSkillFletcher")
+                    .with_item(&mat.resource_item, 20);
+                let err = engine
+                    .craft_by_recipe_id(
+                        &mut state,
+                        &mut actor_low,
+                        "bow",
+                        CraftRoll::new(0.0, 0.999),
+                    )
+                    .expect_err(&format!(
+                        "木種 {} (min_skill={}) 在 skill={} 時應回傳 InsufficientSkill",
+                        mat.key, mat.min_skill, low_skill
+                    ));
+                let expected_req = mat.min_skill.max(bow.min_skill);
+                assert!(
+                    matches!(
+                        err,
+                        CraftError::InsufficientSkill { required, actual }
+                        if (required - expected_req).abs() < f32::EPSILON
+                            && (actual - low_skill).abs() < f32::EPSILON
+                    ),
+                    "木種 {} 預期 InsufficientSkill(required={expected_req}, actual={low_skill})，實際為 {err:?}",
+                    mat.key
+                );
+                assert_eq!(
+                    actor_low.item_count(&mat.resource_item),
+                    20,
+                    "木種 {} 技能不足時不得扣減 {}",
+                    mat.key,
+                    mat.resource_item
+                );
+            }
+
+            // skill = material.min_skill（regular 因 bow.min_skill == 30 時 success_chance == 0.0，故取 max(bow.min_skill + 1.0) 使 success_chance > 0）
+            // 固定 CraftRoll(0.0, 0.999) → 確定 Success 且扣減木板
+            let min_gate_skill = mat.min_skill.max(bow.min_skill);
+            let mut actor_gate = MockBowcraftActor::new(min_gate_skill, "GateFletcher")
+                .with_item(&mat.resource_item, 20);
+            let gate_res = engine.craft_by_recipe_id(
+                &mut state,
+                &mut actor_gate,
+                "bow",
+                CraftRoll::new(0.0, 0.999),
+            );
+            assert!(
+                !matches!(gate_res, Err(CraftError::InsufficientSkill { .. })),
+                "木種 {} 在 skill={min_gate_skill} 不應被技能門檻擋下，實際為 {gate_res:?}",
+                mat.key
+            );
+
+            // 正向產出：oak..frostwood 以 mat.min_skill 製作（皆 > bow.min_skill）；regular 以 bow.min_skill + 1.0 製作
+            let pass_skill = if mat.min_skill > bow.min_skill {
+                mat.min_skill
+            } else {
+                bow.min_skill + 1.0
+            };
+            assert!(pass_skill <= bow.max_skill || mat.min_skill > bow.max_skill);
+            let mut actor_ok = MockBowcraftActor::new(pass_skill, "ThresholdFletcher")
+                .with_item(&mat.resource_item, 20);
+            let res = engine
+                .craft_by_recipe_id(
+                    &mut state,
+                    &mut actor_ok,
+                    "bow",
+                    CraftRoll::new(0.0, 0.999),
+                )
+                .unwrap_or_else(|e| {
+                    panic!(
+                        "木種 {} 在 skill={pass_skill} 應成功製作長弓，實際錯誤: {e:?}",
+                        mat.key
+                    )
+                });
+            let CraftOutcome::Success { item, .. } = res else {
+                panic!(
+                    "木種 {} 在 skill={pass_skill} 應回傳 CraftOutcome::Success，實際為 {res:?}",
+                    mat.key
+                );
+            };
+            assert!(
+                matches!(item.quality, CraftQuality::Normal | CraftQuality::Exceptional),
+                "木種 {} 產出品質應為 Normal 或 Exceptional，實際為 {:?}",
+                mat.key,
+                item.quality
+            );
+            assert_eq!(
+                actor_ok.item_count(&mat.resource_item),
+                20 - board_amount,
+                "木種 {} 成功製作長弓應扣減 {board_amount} 份 {}",
+                mat.key,
+                mat.resource_item
+            );
+        }
+    }
+
+    #[test]
+    fn test_bowcraft_ammunition_zero_skill_boundary() {
+        let engine = load_bowcraft_engine();
+        let spec = BowcraftTomlSpec::load();
+        for id in ["arrow_shaft", "arrow", "crossbow_bolt"] {
+            assert_eq!(
+                spec.recipe(id).min_skill,
+                0.0,
+                "彈藥配方 {id} min_skill 應為 0"
+            );
+        }
+
+        let mut state = CraftGumpState::new("bowcraft");
+        let shaft_board_amt = spec.recipe("arrow_shaft").ingredient_amount("regular_board");
+        let arrow_shaft_amt = spec.recipe("arrow").ingredient_amount("arrow_shaft");
+        let arrow_feather_amt = spec.recipe("arrow").ingredient_amount("feather");
+        let bolt_shaft_amt = spec.recipe("crossbow_bolt").ingredient_amount("arrow_shaft");
+        let bolt_feather_amt = spec.recipe("crossbow_bolt").ingredient_amount("feather");
+
+        // 1. skill = 0.0 時不被 InsufficientSkill 門檻擋下（進入檢定並回傳 Ok）
+        let mut actor_zero = MockBowcraftActor::new(0.0, "ZeroSkillFletcher")
+            .with_item("regular_board", 2)
+            .with_item("arrow_shaft", 2)
+            .with_item("feather", 2);
+        for id in ["arrow_shaft", "arrow", "crossbow_bolt"] {
+            let res = engine.craft_by_recipe_id(
+                &mut state,
+                &mut actor_zero,
+                id,
+                CraftRoll::new(0.0, 0.999),
+            );
+            assert!(
+                !matches!(res, Err(CraftError::InsufficientSkill { .. })),
+                "skill 0 製作 {id} 不應回傳 InsufficientSkill，實際為 {res:?}"
+            );
+            assert!(
+                res.is_ok(),
+                "skill 0 且材料齊全時製作 {id} 應進入檢定並回傳 Ok，實際為 {res:?}"
+            );
+        }
+
+        // 2. skill = 1.0（min_skill = 0 配方具正成功率）+ 固定 CraftRoll(0.0, 0.999) → 確定 Success 且依配方扣減材質
+        let mut actor_ok = MockBowcraftActor::new(1.0, "NoviceFletcher")
+            .with_item("regular_board", 2)
+            .with_item("arrow_shaft", 2)
+            .with_item("feather", 2);
+
+        let shaft_out = engine
+            .craft_by_recipe_id(
+                &mut state,
+                &mut actor_ok,
+                "arrow_shaft",
+                CraftRoll::new(0.0, 0.999),
+            )
+            .expect("arrow_shaft 應成功製作");
+        assert!(matches!(shaft_out, CraftOutcome::Success { .. }));
+        assert_eq!(
+            actor_ok.item_count("regular_board"),
+            2 - shaft_board_amt,
+            "arrow_shaft 應扣減 regular_board"
+        );
+
+        let arrow_out = engine
+            .craft_by_recipe_id(
+                &mut state,
+                &mut actor_ok,
+                "arrow",
+                CraftRoll::new(0.0, 0.999),
+            )
+            .expect("arrow 應成功製作");
+        assert!(matches!(arrow_out, CraftOutcome::Success { .. }));
+        assert_eq!(actor_ok.item_count("arrow_shaft"), 2 - arrow_shaft_amt);
+        assert_eq!(actor_ok.item_count("feather"), 2 - arrow_feather_amt);
+
+        let bolt_out = engine
+            .craft_by_recipe_id(
+                &mut state,
+                &mut actor_ok,
+                "crossbow_bolt",
+                CraftRoll::new(0.0, 0.999),
+            )
+            .expect("crossbow_bolt 應成功製作");
+        assert!(matches!(bolt_out, CraftOutcome::Success { .. }));
+        assert_eq!(
+            actor_ok.item_count("arrow_shaft"),
+            2 - arrow_shaft_amt - bolt_shaft_amt
+        );
+        assert_eq!(
+            actor_ok.item_count("feather"),
+            2 - arrow_feather_amt - bolt_feather_amt
+        );
+    }
+
+    #[test]
+    fn test_bowcraft_exceptional_not_triggered_control() {
+        let engine = load_bowcraft_engine();
+        let spec = BowcraftTomlSpec::load();
+        let (reg_idx, reg) = spec.material("regular");
+        let bow = spec.recipe("bow");
+        let prefix = &spec.exceptional_bonus.maker_mark_prefix;
+
+        let mut state = CraftGumpState::new("bowcraft");
+        state.selected_material = reg_idx;
+
+        // 低技能（略高於 min_skill 使 success_chance > 0）+ 固定高 exceptional_roll (0.999) → 不得觸發卓越
+        let low_skill = bow.min_skill + 10.0;
+        let mut actor = MockBowcraftActor::new(low_skill, "LowSkillFletcher")
+            .with_item(&reg.resource_item, 20);
+        let outcome = engine
+            .craft_by_recipe_id(&mut state, &mut actor, "bow", CraftRoll::new(0.0, 0.999))
+            .expect("低技能但 roll 通過成功率時應可製成普通長弓");
+        let CraftOutcome::Success { item, .. } = outcome else {
+            panic!("預期製作成功");
+        };
+
+        let expected_dur = bow.base_durability + reg.durability_bonus;
+        let expected_dmg = bow.base_damage + reg.damage_bonus;
+        assert_eq!(item.quality, CraftQuality::Normal);
+        assert_eq!(item.maker_mark, None);
+        assert!(
+            item.maker_mark
+                .as_deref()
+                .is_none_or(|m| !m.starts_with(prefix)),
+            "未觸發卓越時不得有 {prefix} 前綴"
+        );
+        assert_eq!(
+            item.durability,
+            Some(expected_dur),
+            "未觸發卓越時不得套用耐久倍率"
+        );
+        assert_eq!(
+            item.damage_bonus, expected_dmg,
+            "未觸發卓越時不得套用卓越傷害加成"
+        );
+    }
+
+    #[test]
+    fn test_bowcraft_ammunition_dual_resource_regression() {
+        let engine = load_bowcraft_engine();
+        let mut state = CraftGumpState::new("bowcraft");
+
+        // 缺少羽毛時製作弓箭應回傳 InsufficientMaterials 且不扣箭桿
+        let mut actor_missing_feather = MockBowcraftActor::new(50.0, "ArrowCrafter")
+            .with_item("arrow_shaft", 10);
+        let err = engine
+            .craft_by_recipe_id(
+                &mut state,
+                &mut actor_missing_feather,
+                "arrow",
+                CraftRoll::new(0.0, 0.999),
+            )
+            .expect_err("缺少羽毛時不得製作弓箭");
+        assert!(matches!(err, CraftError::InsufficientMaterials { .. }));
+        assert_eq!(actor_missing_feather.item_count("arrow_shaft"), 10);
+
+        // 同時持有 arrow_shaft 與 feather 時製作 arrow / crossbow_bolt 皆同時消耗雙資源
+        let mut actor_ok = MockBowcraftActor::new(50.0, "ArrowCrafter")
+            .with_item("arrow_shaft", 5)
+            .with_item("feather", 5);
+        let arrow_out = engine
+            .craft_by_recipe_id(&mut state, &mut actor_ok, "arrow", CraftRoll::new(0.0, 0.999))
+            .expect("雙資源齊全時應可製作弓箭");
+        assert!(matches!(arrow_out, CraftOutcome::Success { .. }));
+        assert_eq!(actor_ok.item_count("arrow_shaft"), 4);
+        assert_eq!(actor_ok.item_count("feather"), 4);
+
+        let bolt_out = engine
+            .craft_by_recipe_id(
+                &mut state,
+                &mut actor_ok,
+                "crossbow_bolt",
+                CraftRoll::new(0.0, 0.999),
+            )
+            .expect("雙資源齊全時應可製作弩箭");
+        assert!(matches!(bolt_out, CraftOutcome::Success { .. }));
+        assert_eq!(actor_ok.item_count("arrow_shaft"), 3);
+        assert_eq!(actor_ok.item_count("feather"), 3);
+    }
+
+    #[test]
+    fn test_bowcraft_material_key_index_mapping_independent_of_order() {
+        let spec = BowcraftTomlSpec::load();
+        let (hw_idx, hw) = spec.material("heartwood");
+        let (bw_idx, bw) = spec.material("bloodwood");
+        let (fw_idx, fw) = spec.material("frostwood");
+        assert_ne!(hw_idx, bw_idx, "heartwood 與 bloodwood 必須有獨立 index");
+        assert_ne!(bw_idx, fw_idx, "bloodwood 與 frostwood 必須有獨立 index");
+        assert_ne!(hw_idx, fw_idx, "heartwood 與 frostwood 必須有獨立 index");
+
+        // 重排 TOML 中的 [[materials]] 順序（反轉），驗證 spec 與 engine 皆依 key 查 index 而非假設書寫序
+        let mut root: toml::Value =
+            toml::from_str(include_str!("../data/crafting/bowcraft.toml"))
+                .expect("bowcraft.toml 應為合法 TOML");
+        let mats = root
+            .get_mut("materials")
+            .and_then(|v| v.as_array_mut())
+            .expect("materials 應為陣列");
+        mats.reverse();
+        let reordered_toml = toml::to_string(&root).expect("重排後應可序列化回 TOML");
+
+        let reordered_spec = BowcraftTomlSpec::from_toml_str(&reordered_toml);
+        let mut reordered_engine = CraftEngine::new();
+        reordered_engine
+            .register_from_toml(&reordered_toml)
+            .expect("重排後的 bowcraft.toml 應可註冊至 CraftEngine");
+
+        let bow = reordered_spec.recipe("bow");
+        let board_amount = bow.selected_material_amount();
+        for (key, orig_idx, orig_hue) in [
+            ("heartwood", hw_idx, hw.hue),
+            ("bloodwood", bw_idx, bw.hue),
+            ("frostwood", fw_idx, fw.hue),
+        ] {
+            let (new_idx, mat) = reordered_spec.material(key);
+            assert_ne!(
+                new_idx, orig_idx,
+                "反轉 materials 後 {key} 的 index 應改變，以證明非固定寫死序"
+            );
+            let mut state = CraftGumpState::new("bowcraft");
+            state.selected_material = new_idx;
+            let mut actor = MockBowcraftActor::new(mat.min_skill, "OrderIndependentFletcher")
+                .with_item(&mat.resource_item, 20);
+            let CraftOutcome::Success { item, .. } = reordered_engine
+                .craft_by_recipe_id(&mut state, &mut actor, "bow", CraftRoll::new(0.0, 0.999))
+                .unwrap_or_else(|e| panic!("重排後以 key={key} 查 index={new_idx} 應可製作: {e:?}"))
+            else {
+                panic!("預期製作成功");
+            };
+            assert_eq!(item.hue, orig_hue, "重排後 {key} 產出色澤應一致");
+            assert_eq!(
+                actor.item_count(&mat.resource_item),
+                20 - board_amount,
+                "重排後 {key} 應扣減對應木板"
+            );
+        }
+    }
+
+    #[test]
+    fn test_bowcraft_toml_spec_rejects_missing_required_fields() {
+        let base_toml = include_str!("../data/crafting/bowcraft.toml");
+
+        let cases: [(&str, fn(&mut toml::Value)); 5] = [
+            ("material.success_mod", |root| {
+                root["materials"][0]
+                    .as_table_mut()
+                    .unwrap()
+                    .remove("success_mod");
+            }),
+            ("material.exceptional_mod", |root| {
+                root["materials"][0]
+                    .as_table_mut()
+                    .unwrap()
+                    .remove("exceptional_mod");
+            }),
+            ("material.armor_bonus", |root| {
+                root["materials"][0]
+                    .as_table_mut()
+                    .unwrap()
+                    .remove("armor_bonus");
+            }),
+            ("exceptional_bonus.armor_bonus", |root| {
+                root["exceptional_bonus"]
+                    .as_table_mut()
+                    .unwrap()
+                    .remove("armor_bonus");
+            }),
+            ("recipe.base_armor", |root| {
+                root["categories"][0]["recipes"][0]
+                    .as_table_mut()
+                    .unwrap()
+                    .remove("base_armor");
+            }),
+        ];
+
+        for (field, mutator) in cases {
+            let mut root: toml::Value = toml::from_str(base_toml).unwrap();
+            mutator(&mut root);
+            let broken_toml = toml::to_string(&root).unwrap();
+            let res = std::panic::catch_unwind(|| {
+                let _ = BowcraftTomlSpec::from_toml_str(&broken_toml);
+            });
+            assert!(
+                res.is_err(),
+                "缺少必要欄位 {field} 時 BowcraftTomlSpec::from_toml_str 必須 fail"
+            );
+        }
+    }
+}
