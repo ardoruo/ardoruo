@@ -27,6 +27,7 @@ pub mod combat_extended;
 pub mod combat_integrated;
 pub mod combat_pvp;
 pub mod combat_statistics;
+pub mod cooking;
 pub mod death;
 pub mod fame_karma;
 pub mod followers;

@@ -6797,6 +6797,22 @@ fn handle_player_gump_response_in_world(
         }
         return;
     }
+    if gump_id == crate::core::ecs::systems::cooking::COOKING_GUMP_ID {
+        if let Some(player_entity) =
+            resolve_in_world_player(world, session_id, effective_player_serial)
+            && let Err(err) = crate::core::ecs::systems::cooking::handle_cooking_gump_response(
+                world,
+                player_entity,
+                button_id,
+            )
+        {
+            debug!(
+                "🍳 烹飪回應未執行製作：{} serial=0x{:08X} error={:?}",
+                session_id, serial, err
+            );
+        }
+        return;
+    }
     if gump_id == crate::core::item_network::inscription::INSCRIPTION_GUMP_ID {
         if let Some(player_entity) =
             resolve_in_world_player(world, session_id, effective_player_serial)

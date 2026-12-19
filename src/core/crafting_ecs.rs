@@ -9,7 +9,7 @@
 use bevy_ecs::prelude::{Entity, World};
 
 use crate::core::crafting::{CraftActorContext, CraftError, CraftedItemOutput};
-use crate::core::ecs::components::{Item, Tag};
+use crate::core::ecs::components::{Item, Tag, Transform};
 use crate::core::ecs::systems::combat::CombatStats;
 use crate::core::ecs::systems::inventory::Container;
 use crate::core::ecs::systems::skill::{SkillSet, skill_id_from_name};
@@ -120,6 +120,53 @@ impl<'w> EcsCraftActorContext<'w> {
             .get::<PlayerEquipment>(self.crafter)
             .into_iter()
             .flat_map(|eq| eq.layers.iter().map(|(_, ent)| *ent))
+    }
+
+    fn has_nearby_environment(&self, keywords: &[&str]) -> bool {
+        const ENV_SCAN_RANGE: f32 = 6.0;
+        let Some(crafter_tf) = self.world.get::<Transform>(self.crafter) else {
+            return false;
+        };
+        let Some(tf_id) = self.world.components().component_id::<Transform>() else {
+            return false;
+        };
+        let (cx, cy) = crafter_tf.position_2d();
+        let map_id = crafter_tf.map_id;
+
+        for archetype in self.world.archetypes().iter() {
+            if !archetype.contains(tf_id) {
+                continue;
+            }
+            for arch_entity in archetype.entities() {
+                let ent = arch_entity.id();
+                if ent == self.crafter {
+                    continue;
+                }
+                let Some(tf) = self.world.get::<Transform>(ent) else {
+                    continue;
+                };
+                if tf.map_id != map_id {
+                    continue;
+                }
+                let (ex, ey) = tf.position_2d();
+                if (ex - cx).abs().max((ey - cy).abs()) > ENV_SCAN_RANGE {
+                    continue;
+                }
+                if let Some(tag) = self.world.get::<Tag>(ent) {
+                    let tag_lower = tag.0.to_lowercase();
+                    if keywords.iter().any(|kw| tag_lower.contains(kw)) {
+                        return true;
+                    }
+                }
+                if let Some(item) = self.world.get::<Item>(ent) {
+                    let name_lower = item.name.to_lowercase();
+                    if keywords.iter().any(|kw| name_lower.contains(kw)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
     }
 }
 
@@ -268,6 +315,23 @@ impl CraftActorContext for EcsCraftActorContext<'_> {
             }
         }
         false
+    }
+
+    fn has_heat_source(&self) -> bool {
+        const HEAT_KEYWORDS: &[&str] =
+            &["campfire", "forge", "fire", "brazier", "營火", "熔爐", "火"];
+        self.has_nearby_environment(HEAT_KEYWORDS)
+    }
+
+    fn has_oven(&self) -> bool {
+        const OVEN_KEYWORDS: &[&str] = &["oven", "stove", "kiln", "烤爐", "烤箱", "爐灶"];
+        self.has_nearby_environment(OVEN_KEYWORDS)
+    }
+
+    fn has_water_source(&self) -> bool {
+        // 地磚水域（MapTile）目前無直接查詢介面，暫僅以鄰近實體 Tag/Item 名稱判定
+        const WATER_KEYWORDS: &[&str] = &["water", "well", "fountain", "tub", "水", "井", "噴泉"];
+        self.has_nearby_environment(WATER_KEYWORDS)
     }
 
     fn mana(&self) -> u32 {

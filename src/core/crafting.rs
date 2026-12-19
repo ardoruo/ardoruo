@@ -48,6 +48,10 @@ pub const INSCRIPTION_RECIPE_TOML: &str = include_str!("../../data/crafting/insc
 pub const TINKERING_SYSTEM_KEY: &str = "tinkering";
 /// `[待確認規格]` 內建修補配方設定檔（`data/crafting/tinkering.toml`）
 pub const TINKERING_RECIPE_TOML: &str = include_str!("../../data/crafting/tinkering.toml");
+/// 烹飪系統識別鍵
+pub const COOKING_SYSTEM_KEY: &str = "cooking";
+/// `[待確認規格]` 內建烹飪配方設定檔（`data/crafting/cooking.toml`）
+pub const COOKING_RECIPE_TOML: &str = include_str!("../../data/crafting/cooking.toml");
 
 /// 製作系統資料驅動定義（對應 `data/crafting/*.toml`）
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -160,6 +164,15 @@ pub struct CraftRecipeDef {
     pub hue: Option<u16>,
     #[serde(default)]
     pub smeltable: bool,
+    /// `[待確認規格]` 是否需要熱源（`None` 時沿用 `CraftSystemDef::requires_heat_source`）
+    #[serde(default)]
+    pub requires_heat: Option<bool>,
+    /// `[待確認規格]` 是否需要烤箱
+    #[serde(default)]
+    pub requires_oven: bool,
+    /// `[待確認規格]` 是否需要水源
+    #[serde(default)]
+    pub requires_water: bool,
     /// `[待確認規格]` 製作所需法力（相容 `mana_cost` 欄位）
     #[serde(default, alias = "mana_cost")]
     pub required_mana: Option<u32>,
@@ -436,6 +449,16 @@ pub trait CraftActorContext {
         true
     }
 
+    /// `[待確認規格]` 檢查角色周邊是否具備烤箱
+    fn has_oven(&self) -> bool {
+        false
+    }
+
+    /// `[待確認規格]` 檢查角色周邊是否具備水源
+    fn has_water_source(&self) -> bool {
+        false
+    }
+
     /// `[待確認規格]` 取得角色目前法力值
     fn mana(&self) -> u32 {
         u32::MAX
@@ -525,6 +548,25 @@ impl CraftEngine {
     /// `[待確認規格]` 註冊內建修補（Tinkering）技能配方表至共用 Craft Gump 引擎
     pub fn register_tinkering(&mut self) -> Result<(), CraftError> {
         self.register_from_toml(TINKERING_RECIPE_TOML)
+    }
+
+    /// `[待確認規格]` 註冊內建烹飪（Cooking）技能配方表至共用 Craft Gump 引擎
+    pub fn register_cooking(&mut self) -> Result<(), CraftError> {
+        self.register_from_toml(COOKING_RECIPE_TOML)
+    }
+
+    /// `[待確認規格]` 註冊烹飪技能配方表並覆寫失敗損耗規則參數
+    pub fn register_cooking_with_rules(
+        &mut self,
+        failure_retain_ratio: f32,
+        retain_bottle_on_failure: bool,
+    ) -> Result<(), CraftError> {
+        let mut def: CraftSystemDef = toml::from_str(COOKING_RECIPE_TOML)
+            .map_err(|e| CraftError::ParseError(e.to_string()))?;
+        def.failure_retain_ratio = failure_retain_ratio.clamp(0.0, 1.0);
+        def.retain_bottle_on_failure = retain_bottle_on_failure;
+        self.register_system(def);
+        Ok(())
     }
 
     /// `[待確認規格]` 依 `SpellRegistry` 同步抄寫配方的法力消耗量（保留擴充點）
@@ -921,8 +963,15 @@ fn validate_prerequisites<C: CraftActorContext>(
     if system.requires_anvil_and_forge && !ctx.has_anvil_and_forge() {
         return Err(CraftError::MissingEnvironment("anvil_and_forge"));
     }
-    if system.requires_heat_source && !ctx.has_heat_source() {
+    let need_heat = recipe.requires_heat.unwrap_or(system.requires_heat_source);
+    if need_heat && !ctx.has_heat_source() {
         return Err(CraftError::MissingEnvironment("heat_source"));
+    }
+    if recipe.requires_oven && !ctx.has_oven() {
+        return Err(CraftError::MissingEnvironment("oven"));
+    }
+    if recipe.requires_water && !ctx.has_water_source() {
+        return Err(CraftError::MissingEnvironment("water_source"));
     }
 
     let player_skill = ctx.skill_value(&system.skill_name);

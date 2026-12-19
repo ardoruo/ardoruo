@@ -879,6 +879,166 @@ fn check_heat_source(crafter_id, range, require_oven) {
     }
 }
 
+fn is_water_land_id(terrain_id) {
+    let id = to_id(terrain_id);
+    (id >= 0x00A8 && id <= 0x00AB) || (id >= 0x0136 && id <= 0x0137)
+}
+
+fn is_water_static_id(item_id) {
+    let id = to_id(item_id);
+    (id >= 0x1796 && id <= 0x17B2) || (id >= 0x346E && id <= 0x3530)
+}
+
+fn is_wet_flag(flags) {
+    let f = to_id(flags);
+    // tile_flags::WET = 0x0000_0080 (128)
+    f >= 0 && ((f & 0x80) != 0)
+}
+
+fn is_water_tile_raw(map_id, target_x, target_y) {
+    let m = to_id(map_id);
+    let tx = to_id(target_x);
+    let ty = to_id(target_y);
+    if m < 0 || m > 5 || tx < 0 || ty < 0 || tx > 6144 || ty > 4096 {
+        return -1;
+    }
+
+    let tile = World::get_land_tile(m, tx, ty);
+    if type_of(tile) == "map" {
+        let terrain_id = if "terrain_id" in tile { to_id(tile["terrain_id"]) } else { 0 };
+        let land_flags = if "flags" in tile { to_id(tile["flags"]) } else { 0 };
+        if is_wet_flag(land_flags) || is_water_land_id(terrain_id) {
+            return 1;
+        }
+        let statics = World::get_static_tiles(m, tx, ty);
+        if type_of(statics) == "array" {
+            for s in statics {
+                if type_of(s) == "map" {
+                    let s_flags = if "flags" in s { to_id(s["flags"]) } else { 0 };
+                    let s_item = if "item_id" in s { to_id(s["item_id"]) } else { 0 };
+                    if is_wet_flag(s_flags) || is_water_static_id(s_item) {
+                        return 1;
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+
+    let statics = World::get_static_tiles(m, tx, ty);
+    if type_of(statics) == "array" && statics.len() > 0 {
+        for s in statics {
+            if type_of(s) == "map" {
+                let s_flags = if "flags" in s { to_id(s["flags"]) } else { 0 };
+                let s_item = if "item_id" in s { to_id(s["item_id"]) } else { 0 };
+                if is_wet_flag(s_flags) || is_water_static_id(s_item) {
+                    return 1;
+                }
+            }
+        }
+        return 0;
+    }
+
+    -1
+}
+
+fn is_water_source_entity(entity_id) {
+    let eid = to_id(entity_id);
+    if eid <= 0 {
+        return false;
+    }
+    let tags = [
+        "water_source",
+        "water",
+        "water_tub",
+        "water_trough",
+        "water_barrel",
+        "water_pitcher",
+        "pitcher_of_water",
+        "well",
+        "fountain"
+    ];
+    for i in 0..tags.len() {
+        let wt = Entity::has_entity_tag(eid, tags[i]);
+        if type_of(wt) == "bool" && wt {
+            return true;
+        }
+    }
+    let ename = to_str_safe(Entity::get_entity_name(eid)).to_lower();
+    if ename.contains("water") || ename.contains("well") || ename.contains("fountain")
+        || ename.contains("水") || ename.contains("井") || ename.contains("噴泉") {
+        return true;
+    }
+    let iname = to_str_safe(Item::get_item_name(eid)).to_lower();
+    iname.contains("water") || iname.contains("well") || iname.contains("fountain")
+        || iname.contains("水") || iname.contains("井") || iname.contains("噴泉")
+}
+
+fn check_water_source(crafter_id, range) {
+    let cid = to_id(crafter_id);
+    let r = clamp_i64(to_id(range), 1, 6);
+    let pos = entity_xyz(cid);
+    if type_of(pos) != "array" {
+        Base::log_warn(`alchemy_cooking::check_water_source 無法取得廚師座標 ${crafter_id}`);
+        return #{ ok: false, reason: "missing_position", has_water: false, water_id: -1 };
+    }
+
+    let nearby = World::find_entities_in_range(pos[0], pos[1], r);
+    if type_of(nearby) == "array" {
+        for i in 0..nearby.len() {
+            let eid = to_id(nearby[i]);
+            if eid <= 0 || eid == cid {
+                continue;
+            }
+            let epos = entity_xyz(eid);
+            if type_of(epos) == "array" {
+                let dist = chebyshev_xy(pos[0], pos[1], epos[0], epos[1]);
+                if dist < 1 || dist > r {
+                    continue;
+                }
+            }
+            if is_water_source_entity(eid) {
+                return #{
+                    ok: true,
+                    has_water: true,
+                    water_id: eid
+                };
+            }
+        }
+    }
+
+    let tr = Entity::get_entity_transform(cid);
+    let map_id = if type_of(tr) == "array" && tr.len() >= 4 { to_id(tr[3]) } else { 0 };
+    if map_id < 0 || map_id > 5 {
+        map_id = 0;
+    }
+    let dx = -r;
+    while dx <= r {
+        let dy = -r;
+        while dy <= r {
+            if !(dx == 0 && dy == 0) {
+                if is_water_tile_raw(map_id, pos[0] + dx, pos[1] + dy) == 1 {
+                    return #{
+                        ok: true,
+                        has_water: true,
+                        water_id: -1
+                    };
+                }
+            }
+            dy += 1;
+        }
+        dx += 1;
+    }
+
+    notice(cid, "製作麵團必須靠近水源（水域或水容器）。");
+    #{
+        ok: false,
+        reason: "missing_water_source",
+        has_water: false,
+        water_id: -1
+    }
+}
+
 fn cook_recipe(crafter_id, system_map, recipe_id, inventory_map, tool_state, rolls) {
     let cid = to_id(crafter_id);
     if cid <= 0 || !is_alive(cid) {
@@ -908,6 +1068,14 @@ fn cook_recipe(crafter_id, system_map, recipe_id, inventory_map, tool_state, rol
         let heat_chk = check_heat_source(cid, range, need_oven);
         if !heat_chk["ok"] {
             return heat_chk;
+        }
+    }
+
+    // 1b. 水源鄰近檢定（麵團 dough 專用）
+    if to_bool_safe(recipe["requires_water"], false) {
+        let water_chk = check_water_source(cid, 6);
+        if !water_chk["ok"] {
+            return water_chk;
         }
     }
 

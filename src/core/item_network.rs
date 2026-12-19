@@ -35,6 +35,7 @@ use self::inscription::{
 };
 use crate::core::ecs::systems::blacksmithy::{begin_blacksmithy, is_smith_tool_item_id};
 use crate::core::ecs::systems::carpentry::{begin_carpentry, is_carpentry_tool_item_id};
+use crate::core::ecs::systems::cooking::begin_cooking;
 use crate::core::ecs::systems::combat::CombatStats;
 use crate::core::ecs::systems::housing::{
     HouseDeedComponent, HousePlacementError, begin_house_placement, cancel_house_placement,
@@ -7348,6 +7349,14 @@ pub fn handle_use_item(
             .is_some_and(|tag| tag.0 == "mortar_pestle")
     {
         let _ = begin_alchemy(world, player, item_entity);
+        return;
+    }
+
+    if world
+        .get::<Tag>(item_entity)
+        .is_some_and(|tag| tag.0 == "skillet")
+    {
+        let _ = begin_cooking(world, player, item_entity);
         return;
     }
 

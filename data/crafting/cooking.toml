@@ -19,6 +19,7 @@ min_skill = 0
 max_skill = 50
 requires_heat = false
 requires_oven = false
+requires_water = true
 hunger_restore = 0
 ingredients = [
   { key = "sack_of_flour", name = "麵粉袋", amount = 1 },
