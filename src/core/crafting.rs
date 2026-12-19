@@ -1644,4 +1644,216 @@ secondary_materials = [
             other => panic!("預期失敗結果，實際得到：{other:?}"),
         }
     }
+
+    #[test]
+    fn test_samekey_merge_retain_on_fail_false_then_true() {
+        let recipe = CraftRecipeDef {
+            ingredients: vec![
+                CraftIngredientDef {
+                    key: "iron_ingot".to_string(),
+                    name: "鐵錠".to_string(),
+                    amount: 3,
+                    use_selected_material: false,
+                    retain_on_fail: false,
+                },
+                CraftIngredientDef {
+                    key: "iron_ingot".to_string(),
+                    name: "備用鐵錠".to_string(),
+                    amount: 2,
+                    use_selected_material: false,
+                    retain_on_fail: true,
+                },
+            ],
+            ..Default::default()
+        };
+        let actor = MockCraftActor::new("Blacksmithy", 50.0).with_item("iron_ingot", 10);
+
+        let result = normalize_ingredients(&recipe, None, &actor);
+
+        assert_eq!(result.len(), 1, "同鍵材料應合併為一筆");
+        assert_eq!(result[0].item_key, "iron_ingot");
+        assert_eq!(result[0].display_name, "鐵錠", "應保留首次出現的顯示名稱");
+        assert_eq!(result[0].amount, 5);
+        assert!(
+            result[0].retain_on_fail,
+            "false 與 true 合併後 retain_on_fail 應以 OR 成為 true"
+        );
+    }
+
+    #[test]
+    fn test_samekey_merge_retain_on_fail_true_then_false() {
+        let recipe = CraftRecipeDef {
+            ingredients: vec![
+                CraftIngredientDef {
+                    key: "iron_ingot".to_string(),
+                    name: "精煉鐵錠".to_string(),
+                    amount: 3,
+                    use_selected_material: false,
+                    retain_on_fail: true,
+                },
+                CraftIngredientDef {
+                    key: "iron_ingot".to_string(),
+                    name: "一般鐵錠".to_string(),
+                    amount: 2,
+                    use_selected_material: false,
+                    retain_on_fail: false,
+                },
+            ],
+            ..Default::default()
+        };
+        let actor = MockCraftActor::new("Blacksmithy", 50.0).with_item("iron_ingot", 10);
+
+        let result = normalize_ingredients(&recipe, None, &actor);
+
+        assert_eq!(result.len(), 1, "同鍵材料應合併為一筆");
+        assert_eq!(result[0].item_key, "iron_ingot");
+        assert_eq!(
+            result[0].display_name, "精煉鐵錠",
+            "應保留首次出現的顯示名稱"
+        );
+        assert_eq!(result[0].amount, 5);
+        assert!(
+            result[0].retain_on_fail,
+            "true 與 false 合併後 retain_on_fail 應對稱維持 true"
+        );
+    }
+
+    #[test]
+    fn test_samekey_merge_ingredient_and_required_secondary() {
+        let recipe = CraftRecipeDef {
+            ingredients: vec![CraftIngredientDef {
+                key: "salt".to_string(),
+                name: "食鹽".to_string(),
+                amount: 3,
+                use_selected_material: false,
+                retain_on_fail: false,
+            }],
+            secondary_materials: vec![CraftSecondaryMaterialDef {
+                key: "salt".to_string(),
+                name: "粗鹽".to_string(),
+                amount: 2,
+                required: true,
+                use_selected_material: false,
+                retain_on_fail: true,
+            }],
+            ..Default::default()
+        };
+        let actor = MockCraftActor::new("Cooking", 50.0).with_item("salt", 10);
+
+        let result = normalize_ingredients(&recipe, None, &actor);
+
+        assert_eq!(result.len(), 1, "主料與必選副材料同鍵應跨來源合併為一筆");
+        assert_eq!(result[0].item_key, "salt");
+        assert_eq!(result[0].display_name, "食鹽", "應保留主料首次出現名稱");
+        assert_eq!(result[0].amount, 5);
+        assert!(
+            result[0].retain_on_fail,
+            "主料 false 與副材料 true 合併後應為 true"
+        );
+    }
+
+    #[test]
+    fn test_samekey_distinct_keys_not_merged_and_preserve_order() {
+        let recipe = CraftRecipeDef {
+            ingredients: vec![
+                CraftIngredientDef {
+                    key: "iron_ingot".to_string(),
+                    name: "鐵錠".to_string(),
+                    amount: 4,
+                    use_selected_material: false,
+                    retain_on_fail: false,
+                },
+                CraftIngredientDef {
+                    key: "empty_bottle".to_string(),
+                    name: "空瓶".to_string(),
+                    amount: 2,
+                    use_selected_material: false,
+                    retain_on_fail: true,
+                },
+            ],
+            ..Default::default()
+        };
+        let actor = MockCraftActor::new("Alchemy", 50.0)
+            .with_item("iron_ingot", 10)
+            .with_item("empty_bottle", 10);
+
+        let result = normalize_ingredients(&recipe, None, &actor);
+
+        assert_eq!(result.len(), 2, "不同鍵材料不應合併");
+        assert_eq!(result[0].item_key, "iron_ingot");
+        assert_eq!(result[0].display_name, "鐵錠");
+        assert_eq!(result[0].amount, 4);
+        assert!(!result[0].retain_on_fail);
+        assert_eq!(result[1].item_key, "empty_bottle");
+        assert_eq!(result[1].display_name, "空瓶");
+        assert_eq!(result[1].amount, 2);
+        assert!(result[1].retain_on_fail);
+    }
+
+    #[test]
+    fn test_samekey_merge_both_false_stays_false() {
+        let recipe = CraftRecipeDef {
+            ingredients: vec![
+                CraftIngredientDef {
+                    key: "board".to_string(),
+                    name: "木板".to_string(),
+                    amount: 4,
+                    use_selected_material: false,
+                    retain_on_fail: false,
+                },
+                CraftIngredientDef {
+                    key: "board".to_string(),
+                    name: "木板（補）".to_string(),
+                    amount: 6,
+                    use_selected_material: false,
+                    retain_on_fail: false,
+                },
+            ],
+            ..Default::default()
+        };
+        let actor = MockCraftActor::new("Carpentry", 50.0).with_item("board", 20);
+
+        let result = normalize_ingredients(&recipe, None, &actor);
+
+        assert_eq!(result.len(), 1, "同鍵材料應合併為一筆");
+        assert_eq!(result[0].item_key, "board");
+        assert_eq!(result[0].display_name, "木板");
+        assert_eq!(result[0].amount, 10);
+        assert!(
+            !result[0].retain_on_fail,
+            "兩筆皆為 false 時 OR 合併仍應維持 false"
+        );
+    }
+
+    #[test]
+    fn test_samekey_merge_amount_saturating_add() {
+        let recipe = CraftRecipeDef {
+            ingredients: vec![
+                CraftIngredientDef {
+                    key: "iron_ingot".to_string(),
+                    name: "鐵錠".to_string(),
+                    amount: u32::MAX - 1,
+                    use_selected_material: false,
+                    retain_on_fail: false,
+                },
+                CraftIngredientDef {
+                    key: "iron_ingot".to_string(),
+                    name: "鐵錠（溢位測試）".to_string(),
+                    amount: 5,
+                    use_selected_material: false,
+                    retain_on_fail: true,
+                },
+            ],
+            ..Default::default()
+        };
+        let actor = MockCraftActor::new("Blacksmithy", 50.0);
+
+        let result = normalize_ingredients(&recipe, None, &actor);
+
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].item_key, "iron_ingot");
+        assert_eq!(result[0].display_name, "鐵錠");
+        assert_eq!(result[0].amount, u32::MAX, "累加應以 saturating_add 防溢位");
+        assert!(result[0].retain_on_fail);
+    }
 }
