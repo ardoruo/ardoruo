@@ -917,12 +917,25 @@ mod bowcraft_engine_tests {
         ));
         assert_eq!(actor_low.item_count(&oak.resource_item), 20, "技能不足不得扣減木板");
 
-        // 2. Bowcraft 65.0 配 oak (min_skill = 65) 製長弓 → 可製作且消耗 7 oak_board
-        let mut actor_ok = MockBowcraftActor::new(oak.min_skill, "JourneymanFletcher")
+        // 2. Bowcraft 65.0 配 oak (min_skill = 65) 製長弓 → 通過技能門檻；高於門檻後可製作且消耗 7 oak_board
+        let mut actor_gate = MockBowcraftActor::new(oak.min_skill, "JourneymanFletcher")
+            .with_item(&oak.resource_item, 20);
+        let gate_outcome = engine.craft_by_recipe_id(
+            &mut state_oak,
+            &mut actor_gate,
+            "bow",
+            CraftRoll::new(0.0, 0.999),
+        );
+        assert!(
+            gate_outcome.is_ok(),
+            "技能達門檻時不應被 InsufficientSkill 擋下，實際為 {gate_outcome:?}"
+        );
+
+        let mut actor_ok = MockBowcraftActor::new(oak.min_skill + 2.0, "JourneymanFletcher")
             .with_item(&oak.resource_item, 20);
         let outcome = engine
             .craft_by_recipe_id(&mut state_oak, &mut actor_ok, "bow", CraftRoll::new(0.0, 0.999))
-            .expect("技能達標時應可製作 oak 長弓");
+            .expect("高於 oak 曲線下限時應可製作 oak 長弓");
         assert!(matches!(outcome, CraftOutcome::Success { .. }));
         assert_eq!(
             actor_ok.item_count(&oak.resource_item),
@@ -1067,9 +1080,9 @@ mod bowcraft_engine_tests {
                 mat.key
             );
 
-            // 正向產出：oak..frostwood 以 mat.min_skill 製作（皆 > bow.min_skill）；regular 以 bow.min_skill + 1.0 製作
+            // 正向產出：oak..frostwood 以高於 mat.min_skill（不超過 max_skill）製作；regular 以 bow.min_skill + 1.0 製作
             let pass_skill = if mat.min_skill > bow.min_skill {
-                mat.min_skill
+                (mat.min_skill + 2.0).min(bow.max_skill.max(mat.min_skill))
             } else {
                 bow.min_skill + 1.0
             };
@@ -1397,5 +1410,64 @@ mod bowcraft_engine_tests {
                 "缺少必要欄位 {field} 時 BowcraftTomlSpec::from_toml_str 必須 fail"
             );
         }
+    }
+
+    #[test]
+    fn test_bowcraft_material_min_skill_raises_curve_floor_and_gump() {
+        let engine = load_bowcraft_engine();
+        let spec = BowcraftTomlSpec::load();
+        let (oak_idx, oak) = spec.material("oak");
+        let bow = spec.recipe("bow");
+        let required_skill = bow.min_skill.max(oak.min_skill);
+        assert!(
+            oak.min_skill > bow.min_skill,
+            "oak.min_skill ({}) 應高於 bow.min_skill ({})",
+            oak.min_skill,
+            bow.min_skill
+        );
+
+        let mut state_oak = CraftGumpState::new("bowcraft");
+        state_oak.selected_category = 1; // bows
+        state_oak.selected_material = oak_idx;
+
+        // 1. skill == required_skill 時通過 gate，但機率曲線以 required_skill 為下限：
+        //    base = 0.0 加上 oak.success_mod (-5) clamp 後為 0.0，故 CraftRoll(0.0, 0.999) 必為 Failure
+        let mut actor_at_floor = MockBowcraftActor::new(required_skill, "FloorFletcher")
+            .with_item(&oak.resource_item, 20);
+        let floor_res = engine
+            .craft_by_recipe_id(
+                &mut state_oak,
+                &mut actor_at_floor,
+                "bow",
+                CraftRoll::new(0.0, 0.999),
+            )
+            .expect("skill == required_skill 時應通過門檻進入 roll");
+        assert!(
+            matches!(floor_res, CraftOutcome::Failed { .. }),
+            "oak 曲線下限為 required_skill={required_skill}，skill==required_skill 時應為 Failed，實際為 {floor_res:?}"
+        );
+
+        // 2. Gump 配方清單顯示機率須與實際 roll 一致（0%）
+        let gump = engine
+            .build_craft_gump(&state_oak, required_skill)
+            .expect("應可產生 bowcraft gump");
+        assert!(
+            gump.texts.iter().any(|t| t == "長弓 (Bow) (0%)"),
+            "Gump 在 skill={required_skill} 配 oak 時長弓應顯示 0%，實際 texts={:?}",
+            gump.texts
+        );
+
+        // 3. 高於曲線下限（bow.max_skill）時可成功製作
+        let mut actor_high = MockBowcraftActor::new(bow.max_skill, "MasterFletcher")
+            .with_item(&oak.resource_item, 20);
+        let high_res = engine
+            .craft_by_recipe_id(
+                &mut state_oak,
+                &mut actor_high,
+                "bow",
+                CraftRoll::new(0.0, 0.999),
+            )
+            .expect("skill 達 max_skill 時應可製作");
+        assert!(matches!(high_res, CraftOutcome::Success { .. }));
     }
 }

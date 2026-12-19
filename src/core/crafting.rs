@@ -623,9 +623,12 @@ impl CraftEngine {
                 let y = 76 + idx * 26;
                 let btn_id = BUTTON_RECIPE_BASE + idx as u32;
                 let mat_mod = material.map(|m| m.success_mod).unwrap_or(0.0);
+                let required_skill = recipe
+                    .min_skill
+                    .max(material.map(|m| m.min_skill).unwrap_or(0.0));
                 let chance = calculate_success_chance(
                     player_skill,
-                    recipe.min_skill,
+                    required_skill,
                     recipe.max_skill,
                     mat_mod,
                 );
@@ -756,18 +759,21 @@ impl CraftEngine {
 
         // 2. 計算成功率與高品質機率
         let player_skill = ctx.skill_value(&system.skill_name);
+        let required_skill = recipe
+            .min_skill
+            .max(material.map(|m| m.min_skill).unwrap_or(0.0));
         let mat_success_mod = material.map(|m| m.success_mod).unwrap_or(0.0);
         let mat_excep_mod = material.map(|m| m.exceptional_mod).unwrap_or(0.0);
 
         let success_chance = calculate_success_chance(
             player_skill,
-            recipe.min_skill,
+            required_skill,
             recipe.max_skill,
             mat_success_mod,
         );
         let exceptional_chance = calculate_exceptional_chance(
             player_skill,
-            recipe.min_skill,
+            required_skill,
             recipe.max_skill,
             mat_excep_mod,
         );
