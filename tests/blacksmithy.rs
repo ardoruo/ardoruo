@@ -552,3 +552,100 @@ fn crafts_new_recipes_with_expected_graphic_id_and_weight_via_public_api() {
         );
     }
 }
+
+fn assert_six_recipes_weight_bounds_for_smith(
+    world: &mut World,
+    smith: &TestSmith,
+    target_skill: f32,
+) {
+    let cases = [
+        ("cutlass", 0x1441_u16, 8_u16),
+        ("scimitar", 0x13B6_u16, 5_u16),
+        ("bronze_shield", 0x1B72_u16, 6_u16),
+        ("ringmail_sleeves", 0x13EE_u16, 14_u16),
+        ("bascinet", 0x140C_u16, 5_u16),
+        ("female_plate_chest", 0x1C04_u16, 4_u16),
+    ];
+
+    for (recipe_id, expected_item_id, expected_weight) in cases {
+        if let Some(mut skills) = world.get_mut::<SkillSet>(smith.player)
+            && let Some(bs) = skills.get_skill_mut(SkillId::Blacksmithy)
+        {
+            bs.value = target_skill;
+        }
+
+        let before_items = world
+            .get::<Inventory>(smith.player)
+            .map(|inv| inv.items.clone())
+            .unwrap_or_default();
+
+        let outcome = craft_blacksmithy_by_recipe(
+            world,
+            smith.player,
+            recipe_id,
+            0,
+            CraftRoll::new(0.01, 0.50),
+        )
+        .unwrap_or_else(|err| {
+            panic!("技能 {target_skill:.1} 鍛造配方 {recipe_id} 應成功，實際錯誤: {err:?}")
+        });
+
+        match outcome {
+            CraftOutcome::Success { item, .. } => {
+                assert_eq!(item.recipe_id, recipe_id);
+            }
+            other => panic!("技能 {target_skill:.1} 配方 {recipe_id} 預期成功，實際: {other:?}"),
+        }
+
+        let after_items = world
+            .get::<Inventory>(smith.player)
+            .map(|inv| inv.items.clone())
+            .unwrap_or_default();
+        let new_entities: Vec<_> = after_items
+            .into_iter()
+            .filter(|e| !before_items.contains(e))
+            .collect();
+        assert_eq!(
+            new_entities.len(),
+            1,
+            "技能 {target_skill:.1} 配方 {recipe_id} 應於背包新增 1 件成品"
+        );
+
+        let crafted = world
+            .get::<Item>(new_entities[0])
+            .expect("新增成品實體必須具備 Item 元件");
+        assert_eq!(
+            crafted.item_id, expected_item_id,
+            "技能 {target_skill:.1} 配方 {recipe_id} 產出 graphic id 應為 0x{expected_item_id:04X}"
+        );
+        assert!(
+            crafted.weight > 0,
+            "技能 {target_skill:.1} 配方 {recipe_id} 產出權重不可坍縮為 0"
+        );
+        assert_eq!(
+            crafted.weight, expected_weight,
+            "技能 {target_skill:.1} 配方 {recipe_id} 產出權重應等於上界 {expected_weight}，實際 {}",
+            crafted.weight
+        );
+    }
+}
+
+#[test]
+fn crafts_six_recipes_at_skill_70_and_71_within_expected_weight_bounds() {
+    let terrain = MemoryTerrain::new()
+        .with_flat_map(0, 64, 64, 0)
+        .with_tile(0, 21, 20, static_column(ITEM_ID_ANVIL_EAST))
+        .with_tile(0, 20, 21, static_column(ITEM_ID_FORGE_SMALL));
+
+    let mut world = setup_world_with_terrain(terrain);
+    let smith_70 = spawn_smith(&mut world, SessionId(11), 70.0, 20.0, 20.0);
+    let (_hammer_70, _) = give_hammer(&mut world, &smith_70, 1);
+    give_ingots(&mut world, &smith_70, OreType::Iron, 100, 2);
+
+    let smith_71 = spawn_smith(&mut world, SessionId(12), 71.0, 20.0, 20.0);
+    let (_hammer_71, _) = give_hammer(&mut world, &smith_71, 1);
+    give_ingots(&mut world, &smith_71, OreType::Iron, 100, 2);
+
+    assert_six_recipes_weight_bounds_for_smith(&mut world, &smith_70, 70.0);
+    assert_six_recipes_weight_bounds_for_smith(&mut world, &smith_71, 71.0);
+}

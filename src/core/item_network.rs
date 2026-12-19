@@ -7359,8 +7359,18 @@ pub fn handle_use_item(
         .get::<Tag>(item_entity)
         .is_some_and(|tag| tag.0 == "skillet")
     {
-        let _ = begin_cooking(world, player, item_entity);
-        return;
+        match begin_cooking(world, player, item_entity) {
+            Ok(_) => return,
+            Err(err) => {
+                tracing::error!(
+                    "begin_cooking failed: player_serial=0x{:08X}, item_id=0x{:04X}, err={:?}",
+                    player_serial,
+                    item_id,
+                    err
+                );
+                return;
+            }
+        }
     }
 
     if is_inscription_tool_item_id(item_id as u16)

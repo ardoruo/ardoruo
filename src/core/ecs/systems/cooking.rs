@@ -215,3 +215,193 @@ pub fn handle_cooking_gump_response(
 
     Ok(outcome)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+
+    use tokio::sync::mpsc;
+
+    use super::*;
+    use crate::core::entity_mapping::EntityMappingManager;
+    use crate::core::item_network::ItemLocation;
+    use crate::core::network_bridge::{
+        EcsNetworkBridge, EcsToNetEvent, SessionLink, create_network_bridge,
+    };
+
+    const TEST_PLAYER_SERIAL: u32 = 0x0000_4101;
+    const TEST_SESSION_ID: SessionId = SessionId(41);
+
+    fn setup_world_with_cook() -> (World, Entity, mpsc::Receiver<EcsToNetEvent>) {
+        let mut world = World::new();
+        let (_net_sender, net_bridge) = create_network_bridge(16, 32);
+        world.insert_resource(net_bridge);
+        world.init_resource::<EntityMappingManager>();
+
+        let mut player_comp = Player::new("acc_cook", "ArdorCook", TEST_PLAYER_SERIAL);
+        player_comp.player_id = TEST_PLAYER_SERIAL;
+
+        let player = world
+            .spawn((
+                player_comp,
+                SessionLink {
+                    session_id: TEST_SESSION_ID,
+                    player_serial: TEST_PLAYER_SERIAL,
+                    persistent_entity_id: u64::from(TEST_PLAYER_SERIAL),
+                },
+            ))
+            .id();
+
+        world
+            .resource_mut::<EntityMappingManager>()
+            .register_entity_with_serial(player, TEST_PLAYER_SERIAL);
+
+        let (tx, rx) = mpsc::channel(16);
+        let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0);
+        if let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>() {
+            bridge.register_session(TEST_SESSION_ID, addr, tx);
+            bridge.bind_player_entity(
+                TEST_SESSION_ID,
+                player,
+                "acc_cook".to_string(),
+                "ArdorCook".to_string(),
+                TEST_PLAYER_SERIAL,
+                u64::from(TEST_PLAYER_SERIAL),
+            );
+        }
+
+        (world, player, rx)
+    }
+
+    fn collect_packets(rx: &mut mpsc::Receiver<EcsToNetEvent>) -> Vec<UoPacket> {
+        let mut out = Vec::new();
+        while let Ok(evt) = rx.try_recv() {
+            if let EcsToNetEvent::SendPacket(pkt) = evt {
+                out.push(pkt);
+            }
+        }
+        out
+    }
+
+    fn has_generic_gump(packets: &[UoPacket]) -> bool {
+        packets
+            .iter()
+            .any(|pkt| matches!(pkt, UoPacket::GenericGump { .. }))
+    }
+
+    #[test]
+    fn begin_cooking_succeeds_and_sends_generic_gump_to_player() {
+        let (mut world, player, mut rx) = setup_world_with_cook();
+        let skillet = world
+            .spawn((
+                Item::new(0x097F, "Skillet"),
+                Tag("skillet".to_string()),
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+
+        let payload = begin_cooking(&mut world, player, skillet)
+            .expect("holding a skillet should open cooking craft gump");
+
+        assert_eq!(COOKING_GUMP_ID, CRAFT_GUMP_ID_BASE + 10);
+        assert_eq!(payload.gump_id, COOKING_GUMP_ID);
+
+        let session_state = world
+            .resource::<CookingSessions>()
+            .get(player)
+            .expect("CookingSessions should record player state");
+        assert_eq!(session_state.gump_id, COOKING_GUMP_ID);
+
+        let packets = collect_packets(&mut rx);
+        let gump_sent = packets.iter().any(|pkt| {
+            matches!(
+                pkt,
+                UoPacket::GenericGump {
+                    serial,
+                    gump_id,
+                    ..
+                } if *serial == TEST_PLAYER_SERIAL && *gump_id == COOKING_GUMP_ID
+            )
+        });
+        assert!(
+            gump_sent,
+            "expected GenericGump for player 0x{TEST_PLAYER_SERIAL:08X} with gump_id 0x{COOKING_GUMP_ID:08X}, received {} packets",
+            packets.len()
+        );
+    }
+
+    #[test]
+    fn begin_cooking_rejects_missing_player_without_sending_gump() {
+        let (mut world, player, mut rx) = setup_world_with_cook();
+        let skillet = world
+            .spawn((
+                Item::new(0x097F, "Skillet"),
+                Tag("skillet".to_string()),
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        assert!(world.despawn(player));
+
+        let err = begin_cooking(&mut world, player, skillet)
+            .expect_err("missing player must return CraftError");
+        assert!(
+            matches!(err, CraftError::InventoryFailure(_)),
+            "expected CraftError::InventoryFailure, got {err:?}"
+        );
+
+        let packets = collect_packets(&mut rx);
+        assert!(
+            !has_generic_gump(&packets),
+            "must not send GenericGump when player is missing, received {} packets",
+            packets.len()
+        );
+    }
+
+    #[test]
+    fn begin_cooking_rejects_non_skillet_tool_without_sending_gump() {
+        let (mut world, player, mut rx) = setup_world_with_cook();
+        let non_skillet = world
+            .spawn((
+                Item::new(0x13E3, "Smith's Hammer"),
+                Tag("smith_hammer".to_string()),
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+
+        let err = begin_cooking(&mut world, player, non_skillet)
+            .expect_err("non-skillet tool must return CraftError");
+        assert!(
+            matches!(err, CraftError::MissingTool(ref tool) if tool == "skillet"),
+            "expected CraftError::MissingTool(\"skillet\"), got {err:?}"
+        );
+
+        let packets = collect_packets(&mut rx);
+        assert!(
+            !has_generic_gump(&packets),
+            "must not send GenericGump for non-skillet tool, received {} packets",
+            packets.len()
+        );
+    }
+
+    #[test]
+    fn begin_cooking_rejects_unheld_skillet_without_sending_gump() {
+        let (mut world, player, mut rx) = setup_world_with_cook();
+        let unheld_skillet = world
+            .spawn((Item::new(0x097F, "Skillet"), Tag("skillet".to_string())))
+            .id();
+
+        let err = begin_cooking(&mut world, player, unheld_skillet)
+            .expect_err("unheld skillet must return CraftError");
+        assert!(
+            matches!(err, CraftError::MissingTool(ref tool) if tool == "skillet"),
+            "expected CraftError::MissingTool(\"skillet\"), got {err:?}"
+        );
+
+        let packets = collect_packets(&mut rx);
+        assert!(
+            !has_generic_gump(&packets),
+            "must not send GenericGump when skillet is not held, received {} packets",
+            packets.len()
+        );
+    }
+}
