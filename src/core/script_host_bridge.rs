@@ -86,6 +86,8 @@ pub enum ScriptBridgeError {
 pub struct EntityReadSnapshot {
     pub entity_id: u64,
     pub position: Option<(i32, i32, i32)>,
+    /// 原始 f32 座標，供 Rhai 守衛在 i64 截斷前檢查 NaN/±inf/負小數。
+    pub position_f64: Option<(f64, f64, f64)>,
     pub map_id: u8,
     pub facing: u8,
     pub name: String,
@@ -2859,6 +2861,10 @@ pub fn publish_script_snapshot_from_world(
                     t.position.y as i32,
                     t.position.z as i32,
                 )
+            }),
+            position_f64: transform.map(|t| {
+                let p = t.position;
+                (p.x as f64, p.y as f64, p.z as f64)
             }),
             map_id: transform.map(|t| t.map_id).unwrap_or(0),
             facing: transform.map(|t| t.facing).unwrap_or(0),

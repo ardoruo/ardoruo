@@ -127,17 +127,44 @@ fn chebyshev_xy(x1, y1, x2, y2) {
     if dx > dy { dx } else { dy }
 }
 
+fn parse_coord_axis(value, min_i, max_i, reject_neg_subzero) {
+    let ty = type_of(value);
+    if ty == "i64" {
+        if value < min_i || value > max_i {
+            return ();
+        }
+        return value;
+    }
+    if ty == "f64" {
+        let min_f = min_i.to_float();
+        let max_f = max_i.to_float();
+        if value.is_nan() || value.is_infinite() || !(value >= min_f && value <= max_f) {
+            return ();
+        }
+        if reject_neg_subzero && value < 0.0 && value > -1.0 {
+            return ();
+        }
+        return to_id(value);
+    }
+    ()
+}
+
 fn entity_xyz(entity_id) {
     let id = to_id(entity_id);
     if id <= 0 {
         return ();
     }
-    let pos = Entity::get_entity_position(id);
-    if type_of(pos) == "array" && pos.len() >= 3 {
-        [to_id(pos[0]), to_id(pos[1]), to_id(pos[2])]
-    } else {
-        ()
+    let pos = Entity::get_entity_position_f64(id);
+    if type_of(pos) != "array" || pos.len() < 3 {
+        return ();
     }
+    let x = parse_coord_axis(pos[0], 0, 7167, false);
+    let y = parse_coord_axis(pos[1], 0, 4095, false);
+    let z = parse_coord_axis(pos[2], -128, 127, true);
+    if type_of(x) != "i64" || type_of(y) != "i64" || type_of(z) != "i64" {
+        return ();
+    }
+    [x, y, z]
 }
 
 // ============================================================================
@@ -321,6 +348,21 @@ fn brew_potion(crafter_id, system_map, recipe_id, inventory_map, tool_state, rol
         };
     }
 
+    let pre_pos = entity_xyz(cid);
+    if type_of(pre_pos) != "array" {
+        let pos_msg = "無法取得有效座標，已取消調配且未消耗材料。";
+        Base::log_warn(`alchemy_cooking::brew_potion 無法取得有效座標 ${crafter_id}`);
+        notice(cid, pos_msg);
+        return #{
+            ok: false,
+            reason: "invalid_position",
+            message: pos_msg,
+            materials_consumed: false,
+            consumed: #{},
+            inventory: inv
+        };
+    }
+
     let tool_res = consume_tool_use(cid, tool_state);
     if !tool_res["ok"] {
         return tool_res;
@@ -371,6 +413,24 @@ fn brew_potion(crafter_id, system_map, recipe_id, inventory_map, tool_state, rol
         };
     }
 
+    // 生成前再次驗證座標（避免無效座標時消耗材料或靜默落入 0,0,0）
+    let pos = entity_xyz(cid);
+    if type_of(pos) != "array" {
+        let pos_msg = "無法取得有效生成座標，已取消調配且未消耗材料。";
+        Base::log_warn(`alchemy_cooking::brew_potion 生成前無法取得有效座標 ${crafter_id}`);
+        notice(cid, pos_msg);
+        return #{
+            ok: false,
+            reason: "invalid_position",
+            message: pos_msg,
+            materials_consumed: false,
+            consumed: #{},
+            inventory: inv,
+            tool_uses_remaining: tool_res["tool_uses"],
+            tool_destroyed: tool_res["tool_destroyed"]
+        };
+    }
+
     // 煉金成功：消耗全額材料（包含空瓶 empty_bottle）
     let consumed = #{};
     for i in 0..reqs.len() {
@@ -389,12 +449,7 @@ fn brew_potion(crafter_id, system_map, recipe_id, inventory_map, tool_state, rol
         inv[ptype] = cur_pot + 1;
     }
 
-    let pos = entity_xyz(cid);
-    let px = if type_of(pos) == "array" { pos[0] } else { 0 };
-    let py = if type_of(pos) == "array" { pos[1] } else { 0 };
-    let pz = if type_of(pos) == "array" { pos[2] } else { 0 };
-
-    let created_id = to_id(World::create_item(ptype, px, py, pz));
+    let created_id = to_id(World::create_item(ptype, pos[0], pos[1], pos[2]));
     let crafter_name = get_crafter_name(cid);
     if created_id > 0 {
         Entity::set_entity_name(created_id, to_str_safe(recipe["name"]));
@@ -1113,6 +1168,22 @@ fn cook_recipe(crafter_id, system_map, recipe_id, inventory_map, tool_state, rol
         };
     }
 
+    // 3b. 消耗工具與食材前先驗證座標
+    let pre_pos = entity_xyz(cid);
+    if type_of(pre_pos) != "array" {
+        let pos_msg = "無法取得有效座標，已取消烹飪且未消耗食材。";
+        Base::log_warn(`alchemy_cooking::cook_recipe 無法取得有效座標 ${crafter_id}`);
+        notice(cid, pos_msg);
+        return #{
+            ok: false,
+            reason: "invalid_position",
+            message: pos_msg,
+            materials_consumed: false,
+            consumed: #{},
+            inventory: inv
+        };
+    }
+
     // 4. 消耗工具耐久
     let tool_res = consume_tool_use(cid, tool_state);
     if !tool_res["ok"] {
@@ -1127,19 +1198,19 @@ fn cook_recipe(crafter_id, system_map, recipe_id, inventory_map, tool_state, rol
         Base::random(1, 100)
     };
 
-    // 烹飪無論成功或失敗皆消耗食材（燒焦）
-    let consumed = #{};
-    for i in 0..reqs.len() {
-        let r = reqs[i];
-        if type_of(r) != "map" { continue; }
-        let rk = to_str_safe(r["key"]);
-        let req_amt = clamp_i64(to_id(r["amount"]), 1, 9999);
-        let cur_amt = if rk in inv { to_id(inv[rk]) } else { 0 };
-        inv[rk] = clamp_i64(cur_amt - req_amt, 0, cur_amt);
-        consumed[rk] = req_amt;
-    }
-
     if s_roll > succ_chance {
+        // 烹飪失敗（燒焦）：消耗食材
+        let consumed = #{};
+        for i in 0..reqs.len() {
+            let r = reqs[i];
+            if type_of(r) != "map" { continue; }
+            let rk = to_str_safe(r["key"]);
+            let req_amt = clamp_i64(to_id(r["amount"]), 1, 9999);
+            let cur_amt = if rk in inv { to_id(inv[rk]) } else { 0 };
+            inv[rk] = clamp_i64(cur_amt - req_amt, 0, cur_amt);
+            consumed[rk] = req_amt;
+        }
+
         let fail_msg = `你把 ${recipe["name"]} 煮焦了！`;
         notice(cid, fail_msg);
         return #{
@@ -1156,18 +1227,43 @@ fn cook_recipe(crafter_id, system_map, recipe_id, inventory_map, tool_state, rol
         };
     }
 
+    // 生成前再次驗證座標（避免無效座標時消耗食材或靜默落入 0,0,0）
+    let pos = entity_xyz(cid);
+    if type_of(pos) != "array" {
+        let pos_msg = "無法取得有效生成座標，已取消烹飪且未消耗食材。";
+        Base::log_warn(`alchemy_cooking::cook_recipe 生成前無法取得有效座標 ${crafter_id}`);
+        notice(cid, pos_msg);
+        return #{
+            ok: false,
+            reason: "invalid_position",
+            message: pos_msg,
+            materials_consumed: false,
+            consumed: #{},
+            inventory: inv,
+            tool_uses_remaining: tool_res["tool_uses"],
+            tool_destroyed: tool_res["tool_destroyed"]
+        };
+    }
+
+    // 烹飪成功：消耗食材並生成料理
+    let consumed = #{};
+    for i in 0..reqs.len() {
+        let r = reqs[i];
+        if type_of(r) != "map" { continue; }
+        let rk = to_str_safe(r["key"]);
+        let req_amt = clamp_i64(to_id(r["amount"]), 1, 9999);
+        let cur_amt = if rk in inv { to_id(inv[rk]) } else { 0 };
+        inv[rk] = clamp_i64(cur_amt - req_amt, 0, cur_amt);
+        consumed[rk] = req_amt;
+    }
+
     let food_type = to_str_safe(recipe["item_type"]);
     if food_type != "" {
         let cur_food = if food_type in inv { clamp_i64(to_id(inv[food_type]), 0, 999999) } else { 0 };
         inv[food_type] = cur_food + 1;
     }
 
-    let pos = entity_xyz(cid);
-    let px = if type_of(pos) == "array" { pos[0] } else { 0 };
-    let py = if type_of(pos) == "array" { pos[1] } else { 0 };
-    let pz = if type_of(pos) == "array" { pos[2] } else { 0 };
-
-    let created_id = to_id(World::create_item(food_type, px, py, pz));
+    let created_id = to_id(World::create_item(food_type, pos[0], pos[1], pos[2]));
     let crafter_name = get_crafter_name(cid);
     if created_id > 0 {
         Entity::set_entity_name(created_id, to_str_safe(recipe["name"]));

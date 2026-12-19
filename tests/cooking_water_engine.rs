@@ -803,7 +803,7 @@ fn dough_dry_land_oob_and_unloaded_map_fail_safely_without_panic() {
     let terrain = MemoryTerrain::new().with_flat_map(0, 64, 64, 0);
     let assets = AssetManager::from_memory_terrain(terrain);
 
-    // 1. Rhai 路徑：陸地無水源、越界座標、未載入地圖均安全回 missing_water_source
+    // 1. Rhai 路徑：陸地/未載入缺水回 missing_water_source；負/越界座標先被守衛攔截（dough 為 missing_position）
     {
         let (_guard, mut world, engine, ast) = setup_cooking_water_world();
         let _assets_guard = ScriptAssetsGuard::install(Arc::clone(&assets));
@@ -838,12 +838,18 @@ fn dough_dry_land_oob_and_unloaded_map_fail_safely_without_panic() {
                 Some(false),
                 "{name} 不應判定有水源"
             );
+            let expected_reason =
+                if name == "負座標廚師" || name == "越界廚師" {
+                    "missing_position"
+                } else {
+                    "missing_water_source"
+                };
             assert_eq!(
                 res.get("reason")
                     .and_then(|v| v.clone().into_string().ok())
                     .as_deref(),
-                Some("missing_water_source"),
-                "{name} 應回報 missing_water_source"
+                Some(expected_reason),
+                "{name} 應回報 {expected_reason}"
             );
         }
     }
@@ -1116,5 +1122,44 @@ fn dough_on_dry_land_with_nearby_tub_entity_succeeds_both_paths() {
         assert!(matches!(outcome, CraftOutcome::Success { .. }));
         assert_eq!(ctx.item_count("sack_of_flour"), 0);
         assert_eq!(ctx.item_count("pitcher_of_water"), 0);
+    }
+}
+
+#[test]
+fn cook_recipe_invalid_positions_reject_without_panic() {
+    let terrain = MemoryTerrain::new().with_flat_map(0, 64, 64, 0);
+    let assets = AssetManager::from_memory_terrain(terrain);
+    let (_guard, mut world, engine, ast) = setup_cooking_water_world();
+    let _assets_guard = ScriptAssetsGuard::install(Arc::clone(&assets));
+
+    let cases = [
+        ("nan", 860, f32::NAN),
+        ("pos_inf", 861, f32::INFINITY),
+        ("neg_inf", 862, f32::NEG_INFINITY),
+        ("neg_frac", 863, -0.4),
+        ("neg_large", 864, -1e9),
+    ];
+    for (name, serial, x) in cases {
+        let cook_id = spawn_cook(&mut world, name, serial, Vec3::new(x, 20.0, 0.0), 50.0);
+        process_and_snapshot(&mut world);
+
+        let (cooking_sys, inv, tool, rolls) = dough_rhai_inputs();
+        let mut scope = Scope::new();
+        let res = engine
+            .call_fn::<Map>(
+                &mut scope,
+                &ast,
+                "cook_recipe",
+                (cook_id, cooking_sys, "dough", inv, tool, rolls),
+            )
+            .expect("異常座標不應 panic");
+        assert_eq!(res.get("ok").and_then(|v| v.as_bool().ok()), Some(false), "{name}");
+        assert_eq!(
+            res.get("reason")
+                .and_then(|v| v.clone().into_string().ok())
+                .as_deref(),
+            Some("missing_position"),
+            "{name}"
+        );
     }
 }

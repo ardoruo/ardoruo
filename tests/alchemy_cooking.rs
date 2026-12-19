@@ -876,3 +876,82 @@ fn defensive_invalid_inputs_do_not_panic() {
         Some(false)
     );
 }
+
+#[test]
+fn brew_potion_invalid_positions_do_not_consume_materials() {
+    let (_guard, mut world, engine, ast) = setup_alchemy_cooking_world();
+    let alchemy_sys = load_alchemy_system();
+    let mut scope = Scope::new();
+
+    let cases = [
+        ("nan", 860, f32::NAN),
+        ("pos_inf", 861, f32::INFINITY),
+        ("neg_inf", 862, f32::NEG_INFINITY),
+        ("neg_frac", 863, -0.4),
+        ("neg_large", 864, -1e9),
+    ];
+    for (name, serial, x) in cases {
+        let crafter_id = spawn_crafter(
+            &mut world,
+            name,
+            serial,
+            Vec3::new(x, 1500.0, 0.0),
+            100.0,
+            0.0,
+        );
+        process_and_snapshot(&mut world);
+
+        let mut inv = Map::new();
+        inv.insert("ginseng".into(), 5_i64.into());
+        inv.insert("empty_bottle".into(), 2_i64.into());
+        let mut tool = Map::new();
+        tool.insert("uses".into(), 20_i64.into());
+        let mut rolls = Map::new();
+        rolls.insert("success_roll".into(), 1_i64.into());
+
+        let res = engine
+            .call_fn::<Map>(
+                &mut scope,
+                &ast,
+                "brew_potion",
+                (
+                    crafter_id,
+                    alchemy_sys.clone(),
+                    "heal_potion",
+                    inv,
+                    tool,
+                    rolls,
+                ),
+            )
+            .expect("異常座標不應 panic");
+        assert_eq!(res.get("ok").and_then(|v| v.as_bool().ok()), Some(false), "{name}");
+        assert_eq!(
+            res.get("reason")
+                .and_then(|v| v.clone().into_string().ok())
+                .as_deref(),
+            Some("invalid_position"),
+            "{name}"
+        );
+        assert_eq!(
+            res.get("materials_consumed").and_then(|v| v.as_bool().ok()),
+            Some(false),
+            "{name}"
+        );
+        let inv_after: Map = res
+            .get("inventory")
+            .expect("invalid_position 應回傳未改變的背包")
+            .clone()
+            .cast();
+        assert_eq!(
+            inv_after.get("ginseng").and_then(|v| v.as_int().ok()),
+            Some(5),
+            "{name}"
+        );
+        assert_eq!(
+            inv_after.get("empty_bottle").and_then(|v| v.as_int().ok()),
+            Some(2),
+            "{name}"
+        );
+        assert!(inv_after.get("heal_potion").is_none(), "{name}");
+    }
+}

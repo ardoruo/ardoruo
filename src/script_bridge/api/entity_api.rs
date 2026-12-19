@@ -98,6 +98,25 @@ mod entity_module {
         })
     }
 
+    pub fn get_entity_position_f64(entity_id: i64) -> Dynamic {
+        if entity_id < 0 {
+            return Dynamic::UNIT;
+        }
+        with_snapshot(|snap| {
+            let entity = snap
+                .get_entity(entity_id as u64)
+                .ok_or_else(|| format!("實體 {} 不存在", entity_id))?;
+            let (x, y, z) = entity
+                .position_f64
+                .ok_or_else(|| format!("實體 {} 沒有原始座標", entity_id))?;
+            let mut array = Array::new();
+            array.push(Dynamic::from(x));
+            array.push(Dynamic::from(y));
+            array.push(Dynamic::from(z));
+            Ok(array)
+        })
+    }
+
     pub fn set_entity_position(entity_id: i64, x: i64, y: i64, z: i64) -> Dynamic {
         if entity_id < 0 {
             return false.into();
