@@ -8,9 +8,11 @@
 
 use bevy_ecs::prelude::{Entity, World};
 
+use crate::core::asset_manager::SharedAssetManager;
 use crate::core::crafting::{CraftActorContext, CraftError, CraftedItemOutput};
 use crate::core::ecs::components::{Item, Tag, Transform};
 use crate::core::ecs::systems::combat::CombatStats;
+use crate::core::ecs::systems::harvest;
 use crate::core::ecs::systems::inventory::Container;
 use crate::core::ecs::systems::skill::{SkillSet, skill_id_from_name};
 use crate::core::ecs::systems::spell_engine::MAGERY_SCROLL_BASE_ITEM_ID;
@@ -163,6 +165,49 @@ impl<'w> EcsCraftActorContext<'w> {
                     if keywords.iter().any(|kw| name_lower.contains(kw)) {
                         return true;
                     }
+                }
+            }
+        }
+        false
+    }
+
+    fn has_nearby_water_tile(&self) -> bool {
+        const WATER_TILE_SCAN_RANGE: i32 = 6;
+        let Some(assets) = self.world.get_resource::<SharedAssetManager>() else {
+            return false;
+        };
+        let Some(crafter_tf) = self.world.get::<Transform>(self.crafter) else {
+            return false;
+        };
+        let (cx, cy) = crafter_tf.position_2d();
+        if !cx.is_finite() || !cy.is_finite() {
+            return false;
+        }
+        let fx = f64::from(cx).floor();
+        let fy = f64::from(cy).floor();
+        if fx < f64::from(i32::MIN)
+            || fx > f64::from(i32::MAX)
+            || fy < f64::from(i32::MIN)
+            || fy > f64::from(i32::MAX)
+        {
+            return false;
+        }
+        let base_x = fx as i32;
+        let base_y = fy as i32;
+        let map_id = crafter_tf.map_id;
+
+        for dx in -WATER_TILE_SCAN_RANGE..=WATER_TILE_SCAN_RANGE {
+            let Some(tx) = base_x.checked_add(dx) else {
+                continue;
+            };
+            for dy in -WATER_TILE_SCAN_RANGE..=WATER_TILE_SCAN_RANGE {
+                let Some(ty) = base_y.checked_add(dy) else {
+                    continue;
+                };
+                if let Some(column) = assets.query_tile(map_id, tx, ty)
+                    && harvest::is_water_tile(&column)
+                {
+                    return true;
                 }
             }
         }
@@ -329,9 +374,8 @@ impl CraftActorContext for EcsCraftActorContext<'_> {
     }
 
     fn has_water_source(&self) -> bool {
-        // 地磚水域（MapTile）目前無直接查詢介面，暫僅以鄰近實體 Tag/Item 名稱判定
         const WATER_KEYWORDS: &[&str] = &["water", "well", "fountain", "tub", "水", "井", "噴泉"];
-        self.has_nearby_environment(WATER_KEYWORDS)
+        self.has_nearby_water_tile() || self.has_nearby_environment(WATER_KEYWORDS)
     }
 
     fn mana(&self) -> u32 {

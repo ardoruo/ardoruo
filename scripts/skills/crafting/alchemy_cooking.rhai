@@ -956,7 +956,8 @@ fn is_water_source_entity(entity_id) {
         "water_pitcher",
         "pitcher_of_water",
         "well",
-        "fountain"
+        "fountain",
+        "tub"
     ];
     for i in 0..tags.len() {
         let wt = Entity::has_entity_tag(eid, tags[i]);
@@ -966,11 +967,13 @@ fn is_water_source_entity(entity_id) {
     }
     let ename = to_str_safe(Entity::get_entity_name(eid)).to_lower();
     if ename.contains("water") || ename.contains("well") || ename.contains("fountain")
+        || ename.contains("tub")
         || ename.contains("水") || ename.contains("井") || ename.contains("噴泉") {
         return true;
     }
     let iname = to_str_safe(Item::get_item_name(eid)).to_lower();
     iname.contains("water") || iname.contains("well") || iname.contains("fountain")
+        || iname.contains("tub")
         || iname.contains("水") || iname.contains("井") || iname.contains("噴泉")
 }
 
@@ -1016,14 +1019,12 @@ fn check_water_source(crafter_id, range) {
     while dx <= r {
         let dy = -r;
         while dy <= r {
-            if !(dx == 0 && dy == 0) {
-                if is_water_tile_raw(map_id, pos[0] + dx, pos[1] + dy) == 1 {
-                    return #{
-                        ok: true,
-                        has_water: true,
-                        water_id: -1
-                    };
-                }
+            if is_water_tile_raw(map_id, pos[0] + dx, pos[1] + dy) == 1 {
+                return #{
+                    ok: true,
+                    has_water: true,
+                    water_id: -1
+                };
             }
             dy += 1;
         }

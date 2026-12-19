@@ -1,12 +1,16 @@
 //! 烹飪水源判定與 CraftEngine 烹飪系統註冊整合測試。
 
 use std::collections::HashSet;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use bevy_ecs::prelude::{Entity, World};
 use glam::Vec3;
 use rhai::{Dynamic, Engine, Map, Scope};
 
+use ardor_uo::core::asset_manager::{
+    AssetManager, LandTileSample, MemoryTerrain, SCRIPT_ASSETS_TEST_LOCK, SharedAssetManager,
+    TileColumn, clear_script_assets, set_script_assets, tile_flags,
+};
 use ardor_uo::core::crafting::{
     COOKING_RECIPE_TOML, COOKING_SYSTEM_KEY, CraftActorContext, CraftEngine, CraftError,
     CraftGumpState, CraftOutcome, CraftRoll,
@@ -639,4 +643,478 @@ fn apple_pie_with_oven_crafts_via_engine() {
     }
     assert_eq!(ctx.item_count("dough"), 0, "成功製作應扣除 1 個麵團");
     assert_eq!(ctx.item_count("apple"), 0, "成功製作應扣除 3 個蘋果");
+}
+
+struct ScriptAssetsGuard {
+    _lock: MutexGuard<'static, ()>,
+}
+
+impl ScriptAssetsGuard {
+    fn install(assets: Arc<AssetManager>) -> Self {
+        let lock = SCRIPT_ASSETS_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        set_script_assets(assets);
+        Self { _lock: lock }
+    }
+}
+
+impl Drop for ScriptAssetsGuard {
+    fn drop(&mut self) {
+        clear_script_assets();
+    }
+}
+
+fn water_land_column(terrain_id: u16, flags: u64) -> TileColumn {
+    TileColumn {
+        land: LandTileSample {
+            terrain_id,
+            z: 0,
+            flags,
+        },
+        statics: Vec::new(),
+    }
+}
+
+fn dough_rhai_inputs() -> (Dynamic, Map, Map, Map) {
+    let cooking_sys = load_cooking_system();
+    let mut inv = Map::new();
+    inv.insert("sack_of_flour".into(), 2_i64.into());
+    inv.insert("pitcher_of_water".into(), 2_i64.into());
+
+    let mut tool = Map::new();
+    tool.insert("uses".into(), 10_i64.into());
+    let mut rolls = Map::new();
+    rolls.insert("success_roll".into(), 1_i64.into());
+    (cooking_sys, inv, tool, rolls)
+}
+
+#[test]
+fn dough_succeeds_near_water_tile_via_rhai_and_craft_engine() {
+    let terrain = MemoryTerrain::new()
+        .with_flat_map(0, 64, 64, 0)
+        .with_tile(0, 26, 20, water_land_column(0x00A8, 0));
+    let assets = AssetManager::from_memory_terrain(terrain);
+
+    // 1. Rhai cook_recipe 路徑：6 格 Chebyshev 邊界水域（無鄰近水源實體）應成功
+    {
+        let (_guard, mut world, engine, ast) = setup_cooking_water_world();
+        let _assets_guard = ScriptAssetsGuard::install(Arc::clone(&assets));
+        let cook_id = spawn_cook(&mut world, "河岸廚師", 810, Vec3::new(20.0, 20.0, 0.0), 50.0);
+        process_and_snapshot(&mut world);
+
+        let (cooking_sys, inv, tool, rolls) = dough_rhai_inputs();
+        let mut scope = Scope::new();
+        let res = engine
+            .call_fn::<Map>(
+                &mut scope,
+                &ast,
+                "cook_recipe",
+                (cook_id, cooking_sys, "dough", inv, tool, rolls),
+            )
+            .expect("6 格內水域地磚製作麵團不應 panic");
+        assert_eq!(res.get("ok").and_then(|v| v.as_bool().ok()), Some(true));
+        assert_eq!(
+            res.get("recipe_id")
+                .and_then(|v| v.clone().into_string().ok())
+                .as_deref(),
+            Some("dough")
+        );
+    }
+
+    // 2. 伺服器 CraftEngine / validate_prerequisites 路徑：座標 floor 後 6 格內水域地磚（無水源實體）應成功
+    {
+        let mut craft_engine = CraftEngine::new();
+        craft_engine
+            .register_cooking()
+            .expect("應可載入 cooking.toml");
+
+        let mut world = World::new();
+        world.insert_resource(SharedAssetManager(Arc::clone(&assets)));
+        let (player, backpack) =
+            spawn_cook_with_backpack(&mut world, 80.0, Vec3::new(20.7, 20.4, 0.0));
+        add_cooking_backpack_item(&mut world, player, backpack, "sack_of_flour", 1);
+        add_cooking_backpack_item(&mut world, player, backpack, "pitcher_of_water", 1);
+
+        let mut state = CraftGumpState::new(COOKING_SYSTEM_KEY);
+        let mut ctx = EcsCraftActorContext::new(&mut world, player);
+        assert!(ctx.has_water_source(), "6 格內水域地磚應判定為具水源");
+        let outcome = craft_engine
+            .craft_by_recipe_id(&mut state, &mut ctx, "dough", CraftRoll::new(0.0, 0.9))
+            .expect("6 格內水域地磚應通過 validate_prerequisites 並成功製作麵團");
+
+        match outcome {
+            CraftOutcome::Success { item, .. } => {
+                assert_eq!(item.recipe_id, "dough");
+                assert_eq!(item.item_type, "dough");
+            }
+            other => panic!("預期製作成功，實際得到：{other:?}"),
+        }
+        assert_eq!(ctx.item_count("sack_of_flour"), 0, "成功製作應扣除 1 個麵粉袋");
+        assert_eq!(ctx.item_count("pitcher_of_water"), 0, "成功製作應扣除 1 個水壺");
+    }
+}
+
+#[test]
+fn dough_standing_on_wet_tile_succeeds_and_beyond_6_tiles_fails_via_engine() {
+    let terrain = MemoryTerrain::new()
+        .with_flat_map(0, 64, 64, 0)
+        .with_tile(0, 20, 20, water_land_column(0x0003, tile_flags::WET));
+    let assets = AssetManager::from_memory_terrain(terrain);
+
+    let mut craft_engine = CraftEngine::new();
+    craft_engine
+        .register_cooking()
+        .expect("應可載入 cooking.toml");
+
+    // 站於自身 WET 水域格點（dx=0, dy=0）應成功
+    let mut world = World::new();
+    world.insert_resource(SharedAssetManager(Arc::clone(&assets)));
+    let (player_on_water, bp_on_water) =
+        spawn_cook_with_backpack(&mut world, 80.0, Vec3::new(20.9, 20.1, 0.0));
+    add_cooking_backpack_item(&mut world, player_on_water, bp_on_water, "sack_of_flour", 1);
+    add_cooking_backpack_item(&mut world, player_on_water, bp_on_water, "pitcher_of_water", 1);
+
+    let mut state = CraftGumpState::new(COOKING_SYSTEM_KEY);
+    let mut ctx = EcsCraftActorContext::new(&mut world, player_on_water);
+    assert!(ctx.has_water_source(), "站於 WET 地磚自身格點應判定為具水源");
+    let outcome = craft_engine
+        .craft_by_recipe_id(&mut state, &mut ctx, "dough", CraftRoll::new(0.0, 0.9))
+        .expect("站於 WET 水域應可成功製作麵團");
+    assert!(matches!(outcome, CraftOutcome::Success { .. }));
+
+    // 距水域 7 格（超出 6 格 Chebyshev 範圍）應拒絕且不扣材
+    let (player_far, bp_far) =
+        spawn_cook_with_backpack(&mut world, 80.0, Vec3::new(27.0, 20.0, 0.0));
+    add_cooking_backpack_item(&mut world, player_far, bp_far, "sack_of_flour", 1);
+    add_cooking_backpack_item(&mut world, player_far, bp_far, "pitcher_of_water", 1);
+
+    let mut ctx_far = EcsCraftActorContext::new(&mut world, player_far);
+    assert!(!ctx_far.has_water_source(), "距水域 7 格不應判定為具水源");
+    let res_far =
+        craft_engine.craft_by_recipe_id(&mut state, &mut ctx_far, "dough", CraftRoll::new(0.0, 0.9));
+    assert_eq!(res_far, Err(CraftError::MissingEnvironment("water_source")));
+    assert_eq!(ctx_far.item_count("sack_of_flour"), 1);
+    assert_eq!(ctx_far.item_count("pitcher_of_water"), 1);
+}
+
+#[test]
+fn dough_dry_land_oob_and_unloaded_map_fail_safely_without_panic() {
+    let terrain = MemoryTerrain::new().with_flat_map(0, 64, 64, 0);
+    let assets = AssetManager::from_memory_terrain(terrain);
+
+    // 1. Rhai 路徑：陸地無水源、越界座標、未載入地圖均安全回 missing_water_source
+    {
+        let (_guard, mut world, engine, ast) = setup_cooking_water_world();
+        let _assets_guard = ScriptAssetsGuard::install(Arc::clone(&assets));
+
+        let cases = [
+            ("陸地廚師", 820, Vec3::new(20.0, 20.0, 0.0), 0u8),
+            ("負座標廚師", 821, Vec3::new(-10.0, -10.0, 0.0), 0u8),
+            ("越界廚師", 822, Vec3::new(7000.0, 7000.0, 0.0), 0u8),
+            ("未載入地圖廚師", 823, Vec3::new(20.0, 20.0, 0.0), 3u8),
+        ];
+
+        for (name, serial, pos, map_id) in cases {
+            let cook_id = spawn_cook(&mut world, name, serial, pos, 50.0);
+            let entity = Entity::from_bits(cook_id as u64);
+            if let Some(mut tf) = world.get_mut::<Transform>(entity) {
+                tf.map_id = map_id;
+            }
+            process_and_snapshot(&mut world);
+
+            let (cooking_sys, inv, tool, rolls) = dough_rhai_inputs();
+            let mut scope = Scope::new();
+            let res = engine
+                .call_fn::<Map>(
+                    &mut scope,
+                    &ast,
+                    "cook_recipe",
+                    (cook_id, cooking_sys, "dough", inv, tool, rolls),
+                )
+                .expect("陸地／越界／未載入地圖不應 panic");
+            assert_eq!(
+                res.get("ok").and_then(|v| v.as_bool().ok()),
+                Some(false),
+                "{name} 不應判定有水源"
+            );
+            assert_eq!(
+                res.get("reason")
+                    .and_then(|v| v.clone().into_string().ok())
+                    .as_deref(),
+                Some("missing_water_source"),
+                "{name} 應回報 missing_water_source"
+            );
+        }
+    }
+
+    // 2. 伺服器 CraftEngine 路徑：陸地、負座標、超大座標、NaN、未載入地圖均安全回 MissingEnvironment("water_source")
+    {
+        let mut craft_engine = CraftEngine::new();
+        craft_engine
+            .register_cooking()
+            .expect("應可載入 cooking.toml");
+
+        let mut world = World::new();
+        world.insert_resource(SharedAssetManager(Arc::clone(&assets)));
+
+        let cases = [
+            (Vec3::new(20.0, 20.0, 0.0), 0u8, "dry_land"),
+            (Vec3::new(-10.0, -10.0, 0.0), 0u8, "negative_oob"),
+            (Vec3::new(7000.0, 7000.0, 0.0), 0u8, "large_oob"),
+            (Vec3::new(f32::NAN, 20.0, 0.0), 0u8, "nan_coord"),
+            (Vec3::new(20.0, 20.0, 0.0), 3u8, "unloaded_map"),
+        ];
+
+        for (pos, map_id, label) in cases {
+            let (player, backpack) = spawn_cook_with_backpack(&mut world, 80.0, pos);
+            if let Some(mut tf) = world.get_mut::<Transform>(player) {
+                tf.map_id = map_id;
+            }
+            add_cooking_backpack_item(&mut world, player, backpack, "sack_of_flour", 1);
+            add_cooking_backpack_item(&mut world, player, backpack, "pitcher_of_water", 1);
+
+            let mut state = CraftGumpState::new(COOKING_SYSTEM_KEY);
+            let mut ctx = EcsCraftActorContext::new(&mut world, player);
+            assert!(!ctx.has_water_source(), "{label} 不應判定具水源");
+            let res = craft_engine.craft_by_recipe_id(
+                &mut state,
+                &mut ctx,
+                "dough",
+                CraftRoll::new(0.0, 0.9),
+            );
+            assert_eq!(
+                res,
+                Err(CraftError::MissingEnvironment("water_source")),
+                "{label} 應拒絕製作麵團"
+            );
+            assert_eq!(ctx.item_count("sack_of_flour"), 1, "{label} 不應扣麵粉");
+            assert_eq!(ctx.item_count("pitcher_of_water"), 1, "{label} 不應扣水壺");
+        }
+    }
+}
+
+#[test]
+fn dough_on_dry_land_with_nearby_well_entity_succeeds_both_paths() {
+    let terrain = MemoryTerrain::new().with_flat_map(0, 64, 64, 0);
+    let assets = AssetManager::from_memory_terrain(terrain);
+
+    // 1. Rhai 路徑：純陸地地圖 + 鄰近水井實體仍成功
+    {
+        let (_guard, mut world, engine, ast) = setup_cooking_water_world();
+        let _assets_guard = ScriptAssetsGuard::install(Arc::clone(&assets));
+        let cook_id = spawn_cook(&mut world, "村井廚師", 830, Vec3::new(20.0, 20.0, 0.0), 50.0);
+        let _well = spawn_station(
+            &mut world,
+            0x0E7B,
+            "Stone Well",
+            "well",
+            Vec3::new(22.0, 20.0, 0.0),
+        );
+        process_and_snapshot(&mut world);
+
+        let (cooking_sys, inv, tool, rolls) = dough_rhai_inputs();
+        let mut scope = Scope::new();
+        let res = engine
+            .call_fn::<Map>(
+                &mut scope,
+                &ast,
+                "cook_recipe",
+                (cook_id, cooking_sys, "dough", inv, tool, rolls),
+            )
+            .expect("陸地鄰近水井實體製作麵團不應 panic");
+        assert_eq!(res.get("ok").and_then(|v| v.as_bool().ok()), Some(true));
+        assert_eq!(
+            res.get("recipe_id")
+                .and_then(|v| v.clone().into_string().ok())
+                .as_deref(),
+            Some("dough")
+        );
+    }
+
+    // 2. 伺服器 CraftEngine 路徑：純陸地地圖 + 鄰近水井實體 fallback 仍成功
+    {
+        let mut craft_engine = CraftEngine::new();
+        craft_engine
+            .register_cooking()
+            .expect("應可載入 cooking.toml");
+
+        let mut world = World::new();
+        world.insert_resource(SharedAssetManager(Arc::clone(&assets)));
+        let (player, backpack) =
+            spawn_cook_with_backpack(&mut world, 80.0, Vec3::new(20.0, 20.0, 0.0));
+        add_cooking_backpack_item(&mut world, player, backpack, "sack_of_flour", 1);
+        add_cooking_backpack_item(&mut world, player, backpack, "pitcher_of_water", 1);
+        spawn_cooking_env_entity(&mut world, "Stone Well", "well", Vec3::new(22.0, 20.0, 0.0));
+
+        let mut state = CraftGumpState::new(COOKING_SYSTEM_KEY);
+        let mut ctx = EcsCraftActorContext::new(&mut world, player);
+        assert!(ctx.has_water_source(), "純陸地鄰近水井實體應觸發實體 fallback");
+        let outcome = craft_engine
+            .craft_by_recipe_id(&mut state, &mut ctx, "dough", CraftRoll::new(0.0, 0.9))
+            .expect("陸地水井 fallback 應成功製作麵團");
+        assert!(matches!(outcome, CraftOutcome::Success { .. }));
+        assert_eq!(ctx.item_count("sack_of_flour"), 0);
+        assert_eq!(ctx.item_count("pitcher_of_water"), 0);
+    }
+}
+
+#[test]
+fn dough_standing_on_wet_tile_succeeds_and_beyond_6_tiles_fails_via_rhai() {
+    let terrain = MemoryTerrain::new()
+        .with_flat_map(0, 64, 64, 0)
+        .with_tile(0, 20, 20, water_land_column(0x0003, tile_flags::WET));
+    let assets = AssetManager::from_memory_terrain(terrain);
+
+    let (_guard, mut world, engine, ast) = setup_cooking_water_world();
+    let _assets_guard = ScriptAssetsGuard::install(Arc::clone(&assets));
+
+    // 站於自身 WET 水域格點（dx=0, dy=0，無水源實體）應成功
+    let cook_center = spawn_cook(&mut world, "淺灘廚師", 840, Vec3::new(20.0, 20.0, 0.0), 50.0);
+    // 距唯一水域格點 7 格（超出 6 格 Chebyshev 範圍）應失敗
+    let cook_far = spawn_cook(&mut world, "遠岸廚師", 841, Vec3::new(27.0, 20.0, 0.0), 50.0);
+    process_and_snapshot(&mut world);
+
+    {
+        let (cooking_sys, inv, tool, rolls) = dough_rhai_inputs();
+        let mut scope = Scope::new();
+        let res = engine
+            .call_fn::<Map>(
+                &mut scope,
+                &ast,
+                "cook_recipe",
+                (cook_center, cooking_sys, "dough", inv, tool, rolls),
+            )
+            .expect("站於自身 WET 地磚製作麵團不應 panic");
+        assert_eq!(res.get("ok").and_then(|v| v.as_bool().ok()), Some(true));
+        assert_eq!(
+            res.get("recipe_id")
+                .and_then(|v| v.clone().into_string().ok())
+                .as_deref(),
+            Some("dough")
+        );
+    }
+
+    {
+        let (cooking_sys, inv, tool, rolls) = dough_rhai_inputs();
+        let mut scope = Scope::new();
+        let res = engine
+            .call_fn::<Map>(
+                &mut scope,
+                &ast,
+                "cook_recipe",
+                (cook_far, cooking_sys, "dough", inv, tool, rolls),
+            )
+            .expect("距水域 7 格製作麵團不應 panic");
+        assert_eq!(res.get("ok").and_then(|v| v.as_bool().ok()), Some(false));
+        assert_eq!(
+            res.get("reason")
+                .and_then(|v| v.clone().into_string().ok())
+                .as_deref(),
+            Some("missing_water_source")
+        );
+    }
+}
+
+#[test]
+fn dough_on_dry_land_with_nearby_tub_entity_succeeds_both_paths() {
+    let terrain = MemoryTerrain::new().with_flat_map(0, 64, 64, 0);
+    let assets = AssetManager::from_memory_terrain(terrain);
+
+    // 1a. Rhai 路徑：純陸地 + 6 格內 tag="tub" 實體（名稱無水域關鍵字）應成功
+    {
+        let (_guard, mut world, engine, ast) = setup_cooking_water_world();
+        let _assets_guard = ScriptAssetsGuard::install(Arc::clone(&assets));
+        let cook_id = spawn_cook(&mut world, "木桶標籤廚師", 850, Vec3::new(20.0, 20.0, 0.0), 50.0);
+        let _tub = spawn_station(
+            &mut world,
+            0x0E83,
+            "Wooden Basin",
+            "tub",
+            Vec3::new(26.0, 20.0, 0.0),
+        );
+        process_and_snapshot(&mut world);
+
+        let (cooking_sys, inv, tool, rolls) = dough_rhai_inputs();
+        let mut scope = Scope::new();
+        let res = engine
+            .call_fn::<Map>(
+                &mut scope,
+                &ast,
+                "cook_recipe",
+                (cook_id, cooking_sys, "dough", inv, tool, rolls),
+            )
+            .expect("陸地鄰近 tub tag 實體製作麵團不應 panic");
+        assert_eq!(res.get("ok").and_then(|v| v.as_bool().ok()), Some(true));
+        assert_eq!(
+            res.get("recipe_id")
+                .and_then(|v| v.clone().into_string().ok())
+                .as_deref(),
+            Some("dough")
+        );
+    }
+
+    // 1b. Rhai 路徑：純陸地 + 6 格內名稱含 "tub" 實體（無水源 tag）應成功
+    {
+        let (_guard, mut world, engine, ast) = setup_cooking_water_world();
+        let _assets_guard = ScriptAssetsGuard::install(Arc::clone(&assets));
+        let cook_id = spawn_cook(&mut world, "木桶名稱廚師", 851, Vec3::new(20.0, 20.0, 0.0), 50.0);
+        let _tub = spawn_station(
+            &mut world,
+            0x0E83,
+            "Wooden Tub",
+            "furniture",
+            Vec3::new(26.0, 20.0, 0.0),
+        );
+        process_and_snapshot(&mut world);
+
+        let (cooking_sys, inv, tool, rolls) = dough_rhai_inputs();
+        let mut scope = Scope::new();
+        let res = engine
+            .call_fn::<Map>(
+                &mut scope,
+                &ast,
+                "cook_recipe",
+                (cook_id, cooking_sys, "dough", inv, tool, rolls),
+            )
+            .expect("陸地鄰近 Wooden Tub 實體製作麵團不應 panic");
+        assert_eq!(res.get("ok").and_then(|v| v.as_bool().ok()), Some(true));
+        assert_eq!(
+            res.get("recipe_id")
+                .and_then(|v| v.clone().into_string().ok())
+                .as_deref(),
+            Some("dough")
+        );
+    }
+
+    // 2. 伺服器 CraftEngine 路徑：純陸地 + 6 格內 tub 實體 fallback 應成功
+    {
+        let mut craft_engine = CraftEngine::new();
+        craft_engine
+            .register_cooking()
+            .expect("應可載入 cooking.toml");
+
+        let mut world = World::new();
+        world.insert_resource(SharedAssetManager(Arc::clone(&assets)));
+        let (player, backpack) =
+            spawn_cook_with_backpack(&mut world, 80.0, Vec3::new(20.0, 20.0, 0.0));
+        add_cooking_backpack_item(&mut world, player, backpack, "sack_of_flour", 1);
+        add_cooking_backpack_item(&mut world, player, backpack, "pitcher_of_water", 1);
+        spawn_cooking_env_entity(
+            &mut world,
+            "Wooden Tub",
+            "tub",
+            Vec3::new(26.0, 20.0, 0.0),
+        );
+
+        let mut state = CraftGumpState::new(COOKING_SYSTEM_KEY);
+        let mut ctx = EcsCraftActorContext::new(&mut world, player);
+        assert!(ctx.has_water_source(), "純陸地鄰近 tub 實體應觸發實體 fallback");
+        let outcome = craft_engine
+            .craft_by_recipe_id(&mut state, &mut ctx, "dough", CraftRoll::new(0.0, 0.9))
+            .expect("陸地 tub fallback 應成功製作麵團");
+        assert!(matches!(outcome, CraftOutcome::Success { .. }));
+        assert_eq!(ctx.item_count("sack_of_flour"), 0);
+        assert_eq!(ctx.item_count("pitcher_of_water"), 0);
+    }
 }
