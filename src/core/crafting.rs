@@ -211,6 +211,9 @@ pub struct CraftRecipeDef {
     pub stamina_restore: Option<u32>,
     #[serde(default)]
     pub ingredients: Vec<CraftIngredientDef>,
+    /// `[待確認規格]` 可選副材料清單（向後相容，缺省或空陣列皆無額外消耗）
+    #[serde(default)]
+    pub secondary_materials: Vec<CraftSecondaryMaterialDef>,
 }
 
 impl CraftRecipeDef {
@@ -278,6 +281,20 @@ pub struct CraftIngredientDef {
     pub key: String,
     pub name: String,
     pub amount: u32,
+    #[serde(default)]
+    pub use_selected_material: bool,
+    #[serde(default)]
+    pub retain_on_fail: bool,
+}
+
+/// `[待確認規格]` 配方可選副材料定義
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CraftSecondaryMaterialDef {
+    pub key: String,
+    pub name: String,
+    pub amount: u32,
+    #[serde(default)]
+    pub required: bool,
     #[serde(default)]
     pub use_selected_material: bool,
     #[serde(default)]
@@ -814,8 +831,8 @@ impl CraftEngine {
             .ok_or_else(|| CraftError::RecipeNotFound(recipe_id.to_string()))?;
         let material = system.materials.get(state.selected_material);
 
-        // 1. 只讀前置檢核：環境、技能、法力、法術與材料（失敗時絕不扣材料）
-        validate_prerequisites(system, recipe, material, ctx)?;
+        // 1. 解析正規化與只讀前置檢核：環境、技能、法力、法術與材料（失敗時絕不扣材料）
+        let resolved_ingredients = validate_prerequisites(system, recipe, material, ctx)?;
 
         // 2. 計算成功率與高品質機率
         let player_skill = ctx.skill_value(&system.skill_name);
@@ -837,8 +854,6 @@ impl CraftEngine {
             recipe.max_skill,
             mat_excep_mod,
         );
-
-        let resolved_ingredients = resolve_ingredients(recipe, material);
 
         // 消耗法力（若有）
         if let Some(mana_cost) = recipe.required_mana {
@@ -940,31 +955,87 @@ fn find_recipe<'a>(system: &'a CraftSystemDef, recipe_id: &str) -> Option<&'a Cr
         .find(|r| r.id == recipe_id)
 }
 
-fn resolve_ingredients(
+fn resolve_material_key(
+    key: &str,
+    name: &str,
+    use_selected_material: bool,
+    material: Option<&CraftMaterialOptionDef>,
+) -> (String, String) {
+    if use_selected_material {
+        if let Some(mat) = material {
+            return (mat.resource_item.clone(), mat.name.clone());
+        }
+    }
+    (key.to_string(), name.to_string())
+}
+
+fn push_normalized_ingredient(
+    normalized: &mut Vec<ResolvedIngredient>,
+    index_by_key: &mut HashMap<String, usize>,
+    item_key: String,
+    display_name: String,
+    amount: u32,
+    retain_on_fail: bool,
+) {
+    if let Some(&idx) = index_by_key.get(&item_key) {
+        normalized[idx].amount = normalized[idx].amount.saturating_add(amount);
+        normalized[idx].retain_on_fail |= retain_on_fail;
+    } else {
+        let idx = normalized.len();
+        index_by_key.insert(item_key.clone(), idx);
+        normalized.push(ResolvedIngredient {
+            item_key,
+            display_name,
+            amount,
+            retain_on_fail,
+        });
+    }
+}
+
+fn normalize_ingredients<C: CraftActorContext>(
     recipe: &CraftRecipeDef,
     material: Option<&CraftMaterialOptionDef>,
+    ctx: &C,
 ) -> Vec<ResolvedIngredient> {
-    recipe
-        .ingredients
-        .iter()
-        .map(|ing| {
-            let (item_key, display_name) = if ing.use_selected_material {
-                if let Some(mat) = material {
-                    (mat.resource_item.clone(), mat.name.clone())
-                } else {
-                    (ing.key.clone(), ing.name.clone())
-                }
-            } else {
-                (ing.key.clone(), ing.name.clone())
-            };
-            ResolvedIngredient {
-                item_key,
-                display_name,
-                amount: ing.amount,
-                retain_on_fail: ing.retain_on_fail,
+    let mut normalized = Vec::with_capacity(recipe.ingredients.len() + recipe.secondary_materials.len());
+    let mut index_by_key = HashMap::new();
+
+    for ing in &recipe.ingredients {
+        let (item_key, display_name) =
+            resolve_material_key(&ing.key, &ing.name, ing.use_selected_material, material);
+        push_normalized_ingredient(
+            &mut normalized,
+            &mut index_by_key,
+            item_key,
+            display_name,
+            ing.amount,
+            ing.retain_on_fail,
+        );
+    }
+
+    for sec in &recipe.secondary_materials {
+        let (item_key, display_name) =
+            resolve_material_key(&sec.key, &sec.name, sec.use_selected_material, material);
+        if !sec.required {
+            let already_needed = index_by_key
+                .get(&item_key)
+                .map(|&idx| normalized[idx].amount)
+                .unwrap_or(0);
+            if ctx.item_count(&item_key) < already_needed.saturating_add(sec.amount) {
+                continue;
             }
-        })
-        .collect()
+        }
+        push_normalized_ingredient(
+            &mut normalized,
+            &mut index_by_key,
+            item_key,
+            display_name,
+            sec.amount,
+            sec.retain_on_fail,
+        );
+    }
+
+    normalized
 }
 
 fn validate_prerequisites<C: CraftActorContext>(
@@ -972,7 +1043,7 @@ fn validate_prerequisites<C: CraftActorContext>(
     recipe: &CraftRecipeDef,
     material: Option<&CraftMaterialOptionDef>,
     ctx: &C,
-) -> Result<(), CraftError> {
+) -> Result<Vec<ResolvedIngredient>, CraftError> {
     if let Some(tool_tag) = system.tool_tag.as_deref().filter(|tag| !tag.is_empty()) {
         if !ctx.has_tool(tool_tag) {
             return Err(CraftError::MissingTool(tool_tag.to_string()));
@@ -1018,20 +1089,15 @@ fn validate_prerequisites<C: CraftActorContext>(
         }
     }
 
-    // 合併同鍵材料需求後一次檢核總持有量
-    let resolved = resolve_ingredients(recipe, material);
-    let mut required_totals: HashMap<String, u32> = HashMap::new();
-    for ing in resolved {
-        *required_totals.entry(ing.item_key).or_insert(0) += ing.amount;
-    }
-
+    // 正規化主副材料後一次檢核總持有量
+    let normalized = normalize_ingredients(recipe, material, ctx);
     let mut missing = Vec::new();
-    for (item_key, req_amount) in required_totals {
-        let held = ctx.item_count(&item_key);
-        if held < req_amount {
+    for ing in &normalized {
+        let held = ctx.item_count(&ing.item_key);
+        if held < ing.amount {
             missing.push(MaterialDelta {
-                item_key,
-                amount: req_amount - held,
+                item_key: ing.item_key.clone(),
+                amount: ing.amount - held,
             });
         }
     }
@@ -1040,7 +1106,7 @@ fn validate_prerequisites<C: CraftActorContext>(
         return Err(CraftError::InsufficientMaterials { missing });
     }
 
-    Ok(())
+    Ok(normalized)
 }
 
 /// `[待確認規格]` 計算製作成功率（0.0..=1.0）
@@ -1412,5 +1478,170 @@ mod tests {
             .register_glassblowing()
             .expect("應成功註冊玻璃工系統");
         assert!(engine.get_system(GLASSBLOWING_SYSTEM_KEY).is_some());
+    }
+
+    #[test]
+    fn test_legacy_recipe_without_secondary_materials_zero_behavior_change() {
+        let legacy_toml = r#"
+system_key = "test_legacy"
+title = "Legacy"
+skill_name = "Cooking"
+failure_retain_ratio = 0.5
+
+[[categories]]
+key = "food"
+name = "Food"
+
+[[categories.recipes]]
+id = "bread"
+name = "Bread"
+item_type = "bread"
+min_skill = 0.0
+max_skill = 50.0
+ingredients = [
+  { key = "dough", name = "麵團", amount = 2 }
+]
+"#;
+        let empty_sec_toml = format!(
+            "{legacy_toml}secondary_materials = []\n"
+        );
+
+        let legacy_def: CraftSystemDef =
+            toml::from_str(legacy_toml).expect("舊格式 TOML 應可解析");
+        let empty_sec_def: CraftSystemDef =
+            toml::from_str(&empty_sec_toml).expect("空 secondary_materials TOML 應可解析");
+        assert_eq!(legacy_def, empty_sec_def);
+        assert!(legacy_def.categories[0].recipes[0].secondary_materials.is_empty());
+
+        let mut engine_legacy = CraftEngine::new();
+        engine_legacy.register_system(legacy_def);
+        let mut engine_empty = CraftEngine::new();
+        engine_empty.register_system(empty_sec_def);
+
+        // 成功路徑完全一致（技能 25.0 => 成功率 0.5，0.1 成功、0.99 失敗）
+        let mut state1 = CraftGumpState::new("test_legacy");
+        let mut actor1 = MockCraftActor::new("Cooking", 25.0).with_item("dough", 5);
+        let out1 = engine_legacy
+            .craft_by_recipe_id(&mut state1, &mut actor1, "bread", CraftRoll::new(0.1, 0.9))
+            .expect("舊配方應成功");
+
+        let mut state2 = CraftGumpState::new("test_legacy");
+        let mut actor2 = MockCraftActor::new("Cooking", 25.0).with_item("dough", 5);
+        let out2 = engine_empty
+            .craft_by_recipe_id(&mut state2, &mut actor2, "bread", CraftRoll::new(0.1, 0.9))
+            .expect("空副材料配方應成功");
+
+        assert_eq!(out1, out2);
+        assert_eq!(actor1.item_count("dough"), 3);
+        assert_eq!(actor2.item_count("dough"), 3);
+
+        // 失敗路徑比例保留行為完全一致（2 * 0.5 = 1 保留、1 消耗）
+        let fail1 = engine_legacy
+            .craft_by_recipe_id(&mut state1, &mut actor1, "bread", CraftRoll::new(0.99, 0.9))
+            .expect("應回傳失敗結果");
+        let fail2 = engine_empty
+            .craft_by_recipe_id(&mut state2, &mut actor2, "bread", CraftRoll::new(0.99, 0.9))
+            .expect("應回傳失敗結果");
+
+        assert_eq!(fail1, fail2);
+        assert_eq!(actor1.item_count("dough"), 2);
+        assert_eq!(actor2.item_count("dough"), 2);
+    }
+
+    #[test]
+    fn test_secondary_materials_normalized_and_consumed_once_across_multiple_ingredients() {
+        let toml_str = r#"
+system_key = "test_multi"
+title = "Multi"
+skill_name = "Cooking"
+failure_retain_ratio = 0.5
+
+[[categories]]
+key = "dishes"
+name = "Dishes"
+
+[[categories.recipes]]
+id = "stew"
+name = "Stew"
+item_type = "stew"
+min_skill = 10.0
+max_skill = 60.0
+ingredients = [
+  { key = "raw_ribs", name = "生肋排", amount = 1 },
+  { key = "pitcher_of_water", name = "水壺", amount = 1 }
+]
+secondary_materials = [
+  { key = "salt", name = "鹽", amount = 2, required = true },
+  { key = "herb", name = "香草", amount = 1, required = false }
+]
+"#;
+        let def: CraftSystemDef = toml::from_str(toml_str).expect("含副材料 TOML 應可解析");
+        let mut engine = CraftEngine::new();
+        engine.register_system(def);
+        let mut state = CraftGumpState::new("test_multi");
+
+        // 1. 缺少必選副材料時拒絕製作且不扣主材料
+        let mut missing_req = MockCraftActor::new("Cooking", 60.0)
+            .with_item("raw_ribs", 2)
+            .with_item("pitcher_of_water", 2)
+            .with_item("salt", 1);
+        let err = engine
+            .craft_by_recipe_id(&mut state, &mut missing_req, "stew", CraftRoll::new(0.0, 0.9))
+            .expect_err("缺少必選副材料應拒絕");
+        assert!(matches!(
+            err,
+            CraftError::InsufficientMaterials { ref missing }
+            if missing == &vec![MaterialDelta { item_key: "salt".to_string(), amount: 1 }]
+        ));
+        assert_eq!(missing_req.item_count("raw_ribs"), 2);
+        assert_eq!(missing_req.item_count("pitcher_of_water"), 2);
+        assert_eq!(missing_req.item_count("salt"), 1);
+
+        // 2. 缺少可選副材料（required = false）仍可成功，且必選副材料只扣一次
+        let mut no_opt = MockCraftActor::new("Cooking", 60.0)
+            .with_item("raw_ribs", 2)
+            .with_item("pitcher_of_water", 2)
+            .with_item("salt", 3);
+        let ok_no_opt = engine
+            .craft_by_recipe_id(&mut state, &mut no_opt, "stew", CraftRoll::new(0.0, 0.9))
+            .expect("缺少可選副材料應可成功");
+        assert!(matches!(ok_no_opt, CraftOutcome::Success { .. }));
+        assert_eq!(no_opt.item_count("raw_ribs"), 1);
+        assert_eq!(no_opt.item_count("pitcher_of_water"), 1);
+        assert_eq!(no_opt.item_count("salt"), 1, "必選副材料在多食材下只能扣一次");
+
+        // 3. 具備可選副材料時，主材料與副材料皆只扣一次
+        let mut with_opt = MockCraftActor::new("Cooking", 60.0)
+            .with_item("raw_ribs", 2)
+            .with_item("pitcher_of_water", 2)
+            .with_item("salt", 3)
+            .with_item("herb", 2);
+        let ok_with_opt = engine
+            .craft_by_recipe_id(&mut state, &mut with_opt, "stew", CraftRoll::new(0.0, 0.9))
+            .expect("具備可選副材料應成功");
+        assert!(matches!(ok_with_opt, CraftOutcome::Success { .. }));
+        assert_eq!(with_opt.item_count("raw_ribs"), 1);
+        assert_eq!(with_opt.item_count("pitcher_of_water"), 1);
+        assert_eq!(with_opt.item_count("salt"), 1, "必選副材料只扣一次");
+        assert_eq!(with_opt.item_count("herb"), 1, "可選副材料只扣一次");
+
+        // 4. 失敗路徑依 failure_retain_ratio = 0.5 保留副材料（salt 2 -> 保留 1、消耗 1）
+        let mut fail_actor = MockCraftActor::new("Cooking", 35.0)
+            .with_item("raw_ribs", 1)
+            .with_item("pitcher_of_water", 1)
+            .with_item("salt", 2);
+        let fail_outcome = engine
+            .craft_by_recipe_id(&mut state, &mut fail_actor, "stew", CraftRoll::new(0.99, 0.9))
+            .expect("失敗時應回傳 CraftOutcome::Failed");
+        match fail_outcome {
+            CraftOutcome::Failed { retained, .. } => {
+                assert!(retained.contains(&MaterialDelta {
+                    item_key: "salt".to_string(),
+                    amount: 1,
+                }));
+                assert_eq!(fail_actor.item_count("salt"), 1);
+            }
+            other => panic!("預期失敗結果，實際得到：{other:?}"),
+        }
     }
 }
