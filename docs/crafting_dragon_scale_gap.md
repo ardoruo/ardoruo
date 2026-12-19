@@ -3,20 +3,20 @@
 ## 1. 狀態與原則
 - 本文件記錄 `data/crafting/blacksmithy.toml` 尚未實作或缺少真實物件 ID（`item_id`）的擴充鍛造配方缺口。
 - 原則：**物件 ID 缺失即文件化排除，嚴禁硬塞未驗證之 `item_id`**。
-- 現況查核：`src/core/ecs/systems/blacksmithy.rs` 之 `CraftedEquipmentSpec` 與 `src/core/ecs/systems/vendor.rs` 之 `recipe_item_type_to_id` 目前對龍鱗甲與 ML／SA 擴充鍛造項目皆為 **0 命中**。
-- `data/reference/item_catalog.toml` 僅存在目錄名稱（`DragonArms`、`DragonChest`、`DragonGloves`、`DragonLegs`、`DragonHelm`），尚未建立對應之 `item_id` 與 `CraftedEquipmentSpec` 映射。
+- 現況查核：`src/core/ecs/systems/blacksmithy.rs` 之 `CraftedEquipmentSpec` 與 `src/core/ecs/systems/vendor.rs` 之 `recipe_item_type_to_id` 目前對龍鱗胸甲（`dragon_scale_tunic`）已有 **1 命中**（`0x2641`），其餘龍鱗甲與 ML／SA 擴充鍛造項目仍為 **0 命中**。
+- `data/reference/item_catalog.toml` 僅存在分類名（`DragonArms`、`DragonChest`、`DragonGloves`、`DragonLegs`、`DragonHelm`）；`0x2641` 之 `item_id` 與 `CraftedEquipmentSpec` 映射建立於代碼（`blacksmithy.rs`／`vendor.rs`），其餘部位尚未建立。
 
 ## 2. `blacksmithy.toml` 現有龍鱗條目說明
 - `[[materials]]` 新增 `key = "dragon_scale"`（`resource_item = "dragon_scale"`），因 `dragon_scale` 目前無對應實體物件 ID，暫以 `hue = 0` 與基礎加成為 `0` 登錄於材料表，供 `CraftEngine` 載入與可選副材語意測試使用。
-- `[[categories.recipes]]` 新增 `dragon_scale_tunic`（主料 `dragon_scale` x1、`use_selected_material = true`；可選副材 `iron` x1、`required = false`），僅作為引擎與 TOML 載入驗證，不對應 `CraftedEquipmentSpec` 之實體 `item_id`。
-- 配方可載入並通過測試，但 runtime 物品映射（item_id／CraftedEquipmentSpec）尚待資料層補，目前仍缺 ID。
+- `[[categories.recipes]]` 新增 `dragon_scale_tunic`（主料 `dragon_scale` x1、`use_selected_material = true`；可選副材 `iron` x1、`required = false`），並已對應 `CraftedEquipmentSpec` 與 `recipe_item_type_to_id` 之實體 `item_id = 0x2641`。
+- 配方可載入並通過測試，runtime 映射已補（CraftedEquipmentSpec 與 recipe_item_type_to_id 均回 0x2641）。
 
 ## 3. SE（Samurai Empire）龍鱗甲缺口清單
 以下龍鱗甲部位因缺少真實 UO `item_id` 與 `CraftedEquipmentSpec` 定義，暫以文件化排除：
 - 龍鱗手套（`DragonGloves` / `dragon_scale_gloves`）— `CraftedEquipmentSpec` 0 命中
 - 龍鱗臂甲（`DragonArms` / `dragon_scale_arms`）— `CraftedEquipmentSpec` 0 命中
 - 龍鱗護腿（`DragonLegs` / `dragon_scale_legs`）— `CraftedEquipmentSpec` 0 命中
-- 龍鱗胸甲（`DragonChest`，除驗證用 `dragon_scale_tunic` 外無實體 `item_id`）— `CraftedEquipmentSpec` 0 命中
+- 龍鱗胸甲（`DragonChest` / `dragon_scale_tunic`）— 已映射至 `0x2641`
 - 龍鱗頭盔（`DragonHelm` / `dragon_scale_helm`）— `CraftedEquipmentSpec` 0 命中
 - 其餘 SE 武士／忍者鍛造兵器（如 `Bokuto`、`Daisho`、`Kama`、`Lajatang`、`No-Dachi`、`Sai`、`Tekagi`、`Tessen`、`Wakizashi`）— `CraftedEquipmentSpec` 0 命中
 

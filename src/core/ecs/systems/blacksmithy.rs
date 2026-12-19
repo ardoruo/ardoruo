@@ -1136,6 +1136,14 @@ fn resolve_crafted_equipment_spec(
             armor_type: ArmorType::Plate,
             armor_slot: ArmorSlot::Chest,
         },
+        "dragon_scale_tunic" => CraftedEquipmentSpec {
+            item_id: 0x2641,
+            weight: 10,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
         "cutlass" => CraftedEquipmentSpec {
             item_id: 0x1441,
             weight: 8,
@@ -1533,5 +1541,31 @@ fn play_blacksmithy_sound(world: &mut World, player: Entity, session_id: Option<
                     .clamp(f32::from(i8::MIN), f32::from(i8::MAX)) as i8,
             },
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_dragon_scale_tunic_spec() {
+        let output = CraftedItemOutput {
+            recipe_id: "dragon_scale_tunic".to_string(),
+            item_type: "dragon_scale_tunic".to_string(),
+            amount: 1,
+            quality: CraftQuality::Normal,
+            hue: 0,
+            durability: None,
+            damage_bonus: 0,
+            armor_bonus: 0,
+            maker_mark: None,
+            potion_effect: None,
+        };
+        let spec = resolve_crafted_equipment_spec(&output, None, 10);
+        assert_eq!(spec.item_id, 0x2641);
+        assert_eq!(spec.armor_slot, ArmorSlot::Chest);
+        assert_eq!(spec.weight, 10);
+        assert_eq!(spec.armor_type, ArmorType::Plate);
     }
 }

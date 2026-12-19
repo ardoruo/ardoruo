@@ -4183,6 +4183,7 @@ fn recipe_item_type_to_id(system_key: &str, item_type: &str) -> Option<u16> {
             "platemail_gloves" => Some(0x1414),
             "platemail_legs" => Some(0x1411),
             "platemail_tunic" | "plate_chest" => Some(0x1415),
+            "dragon_scale_tunic" => Some(0x2641),
             _ => None,
         },
         "carpentry" => match item_type {
@@ -7462,6 +7463,14 @@ mod tests {
             world.get::<ElementalResistances>(plate_ent),
             Some(&custom_res),
             "existing ElementalResistances must not be overwritten"
+        );
+    }
+
+    #[test]
+    fn test_dragon_scale_tunic_recipe_item_id() {
+        assert_eq!(
+            recipe_item_type_to_id("blacksmithy", "dragon_scale_tunic"),
+            Some(0x2641)
         );
     }
 }
