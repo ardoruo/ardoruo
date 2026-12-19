@@ -3516,8 +3516,8 @@ mod tests {
 
     fn test_assets() -> std::sync::Arc<AssetManager> {
         let mem = MemoryTerrain::new()
-            .with_flat_map(0, 6144, 4096, 5)
-            .with_flat_map(1, 6144, 4096, 5)
+            .with_flat_map(0, 7168, 4096, 5)
+            .with_flat_map(1, 7168, 4096, 5)
             .with_flat_map(2, 2304, 1600, -10)
             .with_flat_map(3, 2560, 2048, -65)
             .with_flat_map(4, 1448, 1448, 25)

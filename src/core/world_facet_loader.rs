@@ -1200,13 +1200,99 @@ mod tests {
 
     fn all_six_facets_memory_assets() -> std::sync::Arc<AssetManager> {
         let mem = MemoryTerrain::new()
-            .with_flat_map(0, 6144, 4096, 5)
-            .with_flat_map(1, 6144, 4096, 5)
+            .with_flat_map(0, 7168, 4096, 5)
+            .with_flat_map(1, 7168, 4096, 5)
             .with_flat_map(2, 2304, 1600, -10)
             .with_flat_map(3, 2560, 2048, -65)
             .with_flat_map(4, 1448, 1448, 25)
             .with_flat_map(5, 1280, 4096, -38);
         AssetManager::from_memory_terrain(mem)
+    }
+
+    /// Felucca 上界必須與 `STANDARD_MAP_SPECS` 一致（寬 7168、高 4096，合法上界 7167/4095）。
+    ///
+    /// 舊夾具誤用寬度 6144，使記憶體地形路徑在 x ∈ [6144, 7168) 被 `sample_tile`／`query_tile`
+    /// 誤判越界；本測試同時對 `query_tile` 與 `can_move_step` 於兩端取樣點斷言，
+    /// 確保兩個守衛對上界的判斷一致。
+    #[test]
+    fn felucca_upper_bound_matches_standard_map_spec() {
+        let assets = all_six_facets_memory_assets();
+        let (w, h) = crate::core::region::MapFacet::Felucca.dimensions();
+        let (w_trammel, h_trammel) = crate::core::region::MapFacet::Trammel.dimensions();
+
+        // 尺寸單一真相來源：region::MapFacet::dimensions()（標準 UO 地圖 7168 × 4096）
+        assert_eq!(
+            assets.terrain_map_dimensions(0),
+            Some((w, h)),
+            "Felucca 夾具尺寸須等於 MapFacet::dimensions()"
+        );
+        assert_eq!(
+            assets.terrain_map_dimensions(1),
+            Some((w_trammel, h_trammel)),
+            "Trammel 夾具尺寸須等於 MapFacet::dimensions()"
+        );
+
+        let (w, h) = (w as i32, h as i32);
+
+        // x 取樣點：w-1025、w-1024（舊夾具寬 6144 的關鍵誤判點）、w-1 為界內；w 為越界
+        for x in [w - 1025, w - 1024, w - 1] {
+            assert!(
+                assets.query_tile(0, x, 0).is_some(),
+                "x={x} 應在界內（query_tile）"
+            );
+            assert!(
+                assets.can_move_step(0, x - 1, 0, 5, x, 0).is_some(),
+                "x={x} 應可移動進入（can_move_step）"
+            );
+        }
+        assert!(
+            assets.query_tile(0, w, 0).is_none(),
+            "x={w} 應越界（query_tile）"
+        );
+        assert!(
+            assets.can_move_step(0, w - 1, 0, 5, w, 0).is_none(),
+            "x={w} 應拒絕移動（can_move_step）"
+        );
+
+        // y 取樣點：h-1 為界內；h 為越界
+        assert!(
+            assets.query_tile(0, 0, h - 1).is_some(),
+            "y={} 應在界內（query_tile）",
+            h - 1
+        );
+        assert!(
+            assets.can_move_step(0, 0, h - 2, 5, 0, h - 1).is_some(),
+            "y={} 應可移動進入（can_move_step）",
+            h - 1
+        );
+        assert!(
+            assets.query_tile(0, 0, h).is_none(),
+            "y={h} 應越界（query_tile）"
+        );
+        assert!(
+            assets.can_move_step(0, 0, h - 1, 5, 0, h).is_none(),
+            "y={h} 應拒絕移動（can_move_step）"
+        );
+
+        // 邊界一致：query_tile 與 can_move_step 在 x/y 兩軸的界內／界外判定相同
+        // （注意 can_move_step 內部即呼叫 query_tile，此迴圈僅確保可移動路徑未放行越界格）
+        let inside_x = [w - 1025, w - 1024, w - 1, w];
+        for x in inside_x {
+            let by_query = assets.query_tile(0, x, 0).is_some();
+            let by_move = assets.can_move_step(0, x - 1, 0, 5, x, 0).is_some();
+            assert_eq!(
+                by_query, by_move,
+                "x={x} 時 query_tile({by_query}) 與 can_move_step({by_move}) 判定不一致"
+            );
+        }
+        for y in [h - 1, h] {
+            let by_query = assets.query_tile(0, 0, y).is_some();
+            let by_move = assets.can_move_step(0, 0, y - 1, 5, 0, y).is_some();
+            assert_eq!(
+                by_query, by_move,
+                "y={y} 時 query_tile({by_query}) 與 can_move_step({by_move}) 判定不一致"
+            );
+        }
     }
 
     #[test]

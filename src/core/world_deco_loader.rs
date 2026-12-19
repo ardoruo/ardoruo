@@ -1435,8 +1435,8 @@ Static 0x06A5 (1, 2, 3) trailing
         let catalog = MoongateCatalog::load_from_file(Path::new(PUBLIC_MOONGATES_SCRIPT_PATH))
             .expect("應成功載入公共月門 Rhai 目錄");
         let mem = MemoryTerrain::new()
-            .with_flat_map(0, 6144, 4096, 5)
-            .with_flat_map(1, 6144, 4096, 5)
+            .with_flat_map(0, 7168, 4096, 5)
+            .with_flat_map(1, 7168, 4096, 5)
             .with_flat_map(2, 2304, 1600, -10)
             .with_flat_map(3, 2560, 2048, -65)
             .with_flat_map(4, 1448, 1448, 25)
