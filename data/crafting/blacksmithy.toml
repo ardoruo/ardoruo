@@ -863,3 +863,37 @@ smeltable = true
 ingredients = [
   { key = "ingot", name = "金屬錠", amount = 20, use_selected_material = true }
 ]
+
+[[categories.recipes]]
+id = "dragon_scale_tunic"
+name = "龍鱗胸甲 (Dragon Scale Tunic)"
+item_type = "dragon_scale_tunic"
+min_skill = 90.0
+max_skill = 120.0
+base_durability = 90
+base_damage = 0
+base_armor = 15
+smeltable = false
+ingredients = [
+  { key = "dragon_scale", name = "龍鱗 (Dragon Scales)", amount = 1, use_selected_material = true }
+]
+secondary_materials = [
+  { key = "iron", name = "鐵 (Iron)", amount = 1, required = false }
+]
+
+[[materials]]
+key = "dragon_scale"
+name = "龍鱗 (Dragon Scales)"
+resource_item = "dragon_scale"
+hue = 0
+min_skill = 0
+success_mod = 0
+exceptional_mod = 0
+durability_bonus = 0
+damage_bonus = 0
+armor_bonus = 0
+physical_resist = 0
+fire_resist = 0
+cold_resist = 0
+poison_resist = 0
+energy_resist = 0

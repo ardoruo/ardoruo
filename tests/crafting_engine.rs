@@ -389,3 +389,86 @@ fn test_inscription_scroll_crafting_and_spell_ownership_in_craft_engine() {
         assert_eq!(ctx.item_count("heal_scroll"), 1);
     }
 }
+
+#[test]
+fn test_blacksmithy_dragon_scale_optional_secondary_material() {
+    let mut engine = CraftEngine::new();
+    engine
+        .register_from_toml(include_str!("../data/crafting/blacksmithy.toml"))
+        .expect("應可載入 blacksmithy.toml");
+
+    let dragon_scale_idx = engine
+        .get_system("blacksmithy")
+        .expect("blacksmithy 系統應存在")
+        .materials
+        .iter()
+        .position(|m| m.key == "dragon_scale")
+        .expect("blacksmithy.toml 應包含 dragon_scale 材料條目");
+
+    let mut state = CraftGumpState::new("blacksmithy");
+    state.selected_material = dragon_scale_idx;
+
+    // (a) + (b) 無副材料時仍可成功，且主料 dragon_scale 被消耗 1、副材 iron 零消耗
+    let mut no_sec_actor = MockCraftActor::new("Blacksmithy", 120.0).with_item("dragon_scale", 2);
+    let outcome_no_sec = engine
+        .craft_by_recipe_id(
+            &mut state,
+            &mut no_sec_actor,
+            "dragon_scale_tunic",
+            CraftRoll::new(0.0, 0.9),
+        )
+        .expect("缺少可選副材料時仍應製作成功");
+    assert!(matches!(outcome_no_sec, CraftOutcome::Success { .. }));
+    assert_eq!(no_sec_actor.item_count("dragon_scale"), 1);
+    assert_eq!(no_sec_actor.item_count("iron"), 0);
+    assert_eq!(no_sec_actor.granted.len(), 1);
+
+    // (c) 有副材料時主料與副材各自恰好扣一次（不雙扣、不漏扣）
+    let mut with_sec_actor = MockCraftActor::new("Blacksmithy", 120.0)
+        .with_item("dragon_scale", 2)
+        .with_item("iron", 2);
+    let outcome_with_sec = engine
+        .craft_by_recipe_id(
+            &mut state,
+            &mut with_sec_actor,
+            "dragon_scale_tunic",
+            CraftRoll::new(0.0, 0.9),
+        )
+        .expect("具備可選副材料時應製作成功");
+    assert!(matches!(outcome_with_sec, CraftOutcome::Success { .. }));
+    assert_eq!(with_sec_actor.item_count("dragon_scale"), 1);
+    assert_eq!(with_sec_actor.item_count("iron"), 1);
+    assert_eq!(with_sec_actor.granted.len(), 1);
+
+    // 前置檢核失敗（主料不足）時，副材與主料皆不異常消耗
+    let mut missing_primary_actor = MockCraftActor::new("Blacksmithy", 120.0).with_item("iron", 2);
+    let err = engine
+        .craft_by_recipe_id(
+            &mut state,
+            &mut missing_primary_actor,
+            "dragon_scale_tunic",
+            CraftRoll::new(0.0, 0.9),
+        )
+        .expect_err("主料不足應拒絕製作");
+    assert!(matches!(err, CraftError::InsufficientMaterials { .. }));
+    assert_eq!(missing_primary_actor.item_count("dragon_scale"), 0);
+    assert_eq!(missing_primary_actor.item_count("iron"), 2);
+    assert!(missing_primary_actor.granted.is_empty());
+
+    // 擲骰失敗路徑（技能 95.0、roll = 0.99）不雙扣，主料與副材各扣 1 且不產出成品
+    let mut roll_fail_actor = MockCraftActor::new("Blacksmithy", 95.0)
+        .with_item("dragon_scale", 2)
+        .with_item("iron", 2);
+    let fail_outcome = engine
+        .craft_by_recipe_id(
+            &mut state,
+            &mut roll_fail_actor,
+            "dragon_scale_tunic",
+            CraftRoll::new(0.99, 0.9),
+        )
+        .expect("擲骰失敗應回傳 CraftOutcome::Failed");
+    assert!(matches!(fail_outcome, CraftOutcome::Failed { .. }));
+    assert_eq!(roll_fail_actor.item_count("dragon_scale"), 1);
+    assert_eq!(roll_fail_actor.item_count("iron"), 1);
+    assert!(roll_fail_actor.granted.is_empty());
+}
