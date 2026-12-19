@@ -1,6 +1,8 @@
 //! 烹飪水源判定與 CraftEngine 烹飪系統註冊整合測試。
 
 use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use bevy_ecs::prelude::{Entity, World};
@@ -1169,14 +1171,23 @@ fn water_tile_guard_accepts_felucca_upper_bound_and_rejects_out_of_bounds() {
     // 記憶體地形 7168×4096（= region::MapFacet::Felucca.dimensions()）
     let (w, h) = ardor_uo::core::region::MapFacet::Felucca.dimensions();
     assert_eq!((w, h), (7168, 4096));
-    let terrain = MemoryTerrain::new()
-        .with_flat_map(0, w, h, 0)
-        .with_tile(0, 6500, 20, water_land_column(0x00A8, 0));
+    let terrain = MemoryTerrain::new().with_flat_map(0, w, h, 0).with_tile(
+        0,
+        6500,
+        20,
+        water_land_column(0x00A8, 0),
+    );
     let assets = AssetManager::from_memory_terrain(terrain);
 
     let (_guard, mut world, engine, ast) = setup_cooking_water_world();
     let _assets_guard = ScriptAssetsGuard::install(Arc::clone(&assets));
-    spawn_cook(&mut world, "岸邊廚師", 870, Vec3::new(6500.0, 20.0, 0.0), 50.0);
+    spawn_cook(
+        &mut world,
+        "岸邊廚師",
+        870,
+        Vec3::new(6500.0, 20.0, 0.0),
+        50.0,
+    );
     process_and_snapshot(&mut world);
 
     let call = |engine: &Engine, x: i64, y: i64| -> i64 {
@@ -1187,115 +1198,129 @@ fn water_tile_guard_accepts_felucca_upper_bound_and_rejects_out_of_bounds() {
     };
 
     // 關鍵回歸：x=6500（舊守衛 6144 會誤判越界回 -1）應為水域 1
-    assert_eq!(call(&engine, 6500, 20), 1, "x=6500 應為水域（舊 6144 守衛誤判）");
+    assert_eq!(
+        call(&engine, 6500, 20),
+        1,
+        "x=6500 應為水域（舊 6144 守衛誤判）"
+    );
     // 界內最後一格 x=w-1：非水域但不得是越界 -1
-    assert_eq!(call(&engine, w as i64 - 1, 20), 0, "x=7167 應在界內（非水域）");
+    assert_eq!(
+        call(&engine, w as i64 - 1, 20),
+        0,
+        "x=7167 應在界內（非水域）"
+    );
     assert_eq!(call(&engine, w as i64, 20), -1, "x=7168 應越界");
-    assert_eq!(call(&engine, 6500, h as i64 - 1), 0, "y=4095 應在界內（非水域）");
+    assert_eq!(
+        call(&engine, 6500, h as i64 - 1),
+        0,
+        "y=4095 應在界內（非水域）"
+    );
     assert_eq!(call(&engine, 6500, h as i64), -1, "y=4096 應越界");
     assert_eq!(call(&engine, -1, 20), -1, "x=-1 應越界");
 }
 
+// 遞迴收集 scripts/ 下所有 .rhai 檔案
+fn collect_rhai_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    let entries =
+        fs::read_dir(dir).unwrap_or_else(|err| panic!("無法掃描腳本目錄 {}: {err}", dir.display()));
+    for entry in entries {
+        let entry = entry.unwrap_or_else(|err| panic!("無法讀取目錄項目 {}: {err}", dir.display()));
+        let path = entry.path();
+        let file_type = entry
+            .file_type()
+            .unwrap_or_else(|err| panic!("無法取得檔案類型 {}: {err}", path.display()));
+        if file_type.is_dir() {
+            collect_rhai_files(&path, out);
+        } else if file_type.is_file()
+            && path.extension().and_then(|ext| ext.to_str()) == Some("rhai")
+        {
+            out.push(path);
+        }
+    }
+}
+
+// 剝除 // 行內註解、/* ... */ 區塊註解與 # 開頭行，同時保留換行以維持原始行號
+fn strip_rhai_comments(src: &str) -> String {
+    let mut out = String::with_capacity(src.len());
+    let mut chars = src.chars().peekable();
+    let mut in_block_comment = false;
+
+    while let Some(c) = chars.next() {
+        if in_block_comment {
+            if c == '*' && chars.peek() == Some(&'/') {
+                chars.next();
+                in_block_comment = false;
+            } else if c == '\n' {
+                out.push('\n');
+            }
+            continue;
+        }
+
+        if c == '/' {
+            match chars.peek() {
+                Some(&'/') => {
+                    chars.next();
+                    while let Some(&next) = chars.peek() {
+                        if next == '\n' {
+                            break;
+                        }
+                        chars.next();
+                    }
+                    continue;
+                }
+                Some(&'*') => {
+                    chars.next();
+                    in_block_comment = true;
+                    continue;
+                }
+                _ => {}
+            }
+        }
+
+        out.push(c);
+    }
+
+    out.split('\n')
+        .map(|line| {
+            let trimmed = line.trim_start();
+            if trimmed.starts_with('#') && !trimmed.starts_with("#{") {
+                ""
+            } else {
+                line
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+// 判斷字串是否包含前後皆非數字字元的獨立數字子串
+fn contains_standalone_number(haystack: &str, needle: &str) -> bool {
+    let bytes = haystack.as_bytes();
+    let needle_len = needle.len();
+    let mut search_from = 0;
+
+    while let Some(rel_idx) = haystack[search_from..].find(needle) {
+        let start = search_from + rel_idx;
+        let end = start + needle_len;
+        let prev_is_digit = start > 0 && bytes[start - 1].is_ascii_digit();
+        let next_is_digit = end < bytes.len() && bytes[end].is_ascii_digit();
+        if !prev_is_digit && !next_is_digit {
+            return true;
+        }
+        search_from = start + 1;
+    }
+
+    false
+}
+
+/// 執行期全目錄掃描座標守衛，確保腳本層不再殘留過期上界 `6144`。
+///
+/// 掃描範圍決定：
+/// - 僅掃描 `scripts/` 目錄下所有 `.rhai` 腳本（目前共 77 支）。
+/// - `vendor/rhai` 為第三方依賴，明確排除在守衛範圍外。
+/// - `scripts/sop_trail.py`（`sop_trail.py`）為非 `.rhai` 工具腳本，明確不在守衛範圍內。
 #[test]
 fn scripts_contain_no_stale_6144_coordinate_guard() {
-    use std::fs;
-    use std::path::{Path, PathBuf};
-
-    // 遞迴收集 scripts/ 下所有 .rhai 檔案
-    fn collect_rhai_files(dir: &Path, out: &mut Vec<PathBuf>) {
-        let entries = fs::read_dir(dir)
-            .unwrap_or_else(|err| panic!("無法掃描腳本目錄 {}: {err}", dir.display()));
-        for entry in entries {
-            let entry = entry
-                .unwrap_or_else(|err| panic!("無法讀取目錄項目 {}: {err}", dir.display()));
-            let path = entry.path();
-            let file_type = entry
-                .file_type()
-                .unwrap_or_else(|err| panic!("無法取得檔案類型 {}: {err}", path.display()));
-            if file_type.is_dir() {
-                collect_rhai_files(&path, out);
-            } else if file_type.is_file()
-                && path.extension().and_then(|ext| ext.to_str()) == Some("rhai")
-            {
-                out.push(path);
-            }
-        }
-    }
-
-    // 剝除 // 行內註解、/* ... */ 區塊註解與 # 開頭行，同時保留換行以維持原始行號
-    fn strip_rhai_comments(src: &str) -> String {
-        let mut out = String::with_capacity(src.len());
-        let mut chars = src.chars().peekable();
-        let mut in_block_comment = false;
-
-        while let Some(c) = chars.next() {
-            if in_block_comment {
-                if c == '*' && chars.peek() == Some(&'/') {
-                    chars.next();
-                    in_block_comment = false;
-                } else if c == '\n' {
-                    out.push('\n');
-                }
-                continue;
-            }
-
-            if c == '/' {
-                match chars.peek() {
-                    Some(&'/') => {
-                        chars.next();
-                        while let Some(&next) = chars.peek() {
-                            if next == '\n' {
-                                break;
-                            }
-                            chars.next();
-                        }
-                        continue;
-                    }
-                    Some(&'*') => {
-                        chars.next();
-                        in_block_comment = true;
-                        continue;
-                    }
-                    _ => {}
-                }
-            }
-
-            out.push(c);
-        }
-
-        out.split('\n')
-            .map(|line| {
-                let trimmed = line.trim_start();
-                if trimmed.starts_with('#') && !trimmed.starts_with("#{") {
-                    ""
-                } else {
-                    line
-                }
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    }
-
-    // 判斷字串是否包含前後皆非數字字元的獨立數字子串
-    fn contains_standalone_number(haystack: &str, needle: &str) -> bool {
-        let bytes = haystack.as_bytes();
-        let needle_len = needle.len();
-        let mut search_from = 0;
-
-        while let Some(rel_idx) = haystack[search_from..].find(needle) {
-            let start = search_from + rel_idx;
-            let end = start + needle_len;
-            let prev_is_digit = start > 0 && bytes[start - 1].is_ascii_digit();
-            let next_is_digit = end < bytes.len() && bytes[end].is_ascii_digit();
-            if !prev_is_digit && !next_is_digit {
-                return true;
-            }
-            search_from = start + 1;
-        }
-
-        false
-    }
-
     // 盤點回歸：執行期掃描 scripts/ 全目錄，腳本層守衛一律使用 7167/4095，不得再出現獨立數字 6144
     let scripts_dir = Path::new("scripts");
     if !scripts_dir.is_dir() {
@@ -1347,4 +1372,71 @@ fn scripts_contain_no_stale_6144_coordinate_guard() {
         "scripts/ 下應至少存在 1 個包含 7167/4095 的座標守衛檔（共掃描 {} 支 .rhai 檔）",
         rhai_files.len()
     );
+}
+
+#[test]
+fn strip_rhai_comments_exempts_6144_in_comments_but_preserves_hash_map_literal() {
+    let comment_only = "\
+// 舊地圖寬度上限 6144 已棄用
+let max_x = 7167; // 勿再寫成 6144
+/* 區塊註解內提及 6144
+   多行區塊註解：x >= 6144 應被豁免 */
+# 一般井號註解行：6144
+    # 前置空白的井號註解行：6144
+";
+    let stripped = strip_rhai_comments(comment_only);
+    assert!(
+        !contains_standalone_number(&stripped, "6144"),
+        "註解中的 6144 剝除後不應被偵測到，實際結果:\n{stripped}"
+    );
+    assert!(
+        contains_standalone_number(&stripped, "7167"),
+        "活體代碼中的 7167 應被保留"
+    );
+
+    // #{ 為 Rhai object map / hash-ref 語法，不是註解，不得被剝除
+    let hash_ref_code = "  #{ max_x: 6144, max_y: 4095 }\n";
+    let stripped_hash_ref = strip_rhai_comments(hash_ref_code);
+    assert!(
+        contains_standalone_number(&stripped_hash_ref, "6144"),
+        "以 `#{{` 開頭的 hash-ref 行不是註解，不得被剝除，實際結果:\n{stripped_hash_ref}"
+    );
+}
+
+#[test]
+fn contains_standalone_number_detects_live_6144() {
+    for sample in [
+        "6144",
+        "if x >= 6144 || y >= 4096 { return -1; }",
+        "let limit = (6144);",
+        "bounds[6144]",
+        "x == 6144 // trailing comment",
+    ] {
+        let stripped = strip_rhai_comments(sample);
+        assert!(
+            contains_standalone_number(&stripped, "6144"),
+            "活體代碼中的獨立 6144 必須被命中: {sample}"
+        );
+    }
+}
+
+#[test]
+fn contains_standalone_number_ignores_adjacent_digits() {
+    for sample in [
+        "16144",
+        "61441",
+        "61440",
+        "let id = 16144 + 61441 + 61440 + 961449;",
+    ] {
+        assert!(
+            !contains_standalone_number(sample, "6144"),
+            "前後帶數字的非獨立子串不得觸發 6144 命中: {sample}"
+        );
+    }
+
+    // 同一字串同時含非獨立與獨立 6144 時，仍應命中後者
+    assert!(contains_standalone_number(
+        "let a = 16144; let b = 6144;",
+        "6144"
+    ));
 }
