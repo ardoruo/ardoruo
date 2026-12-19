@@ -70,4 +70,4 @@ scripts/test_*.rhai
 examples/integration_tests/
 examples/performance_tests/
 examples/optimization_tests/
-skills/
+/skills/
