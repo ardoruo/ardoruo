@@ -52,6 +52,14 @@ pub const TINKERING_RECIPE_TOML: &str = include_str!("../../data/crafting/tinker
 pub const COOKING_SYSTEM_KEY: &str = "cooking";
 /// `[待確認規格]` 內建烹飪配方設定檔（`data/crafting/cooking.toml`）
 pub const COOKING_RECIPE_TOML: &str = include_str!("../../data/crafting/cooking.toml");
+/// 石工系統識別鍵
+pub const MASONRY_SYSTEM_KEY: &str = "masonry";
+/// `[待確認規格]` 內建石工配方設定檔（`data/crafting/masonry.toml`）
+pub const MASONRY_RECIPE_TOML: &str = include_str!("../../data/crafting/masonry.toml");
+/// 玻璃工系統識別鍵
+pub const GLASSBLOWING_SYSTEM_KEY: &str = "glassblowing";
+/// `[待確認規格]` 內建玻璃工配方設定檔（`data/crafting/glassblowing.toml`）
+pub const GLASSBLOWING_RECIPE_TOML: &str = include_str!("../../data/crafting/glassblowing.toml");
 
 /// 製作系統資料驅動定義（對應 `data/crafting/*.toml`）
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -553,6 +561,16 @@ impl CraftEngine {
     /// `[待確認規格]` 註冊內建烹飪（Cooking）技能配方表至共用 Craft Gump 引擎
     pub fn register_cooking(&mut self) -> Result<(), CraftError> {
         self.register_from_toml(COOKING_RECIPE_TOML)
+    }
+
+    /// `[待確認規格]` 註冊內建石工（Masonry）技能配方表至共用 Craft Gump 引擎
+    pub fn register_masonry(&mut self) -> Result<(), CraftError> {
+        self.register_from_toml(MASONRY_RECIPE_TOML)
+    }
+
+    /// `[待確認規格]` 註冊內建玻璃工（Glassblowing）技能配方表至共用 Craft Gump 引擎
+    pub fn register_glassblowing(&mut self) -> Result<(), CraftError> {
+        self.register_from_toml(GLASSBLOWING_RECIPE_TOML)
     }
 
     /// `[待確認規格]` 註冊烹飪技能配方表並覆寫失敗損耗規則參數
@@ -1343,5 +1361,56 @@ mod tests {
         assert!(payload.layout.contains("resizepic"));
         assert!(payload.texts.iter().any(|t| t.contains("Blacksmithy")));
         assert!(payload.texts.iter().any(|t| t.contains("MAKE LAST")));
+    }
+
+    #[test]
+    fn test_masonry_recipe_toml_parsing_and_registration() {
+        let def: CraftSystemDef =
+            toml::from_str(MASONRY_RECIPE_TOML).expect("應可解析 masonry.toml");
+        assert_eq!(def.system_key, MASONRY_SYSTEM_KEY);
+        let recipes: Vec<&CraftRecipeDef> = def
+            .categories
+            .iter()
+            .flat_map(|c| c.recipes.iter())
+            .collect();
+        assert_eq!(recipes.len(), 8);
+        assert!(recipes.iter().any(|r| r.id == "vase"));
+        assert!(recipes.iter().any(|r| r.id == "stone_chair"));
+        for recipe in &recipes {
+            assert!(!recipe.item_type.is_empty());
+            assert!(!recipe.ingredients.is_empty());
+            assert!(recipe.ingredients.iter().all(|i| i.key == "granite"));
+        }
+
+        let mut engine = CraftEngine::new();
+        engine.register_masonry().expect("應成功註冊石工系統");
+        assert!(engine.get_system(MASONRY_SYSTEM_KEY).is_some());
+    }
+
+    #[test]
+    fn test_glassblowing_recipe_toml_parsing_and_registration() {
+        let def: CraftSystemDef =
+            toml::from_str(GLASSBLOWING_RECIPE_TOML).expect("應可解析 glassblowing.toml");
+        assert_eq!(def.system_key, GLASSBLOWING_SYSTEM_KEY);
+        let recipes: Vec<&CraftRecipeDef> = def
+            .categories
+            .iter()
+            .flat_map(|c| c.recipes.iter())
+            .collect();
+        assert_eq!(recipes.len(), 20);
+        assert!(recipes.iter().any(|r| r.id == "green_bottle"));
+        assert!(recipes.iter().any(|r| r.id == "empty_jar"));
+        assert!(recipes.iter().any(|r| r.id == "hourglass"));
+        for recipe in &recipes {
+            assert!(!recipe.item_type.is_empty());
+            assert!(!recipe.ingredients.is_empty());
+            assert!(recipe.ingredients.iter().all(|i| i.key == "sand"));
+        }
+
+        let mut engine = CraftEngine::new();
+        engine
+            .register_glassblowing()
+            .expect("應成功註冊玻璃工系統");
+        assert!(engine.get_system(GLASSBLOWING_SYSTEM_KEY).is_some());
     }
 }

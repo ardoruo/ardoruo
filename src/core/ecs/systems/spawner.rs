@@ -2355,6 +2355,18 @@ fn spawn_npc(
         world.entity_mut(npc).insert(StablemasterComponent);
     } else if is_human && is_trainer {
         world.entity_mut(npc).insert(SkillTrainer {
+            available_skills: vec![
+                SkillId::Blacksmithy,
+                SkillId::Carpentry,
+                SkillId::Tailoring,
+                SkillId::Alchemy,
+                SkillId::Inscription,
+                SkillId::Tinkering,
+                SkillId::BowcraftFletching,
+                SkillId::Cooking,
+                SkillId::Masonry,
+                SkillId::Glassblowing,
+            ],
             max_skill_level: TRAIN_SKILL_CAP,
             ..SkillTrainer::default()
         });
@@ -7223,5 +7235,32 @@ resource_kind = "ore"
             "Magery Trainer",
             35.0
         ));
+    }
+
+    #[test]
+    fn spawner_trainer_npc_includes_masonry_and_glassblowing() {
+        let mut world = test_world();
+        world.spawn((
+            Transform::new(Vec3::new(100.0, 100.0, 0.0), 0, 0),
+            SpawnerComponent::new(
+                "britain_trainer_masonry_glass_test",
+                vec![SpawnEntry::creature(400, "trainer")],
+                1,
+                3,
+                0,
+                0,
+            ),
+        ));
+        spawner_tick_system(&mut world);
+
+        let npc = *spawned_entities(&mut world)
+            .first()
+            .expect("刷怪點應生成 trainer NPC");
+        let trainer = world
+            .get::<SkillTrainer>(npc)
+            .expect("data-driven trainer 應掛載 SkillTrainer");
+        assert!(!trainer.available_skills.is_empty());
+        assert!(trainer.available_skills.contains(&SkillId::Masonry));
+        assert!(trainer.available_skills.contains(&SkillId::Glassblowing));
     }
 }

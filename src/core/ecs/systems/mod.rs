@@ -87,6 +87,7 @@ pub mod spell_resolution;
 pub mod spellbook;
 pub mod spellweaving;
 pub mod stable;
+pub mod stone_glass;
 pub mod tailoring;
 pub mod teleport;
 pub mod teleporter_triggers;

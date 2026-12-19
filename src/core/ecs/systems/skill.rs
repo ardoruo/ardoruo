@@ -36,8 +36,9 @@ mod stealth_tracking_tests;
 #[cfg(test)]
 mod taming_tests;
 
-/// ClassicUO 7.0.102.3 標準技能總數（0..=57）
-pub const UO_STANDARD_SKILL_COUNT: usize = 58;
+/// ClassicUO 7.0.102.3 標準技能總數（0..=57）與專案追加技能（58..=59）
+/// `[待確認規格]` Masonry(58) / Glassblowing(59) 為專案尾部追加索引（真 UO 參考索引：Glassblowing=8 / Masonry=31，與本專案 0..57 順序不同）
+pub const UO_STANDARD_SKILL_COUNT: usize = 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SkillId {
@@ -99,6 +100,8 @@ pub enum SkillId {
     Mysticism,
     Imbuing,
     Throwing,
+    Masonry,
+    Glassblowing,
     Custom(u16),
 }
 
@@ -126,7 +129,7 @@ impl SkillId {
     }
 }
 
-/// ClassicUO 7.0.102.3 標準 58 項技能 ID 陣列（索引 0..=57）
+/// ClassicUO 7.0.102.3 標準技能 ID 陣列（索引 0..=59；其中 58 Masonry / 59 Glassblowing 為專案追加索引 [待確認規格]）
 pub const ALL_SKILL_IDS: [SkillId; UO_STANDARD_SKILL_COUNT] = [
     SkillId::Alchemy,
     SkillId::Anatomy,
@@ -186,9 +189,11 @@ pub const ALL_SKILL_IDS: [SkillId; UO_STANDARD_SKILL_COUNT] = [
     SkillId::Mysticism,
     SkillId::Imbuing,
     SkillId::Throwing,
+    SkillId::Masonry,
+    SkillId::Glassblowing,
 ];
 
-/// ClassicUO 7.0.102.3 標準 58 項技能英文名稱查詢表（索引 0..=57）
+/// ClassicUO 7.0.102.3 標準技能英文名稱查詢表（索引 0..=59；其中 58 Masonry / 59 Glassblowing 為專案追加索引 [待確認規格]）
 pub const UO_SKILL_NAMES: [&str; UO_STANDARD_SKILL_COUNT] = [
     "Alchemy",
     "Anatomy",
@@ -248,6 +253,8 @@ pub const UO_SKILL_NAMES: [&str; UO_STANDARD_SKILL_COUNT] = [
     "Mysticism",
     "Imbuing",
     "Throwing",
+    "Masonry",
+    "Glassblowing",
 ];
 
 impl From<u16> for SkillId {
@@ -319,6 +326,8 @@ pub const fn skill_id_to_u16(id: SkillId) -> u16 {
         SkillId::Mysticism => 55,
         SkillId::Imbuing => 56,
         SkillId::Throwing => 57,
+        SkillId::Masonry => 58,
+        SkillId::Glassblowing => 59,
         SkillId::Custom(id) => id,
     }
 }
@@ -1071,10 +1080,10 @@ mod tests {
     use std::collections::HashSet;
 
     #[test]
-    fn test_standard_58_skills_bijection_and_no_collisions() {
+    fn test_standard_skills_bijection_and_no_collisions() {
         assert_eq!(ALL_SKILL_IDS.len(), UO_STANDARD_SKILL_COUNT);
         assert_eq!(UO_SKILL_NAMES.len(), UO_STANDARD_SKILL_COUNT);
-        assert_eq!(UO_STANDARD_SKILL_COUNT, 58);
+        assert_eq!(UO_STANDARD_SKILL_COUNT, 60);
 
         let mut seen_ids = HashSet::with_capacity(UO_STANDARD_SKILL_COUNT);
         let mut seen_names = HashSet::with_capacity(UO_STANDARD_SKILL_COUNT);
@@ -1125,9 +1134,9 @@ mod tests {
         assert_eq!(skill_id_to_u16(SkillId::Throwing), 57);
 
         // 驗證超過標準範圍回退至 Custom
-        assert_eq!(SkillId::from(58), SkillId::Custom(58));
-        assert_eq!(skill_id_to_u16(SkillId::Custom(58)), 58);
-        assert_eq!(uo_skill_name(58), "Unknown");
+        assert_eq!(SkillId::from(60), SkillId::Custom(60));
+        assert_eq!(skill_id_to_u16(SkillId::Custom(60)), 60);
+        assert_eq!(uo_skill_name(60), "Unknown");
     }
 
     #[test]

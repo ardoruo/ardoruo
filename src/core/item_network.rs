@@ -59,6 +59,9 @@ use crate::core::ecs::systems::skinning_shearing::{
 };
 use crate::core::ecs::systems::smelting::begin_smelting;
 use crate::core::ecs::systems::spellbook::{SpellbookComponent, SpellbookType};
+use crate::core::ecs::systems::stone_glass::{
+    begin_glassblowing, begin_masonry, is_glassblowing_tool_item_id, is_masonry_tool_item_id,
+};
 use crate::core::ecs::systems::tailoring::{begin_tailoring, is_usable_sewing_kit};
 use crate::core::ecs::systems::treasure_map::{
     TreasureDecodeOutcome, TreasureMapComponent, TreasureMapError, decode_treasure_map,
@@ -7366,6 +7369,24 @@ pub fn handle_use_item(
             .is_some_and(|tag| tag.0 == "scribes_pen")
     {
         let _ = begin_inscription(world, player, item_entity);
+        return;
+    }
+
+    if is_masonry_tool_item_id(item_id as u16)
+        || world
+            .get::<Tag>(item_entity)
+            .is_some_and(|tag| tag.0 == "chisel")
+    {
+        let _ = begin_masonry(world, player, item_entity);
+        return;
+    }
+
+    if is_glassblowing_tool_item_id(item_id as u16)
+        || world
+            .get::<Tag>(item_entity)
+            .is_some_and(|tag| tag.0 == "glassblowing_tools")
+    {
+        let _ = begin_glassblowing(world, player, item_entity);
         return;
     }
 

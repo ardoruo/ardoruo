@@ -126,7 +126,7 @@ pub fn resolve_initial_skills(prof: u8, raw_skills: &[(u8, u8)]) -> Vec<(u16, u1
     match prof {
         profession::WARRIOR => vec![(40, 400), (27, 300), (17, 300)],
         profession::MAGE => vec![(25, 400), (16, 300), (46, 300)],
-        profession::BLACKSMITH => vec![(7, 500), (45, 500)],
+        profession::BLACKSMITH => vec![(7, 500), (45, 500), (58, 400), (59, 400)],
         profession::NECROMANCER => vec![(49, 400), (32, 300), (40, 300)],
         profession::PALADIN => vec![(51, 400), (40, 300), (27, 300)],
         profession::SAMURAI => vec![(52, 400), (40, 300), (5, 300)],
@@ -6808,6 +6808,40 @@ fn handle_player_gump_response_in_world(
         {
             debug!(
                 "🍳 烹飪回應未執行製作：{} serial=0x{:08X} error={:?}",
+                session_id, serial, err
+            );
+        }
+        return;
+    }
+    if gump_id == crate::core::ecs::systems::stone_glass::MASONRY_GUMP_ID {
+        if let Some(player_entity) =
+            resolve_in_world_player(world, session_id, effective_player_serial)
+            && let Err(err) =
+                crate::core::ecs::systems::stone_glass::handle_masonry_gump_response(
+                    world,
+                    player_entity,
+                    button_id,
+                )
+        {
+            debug!(
+                "🪨 石工回應未執行製作：{} serial=0x{:08X} error={:?}",
+                session_id, serial, err
+            );
+        }
+        return;
+    }
+    if gump_id == crate::core::ecs::systems::stone_glass::GLASSBLOWING_GUMP_ID {
+        if let Some(player_entity) =
+            resolve_in_world_player(world, session_id, effective_player_serial)
+            && let Err(err) =
+                crate::core::ecs::systems::stone_glass::handle_glassblowing_gump_response(
+                    world,
+                    player_entity,
+                    button_id,
+                )
+        {
+            debug!(
+                "🫧 玻璃工回應未執行製作：{} serial=0x{:08X} error={:?}",
                 session_id, serial, err
             );
         }
@@ -17408,5 +17442,13 @@ mod tests {
             !plain_args.iter().any(|s| s.contains("Resistance:")),
             "無組件不應輸出抗性，實際={plain_args:?}"
         );
+    }
+
+    #[test]
+    fn resolve_initial_skills_blacksmith_fallback_includes_masonry_and_glassblowing_and_custom_returns_empty() {
+        let skills = resolve_initial_skills(profession::BLACKSMITH, &[]);
+        assert!(skills.contains(&(58, 400)));
+        assert!(skills.contains(&(59, 400)));
+        assert!(resolve_initial_skills(255, &[]).is_empty());
     }
 }

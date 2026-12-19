@@ -20,6 +20,7 @@ use thiserror::Error;
 use crate::core::ecs::components::{Mobile, Tag, Transform};
 use crate::core::ecs::systems::guards::GuardEntity;
 use crate::core::ecs::systems::healer::HealerComponent;
+use crate::core::ecs::systems::skill::SkillId;
 use crate::core::ecs::systems::skill::skill_learning::{SkillTrainer, TRAIN_SKILL_CAP};
 use crate::core::ecs::systems::stable::StablemasterComponent;
 use crate::core::ecs::systems::vendor::{
@@ -266,6 +267,18 @@ pub fn spawn_functional_npc(
         }
         FunctionalNpcRole::Trainer => {
             entity_mut.insert(SkillTrainer {
+                available_skills: vec![
+                    SkillId::Blacksmithy,
+                    SkillId::Carpentry,
+                    SkillId::Tailoring,
+                    SkillId::Alchemy,
+                    SkillId::Inscription,
+                    SkillId::Tinkering,
+                    SkillId::BowcraftFletching,
+                    SkillId::Cooking,
+                    SkillId::Masonry,
+                    SkillId::Glassblowing,
+                ],
                 max_skill_level: TRAIN_SKILL_CAP,
                 ..SkillTrainer::default()
             });
@@ -1272,5 +1285,22 @@ mod tests {
             assert!(!collect_active_shop_layer_items(&world, shop_npc, layer::SHOP_BUY).is_empty());
         }
         assert!(world.get::<VendorShopContainers>(guard).is_none());
+    }
+
+    #[test]
+    fn spawn_functional_npc_trainer_includes_masonry_and_glassblowing() {
+        let mut world = World::new();
+        let trainer_entity = spawn_functional_npc(
+            &mut world,
+            FunctionalNpcRole::Trainer,
+            "Aldric",
+            Transform::default(),
+        );
+        let trainer = world
+            .get::<SkillTrainer>(trainer_entity)
+            .expect("Trainer 應掛載 SkillTrainer");
+        assert!(!trainer.available_skills.is_empty());
+        assert!(trainer.available_skills.contains(&SkillId::Masonry));
+        assert!(trainer.available_skills.contains(&SkillId::Glassblowing));
     }
 }

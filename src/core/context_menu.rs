@@ -125,7 +125,10 @@ pub const fn train_cliloc_for_skill(skill: SkillId) -> Option<u32> {
         SkillId::Mysticism => Some(3006055),
         SkillId::Imbuing => Some(3006056),
         SkillId::Throwing => Some(3006057),
-        SkillId::Custom(_) => None,
+        // 專案追加索引（58/59）無 Cliloc 訓練字串，回 None 與 Spellweaving 一致
+        SkillId::Masonry => None,
+        SkillId::Glassblowing => None,
+        SkillId::Custom(id) => None,
     }
 }
 

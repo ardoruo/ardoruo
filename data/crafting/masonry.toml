@@ -1,0 +1,94 @@
+# [待確認規格] 石工（Masonry）製作配方與失敗損耗規則定義檔
+# - 完整石工配方清單、技能門檻、工具標籤（tool_tag = "chisel"）與花崗岩需求均標註為 [待確認規格]。
+# - 成功率公式沿用 CraftEngine::calculate_success_chance（[min_skill, max_skill] 線性內插）。
+schema_version = 1
+system_key = "masonry"
+title = "石工選單 (Masonry)"
+skill_name = "Masonry"
+tool_tag = "chisel"
+requires_heat_source = false
+failure_retain_ratio = 0.5
+
+[[categories]]
+key = "stone_craft"
+name = "石製品 (Stonecraft)"
+
+[[categories.recipes]]
+id = "vase"
+name = "花瓶 (Vase)"
+item_type = "vase"
+min_skill = 10
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 2 }
+]
+
+[[categories.recipes]]
+id = "large_vase"
+name = "大型花瓶 (Large Vase)"
+item_type = "large_vase"
+min_skill = 15
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 4 }
+]
+
+[[categories.recipes]]
+id = "statue_south"
+name = "雕像（朝南） (Statue South)"
+item_type = "statue_south"
+min_skill = 20
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 6 }
+]
+
+[[categories.recipes]]
+id = "statue_north"
+name = "雕像（朝北） (Statue North)"
+item_type = "statue_north"
+min_skill = 20
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 6 }
+]
+
+[[categories.recipes]]
+id = "statue_east"
+name = "雕像（朝東） (Statue East)"
+item_type = "statue_east"
+min_skill = 20
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 6 }
+]
+
+[[categories.recipes]]
+id = "statue_pegasus_south"
+name = "飛馬雕像（朝南） (Statue Pegasus South)"
+item_type = "statue_pegasus_south"
+min_skill = 30
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 8 }
+]
+
+[[categories.recipes]]
+id = "statue_pegasus_east"
+name = "飛馬雕像（朝東） (Statue Pegasus East)"
+item_type = "statue_pegasus_east"
+min_skill = 30
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 8 }
+]
+
+[[categories.recipes]]
+id = "stone_chair"
+name = "石椅 (Stone Chair)"
+item_type = "stone_chair"
+min_skill = 20
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 4 }
+]

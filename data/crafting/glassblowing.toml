@@ -1,0 +1,239 @@
+# [待確認規格] 玻璃工（Glassblowing）製作配方與失敗損耗規則定義檔
+# - 完整玻璃工配方清單、技能門檻、工具標籤（tool_tag = "glassblowing_tools"）與沙子需求均標註為 [待確認規格]。
+# - 成功率公式沿用 CraftEngine::calculate_success_chance（[min_skill, max_skill] 線性內插）。
+schema_version = 1
+system_key = "glassblowing"
+title = "玻璃工選單 (Glassblowing)"
+skill_name = "Glassblowing"
+tool_tag = "glassblowing_tools"
+requires_heat_source = true
+heat_source_range = 2
+failure_retain_ratio = 0.5
+
+[[categories]]
+key = "flasks_and_bottles"
+name = "燒瓶與瓶子 (Flasks & Bottles)"
+
+[[categories.recipes]]
+id = "small_flask"
+name = "小燒瓶 (Small Flask)"
+item_type = "small_flask"
+min_skill = 25
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 2 }
+]
+
+[[categories.recipes]]
+id = "medium_flask"
+name = "中燒瓶 (Medium Flask)"
+item_type = "medium_flask"
+min_skill = 30
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 2 }
+]
+
+[[categories.recipes]]
+id = "large_flask"
+name = "大燒瓶 (Large Flask)"
+item_type = "large_flask"
+min_skill = 35
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 2 }
+]
+
+[[categories.recipes]]
+id = "curved_flask"
+name = "彎管燒瓶 (Curved Flask)"
+item_type = "curved_flask"
+min_skill = 35
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "long_flask"
+name = "長頸燒瓶 (Long Flask)"
+item_type = "long_flask"
+min_skill = 40
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "green_bottle"
+name = "綠瓶 (Green Bottle)"
+item_type = "green_bottle"
+min_skill = 25
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "red_bottle"
+name = "紅瓶 (Red Bottle)"
+item_type = "red_bottle"
+min_skill = 30
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "small_brown_bottle"
+name = "小棕瓶 (Small Brown Bottle)"
+item_type = "small_brown_bottle"
+min_skill = 30
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "tiny_yellow_bottle"
+name = "迷你黃瓶 (Tiny Yellow Bottle)"
+item_type = "tiny_yellow_bottle"
+min_skill = 35
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "small_blue_flask"
+name = "小藍燒瓶 (Small Blue Flask)"
+item_type = "small_blue_flask"
+min_skill = 40
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 2 }
+]
+
+[[categories.recipes]]
+id = "small_yellow_flask"
+name = "小黃燒瓶 (Small Yellow Flask)"
+item_type = "small_yellow_flask"
+min_skill = 40
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 2 }
+]
+
+[[categories.recipes]]
+id = "small_red_flask"
+name = "小紅燒瓶 (Small Red Flask)"
+item_type = "small_red_flask"
+min_skill = 45
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 2 }
+]
+
+[[categories]]
+key = "beakers_and_vessels"
+name = "量杯與器皿 (Beakers & Vessels)"
+
+[[categories.recipes]]
+id = "yellow_beaker"
+name = "黃色量杯 (Yellow Beaker)"
+item_type = "yellow_beaker"
+min_skill = 40
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "red_beaker"
+name = "紅色量杯 (Red Beaker)"
+item_type = "red_beaker"
+min_skill = 45
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "blue_beaker"
+name = "藍色量杯 (Blue Beaker)"
+item_type = "blue_beaker"
+min_skill = 45
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "green_beaker"
+name = "綠色量杯 (Green Beaker)"
+item_type = "green_beaker"
+min_skill = 45
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 3 }
+]
+
+[[categories.recipes]]
+id = "empty_jar"
+name = "空罐 (Empty Jar)"
+item_type = "empty_jar"
+min_skill = 35
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 4 }
+]
+
+[[categories.recipes]]
+id = "empty_vial"
+name = "空藥瓶 (Empty Vial)"
+item_type = "empty_vial"
+min_skill = 40
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 4 }
+]
+
+[[categories.recipes]]
+id = "hourglass"
+name = "沙漏 (Hourglass)"
+item_type = "hourglass"
+min_skill = 50
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 4 }
+]
+
+[[categories.recipes]]
+id = "glass"
+name = "玻璃杯 (Glass)"
+item_type = "glass"
+min_skill = 50
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 4 }
+]
