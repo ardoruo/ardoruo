@@ -1176,6 +1176,78 @@ fn resolve_crafted_equipment_spec(
             armor_type: ArmorType::Plate,
             armor_slot: ArmorSlot::Head,
         },
+        "no_dachi" => CraftedEquipmentSpec {
+            item_id: 0x27A2,
+            weight: 4,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "tessen" => CraftedEquipmentSpec {
+            item_id: 0x27A3,
+            weight: 1,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "wakizashi" => CraftedEquipmentSpec {
+            item_id: 0x27A4,
+            weight: 3,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "lajatang" => CraftedEquipmentSpec {
+            item_id: 0x27A7,
+            weight: 3,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "bokuto" => CraftedEquipmentSpec {
+            item_id: 0x27A8,
+            weight: 2,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "daisho" => CraftedEquipmentSpec {
+            item_id: 0x27A9,
+            weight: 4,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "tekagi" => CraftedEquipmentSpec {
+            item_id: 0x27AB,
+            weight: 1,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "kama" => CraftedEquipmentSpec {
+            item_id: 0x27AD,
+            weight: 2,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "sai" => CraftedEquipmentSpec {
+            item_id: 0x27AF,
+            weight: 2,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
         "cutlass" => CraftedEquipmentSpec {
             item_id: 0x1441,
             weight: 8,
@@ -1634,6 +1706,38 @@ mod tests {
                 ArmorType::Plate,
                 "{item_type} armor_type mismatch"
             );
+        }
+    }
+
+    #[test]
+    fn test_se_weapon_specs() {
+        let cases = [
+            ("no_dachi", 0x27A2),
+            ("tessen", 0x27A3),
+            ("wakizashi", 0x27A4),
+            ("lajatang", 0x27A7),
+            ("bokuto", 0x27A8),
+            ("daisho", 0x27A9),
+            ("tekagi", 0x27AB),
+            ("kama", 0x27AD),
+            ("sai", 0x27AF),
+        ];
+        for (item_type, expected_id) in cases {
+            let output = CraftedItemOutput {
+                recipe_id: item_type.to_string(),
+                item_type: item_type.to_string(),
+                amount: 1,
+                quality: CraftQuality::Normal,
+                hue: 0,
+                durability: None,
+                damage_bonus: 0,
+                armor_bonus: 0,
+                maker_mark: None,
+                potion_effect: None,
+            };
+            let spec = resolve_crafted_equipment_spec(&output, None, 10);
+            assert_eq!(spec.item_id, expected_id, "{item_type} item_id mismatch");
+            assert!(spec.is_weapon, "{item_type} expected is_weapon == true");
         }
     }
 }

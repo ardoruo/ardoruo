@@ -965,3 +965,133 @@ fire_resist = 0
 cold_resist = 0
 poison_resist = 0
 energy_resist = 0
+
+[[categories]]
+key = "se_weapons"
+name = "SE 武士／忍者兵器 (SE Weapons)"
+
+[[categories.recipes]]
+id = "no_dachi"
+name = "大太刀 (No-Dachi)"
+item_type = "no_dachi"
+min_skill = 44.1
+max_skill = 94.1
+base_durability = 55
+base_damage = 17
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 9, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "tessen"
+name = "鉄扇 (Tessen)"
+item_type = "tessen"
+min_skill = 40.0
+max_skill = 90.0
+base_durability = 40
+base_damage = 8
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 3, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "wakizashi"
+name = "脇差 (Wakizashi)"
+item_type = "wakizashi"
+min_skill = 44.1
+max_skill = 94.1
+base_durability = 55
+base_damage = 14
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 7, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "lajatang"
+name = "刺棍 (Lajatang)"
+item_type = "lajatang"
+min_skill = 44.1
+max_skill = 94.1
+base_durability = 55
+base_damage = 15
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 7, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "bokuto"
+name = "木刀 (Bokuto)"
+item_type = "bokuto"
+min_skill = 40.0
+max_skill = 90.0
+base_durability = 45
+base_damage = 12
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 5, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "daisho"
+name = "大小双刀 (Daisho)"
+item_type = "daisho"
+min_skill = 49.6
+max_skill = 99.6
+base_durability = 60
+base_damage = 18
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 10, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "tekagi"
+name = "手鉤 (Tekagi)"
+item_type = "tekagi"
+min_skill = 40.0
+max_skill = 90.0
+base_durability = 40
+base_damage = 10
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 4, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "kama"
+name = "爪刀 (Kama)"
+item_type = "kama"
+min_skill = 44.1
+max_skill = 94.1
+base_durability = 50
+base_damage = 14
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 6, use_selected_material = true }
+]
+
+[[categories.recipes]]
+id = "sai"
+name = "三叉刺 (Sai)"
+item_type = "sai"
+min_skill = 44.1
+max_skill = 94.1
+base_durability = 45
+base_damage = 12
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 5, use_selected_material = true }
+]
