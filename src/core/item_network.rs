@@ -250,7 +250,13 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         | 0x143A..=0x143D
         | 0x0F4D
         | 0x0F4E
-        | 0x27AE => Some(layer::ONE_HANDED),
+        | 0x27AE
+        | 0x27A3
+        | 0x27A4
+        | 0x27A8
+        | 0x27AB
+        | 0x27AD
+        | 0x27AF => Some(layer::ONE_HANDED),
         // 雙手武器（弓／弩／長劍／長矛／戰戟／雙手斧／雙手錘／戰鎚／法杖）與盾牌
         // [待確認規格] 0x13B1 / 0x0F4F / 0x0F50：種子清單列 ONE_HANDED，但本庫 combat.rs
         // 定義為 Bow/Crossbow 且以 layer=2 測試（經典 UO 為雙手），保留現值 TWO_HANDED。
@@ -292,7 +298,11 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         | 0x13F8
         | 0x13F9
         | 0x1B72..=0x1B7B
-        | 0x1BC3..=0x1BC5 => Some(layer::TWO_HANDED),
+        | 0x1BC3..=0x1BC5
+        | 0x27A2
+        | 0x27A5
+        | 0x27A7
+        | 0x27A9 => Some(layer::TWO_HANDED),
         // 護甲：頭盔／護頸／護手／護臂／胸甲／腿甲
         0x13BB
         | 0x13C0
@@ -21345,5 +21355,28 @@ mod starter_kit_tests {
             "[test_06_ingress_brand_new_death_before_despawn] branch=corpse-container(dead-mobile-before-despawn) opened={opened}"
         );
         assert!(opened, "死亡瞬間 despawn 前雙擊 mobile serial 應開啟屍體容器");
+    }
+
+    #[test]
+    fn test_se_weapon_equip_layers() {
+        let cases = [
+            (0x27A3, layer::ONE_HANDED), // tessen
+            (0x27A4, layer::ONE_HANDED), // wakizashi
+            (0x27A8, layer::ONE_HANDED), // bokuto
+            (0x27AB, layer::ONE_HANDED), // tekagi
+            (0x27AD, layer::ONE_HANDED), // kama
+            (0x27AF, layer::ONE_HANDED), // sai
+            (0x27A2, layer::TWO_HANDED), // no_dachi
+            (0x27A5, layer::TWO_HANDED), // yumi
+            (0x27A7, layer::TWO_HANDED), // lajatang
+            (0x27A9, layer::TWO_HANDED), // daisho
+        ];
+        for (item_id, expected_layer) in cases {
+            assert_eq!(
+                infer_equip_layer(item_id),
+                Some(expected_layer),
+                "SE 兵器 0x{item_id:04X} 裝備層不符"
+            );
+        }
     }
 }

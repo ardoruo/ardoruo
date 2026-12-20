@@ -5498,6 +5498,8 @@ fn is_wearable_equipment_item_id(item_id: u16) -> bool {
         | 0x0F43..=0x0F4E | 0x0F5E..=0x0F61 | 0x13AF..=0x13B0
         | 0x13B5..=0x13BA | 0x13FE..=0x13FF | 0x143E..=0x1443
         | 0x26BA..=0x26C1 | 0x26CE..=0x26D0
+        // SE 武士／忍者兵器（Swordsmanship／Two-Handed Fencing，Cliloc 來源）
+        | 0x27A2 | 0x27A3 | 0x27A4 | 0x27A5 | 0x27A7 | 0x27A8 | 0x27A9 | 0x27AB | 0x27AD | 0x27AF
         // 護甲／頭盔
         | 0x13BB..=0x13EB | 0x1408..=0x141A | 0x144E..=0x1452
     )
@@ -17450,5 +17452,18 @@ mod tests {
         assert!(skills.contains(&(58, 400)));
         assert!(skills.contains(&(59, 400)));
         assert!(resolve_initial_skills(255, &[]).is_empty());
+    }
+
+    #[test]
+    fn test_se_wearable_equipment_item_ids() {
+        let se_weapon_ids = [
+            0x27A2, 0x27A3, 0x27A4, 0x27A5, 0x27A7, 0x27A8, 0x27A9, 0x27AB, 0x27AD, 0x27AF,
+        ];
+        for item_id in se_weapon_ids {
+            assert!(
+                is_wearable_equipment_item_id(item_id),
+                "SE 兵器 0x{item_id:04X} 應判定為可穿戴裝備"
+            );
+        }
     }
 }
