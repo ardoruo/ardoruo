@@ -21,6 +21,13 @@
 - SE 武士／忍者鍛造兵器（Bokuto、Daisho、Kama、Lajatang、No-Dachi、Sai、Tekagi、Tessen、Wakizashi）— 已依 7.0.102.3 Cliloc item 名稱補齊 `CraftedEquipmentSpec` 與 `recipe_item_type_to_id`（0x27A2–0x27AF）
 - SE 弓（Yumi）— 已補齊：`bowcraft.toml` 配方＋`default_crafting_item_id` 映射 0x27A5（注意：`bulk_orders.toml` 之 0x27F0 非權威來源）
 
+### 3.1 已知資料源差異：tiledata.mul 的 layer 欄位
+
+- 用戶 `tiledata.mul`（7.0.102.3）item 記錄 +29 為 layer 欄位；以 dagger=1、pants=4、shirt=5、helm=6 驗證欄位位置正確。
+- 但該欄位在客戶端本身不可靠：弓 `0x13B1`=1、戰鎚 `0x1438`=1（實際皆雙手武器）、複合弓 `0x26C2`=2。
+- SE 十件實測 layer：`0x27A2`=2、`0x27A3`=1、`0x27A4`=2、`0x27A5`=2、`0x27A7`=1、`0x27A8`=2、`0x27A9`=1、`0x27AB`=0、`0x27AD`=2、`0x27AF`=0。
+- 與 `infer_equip_layer` 現值不符者（wakizashi、lajatang、bokuto、daisho、kama）：維持現值（UO 玩法慣例：No-Dachi／Lajatang／Yumi／Daisho 雙手，其餘單手），不依不可靠欄位改值。
+
 ## 4. ML（Mondain's Legacy）擴充鍛造缺口清單
 以下 ML 鍛造武器與防具因缺少真實 UO `item_id` 與 `CraftedEquipmentSpec` 定義，暫以文件化排除：
 - 精靈鍛造武器（如 `Assassin Spike`、`Diamond Mace`、`Elven Machete`、`Elven Spellblade`、`Leafblade`、`Ornate Axe`、`Radiant Scimitar`、`Rune Blade`、`War Cleaver`、`Wild Staff`）
