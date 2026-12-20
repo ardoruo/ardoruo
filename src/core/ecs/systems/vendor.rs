@@ -7559,6 +7559,51 @@ mod tests {
     }
 
     #[test]
+    fn test_sa_remaining_blacksmithy_recipe_item_ids() {
+        let cases = [
+            ("blood_blade", 0x08FE),
+            ("soul_glaive", 0x090A),
+            ("gargish_plate_arms", 0x0308),
+            ("gargish_plate_legs", 0x030E),
+            ("gargish_plate_kilt", 0x030C),
+            ("gargish_chaos_shield", 0x4228),
+            ("gargish_order_shield", 0x422A),
+            ("gargish_axe", 0x48B2),
+            ("gargish_bardiche", 0x48B4),
+            ("gargish_battle_axe", 0x48B0),
+            ("gargish_bone_harvester", 0x48C6),
+            ("gargish_dagger", 0x0902),
+            ("gargish_daisho", 0x48D0),
+            ("gargish_katana", 0x48BA),
+            ("gargish_kryss", 0x48BC),
+            ("gargish_lance", 0x48CA),
+            ("gargish_maul", 0x48C2),
+            ("gargish_pike", 0x48C8),
+            ("gargish_scythe", 0x48C4),
+            ("gargish_talwar", 0x0908),
+            ("gargish_tekagi", 0x48CE),
+            ("gargish_tessen", 0x48CC),
+            ("gargish_war_fork", 0x48BE),
+            ("gargish_war_hammer", 0x48C0),
+            ("gargish_leather_arms", 0x0302),
+            ("gargish_leather_chest", 0x0304),
+            ("gargish_leather_legs", 0x0305),
+            ("gargish_leather_kilt", 0x0311),
+            ("gargish_cloth_chest", 0x0406),
+            ("gargish_leather_wing_armor", 0x457E),
+        ];
+        assert_eq!(cases.len(), 30);
+        for (key, expected) in cases {
+            assert_eq!(
+                recipe_item_type_to_id("blacksmithy", key),
+                Some(expected),
+                "key={}",
+                key
+            );
+        }
+    }
+
+    #[test]
     fn test_sa_masonry_glassblowing_carpentry_recipe_item_ids() {
         assert_eq!(
             recipe_item_type_to_id("masonry", "gargish_stone_legs"),
