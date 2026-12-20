@@ -17,6 +17,7 @@ use crate::core::crafting::{
 };
 use crate::core::crafting_ecs::EcsCraftActorContext;
 use crate::core::ecs::components::{Item, Player, Tag};
+use crate::core::ecs::systems::item::{ArmorSlot, ArmorStats, ArmorType};
 use crate::core::ecs::systems::mining::{
     notify_session, player_holds_item_entity, player_serial_of, player_session_id, send_packet,
 };
@@ -61,6 +62,23 @@ pub fn resolve_masonry_item_id(item_key: &str) -> Option<u16> {
         "gargish_stone_legs" => Some(0x028A),
         _ => None,
     }
+}
+
+/// `[待確認規格]` 依石工成品鍵解析應掛載的防具屬性（預設值，審查後再調）
+fn resolve_masonry_armor_stats(item_key: &str) -> Option<ArmorStats> {
+    let (slot, physical_resistance) = match item_key {
+        "gargish_stone_arms" => (ArmorSlot::Arms, 2),
+        "gargish_stone_chest" => (ArmorSlot::Chest, 4),
+        "gargish_stone_kilt" => (ArmorSlot::Hands, 2),
+        "gargish_stone_legs" => (ArmorSlot::Legs, 3),
+        _ => return None,
+    };
+    Some(ArmorStats {
+        physical_resistance,
+        magical_resistance: 0,
+        armor_type: ArmorType::Plate,
+        slot,
+    })
 }
 
 /// 建立並註冊好預設石工配方表的 [`CraftEngine`]
@@ -188,10 +206,24 @@ pub fn handle_masonry_gump_response_with_roll(
             return Err(err);
         }
         state.last_recipe_id = Some(recipe_id.clone());
-        let mut ctx =
-            EcsCraftActorContext::new(world, player).with_item_id_resolver(resolve_masonry_item_id);
-        match engine.craft_by_recipe_id(&mut state, &mut ctx, &recipe_id, roll) {
-            Ok(outcome) => Some(outcome),
+        let (craft_result, granted_entity) = {
+            let mut ctx = EcsCraftActorContext::new(world, player)
+                .with_item_id_resolver(resolve_masonry_item_id);
+            let res = engine.craft_by_recipe_id(&mut state, &mut ctx, &recipe_id, roll);
+            let granted = ctx.last_granted();
+            (res, granted)
+        };
+        match craft_result {
+            Ok(outcome) => {
+                if let CraftOutcome::Success { ref item, .. } = outcome
+                    && let Some(entity) = granted_entity
+                    && let Some(armor_stats) = resolve_masonry_armor_stats(&item.item_type)
+                    && let Ok(mut entity_mut) = world.get_entity_mut(entity)
+                {
+                    entity_mut.insert(armor_stats);
+                }
+                Some(outcome)
+            }
             Err(err) => {
                 let session_id = player_session_id(world, player);
                 notify_craft_error(world, session_id, "Masonry", &err);
@@ -1137,5 +1169,91 @@ mod tests {
             Some(0x090C),
             "glass_sword item_id mismatch"
         );
+    }
+
+    #[test]
+    fn sa09_gargish_stone_armor_craft_attaches_armor_stats() {
+        use crate::core::crafting::{BUTTON_CATEGORY_BASE, BUTTON_RECIPE_BASE};
+        use crate::core::item_network::{ItemLocation, PlayerEquipment};
+
+        let (mut world, player, _rx) = setup_player_with_sink(0x1109, 1109);
+        set_player_skill(&mut world, player, SkillId::Masonry, "Masonry", 100.0);
+        let chisel = world
+            .spawn((
+                Item {
+                    item_id: ITEM_ID_CHISEL,
+                    amount: 1,
+                    ..Item::default()
+                },
+                Tag::new(MASONRY_TOOL_TAG),
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let granite = world
+            .spawn((
+                Item {
+                    item_id: 0x1779,
+                    amount: 30,
+                    ..Item::default()
+                },
+                Tag::new("granite"),
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        let backpack = world
+            .spawn((
+                crate::core::ecs::systems::inventory::Container {
+                    items: vec![chisel, granite],
+                    max_items: 100,
+                    max_weight: 1000,
+                    current_weight: 0,
+                    is_locked: false,
+                },
+                ItemLocation::Backpack { owner: player },
+            ))
+            .id();
+        world.entity_mut(player).insert(PlayerEquipment {
+            backpack_entity: Some(backpack),
+            ..Default::default()
+        });
+
+        // 切換至分類 1：gargish_stone_armor
+        handle_masonry_gump_response_with_roll(
+            &mut world,
+            player,
+            BUTTON_CATEGORY_BASE + 1,
+            CraftRoll::new(0.0, 0.5),
+        )
+        .expect("切換石甲分類應成功");
+
+        let cases = [
+            (0_u32, 0x0284_u16, ArmorSlot::Arms, 2_u16),
+            (1_u32, 0x0286_u16, ArmorSlot::Chest, 4_u16),
+            (2_u32, 0x0288_u16, ArmorSlot::Hands, 2_u16),
+            (3_u32, 0x028A_u16, ArmorSlot::Legs, 3_u16),
+        ];
+
+        for (recipe_idx, expected_item_id, expected_slot, expected_phys) in cases {
+            let outcome = handle_masonry_gump_response_with_roll(
+                &mut world,
+                player,
+                BUTTON_RECIPE_BASE + recipe_idx,
+                CraftRoll::new(0.0, 0.5),
+            )
+            .expect("石甲製作應成功");
+            assert!(matches!(outcome, Some(CraftOutcome::Success { .. })));
+
+            let mut query = world.query::<(&Item, Option<&ArmorStats>, Option<&ItemLocation>)>();
+            let (_, armor_stats, location) = query
+                .iter(&world)
+                .find(|(item, _, _)| item.item_id == expected_item_id)
+                .unwrap_or_else(|| panic!("應產出 item_id=0x{expected_item_id:04X} 的石甲實體"));
+            let stats = armor_stats.expect("石甲實體應掛載 ArmorStats");
+            assert_eq!(stats.slot, expected_slot);
+            assert_eq!(stats.physical_resistance, expected_phys);
+            assert_eq!(stats.magical_resistance, 0);
+            assert_eq!(stats.armor_type, ArmorType::Plate);
+            assert_eq!(location, Some(&ItemLocation::Backpack { owner: player }));
+        }
     }
 }

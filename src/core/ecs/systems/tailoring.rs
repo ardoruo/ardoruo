@@ -401,7 +401,7 @@ pub fn resolve_tailoring_item_spec(item_type: &str, default_weight: u16) -> Tail
         "gargish_leather_wing_armor" => TailoringItemSpec {
             item_id: 0x457E,
             armor_type: ArmorType::Leather,
-            armor_slot: ArmorSlot::Chest,
+            armor_slot: ArmorSlot::Cloak,
             weight: 2,
         },
         _ => TailoringItemSpec {
@@ -1324,7 +1324,7 @@ mod tests {
             ("gargish_leather_legs", 0x0305, ArmorType::Leather, ArmorSlot::Legs),
             ("gargish_leather_kilt", 0x0311, ArmorType::Leather, ArmorSlot::Hands),
             ("gargish_cloth_chest", 0x0406, ArmorType::Cloth, ArmorSlot::Chest),
-            ("gargish_leather_wing_armor", 0x457E, ArmorType::Leather, ArmorSlot::Chest),
+            ("gargish_leather_wing_armor", 0x457E, ArmorType::Leather, ArmorSlot::Cloak),
         ];
 
         for (recipe_id, expected_item_id, expected_type, expected_slot) in cases {

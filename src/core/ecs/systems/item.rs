@@ -123,6 +123,7 @@ pub enum ArmorSlot {
     Hands,
     Legs,
     Feet,
+    Cloak,
 }
 
 impl Default for ArmorStats {
@@ -517,6 +518,7 @@ impl ItemFactory {
             ArmorSlot::Hands => EquipSlot::Hands,
             ArmorSlot::Legs => EquipSlot::Legs,
             ArmorSlot::Feet => EquipSlot::Feet,
+            ArmorSlot::Cloak => EquipSlot::Chest,
         };
 
         commands
