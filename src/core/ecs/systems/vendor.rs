@@ -4184,6 +4184,10 @@ fn recipe_item_type_to_id(system_key: &str, item_type: &str) -> Option<u16> {
             "platemail_legs" => Some(0x1411),
             "platemail_tunic" | "plate_chest" => Some(0x1415),
             "dragon_scale_tunic" => Some(0x2641),
+            "dragon_scale_gloves" => Some(0x2643),
+            "dragon_scale_arms" => Some(0x2657),
+            "dragon_scale_legs" => Some(0x2647),
+            "dragon_scale_helm" => Some(0x2645),
             _ => None,
         },
         "carpentry" => match item_type {
@@ -7471,6 +7475,26 @@ mod tests {
         assert_eq!(
             recipe_item_type_to_id("blacksmithy", "dragon_scale_tunic"),
             Some(0x2641)
+        );
+    }
+
+    #[test]
+    fn test_dragon_scale_remaining_four_recipe_item_ids() {
+        assert_eq!(
+            recipe_item_type_to_id("blacksmithy", "dragon_scale_gloves"),
+            Some(0x2643)
+        );
+        assert_eq!(
+            recipe_item_type_to_id("blacksmithy", "dragon_scale_arms"),
+            Some(0x2657)
+        );
+        assert_eq!(
+            recipe_item_type_to_id("blacksmithy", "dragon_scale_legs"),
+            Some(0x2647)
+        );
+        assert_eq!(
+            recipe_item_type_to_id("blacksmithy", "dragon_scale_helm"),
+            Some(0x2645)
         );
     }
 }

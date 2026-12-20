@@ -1144,6 +1144,38 @@ fn resolve_crafted_equipment_spec(
             armor_type: ArmorType::Plate,
             armor_slot: ArmorSlot::Chest,
         },
+        "dragon_scale_gloves" => CraftedEquipmentSpec {
+            item_id: 0x2643,
+            weight: 10,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Hands,
+        },
+        "dragon_scale_arms" => CraftedEquipmentSpec {
+            item_id: 0x2657,
+            weight: 10,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Arms,
+        },
+        "dragon_scale_legs" => CraftedEquipmentSpec {
+            item_id: 0x2647,
+            weight: 10,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Legs,
+        },
+        "dragon_scale_helm" => CraftedEquipmentSpec {
+            item_id: 0x2645,
+            weight: 10,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Head,
+        },
         "cutlass" => CraftedEquipmentSpec {
             item_id: 0x1441,
             weight: 8,
@@ -1567,5 +1599,41 @@ mod tests {
         assert_eq!(spec.armor_slot, ArmorSlot::Chest);
         assert_eq!(spec.weight, 10);
         assert_eq!(spec.armor_type, ArmorType::Plate);
+    }
+
+    #[test]
+    fn test_dragon_scale_remaining_four_specs() {
+        let cases = [
+            ("dragon_scale_gloves", 0x2643, ArmorSlot::Hands),
+            ("dragon_scale_arms", 0x2657, ArmorSlot::Arms),
+            ("dragon_scale_legs", 0x2647, ArmorSlot::Legs),
+            ("dragon_scale_helm", 0x2645, ArmorSlot::Head),
+        ];
+        for (item_type, expected_id, expected_slot) in cases {
+            let output = CraftedItemOutput {
+                recipe_id: item_type.to_string(),
+                item_type: item_type.to_string(),
+                amount: 1,
+                quality: CraftQuality::Normal,
+                hue: 0,
+                durability: None,
+                damage_bonus: 0,
+                armor_bonus: 0,
+                maker_mark: None,
+                potion_effect: None,
+            };
+            let spec = resolve_crafted_equipment_spec(&output, None, 10);
+            assert_eq!(spec.item_id, expected_id, "{item_type} item_id mismatch");
+            assert_eq!(
+                spec.armor_slot, expected_slot,
+                "{item_type} armor_slot mismatch"
+            );
+            assert_eq!(spec.weight, 10, "{item_type} weight mismatch");
+            assert_eq!(
+                spec.armor_type,
+                ArmorType::Plate,
+                "{item_type} armor_type mismatch"
+            );
+        }
     }
 }

@@ -881,6 +881,74 @@ secondary_materials = [
   { key = "iron", name = "鐵 (Iron)", amount = 1, required = false }
 ]
 
+[[categories.recipes]]
+id = "dragon_scale_gloves"
+name = "龍鱗護手 (Dragon Scale Gloves)"
+item_type = "dragon_scale_gloves"
+min_skill = 90.0
+max_skill = 120.0
+base_durability = 90
+base_damage = 0
+base_armor = 15
+smeltable = false
+ingredients = [
+  { key = "dragon_scale", name = "龍鱗 (Dragon Scales)", amount = 1, use_selected_material = true }
+]
+secondary_materials = [
+  { key = "iron", name = "鐵 (Iron)", amount = 1, required = false }
+]
+
+[[categories.recipes]]
+id = "dragon_scale_arms"
+name = "龍鱗護臂 (Dragon Scale Arms)"
+item_type = "dragon_scale_arms"
+min_skill = 90.0
+max_skill = 120.0
+base_durability = 90
+base_damage = 0
+base_armor = 15
+smeltable = false
+ingredients = [
+  { key = "dragon_scale", name = "龍鱗 (Dragon Scales)", amount = 1, use_selected_material = true }
+]
+secondary_materials = [
+  { key = "iron", name = "鐵 (Iron)", amount = 1, required = false }
+]
+
+[[categories.recipes]]
+id = "dragon_scale_legs"
+name = "龍鱗護腿 (Dragon Scale Legs)"
+item_type = "dragon_scale_legs"
+min_skill = 90.0
+max_skill = 120.0
+base_durability = 90
+base_damage = 0
+base_armor = 15
+smeltable = false
+ingredients = [
+  { key = "dragon_scale", name = "龍鱗 (Dragon Scales)", amount = 1, use_selected_material = true }
+]
+secondary_materials = [
+  { key = "iron", name = "鐵 (Iron)", amount = 1, required = false }
+]
+
+[[categories.recipes]]
+id = "dragon_scale_helm"
+name = "龍鱗頭盔 (Dragon Scale Helm)"
+item_type = "dragon_scale_helm"
+min_skill = 90.0
+max_skill = 120.0
+base_durability = 90
+base_damage = 0
+base_armor = 15
+smeltable = false
+ingredients = [
+  { key = "dragon_scale", name = "龍鱗 (Dragon Scales)", amount = 1, use_selected_material = true }
+]
+secondary_materials = [
+  { key = "iron", name = "鐵 (Iron)", amount = 1, required = false }
+]
+
 [[materials]]
 key = "dragon_scale"
 name = "龍鱗 (Dragon Scales)"
