@@ -4217,6 +4217,13 @@ fn recipe_item_type_to_id(system_key: &str, item_type: &str) -> Option<u16> {
         "tinkering" => {
             crate::core::ecs::systems::tinkering::tinkering_item_spec(item_type).map(|s| s.item_id)
         }
+        "bowcraft" => match item_type {
+            // ML 正規 gfx（ServUO ElvenCompositeLongbow.cs base(0x2D1E)；UO Tavern；bulk_orders.toml:496 一致）
+            "elven_composite_longbow" => Some(0x2D1E),
+            // ML 正規 gfx（ServUO MagicalShortbow.cs base(0x2D2B)，Flipable(0x2D2B, 0x2D1F)；0x2D1F 係同物反面，不採用）
+            "magical_shortbow" => Some(0x2D2B),
+            _ => None,
+        },
         _ => None,
     }
 }
@@ -7505,5 +7512,28 @@ mod tests {
             recipe_item_type_to_id("blacksmithy", "dragon_scale_helm"),
             Some(0x2645)
         );
+    }
+
+    #[test]
+    fn test_bowcraft_ml_elven_composite_longbow_recipe_item_id() {
+        assert_eq!(
+            recipe_item_type_to_id("bowcraft", "elven_composite_longbow"),
+            Some(0x2D1E)
+        );
+    }
+
+    #[test]
+    fn test_bowcraft_ml_magical_shortbow_recipe_item_id() {
+        assert_eq!(
+            recipe_item_type_to_id("bowcraft", "magical_shortbow"),
+            Some(0x2D2B)
+        );
+    }
+
+    #[test]
+    fn test_bowcraft_non_ml_recipes_not_overmapped() {
+        assert_eq!(recipe_item_type_to_id("bowcraft", "bow"), None);
+        assert_eq!(recipe_item_type_to_id("bowcraft", "crossbow"), None);
+        assert_eq!(recipe_item_type_to_id("bowcraft", "yumi"), None);
     }
 }
