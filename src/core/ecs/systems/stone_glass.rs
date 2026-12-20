@@ -54,6 +54,11 @@ pub fn resolve_masonry_item_id(item_key: &str) -> Option<u16> {
         "statue_pegasus_south" => Some(0x1228), // [待確認規格]
         "statue_pegasus_east" => Some(0x139D),  // [待確認規格]
         "stone_chair" => Some(0x1218),          // [待確認規格]
+        // SA-04a Gargish 石甲（ServUO Scripts/Items/Equipment/Armor/GargishStone*.cs）
+        "gargish_stone_arms" => Some(0x0284),
+        "gargish_stone_chest" => Some(0x0286),
+        "gargish_stone_kilt" => Some(0x0288),
+        "gargish_stone_legs" => Some(0x028A),
         _ => None,
     }
 }
@@ -250,6 +255,8 @@ pub fn resolve_glassblowing_item_id(item_key: &str) -> Option<u16> {
         "empty_vial" => Some(0x0E24),         // [待確認規格]
         "hourglass" => Some(0x1810),          // [待確認規格]
         "glass" => Some(0x1F81),              // [待確認規格]
+        // SA-06 Gargish 玻璃劍（ServUO Scripts/Items/Equipment/Weapons/GlassSword.cs）
+        "glass_sword" => Some(0x090C),
         _ => None,
     }
 }
@@ -562,7 +569,7 @@ mod tests {
             .get_system(MASONRY_SYSTEM_KEY)
             .expect("石工系統應已註冊");
         let count: usize = sys.categories.iter().map(|c| c.recipes.len()).sum();
-        assert_eq!(count, 8, "石工應有 8 條配方");
+        assert_eq!(count, 12, "石工應有 12 條配方");
     }
 
     #[test]
@@ -572,7 +579,7 @@ mod tests {
             .get_system(GLASSBLOWING_SYSTEM_KEY)
             .expect("玻璃工系統應已註冊");
         let count: usize = sys.categories.iter().map(|c| c.recipes.len()).sum();
-        assert_eq!(count, 20, "玻璃工應有 20 條配方");
+        assert_eq!(count, 21, "玻璃工應有 21 條配方");
     }
 
     #[test]
@@ -604,6 +611,10 @@ mod tests {
         let masonry_engine = create_masonry_engine().expect("石工引擎應建立成功");
         let masonry_sys = masonry_engine.get_system(MASONRY_SYSTEM_KEY).unwrap();
         for cat in &masonry_sys.categories {
+            // SA-04a 石像鬼石甲來源為 ServUO Armor/GargishStone*.cs，不在 item_catalog Items / Stonecraft
+            if cat.key == "gargish_stone_armor" {
+                continue;
+            }
             for rec in &cat.recipes {
                 assert!(
                     stonecraft_set.contains(&rec.item_type),
@@ -616,6 +627,10 @@ mod tests {
         let glass_engine = create_glassblowing_engine().expect("玻璃工引擎應建立成功");
         let glass_sys = glass_engine.get_system(GLASSBLOWING_SYSTEM_KEY).unwrap();
         for cat in &glass_sys.categories {
+            // SA-06 玻璃劍來源為 ServUO Weapons/GlassSword.cs，不在 item_catalog Items / Glassblowing
+            if cat.key == "gargish_weapons" {
+                continue;
+            }
             for rec in &cat.recipes {
                 assert!(
                     glassblowing_set.contains(&rec.item_type),
@@ -676,7 +691,7 @@ mod tests {
             .flat_map(|c| c.recipes.iter().map(|r| r.item_type.clone()))
             .collect();
         masonry_keys.push("granite".to_string());
-        assert_eq!(masonry_keys.len(), 9);
+        assert_eq!(masonry_keys.len(), 13);
 
         for key in &masonry_keys {
             let resolved = resolve_masonry_item_id(key);
@@ -694,7 +709,7 @@ mod tests {
             .flat_map(|c| c.recipes.iter().map(|r| r.item_type.clone()))
             .collect();
         glass_keys.push("sand".to_string());
-        assert_eq!(glass_keys.len(), 21);
+        assert_eq!(glass_keys.len(), 22);
 
         for key in &glass_keys {
             let resolved = resolve_glassblowing_item_id(key);
@@ -1065,6 +1080,70 @@ mod tests {
             !payload.texts.iter().any(|t| t == "0.0%"),
             "使用真實技能值 50.0 時不應顯示假 0.0% 成功率: {:?}",
             payload.texts
+        );
+    }
+
+    #[test]
+    fn sa04a_gargish_stone_armor_recipes_and_item_ids_are_registered() {
+        let engine = create_masonry_engine().expect("石工引擎應建立成功");
+        let sys = engine
+            .get_system(MASONRY_SYSTEM_KEY)
+            .expect("石工系統應已註冊");
+
+        let cases = [
+            ("gargish_stone_arms", 0x0284_u16),
+            ("gargish_stone_chest", 0x0286_u16),
+            ("gargish_stone_kilt", 0x0288_u16),
+            ("gargish_stone_legs", 0x028A_u16),
+        ];
+
+        for (recipe_id, expected_item_id) in cases {
+            let recipe = sys
+                .categories
+                .iter()
+                .flat_map(|c| c.recipes.iter())
+                .find(|r| r.id == recipe_id)
+                .unwrap_or_else(|| panic!("masonry.toml 應包含 {recipe_id}"));
+            assert_eq!(recipe.item_type, recipe_id);
+            assert!(
+                recipe.ingredients.iter().all(|i| i.key == "granite"),
+                "{recipe_id} 應使用 granite 材料"
+            );
+            assert_eq!(
+                resolve_masonry_item_id(&recipe.item_type),
+                Some(expected_item_id),
+                "{recipe_id} item_id mismatch"
+            );
+        }
+
+        // 防止 kilt (0x288) 與 legs (0x28A) 對調
+        assert_eq!(resolve_masonry_item_id("gargish_stone_kilt"), Some(0x0288));
+        assert_eq!(resolve_masonry_item_id("gargish_stone_legs"), Some(0x028A));
+    }
+
+    #[test]
+    fn sa06_glass_sword_recipe_and_item_id_are_registered() {
+        let engine = create_glassblowing_engine().expect("玻璃工引擎應建立成功");
+        let sys = engine
+            .get_system(GLASSBLOWING_SYSTEM_KEY)
+            .expect("玻璃工系統應已註冊");
+
+        let recipe = sys
+            .categories
+            .iter()
+            .flat_map(|c| c.recipes.iter())
+            .find(|r| r.id == "glass_sword")
+            .expect("glassblowing.toml 應包含 glass_sword");
+        assert_eq!(recipe.item_type, "glass_sword");
+        assert_eq!(recipe.requires_heat, Some(true));
+        assert!(
+            recipe.ingredients.iter().all(|i| i.key == "sand"),
+            "glass_sword 應使用 sand 材料"
+        );
+        assert_eq!(
+            resolve_glassblowing_item_id(&recipe.item_type),
+            Some(0x090C),
+            "glass_sword item_id mismatch"
         );
     }
 }

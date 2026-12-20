@@ -25,7 +25,7 @@ use crate::core::crafting::{
 };
 use crate::core::ecs::components::{Item, Player, Tag, Transform};
 use crate::core::ecs::systems::inventory::{Container, Inventory};
-use crate::core::ecs::systems::item::InContainer;
+use crate::core::ecs::systems::item::{InContainer, WeaponStats, WeaponType};
 use crate::core::ecs::systems::mining::{
     ITEM_ID_INGOT, ITEM_ID_PICKAXE, ITEM_ID_SHOVEL, OreType, notify_session, player_serial_of,
     player_session_id, send_packet,
@@ -76,6 +76,14 @@ pub const ITEM_ID_CLOCKWORK_ASSEMBLY: u16 = 0x1E83;
 pub const ITEM_ID_RING: u16 = 0x108A;
 pub const ITEM_ID_NECKLACE: u16 = 0x1085;
 pub const ITEM_ID_BRACELET: u16 = 0x1086;
+/// SA-04b 石像鬼飾品圖形編號（ServUO Jewelry/Gargish*.cs）
+pub const ITEM_ID_GARGISH_NECKLACE: u16 = 0x4210;
+pub const ITEM_ID_GARGISH_BRACELET: u16 = 0x4211;
+pub const ITEM_ID_GARGISH_RING: u16 = 0x4212;
+pub const ITEM_ID_GARGISH_EARRINGS: u16 = 0x4213;
+/// SA-08 石像鬼武器圖形編號（ServUO DefTinkering / Weapons/Gargish*.cs）
+pub const ITEM_ID_GARGISH_CLEAVER: u16 = 0x48AE;
+pub const ITEM_ID_GARGISH_BUTCHER_KNIFE: u16 = 0x48B6;
 
 /// `[待確認規格]` UO 寶箱陷阱組件圖形編號
 pub const ITEM_ID_DART_TRAP: u16 = 0x1B00;
@@ -100,186 +108,280 @@ pub struct TinkeringItemSpec {
     pub stackable: bool,
     pub unit_weight: u16,
     pub default_durability: u16,
+    pub is_weapon: bool,
+    pub weapon_type: Option<WeaponType>,
+    pub min_damage: u16,
+    pub max_damage: u16,
+}
+
+impl TinkeringItemSpec {
+    const fn non_weapon(
+        item_id: u16,
+        display_name: &'static str,
+        stackable: bool,
+        unit_weight: u16,
+        default_durability: u16,
+    ) -> Self {
+        Self {
+            item_id,
+            display_name,
+            stackable,
+            unit_weight,
+            default_durability,
+            is_weapon: false,
+            weapon_type: None,
+            min_damage: 0,
+            max_damage: 0,
+        }
+    }
+
+    const fn weapon(
+        item_id: u16,
+        display_name: &'static str,
+        unit_weight: u16,
+        default_durability: u16,
+        weapon_type: WeaponType,
+        min_damage: u16,
+        max_damage: u16,
+    ) -> Self {
+        Self {
+            item_id,
+            display_name,
+            stackable: false,
+            unit_weight,
+            default_durability,
+            is_weapon: true,
+            weapon_type: Some(weapon_type),
+            min_damage,
+            max_damage,
+        }
+    }
 }
 
 /// 依 `tinkering.toml` 之 `item_type` 查詢對應的 UO 物品模型規格
 pub fn tinkering_item_spec(item_type: &str) -> Option<TinkeringItemSpec> {
     match item_type {
-        "tinker_tools" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_TINKER_TOOLS,
-            display_name: "Tinker's Tools",
-            stackable: false,
-            unit_weight: 2,
-            default_durability: 50,
-        }),
-        "scissors" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_SCISSORS,
-            display_name: "Scissors",
-            stackable: false,
-            unit_weight: 1,
-            default_durability: 50,
-        }),
-        "sewing_kit" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_SEWING_KIT,
-            display_name: "Sewing Kit",
-            stackable: false,
-            unit_weight: 2,
-            default_durability: 50,
-        }),
-        "mortar_pestle" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_MORTAR_PESTLE,
-            display_name: "Mortar and Pestle",
-            stackable: false,
-            unit_weight: 1,
-            default_durability: 50,
-        }),
-        "fletcher_tools" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_FLETCHER_TOOLS,
-            display_name: "Fletcher's Tools",
-            stackable: false,
-            unit_weight: 2,
-            default_durability: 50,
-        }),
-        "saw" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_SAW,
-            display_name: "Saw",
-            stackable: false,
-            unit_weight: 2,
-            default_durability: 50,
-        }),
-        "smith_hammer" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_SMITH_HAMMER,
-            display_name: "Smith's Hammer",
-            stackable: false,
-            unit_weight: 4,
-            default_durability: 50,
-        }),
-        "pickaxe" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_PICKAXE,
-            display_name: "Pickaxe",
-            stackable: false,
-            unit_weight: 11,
-            default_durability: 50,
-        }),
-        "hatchet" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_HATCHET,
-            display_name: "Hatchet",
-            stackable: false,
-            unit_weight: 4,
-            default_durability: 50,
-        }),
-        "shovel" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_SHOVEL,
-            display_name: "Shovel",
-            stackable: false,
-            unit_weight: 5,
-            default_durability: 50,
-        }),
-        "gears" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_GEARS,
-            display_name: "Gears",
-            stackable: true,
-            unit_weight: 1,
-            default_durability: 30,
-        }),
-        "springs" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_SPRINGS,
-            display_name: "Springs",
-            stackable: true,
-            unit_weight: 1,
-            default_durability: 30,
-        }),
-        "hinge" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_HINGE,
-            display_name: "Hinge",
-            stackable: true,
-            unit_weight: 1,
-            default_durability: 30,
-        }),
-        "barrel_hoops" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_BARREL_HOOPS,
-            display_name: "Barrel Hoops",
-            stackable: true,
-            unit_weight: 2,
-            default_durability: 40,
-        }),
-        "lockpick" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_LOCKPICK,
-            display_name: "Lockpick",
-            stackable: true,
-            unit_weight: 1,
-            default_durability: 10,
-        }),
-        "axle" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_AXLE,
-            display_name: "Axle",
-            stackable: true,
-            unit_weight: 1,
-            default_durability: 30,
-        }),
-        "clock_parts" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_CLOCK_PARTS,
-            display_name: "Clock Parts",
-            stackable: true,
-            unit_weight: 1,
-            default_durability: 30,
-        }),
-        "clockwork_assembly" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_CLOCKWORK_ASSEMBLY,
-            display_name: "Clockwork Assembly",
-            stackable: false,
-            unit_weight: 3,
-            default_durability: 40,
-        }),
-        "ring" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_RING,
-            display_name: "Ring",
-            stackable: false,
-            unit_weight: 1,
-            default_durability: 40,
-        }),
-        "necklace" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_NECKLACE,
-            display_name: "Necklace",
-            stackable: false,
-            unit_weight: 1,
-            default_durability: 40,
-        }),
-        "bracelet" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_BRACELET,
-            display_name: "Bracelet",
-            stackable: false,
-            unit_weight: 1,
-            default_durability: 40,
-        }),
-        "star_sapphire_ring" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_RING,
-            display_name: "Star Sapphire Ring",
-            stackable: false,
-            unit_weight: 1,
-            default_durability: 55,
-        }),
-        "dart_trap" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_DART_TRAP,
-            display_name: "Dart Trap",
-            stackable: false,
-            unit_weight: 1,
-            default_durability: 1,
-        }),
-        "poison_trap" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_POISON_TRAP,
-            display_name: "Poison Trap",
-            stackable: false,
-            unit_weight: 1,
-            default_durability: 1,
-        }),
-        "explosion_trap" => Some(TinkeringItemSpec {
-            item_id: ITEM_ID_EXPLOSION_TRAP,
-            display_name: "Explosion Trap",
-            stackable: false,
-            unit_weight: 1,
-            default_durability: 1,
-        }),
+        "tinker_tools" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_TINKER_TOOLS,
+            "Tinker's Tools",
+            false,
+            2,
+            50,
+        )),
+        "scissors" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_SCISSORS,
+            "Scissors",
+            false,
+            1,
+            50,
+        )),
+        "sewing_kit" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_SEWING_KIT,
+            "Sewing Kit",
+            false,
+            2,
+            50,
+        )),
+        "mortar_pestle" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_MORTAR_PESTLE,
+            "Mortar and Pestle",
+            false,
+            1,
+            50,
+        )),
+        "fletcher_tools" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_FLETCHER_TOOLS,
+            "Fletcher's Tools",
+            false,
+            2,
+            50,
+        )),
+        "saw" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_SAW,
+            "Saw",
+            false,
+            2,
+            50,
+        )),
+        "smith_hammer" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_SMITH_HAMMER,
+            "Smith's Hammer",
+            false,
+            4,
+            50,
+        )),
+        "pickaxe" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_PICKAXE,
+            "Pickaxe",
+            false,
+            11,
+            50,
+        )),
+        "hatchet" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_HATCHET,
+            "Hatchet",
+            false,
+            4,
+            50,
+        )),
+        "shovel" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_SHOVEL,
+            "Shovel",
+            false,
+            5,
+            50,
+        )),
+        "gargish_butcher_knife" => Some(TinkeringItemSpec::weapon(
+            ITEM_ID_GARGISH_BUTCHER_KNIFE,
+            "Gargish Butcher Knife",
+            1,
+            40,
+            WeaponType::Dagger,
+            5,
+            11,
+        )),
+        "gargish_cleaver" => Some(TinkeringItemSpec::weapon(
+            ITEM_ID_GARGISH_CLEAVER,
+            "Gargish Cleaver",
+            2,
+            45,
+            WeaponType::Dagger,
+            6,
+            12,
+        )),
+        "gears" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_GEARS,
+            "Gears",
+            true,
+            1,
+            30,
+        )),
+        "springs" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_SPRINGS,
+            "Springs",
+            true,
+            1,
+            30,
+        )),
+        "hinge" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_HINGE,
+            "Hinge",
+            true,
+            1,
+            30,
+        )),
+        "barrel_hoops" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_BARREL_HOOPS,
+            "Barrel Hoops",
+            true,
+            2,
+            40,
+        )),
+        "lockpick" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_LOCKPICK,
+            "Lockpick",
+            true,
+            1,
+            10,
+        )),
+        "axle" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_AXLE,
+            "Axle",
+            true,
+            1,
+            30,
+        )),
+        "clock_parts" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_CLOCK_PARTS,
+            "Clock Parts",
+            true,
+            1,
+            30,
+        )),
+        "clockwork_assembly" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_CLOCKWORK_ASSEMBLY,
+            "Clockwork Assembly",
+            false,
+            3,
+            40,
+        )),
+        "ring" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_RING,
+            "Ring",
+            false,
+            1,
+            40,
+        )),
+        "necklace" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_NECKLACE,
+            "Necklace",
+            false,
+            1,
+            40,
+        )),
+        "bracelet" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_BRACELET,
+            "Bracelet",
+            false,
+            1,
+            40,
+        )),
+        "star_sapphire_ring" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_RING,
+            "Star Sapphire Ring",
+            false,
+            1,
+            55,
+        )),
+        "gargish_necklace" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_GARGISH_NECKLACE,
+            "Gargish Necklace",
+            false,
+            1,
+            40,
+        )),
+        "gargish_bracelet" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_GARGISH_BRACELET,
+            "Gargish Bracelet",
+            false,
+            1,
+            40,
+        )),
+        "gargish_ring" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_GARGISH_RING,
+            "Gargish Ring",
+            false,
+            1,
+            40,
+        )),
+        "gargish_earrings" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_GARGISH_EARRINGS,
+            "Gargish Earrings",
+            false,
+            1,
+            40,
+        )),
+        "dart_trap" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_DART_TRAP,
+            "Dart Trap",
+            false,
+            1,
+            1,
+        )),
+        "poison_trap" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_POISON_TRAP,
+            "Poison Trap",
+            false,
+            1,
+            1,
+        )),
+        "explosion_trap" => Some(TinkeringItemSpec::non_weapon(
+            ITEM_ID_EXPLOSION_TRAP,
+            "Explosion Trap",
+            false,
+            1,
+            1,
+        )),
         _ => None,
     }
 }
@@ -536,6 +638,25 @@ impl CraftActorContext for EcsTinkerContext<'_> {
         let entity = stack_or_add_item_to_backpack(self.world, self.player, item)
             .map_err(|e| CraftError::InventoryFailure(format!("{e:?}")))?;
         crate::core::item_network::sync_item_entity_defaults(self.world, entity, None);
+        if spec.is_weapon {
+            if let Some(weapon_type) = spec.weapon_type {
+                let max_damage = if output.damage_bonus > 0 {
+                    output.damage_bonus.min(i32::from(u16::MAX)) as u16
+                } else {
+                    spec.max_damage.max(1)
+                };
+                let min_damage = spec.min_damage.max(1).min(max_damage);
+                self.world.entity_mut(entity).insert(WeaponStats {
+                    min_damage,
+                    max_damage,
+                    attack_speed: 1.0,
+                    weapon_type,
+                    range: 1,
+                    damage_bonus: 0,
+                    hit_chance_bonus: 0,
+                });
+            }
+        }
         self.spawned_entity = Some(entity);
         Ok(())
     }
@@ -1105,5 +1226,129 @@ mod tests {
             world.get::<Item>(tool_entity).is_some(),
             "無最大耐久上限的工具應保留於背包中"
         );
+    }
+
+    #[test]
+    fn sa04b_gargish_jewelry_specs_and_crafting_succeed() {
+        let expected = [
+            ("gargish_necklace", 0x4210_u16, "Gargish Necklace"),
+            ("gargish_bracelet", 0x4211_u16, "Gargish Bracelet"),
+            ("gargish_ring", 0x4212_u16, "Gargish Ring"),
+            ("gargish_earrings", 0x4213_u16, "Gargish Earrings"),
+        ];
+
+        for (key, item_id, display_name) in expected {
+            let spec = tinkering_item_spec(key)
+                .unwrap_or_else(|| panic!("應可查詢石像鬼飾品規格: {key}"));
+            assert_eq!(spec.item_id, item_id);
+            assert_eq!(spec.display_name, display_name);
+            assert!(!spec.stackable);
+            assert_eq!(spec.unit_weight, 1);
+            assert_eq!(spec.default_durability, 40);
+        }
+
+        let (mut world, player) = setup_tinker_world();
+        give_tinker_tools(&mut world, player, 50);
+        give_ingots(&mut world, player, OreType::Iron, 8);
+
+        for (key, expected_item_id, _) in expected {
+            let result =
+                attempt_tinker_craft(&mut world, player, key, 0, CraftRoll::new(0.0, 0.9))
+                    .unwrap_or_else(|e| panic!("製作 {key} 不應失敗: {e}"));
+            assert!(matches!(result.outcome, CraftOutcome::Success { .. }));
+            let crafted_entity = result.spawned_entity.expect("應產出石像鬼飾品實體");
+            let item = world
+                .get::<Item>(crafted_entity)
+                .expect("產出實體應具備 Item 組件");
+            assert_eq!(item.item_id, expected_item_id);
+        }
+
+        assert_eq!(count_backpack_material(&mut world, player, "iron_ingot"), 0);
+    }
+
+    #[test]
+    fn sa08_gargish_weapons_specs_and_weapon_stats_succeed() {
+        assert!(
+            tinkering_item_spec("unknown_tinkering_weapon_key").is_none(),
+            "未知 key 應回傳 None"
+        );
+
+        let ring_spec = tinkering_item_spec("gargish_ring").expect("gargish_ring 應存在");
+        assert!(!ring_spec.is_weapon);
+        assert_eq!(ring_spec.weapon_type, None);
+
+        let expected = [
+            (
+                "gargish_butcher_knife",
+                ITEM_ID_GARGISH_BUTCHER_KNIFE,
+                "Gargish Butcher Knife",
+                1_u16,
+                40_u16,
+                5_u16,
+                11_u16,
+            ),
+            (
+                "gargish_cleaver",
+                ITEM_ID_GARGISH_CLEAVER,
+                "Gargish Cleaver",
+                2_u16,
+                45_u16,
+                6_u16,
+                12_u16,
+            ),
+        ];
+
+        for (key, item_id, display_name, weight, durability, min_dmg, max_dmg) in expected {
+            let spec = tinkering_item_spec(key)
+                .unwrap_or_else(|| panic!("應可查詢石像鬼武器規格: {key}"));
+            assert_eq!(spec.item_id, item_id);
+            assert_eq!(spec.display_name, display_name);
+            assert!(!spec.stackable);
+            assert_eq!(spec.unit_weight, weight);
+            assert_eq!(spec.default_durability, durability);
+            assert!(spec.is_weapon);
+            assert_eq!(spec.weapon_type, Some(WeaponType::Dagger));
+            assert_eq!(spec.min_damage, min_dmg);
+            assert_eq!(spec.max_damage, max_dmg);
+        }
+
+        let (mut world, player) = setup_tinker_world();
+        give_tinker_tools(&mut world, player, 50);
+        give_ingots(&mut world, player, OreType::Iron, 7);
+
+        for (key, expected_item_id, _, _, _, min_dmg, max_dmg) in expected {
+            let result =
+                attempt_tinker_craft(&mut world, player, key, 0, CraftRoll::new(0.0, 0.9))
+                    .unwrap_or_else(|e| panic!("製作 {key} 不應失敗: {e}"));
+            assert!(matches!(result.outcome, CraftOutcome::Success { .. }));
+            let crafted_entity = result.spawned_entity.expect("應產出石像鬼武器實體");
+            let item = world
+                .get::<Item>(crafted_entity)
+                .expect("產出實體應具備 Item 組件");
+            assert_eq!(item.item_id, expected_item_id);
+
+            let ws = world
+                .get::<WeaponStats>(crafted_entity)
+                .expect("細工武器產出物應插入 WeaponStats 組件");
+            assert_eq!(ws.weapon_type, WeaponType::Dagger);
+            assert_eq!(ws.min_damage, min_dmg);
+            assert_eq!(ws.max_damage, max_dmg);
+            assert_eq!(ws.range, 1);
+        }
+
+        let non_weapon = attempt_tinker_craft(
+            &mut world,
+            player,
+            "gargish_ring",
+            0,
+            CraftRoll::new(0.0, 0.9),
+        )
+        .expect("製作 gargish_ring 不應失敗");
+        let ring_entity = non_weapon.spawned_entity.expect("應產出 gargish_ring 實體");
+        assert!(
+            world.get::<WeaponStats>(ring_entity).is_none(),
+            "非武器產出物不應插入 WeaponStats"
+        );
+        assert_eq!(count_backpack_material(&mut world, player, "iron_ingot"), 0);
     }
 }

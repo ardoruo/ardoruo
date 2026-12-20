@@ -237,3 +237,19 @@ requires_heat = true
 ingredients = [
   { key = "sand", name = "沙子", amount = 4 }
 ]
+
+[[categories]]
+key = "gargish_weapons"
+name = "石像鬼武器 (Gargish Weapons)"
+
+# SA-06 Gargish, item_id source: ServUO Weapons/GlassSword.cs (0x90C)
+[[categories.recipes]]
+id = "glass_sword"
+name = "玻璃劍 (Glass Sword)"
+item_type = "glass_sword"
+min_skill = 50
+max_skill = 75
+requires_heat = true
+ingredients = [
+  { key = "sand", name = "沙子", amount = 4 }
+]

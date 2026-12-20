@@ -1246,6 +1246,17 @@ pub fn resolve_carpentry_item_spec(
             armor_slot: None,
             is_container: false,
         },
+        // SA-10 移自 blacksmithy，來源 ServUO DefCarpentry
+        "gargish_gnarled_staff" => CarpentryItemSpec {
+            item_id: 0x48B8,
+            display_name,
+            weight: 4,
+            stackable: false,
+            item_type: ItemType::Weapon,
+            weapon_type: Some(WeaponType::Staff),
+            armor_slot: None,
+            is_container: false,
+        },
         // 樂器 (Instruments)
         "drum" => CarpentryItemSpec {
             item_id: 0x0E9C,
@@ -1520,5 +1531,58 @@ fn play_carpentry_sound(world: &mut World, player: Entity, session_id: Option<Se
                     .clamp(f32::from(i8::MIN), f32::from(i8::MAX)) as i8,
             },
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gargish_gnarled_staff_spec_and_weapon_components() {
+        let config = CarpentryConfig::load_default().expect("load default carpentry config");
+        let recipe = find_recipe_in_system(&config.system_def, "gargish_gnarled_staff")
+            .expect("gargish_gnarled_staff recipe should exist in carpentry.toml");
+
+        assert_eq!(recipe.ingredients.len(), 1);
+        assert_eq!(recipe.ingredients[0].key, "board");
+        assert_eq!(recipe.ingredients[0].amount, 16);
+
+        let output = CraftedItemOutput {
+            recipe_id: recipe.id.clone(),
+            item_type: recipe.item_type.clone(),
+            amount: 1,
+            quality: CraftQuality::Normal,
+            hue: 0,
+            durability: recipe.base_durability,
+            damage_bonus: recipe.base_damage.unwrap_or(0),
+            armor_bonus: recipe.base_armor.unwrap_or(0),
+            maker_mark: None,
+            potion_effect: None,
+        };
+
+        let spec = resolve_carpentry_item_spec(&output, Some(recipe), DEFAULT_CARPENTRY_ITEM_WEIGHT);
+        assert_eq!(spec.item_id, 0x48B8);
+        assert_eq!(spec.item_type, ItemType::Weapon);
+        assert_eq!(spec.weapon_type, Some(WeaponType::Staff));
+        assert!(!spec.stackable);
+        assert!(spec.armor_slot.is_none());
+        assert!(!spec.is_container);
+
+        let mut world = World::new();
+        let item_entity = world.spawn_empty().id();
+        attach_carpentry_components(&mut world, item_entity, &output, &spec);
+
+        let item_data = world
+            .get::<ItemData>(item_entity)
+            .expect("ItemData should be attached");
+        assert_eq!(item_data.item_id, 0x48B8);
+        assert_eq!(item_data.item_type, ItemType::Weapon);
+
+        let weapon_stats = world
+            .get::<WeaponStats>(item_entity)
+            .expect("WeaponStats should be attached");
+        assert_eq!(weapon_stats.weapon_type, WeaponType::Staff);
+        assert!(world.get::<ArmorStats>(item_entity).is_none());
     }
 }

@@ -504,6 +504,22 @@ ingredients = [
   { key = "cloth", name = "布匹", amount = 10, use_selected_material = false }
 ]
 
+# SA-03 Gargish, item_id source: ServUO Armor/GargishClothArmor.cs (0x0406)
+[[categories.recipes]]
+id = "gargish_cloth_chest"
+name = "石像鬼布胸甲 (Gargish Cloth Chest)"
+item_type = "gargish_cloth_chest"
+min_skill = 35
+max_skill = 85
+base_durability = 35
+base_damage = 0
+base_armor = 2
+cut_type = "cloth"
+use_selected_material = false
+ingredients = [
+  { key = "cloth", name = "布匹", amount = 14, use_selected_material = false }
+]
+
 [[categories]]
 key = "cloaks"
 name = "披風 (Cloaks)"
@@ -630,6 +646,86 @@ cut_type = "leather"
 use_selected_material = true
 ingredients = [
   { key = "leather", name = "皮革", amount = 12, use_selected_material = true }
+]
+
+# SA-03 Gargish, item_id source: ServUO Armor/GargishLeatherArms.cs (0x0302)
+[[categories.recipes]]
+id = "gargish_leather_arms"
+name = "石像鬼皮護臂 (Gargish Leather Arms)"
+item_type = "gargish_leather_arms"
+min_skill = 53
+max_skill = 103
+base_durability = 50
+base_damage = 0
+base_armor = 5
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 4, use_selected_material = true }
+]
+
+# SA-03 Gargish, item_id source: ServUO Armor/GargishLeatherChest.cs (0x0304)
+[[categories.recipes]]
+id = "gargish_leather_chest"
+name = "石像鬼皮胸甲 (Gargish Leather Chest)"
+item_type = "gargish_leather_chest"
+min_skill = 70
+max_skill = 120
+base_durability = 60
+base_damage = 0
+base_armor = 7
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 12, use_selected_material = true }
+]
+
+# SA-03 Gargish, item_id source: ServUO Armor/GargishLeatherLegs.cs (0x0305)
+[[categories.recipes]]
+id = "gargish_leather_legs"
+name = "石像鬼皮護腿 (Gargish Leather Legs)"
+item_type = "gargish_leather_legs"
+min_skill = 53
+max_skill = 103
+base_durability = 55
+base_damage = 0
+base_armor = 6
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 10, use_selected_material = true }
+]
+
+# SA-03 Gargish, item_id source: ServUO Armor/GargishLeatherKilt.cs (0x0311)
+[[categories.recipes]]
+id = "gargish_leather_kilt"
+name = "石像鬼皮戰裙 (Gargish Leather Kilt)"
+item_type = "gargish_leather_kilt"
+min_skill = 53
+max_skill = 103
+base_durability = 50
+base_damage = 0
+base_armor = 5
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 6, use_selected_material = true }
+]
+
+# SA-03 Gargish, item_id source: ServUO Armor/GargishLeatherWingArmor.cs (0x457E)
+[[categories.recipes]]
+id = "gargish_leather_wing_armor"
+name = "石像鬼皮翼甲 (Gargish Leather Wing Armor)"
+item_type = "gargish_leather_wing_armor"
+min_skill = 65
+max_skill = 115
+base_durability = 55
+base_damage = 0
+base_armor = 6
+cut_type = "leather"
+use_selected_material = true
+ingredients = [
+  { key = "leather", name = "皮革", amount = 8, use_selected_material = true }
 ]
 
 [[categories]]

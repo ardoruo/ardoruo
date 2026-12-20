@@ -367,6 +367,43 @@ pub fn resolve_tailoring_item_spec(item_type: &str, default_weight: u16) -> Tail
             armor_slot: ArmorSlot::Chest,
             weight: 6,
         },
+        // SA-03 Gargish 皮革／布甲（ServUO Scripts/Items/Equipment/Armor/）
+        "gargish_cloth_chest" => TailoringItemSpec {
+            item_id: 0x0406,
+            armor_type: ArmorType::Cloth,
+            armor_slot: ArmorSlot::Chest,
+            weight: 3,
+        },
+        "gargish_leather_arms" => TailoringItemSpec {
+            item_id: 0x0302,
+            armor_type: ArmorType::Leather,
+            armor_slot: ArmorSlot::Arms,
+            weight: 2,
+        },
+        "gargish_leather_chest" => TailoringItemSpec {
+            item_id: 0x0304,
+            armor_type: ArmorType::Leather,
+            armor_slot: ArmorSlot::Chest,
+            weight: 6,
+        },
+        "gargish_leather_legs" => TailoringItemSpec {
+            item_id: 0x0305,
+            armor_type: ArmorType::Leather,
+            armor_slot: ArmorSlot::Legs,
+            weight: 4,
+        },
+        "gargish_leather_kilt" => TailoringItemSpec {
+            item_id: 0x0311,
+            armor_type: ArmorType::Leather,
+            armor_slot: ArmorSlot::Hands,
+            weight: 2,
+        },
+        "gargish_leather_wing_armor" => TailoringItemSpec {
+            item_id: 0x457E,
+            armor_type: ArmorType::Leather,
+            armor_slot: ArmorSlot::Chest,
+            weight: 2,
+        },
         _ => TailoringItemSpec {
             item_id: 0x1EFD,
             armor_type: ArmorType::Cloth,
@@ -1275,5 +1312,29 @@ mod tests {
         assert_eq!(kit_dur.current, 20 - wear);
         let kit_item = world.get::<Item>(kit).expect("縫紉包應有 Item 元件");
         assert_eq!(kit_item.durability, 20 - wear);
+    }
+
+    #[test]
+    fn sa03_gargish_tailoring_recipes_and_specs_are_registered() {
+        let config = TailoringConfig::default();
+
+        let cases = [
+            ("gargish_leather_arms", 0x0302, ArmorType::Leather, ArmorSlot::Arms),
+            ("gargish_leather_chest", 0x0304, ArmorType::Leather, ArmorSlot::Chest),
+            ("gargish_leather_legs", 0x0305, ArmorType::Leather, ArmorSlot::Legs),
+            ("gargish_leather_kilt", 0x0311, ArmorType::Leather, ArmorSlot::Hands),
+            ("gargish_cloth_chest", 0x0406, ArmorType::Cloth, ArmorSlot::Chest),
+            ("gargish_leather_wing_armor", 0x457E, ArmorType::Leather, ArmorSlot::Chest),
+        ];
+
+        for (recipe_id, expected_item_id, expected_type, expected_slot) in cases {
+            let recipe = find_recipe_in_system(&config.system_def, recipe_id)
+                .unwrap_or_else(|| panic!("tailoring.toml 應包含 {recipe_id}"));
+            assert_eq!(recipe.item_type, recipe_id);
+            let spec = resolve_tailoring_item_spec(&recipe.item_type, 1);
+            assert_eq!(spec.item_id, expected_item_id, "{recipe_id} item_id mismatch");
+            assert_eq!(spec.armor_type, expected_type, "{recipe_id} armor_type mismatch");
+            assert_eq!(spec.armor_slot, expected_slot, "{recipe_id} armor_slot mismatch");
+        }
     }
 }

@@ -1480,6 +1480,225 @@ fn resolve_crafted_equipment_spec(
             armor_type: ArmorType::Plate,
             armor_slot: ArmorSlot::Chest,
         },
+        // SA-01 Gargish 鍛造裝備（ServUO Scripts/Items/Equipment/）
+        "blood_blade" => CraftedEquipmentSpec {
+            item_id: 0x08FE,
+            weight: 2,
+            is_weapon: true,
+            weapon_type: WeaponType::Dagger,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "soul_glaive" => CraftedEquipmentSpec {
+            item_id: 0x090A,
+            weight: 8,
+            is_weapon: true,
+            weapon_type: WeaponType::Throwing,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_plate_chest" => CraftedEquipmentSpec {
+            item_id: 0x030A,
+            weight: 10,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_plate_arms" => CraftedEquipmentSpec {
+            item_id: 0x0308,
+            weight: 5,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Arms,
+        },
+        "gargish_plate_legs" => CraftedEquipmentSpec {
+            item_id: 0x030E,
+            weight: 7,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Legs,
+        },
+        "gargish_plate_kilt" => CraftedEquipmentSpec {
+            item_id: 0x030C,
+            weight: 5,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Hands,
+        },
+        "gargish_kite_shield" => CraftedEquipmentSpec {
+            item_id: 0x4201,
+            weight: 8,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Hands,
+        },
+        "gargish_chaos_shield" => CraftedEquipmentSpec {
+            item_id: 0x4228,
+            weight: 7,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Hands,
+        },
+        "gargish_order_shield" => CraftedEquipmentSpec {
+            item_id: 0x422A,
+            weight: 7,
+            is_weapon: false,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Hands,
+        },
+        // SA-02 Gargish 金屬武器（ServUO Scripts/Items/Equipment/Weapons/）
+        "gargish_axe" => CraftedEquipmentSpec {
+            item_id: 0x48B2,
+            weight: 4,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_bardiche" => CraftedEquipmentSpec {
+            item_id: 0x48B4,
+            weight: 7,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_battle_axe" => CraftedEquipmentSpec {
+            item_id: 0x48B0,
+            weight: 4,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_bone_harvester" => CraftedEquipmentSpec {
+            item_id: 0x48C6,
+            weight: 3,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_dagger" => CraftedEquipmentSpec {
+            item_id: 0x0902,
+            weight: 1,
+            is_weapon: true,
+            weapon_type: WeaponType::Dagger,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_daisho" => CraftedEquipmentSpec {
+            item_id: 0x48D0,
+            weight: 8,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_katana" => CraftedEquipmentSpec {
+            item_id: 0x48BA,
+            weight: 6,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_kryss" => CraftedEquipmentSpec {
+            item_id: 0x48BC,
+            weight: 2,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_lance" => CraftedEquipmentSpec {
+            item_id: 0x48CA,
+            weight: 12,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_maul" => CraftedEquipmentSpec {
+            item_id: 0x48C2,
+            weight: 10,
+            is_weapon: true,
+            weapon_type: WeaponType::Mace,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_pike" => CraftedEquipmentSpec {
+            item_id: 0x48C8,
+            weight: 8,
+            is_weapon: true,
+            weapon_type: WeaponType::Spear,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_scythe" => CraftedEquipmentSpec {
+            item_id: 0x48C4,
+            weight: 5,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_talwar" => CraftedEquipmentSpec {
+            item_id: 0x0908,
+            weight: 16,
+            is_weapon: true,
+            weapon_type: WeaponType::Sword,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_tekagi" => CraftedEquipmentSpec {
+            item_id: 0x48CE,
+            weight: 5,
+            is_weapon: true,
+            weapon_type: WeaponType::Dagger,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_tessen" => CraftedEquipmentSpec {
+            item_id: 0x48CC,
+            weight: 6,
+            is_weapon: true,
+            weapon_type: WeaponType::Mace,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_war_fork" => CraftedEquipmentSpec {
+            item_id: 0x48BE,
+            weight: 9,
+            is_weapon: true,
+            weapon_type: WeaponType::Spear,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        "gargish_war_hammer" => CraftedEquipmentSpec {
+            item_id: 0x48C0,
+            weight: 10,
+            is_weapon: true,
+            weapon_type: WeaponType::Mace,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
+        // SA-05 Gargish 雙短斧（ServUO Scripts/Items/Equipment/Weapons/DualShortAxes.cs）
+        "dual_short_axes" => CraftedEquipmentSpec {
+            item_id: 0x08FD,
+            weight: 8,
+            is_weapon: true,
+            weapon_type: WeaponType::Axe,
+            armor_type: ArmorType::Plate,
+            armor_slot: ArmorSlot::Chest,
+        },
         _ => CraftedEquipmentSpec {
             item_id: 0x13FF,
             weight: default_weight.max(1),
@@ -1739,5 +1958,136 @@ mod tests {
             assert_eq!(spec.item_id, expected_id, "{item_type} item_id mismatch");
             assert!(spec.is_weapon, "{item_type} expected is_weapon == true");
         }
+    }
+
+    #[test]
+    fn test_sa01_gargish_equipment_specs() {
+        let weapon_cases = [
+            ("blood_blade", 0x08FE, WeaponType::Dagger),
+            ("soul_glaive", 0x090A, WeaponType::Throwing),
+        ];
+        for (item_type, expected_id, expected_weapon_type) in weapon_cases {
+            let output = CraftedItemOutput {
+                recipe_id: item_type.to_string(),
+                item_type: item_type.to_string(),
+                amount: 1,
+                quality: CraftQuality::Normal,
+                hue: 0,
+                durability: None,
+                damage_bonus: 0,
+                armor_bonus: 0,
+                maker_mark: None,
+                potion_effect: None,
+            };
+            let spec = resolve_crafted_equipment_spec(&output, None, 10);
+            assert_eq!(spec.item_id, expected_id, "{item_type} item_id mismatch");
+            assert!(spec.is_weapon, "{item_type} expected is_weapon == true");
+            assert_eq!(
+                spec.weapon_type, expected_weapon_type,
+                "{item_type} weapon_type mismatch"
+            );
+        }
+
+        let armor_and_shield_cases = [
+            ("gargish_plate_chest", 0x030A, ArmorSlot::Chest),
+            ("gargish_plate_arms", 0x0308, ArmorSlot::Arms),
+            ("gargish_plate_legs", 0x030E, ArmorSlot::Legs),
+            ("gargish_plate_kilt", 0x030C, ArmorSlot::Hands),
+            ("gargish_kite_shield", 0x4201, ArmorSlot::Hands),
+            ("gargish_chaos_shield", 0x4228, ArmorSlot::Hands),
+            ("gargish_order_shield", 0x422A, ArmorSlot::Hands),
+        ];
+        for (item_type, expected_id, expected_slot) in armor_and_shield_cases {
+            let output = CraftedItemOutput {
+                recipe_id: item_type.to_string(),
+                item_type: item_type.to_string(),
+                amount: 1,
+                quality: CraftQuality::Normal,
+                hue: 0,
+                durability: None,
+                damage_bonus: 0,
+                armor_bonus: 0,
+                maker_mark: None,
+                potion_effect: None,
+            };
+            let spec = resolve_crafted_equipment_spec(&output, None, 10);
+            assert_eq!(spec.item_id, expected_id, "{item_type} item_id mismatch");
+            assert!(!spec.is_weapon, "{item_type} expected is_weapon == false");
+            assert_eq!(
+                spec.armor_type,
+                ArmorType::Plate,
+                "{item_type} armor_type mismatch"
+            );
+            assert_eq!(
+                spec.armor_slot, expected_slot,
+                "{item_type} armor_slot mismatch"
+            );
+        }
+    }
+
+    #[test]
+    fn test_sa02_gargish_weapon_specs() {
+        let weapon_cases = [
+            ("gargish_axe", 0x48B2, 4, WeaponType::Axe),
+            ("gargish_bardiche", 0x48B4, 7, WeaponType::Axe),
+            ("gargish_battle_axe", 0x48B0, 4, WeaponType::Axe),
+            ("gargish_bone_harvester", 0x48C6, 3, WeaponType::Sword),
+            ("gargish_dagger", 0x0902, 1, WeaponType::Dagger),
+            ("gargish_daisho", 0x48D0, 8, WeaponType::Sword),
+            ("gargish_katana", 0x48BA, 6, WeaponType::Sword),
+            ("gargish_kryss", 0x48BC, 2, WeaponType::Sword),
+            ("gargish_lance", 0x48CA, 12, WeaponType::Sword),
+            ("gargish_maul", 0x48C2, 10, WeaponType::Mace),
+            ("gargish_pike", 0x48C8, 8, WeaponType::Spear),
+            ("gargish_scythe", 0x48C4, 5, WeaponType::Axe),
+            ("gargish_talwar", 0x0908, 16, WeaponType::Sword),
+            ("gargish_tekagi", 0x48CE, 5, WeaponType::Dagger),
+            ("gargish_tessen", 0x48CC, 6, WeaponType::Mace),
+            ("gargish_war_fork", 0x48BE, 9, WeaponType::Spear),
+            ("gargish_war_hammer", 0x48C0, 10, WeaponType::Mace),
+        ];
+        for (item_type, expected_id, expected_weight, expected_weapon_type) in weapon_cases {
+            let output = CraftedItemOutput {
+                recipe_id: item_type.to_string(),
+                item_type: item_type.to_string(),
+                amount: 1,
+                quality: CraftQuality::Normal,
+                hue: 0,
+                durability: None,
+                damage_bonus: 0,
+                armor_bonus: 0,
+                maker_mark: None,
+                potion_effect: None,
+            };
+            let spec = resolve_crafted_equipment_spec(&output, None, 10);
+            assert_eq!(spec.item_id, expected_id, "{item_type} item_id mismatch");
+            assert_eq!(spec.weight, expected_weight, "{item_type} weight mismatch");
+            assert!(spec.is_weapon, "{item_type} expected is_weapon == true");
+            assert_eq!(
+                spec.weapon_type, expected_weapon_type,
+                "{item_type} weapon_type mismatch"
+            );
+        }
+    }
+
+    #[test]
+    fn test_sa05_dual_short_axes_spec() {
+        let output = CraftedItemOutput {
+            recipe_id: "dual_short_axes".to_string(),
+            item_type: "dual_short_axes".to_string(),
+            amount: 1,
+            quality: CraftQuality::Normal,
+            hue: 0,
+            durability: None,
+            damage_bonus: 0,
+            armor_bonus: 0,
+            maker_mark: None,
+            potion_effect: None,
+        };
+        let spec = resolve_crafted_equipment_spec(&output, None, 10);
+        assert_eq!(spec.item_id, 0x08FD);
+        assert_eq!(spec.weight, 8);
+        assert!(spec.is_weapon);
+        assert_eq!(spec.weapon_type, WeaponType::Axe);
     }
 }

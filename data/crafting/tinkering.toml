@@ -330,6 +330,36 @@ ingredients = [
   { key = "ingot", name = "金屬錠", amount = 4, use_selected_material = true }
 ]
 
+# SA-08 移自 blacksmithy，來源 ServUO DefTinkering (0x48B6)
+[[categories.recipes]]
+id = "gargish_butcher_knife"
+name = "石像鬼屠刀 (Gargish Butcher Knife)"
+item_type = "gargish_butcher_knife"
+min_skill = 25
+max_skill = 75
+base_durability = 40
+base_damage = 11
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 2, use_selected_material = true }
+]
+
+# SA-08 移自 blacksmithy，來源 ServUO DefTinkering (0x48AE)
+[[categories.recipes]]
+id = "gargish_cleaver"
+name = "石像鬼切肉刀 (Gargish Cleaver)"
+item_type = "gargish_cleaver"
+min_skill = 20
+max_skill = 70
+base_durability = 45
+base_damage = 12
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 3, use_selected_material = true }
+]
+
 [[categories]]
 key = "parts_and_locks"
 name = "零件與開鎖器 (Parts & Lockpicks)"
@@ -508,6 +538,66 @@ use_selected_material = true
 ingredients = [
   { key = "ingot", name = "金屬錠", amount = 2, use_selected_material = true },
   { key = "star_sapphire", name = "星辰藍寶石", amount = 1, use_selected_material = false }
+]
+
+# SA-04b Gargish, item_id source: ServUO Jewelry/GargishNecklace.cs (0x4210)
+[[categories.recipes]]
+id = "gargish_necklace"
+name = "石像鬼項鍊 (Gargish Necklace)"
+item_type = "gargish_necklace"
+min_skill = 45
+max_skill = 95
+base_durability = 40
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 2, use_selected_material = true }
+]
+
+# SA-04b Gargish, item_id source: ServUO Jewelry/GargishBracelet.cs (0x4211)
+[[categories.recipes]]
+id = "gargish_bracelet"
+name = "石像鬼手環 (Gargish Bracelet)"
+item_type = "gargish_bracelet"
+min_skill = 45
+max_skill = 95
+base_durability = 40
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 2, use_selected_material = true }
+]
+
+# SA-04b Gargish, item_id source: ServUO Jewelry/GargishRing.cs (0x4212)
+[[categories.recipes]]
+id = "gargish_ring"
+name = "石像鬼戒指 (Gargish Ring)"
+item_type = "gargish_ring"
+min_skill = 40
+max_skill = 90
+base_durability = 40
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 2, use_selected_material = true }
+]
+
+# SA-04b Gargish, item_id source: ServUO Jewelry/GargishEarrings.cs (0x4213)
+[[categories.recipes]]
+id = "gargish_earrings"
+name = "石像鬼耳環 (Gargish Earrings)"
+item_type = "gargish_earrings"
+min_skill = 40
+max_skill = 90
+base_durability = 40
+base_damage = 0
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 2, use_selected_material = true }
 ]
 
 [[categories]]

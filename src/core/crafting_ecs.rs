@@ -51,6 +51,43 @@ pub fn default_crafting_item_id(item_key: &str) -> Option<u16> {
         "dragon_scale_helm" => Some(0x2645),
         // SE 弓（Cliloc 1030149，用戶 7.0.102.3 採信）
         "yumi" => Some(0x27A5),
+        // SA-01 Gargish 鍛造裝備（ServUO Scripts/Items/Equipment/）
+        "blood_blade" => Some(0x08FE),
+        "soul_glaive" => Some(0x090A),
+        "gargish_plate_chest" => Some(0x030A),
+        "gargish_plate_arms" => Some(0x0308),
+        "gargish_plate_legs" => Some(0x030E),
+        "gargish_plate_kilt" => Some(0x030C),
+        "gargish_kite_shield" => Some(0x4201),
+        "gargish_chaos_shield" => Some(0x4228),
+        "gargish_order_shield" => Some(0x422A),
+        // SA-02 Gargish 金屬武器（ServUO Scripts/Items/Equipment/Weapons/）
+        "gargish_axe" => Some(0x48B2),
+        "gargish_bardiche" => Some(0x48B4),
+        "gargish_battle_axe" => Some(0x48B0),
+        "gargish_bone_harvester" => Some(0x48C6),
+        "gargish_dagger" => Some(0x0902),
+        "gargish_daisho" => Some(0x48D0),
+        "gargish_katana" => Some(0x48BA),
+        "gargish_kryss" => Some(0x48BC),
+        "gargish_lance" => Some(0x48CA),
+        "gargish_maul" => Some(0x48C2),
+        "gargish_pike" => Some(0x48C8),
+        "gargish_scythe" => Some(0x48C4),
+        "gargish_talwar" => Some(0x0908),
+        "gargish_tekagi" => Some(0x48CE),
+        "gargish_tessen" => Some(0x48CC),
+        "gargish_war_fork" => Some(0x48BE),
+        "gargish_war_hammer" => Some(0x48C0),
+        // SA-03 Gargish 皮革／布甲（ServUO Scripts/Items/Equipment/Armor/）
+        "gargish_leather_arms" => Some(0x0302),
+        "gargish_leather_chest" => Some(0x0304),
+        "gargish_leather_legs" => Some(0x0305),
+        "gargish_leather_kilt" => Some(0x0311),
+        "gargish_cloth_chest" => Some(0x0406),
+        "gargish_leather_wing_armor" => Some(0x457E),
+        // SA-05 Gargish 雙短斧（ServUO Scripts/Items/Equipment/Weapons/DualShortAxes.cs）
+        "dual_short_axes" => Some(0x08FD),
         _ => None,
     }
 }
@@ -743,5 +780,76 @@ mod tests {
     #[test]
     fn default_crafting_item_id_maps_yumi() {
         assert_eq!(default_crafting_item_id("yumi"), Some(0x27A5));
+    }
+
+    #[test]
+    fn default_crafting_item_id_maps_sa01_gargish_nine_items_and_rejects_unknown() {
+        assert_eq!(default_crafting_item_id("blood_blade"), Some(0x08FE));
+        assert_eq!(default_crafting_item_id("soul_glaive"), Some(0x090A));
+        assert_eq!(default_crafting_item_id("gargish_plate_chest"), Some(0x030A));
+        assert_eq!(default_crafting_item_id("gargish_plate_arms"), Some(0x0308));
+        assert_eq!(default_crafting_item_id("gargish_plate_legs"), Some(0x030E));
+        assert_eq!(default_crafting_item_id("gargish_plate_kilt"), Some(0x030C));
+        assert_eq!(default_crafting_item_id("gargish_kite_shield"), Some(0x4201));
+        assert_eq!(default_crafting_item_id("gargish_chaos_shield"), Some(0x4228));
+        assert_eq!(default_crafting_item_id("gargish_order_shield"), Some(0x422A));
+        assert_eq!(default_crafting_item_id("unknown_sa01_gargish_key"), None);
+    }
+
+    #[test]
+    fn default_crafting_item_id_maps_sa02_gargish_twenty_weapons_and_rejects_unknown() {
+        let cases = [
+            ("gargish_axe", 0x48B2),
+            ("gargish_bardiche", 0x48B4),
+            ("gargish_battle_axe", 0x48B0),
+            ("gargish_bone_harvester", 0x48C6),
+            ("gargish_dagger", 0x0902),
+            ("gargish_daisho", 0x48D0),
+            ("gargish_katana", 0x48BA),
+            ("gargish_kryss", 0x48BC),
+            ("gargish_lance", 0x48CA),
+            ("gargish_maul", 0x48C2),
+            ("gargish_pike", 0x48C8),
+            ("gargish_scythe", 0x48C4),
+            ("gargish_talwar", 0x0908),
+            ("gargish_tekagi", 0x48CE),
+            ("gargish_tessen", 0x48CC),
+            ("gargish_war_fork", 0x48BE),
+            ("gargish_war_hammer", 0x48C0),
+        ];
+        for (key, expected_id) in cases {
+            assert_eq!(
+                default_crafting_item_id(key),
+                Some(expected_id),
+                "{key} item_id mismatch"
+            );
+        }
+        assert_eq!(default_crafting_item_id("unknown_sa02_gargish_key"), None);
+    }
+
+    #[test]
+    fn default_crafting_item_id_maps_sa03_gargish_six_armor_items_and_rejects_unknown() {
+        let cases = [
+            ("gargish_leather_arms", 0x0302),
+            ("gargish_leather_chest", 0x0304),
+            ("gargish_leather_legs", 0x0305),
+            ("gargish_leather_kilt", 0x0311),
+            ("gargish_cloth_chest", 0x0406),
+            ("gargish_leather_wing_armor", 0x457E),
+        ];
+        for (key, expected_id) in cases {
+            assert_eq!(
+                default_crafting_item_id(key),
+                Some(expected_id),
+                "{key} item_id mismatch"
+            );
+        }
+        assert_eq!(default_crafting_item_id("unknown_sa03_gargish_key"), None);
+    }
+
+    #[test]
+    fn default_crafting_item_id_maps_sa05_dual_short_axes_and_rejects_unknown() {
+        assert_eq!(default_crafting_item_id("dual_short_axes"), Some(0x08FD));
+        assert_eq!(default_crafting_item_id("unknown_sa05_gargish_key"), None);
     }
 }

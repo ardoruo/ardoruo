@@ -520,6 +520,306 @@ ingredients = [
   { key = "ingot", name = "金屬錠", amount = 16, use_selected_material = true }
 ]
 
+# SA-01 Gargish, item_id source: ServUO Weapons/BloodBlade.cs (0x08FE)
+[[categories.recipes]]
+id = "blood_blade"
+name = "血刃 (Blood Blade)"
+item_type = "blood_blade"
+min_skill = 36.7
+max_skill = 86.7
+base_durability = 50
+base_damage = 12
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 8, use_selected_material = true }
+]
+
+# SA-01 Gargish, item_id source: ServUO Weapons/SoulGlaive.cs (0x090A)
+[[categories.recipes]]
+id = "soul_glaive"
+name = "靈魂戰刃 (Soul Glaive)"
+item_type = "soul_glaive"
+min_skill = 55.0
+max_skill = 105.0
+base_durability = 60
+base_damage = 17
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 14, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishAxe.cs (0x48B2)
+[[categories.recipes]]
+id = "gargish_axe"
+name = "石像鬼戰斧 (Gargish Axe)"
+item_type = "gargish_axe"
+min_skill = 34.2
+max_skill = 84.2
+base_durability = 65
+base_damage = 16
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 14, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishBardiche.cs (0x48B4)
+[[categories.recipes]]
+id = "gargish_bardiche"
+name = "石像鬼長柄斧 (Gargish Bardiche)"
+item_type = "gargish_bardiche"
+min_skill = 31.7
+max_skill = 81.7
+base_durability = 70
+base_damage = 18
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 18, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishBattleAxe.cs (0x48B0)
+[[categories.recipes]]
+id = "gargish_battle_axe"
+name = "石像鬼雙刃斧 (Gargish Battle Axe)"
+item_type = "gargish_battle_axe"
+min_skill = 30.5
+max_skill = 80.5
+base_durability = 65
+base_damage = 16
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 14, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishBoneHarvester.cs (0x48C6)
+[[categories.recipes]]
+id = "gargish_bone_harvester"
+name = "石像鬼收骨鐮 (Gargish Bone Harvester)"
+item_type = "gargish_bone_harvester"
+min_skill = 33.0
+max_skill = 83.0
+base_durability = 55
+base_damage = 14
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 10, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishDagger.cs (0x0902)
+[[categories.recipes]]
+id = "gargish_dagger"
+name = "石像鬼匕首 (Gargish Dagger)"
+item_type = "gargish_dagger"
+min_skill = -0.4
+max_skill = 49.6
+base_durability = 40
+base_damage = 10
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 3, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishDaisho.cs (0x48D0)
+[[categories.recipes]]
+id = "gargish_daisho"
+name = "石像鬼大小雙刀 (Gargish Daisho)"
+item_type = "gargish_daisho"
+min_skill = 49.6
+max_skill = 99.6
+base_durability = 60
+base_damage = 18
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 10, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishKatana.cs (0x48BA)
+[[categories.recipes]]
+id = "gargish_katana"
+name = "石像鬼武士刀 (Gargish Katana)"
+item_type = "gargish_katana"
+min_skill = 44.1
+max_skill = 94.1
+base_durability = 55
+base_damage = 16
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 8, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishKryss.cs (0x48BC)
+[[categories.recipes]]
+id = "gargish_kryss"
+name = "石像鬼波形短劍 (Gargish Kryss)"
+item_type = "gargish_kryss"
+min_skill = 36.7
+max_skill = 86.7
+base_durability = 50
+base_damage = 13
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 8, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishLance.cs (0x48CA)
+[[categories.recipes]]
+id = "gargish_lance"
+name = "石像鬼騎槍 (Gargish Lance)"
+item_type = "gargish_lance"
+min_skill = 48.0
+max_skill = 98.0
+base_durability = 75
+base_damage = 20
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 20, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishMaul.cs (0x48C2)
+[[categories.recipes]]
+id = "gargish_maul"
+name = "石像鬼大木錘 (Gargish Maul)"
+item_type = "gargish_maul"
+min_skill = 19.4
+max_skill = 69.4
+base_durability = 65
+base_damage = 15
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 10, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishPike.cs (0x48C8)
+[[categories.recipes]]
+id = "gargish_pike"
+name = "石像鬼長槍 (Gargish Pike)"
+item_type = "gargish_pike"
+min_skill = 47.0
+max_skill = 97.0
+base_durability = 65
+base_damage = 15
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 12, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishScythe.cs (0x48C4)
+[[categories.recipes]]
+id = "gargish_scythe"
+name = "石像鬼戰鐮 (Gargish Scythe)"
+item_type = "gargish_scythe"
+min_skill = 39.0
+max_skill = 89.0
+base_durability = 65
+base_damage = 17
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 14, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishTalwar.cs (0x0908)
+[[categories.recipes]]
+id = "gargish_talwar"
+name = "石像鬼彎刃長刀 (Gargish Talwar)"
+item_type = "gargish_talwar"
+min_skill = 40.3
+max_skill = 90.3
+base_durability = 75
+base_damage = 18
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 18, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishTekagi.cs (0x48CE)
+[[categories.recipes]]
+id = "gargish_tekagi"
+name = "石像鬼手鉤 (Gargish Tekagi)"
+item_type = "gargish_tekagi"
+min_skill = 40.0
+max_skill = 90.0
+base_durability = 40
+base_damage = 10
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 4, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishTessen.cs (0x48CC)
+[[categories.recipes]]
+id = "gargish_tessen"
+name = "石像鬼鐵扇 (Gargish Tessen)"
+item_type = "gargish_tessen"
+min_skill = 40.0
+max_skill = 90.0
+base_durability = 40
+base_damage = 8
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 3, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishWarFork.cs (0x48BE)
+[[categories.recipes]]
+id = "gargish_war_fork"
+name = "石像鬼戰叉 (Gargish War Fork)"
+item_type = "gargish_war_fork"
+min_skill = 42.9
+max_skill = 92.9
+base_durability = 60
+base_damage = 13
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 12, use_selected_material = true }
+]
+
+# SA-02 Gargish, item_id source: ServUO Weapons/GargishWarHammer.cs (0x48C0)
+[[categories.recipes]]
+id = "gargish_war_hammer"
+name = "石像鬼戰鎚 (Gargish War Hammer)"
+item_type = "gargish_war_hammer"
+min_skill = 34.2
+max_skill = 84.2
+base_durability = 75
+base_damage = 18
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 16, use_selected_material = true }
+]
+
+# SA-05 Gargish, item_id source: ServUO Weapons/DualShortAxes.cs (0x8FD)
+[[categories.recipes]]
+id = "dual_short_axes"
+name = "雙短斧 (Dual Short Axes)"
+item_type = "dual_short_axes"
+min_skill = 29.3
+max_skill = 79.3
+base_durability = 65
+base_damage = 16
+base_armor = 0
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 12, use_selected_material = true }
+]
+
 [[categories]]
 key = "shields"
 name = "金屬盾牌 (Shields)"
@@ -606,6 +906,51 @@ base_armor = 8
 smeltable = true
 ingredients = [
   { key = "ingot", name = "金屬錠", amount = 8, use_selected_material = true }
+]
+
+# SA-01 Gargish, item_id source: ServUO Armor/GargishKiteShield.cs (0x4201)
+[[categories.recipes]]
+id = "gargish_kite_shield"
+name = "石像鬼鳶盾 (Gargish Kite Shield)"
+item_type = "gargish_kite_shield"
+min_skill = 4.6
+max_skill = 54.6
+base_durability = 60
+base_damage = 0
+base_armor = 12
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 16, use_selected_material = true }
+]
+
+# SA-01 Gargish, item_id source: ServUO Armor/GargishChaosShield.cs (0x4228)
+[[categories.recipes]]
+id = "gargish_chaos_shield"
+name = "石像鬼渾沌盾 (Gargish Chaos Shield)"
+item_type = "gargish_chaos_shield"
+min_skill = 85.0
+max_skill = 120.0
+base_durability = 75
+base_damage = 0
+base_armor = 15
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 25, use_selected_material = true }
+]
+
+# SA-01 Gargish, item_id source: ServUO Armor/GargishOrderShield.cs (0x422A)
+[[categories.recipes]]
+id = "gargish_order_shield"
+name = "石像鬼秩序盾 (Gargish Order Shield)"
+item_type = "gargish_order_shield"
+min_skill = 85.0
+max_skill = 120.0
+base_durability = 75
+base_damage = 0
+base_armor = 15
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 25, use_selected_material = true }
 ]
 
 [[categories]]
@@ -947,6 +1292,66 @@ ingredients = [
 ]
 secondary_materials = [
   { key = "iron", name = "鐵 (Iron)", amount = 1, required = false }
+]
+
+# SA-01 Gargish, item_id source: ServUO Armor/GargishPlateChest.cs (0x030A)
+[[categories.recipes]]
+id = "gargish_plate_chest"
+name = "石像鬼板甲胸鎧 (Gargish Plate Chest)"
+item_type = "gargish_plate_chest"
+min_skill = 75.0
+max_skill = 125.0
+base_durability = 85
+base_damage = 0
+base_armor = 14
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 25, use_selected_material = true }
+]
+
+# SA-01 Gargish, item_id source: ServUO Armor/GargishPlateArms.cs (0x0308)
+[[categories.recipes]]
+id = "gargish_plate_arms"
+name = "石像鬼板甲護臂 (Gargish Plate Arms)"
+item_type = "gargish_plate_arms"
+min_skill = 66.3
+max_skill = 116.3
+base_durability = 75
+base_damage = 0
+base_armor = 11
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 18, use_selected_material = true }
+]
+
+# SA-01 Gargish, item_id source: ServUO Armor/GargishPlateLegs.cs (0x030E)
+[[categories.recipes]]
+id = "gargish_plate_legs"
+name = "石像鬼板甲護腿 (Gargish Plate Legs)"
+item_type = "gargish_plate_legs"
+min_skill = 68.8
+max_skill = 118.8
+base_durability = 80
+base_damage = 0
+base_armor = 12
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 20, use_selected_material = true }
+]
+
+# SA-01 Gargish, item_id source: ServUO Armor/GargishPlateKilt.cs (0x030C)
+[[categories.recipes]]
+id = "gargish_plate_kilt"
+name = "石像鬼板甲戰裙 (Gargish Plate Kilt)"
+item_type = "gargish_plate_kilt"
+min_skill = 56.4
+max_skill = 106.4
+base_durability = 70
+base_damage = 0
+base_armor = 10
+smeltable = true
+ingredients = [
+  { key = "ingot", name = "金屬錠", amount = 12, use_selected_material = true }
 ]
 
 [[materials]]

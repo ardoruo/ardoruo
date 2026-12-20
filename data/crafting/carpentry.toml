@@ -316,6 +316,21 @@ ingredients = [
   { key = "board", name = "木板", amount = 7, use_selected_material = true }
 ]
 
+# SA-10 移自 blacksmithy，來源 ServUO DefCarpentry
+[[categories.recipes]]
+id = "gargish_gnarled_staff"
+name = "石像鬼節杖 (Gargish Gnarled Staff)"
+item_type = "gargish_gnarled_staff"
+min_skill = 30
+max_skill = 80
+base_durability = 55
+base_damage = 16
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 16, use_selected_material = true }
+]
+
 [[categories]]
 key = "instruments"
 name = "樂器 (Instruments)"

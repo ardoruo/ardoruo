@@ -1439,7 +1439,7 @@ mod tests {
             .iter()
             .flat_map(|c| c.recipes.iter())
             .collect();
-        assert_eq!(recipes.len(), 8);
+        assert_eq!(recipes.len(), 12);
         assert!(recipes.iter().any(|r| r.id == "vase"));
         assert!(recipes.iter().any(|r| r.id == "stone_chair"));
         for recipe in &recipes {
@@ -1463,7 +1463,7 @@ mod tests {
             .iter()
             .flat_map(|c| c.recipes.iter())
             .collect();
-        assert_eq!(recipes.len(), 20);
+        assert_eq!(recipes.len(), 21);
         assert!(recipes.iter().any(|r| r.id == "green_bottle"));
         assert!(recipes.iter().any(|r| r.id == "empty_jar"));
         assert!(recipes.iter().any(|r| r.id == "hourglass"));

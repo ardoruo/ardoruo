@@ -92,3 +92,51 @@ max_skill = 75
 ingredients = [
   { key = "granite", name = "花崗岩", amount = 4 }
 ]
+
+[[categories]]
+key = "gargish_stone_armor"
+name = "石像鬼石甲 (Gargish Stone Armor)"
+
+# SA-04a Gargish, item_id source: ServUO Armor/GargishStoneArms.cs (0x284)
+[[categories.recipes]]
+id = "gargish_stone_arms"
+name = "石像鬼石護臂 (Gargish Stone Arms)"
+item_type = "gargish_stone_arms"
+min_skill = 35
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 4 }
+]
+
+# SA-04a Gargish, item_id source: ServUO Armor/GargishStoneChest.cs (0x286)
+[[categories.recipes]]
+id = "gargish_stone_chest"
+name = "石像鬼石胸甲 (Gargish Stone Chest)"
+item_type = "gargish_stone_chest"
+min_skill = 45
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 8 }
+]
+
+# SA-04a Gargish, item_id source: ServUO Armor/GargishStoneKilt.cs (0x288)
+[[categories.recipes]]
+id = "gargish_stone_kilt"
+name = "石像鬼石戰裙 (Gargish Stone Kilt)"
+item_type = "gargish_stone_kilt"
+min_skill = 35
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 4 }
+]
+
+# SA-04a Gargish, item_id source: ServUO Armor/GargishStoneLegs.cs (0x28A)
+[[categories.recipes]]
+id = "gargish_stone_legs"
+name = "石像鬼石護腿 (Gargish Stone Legs)"
+item_type = "gargish_stone_legs"
+min_skill = 40
+max_skill = 75
+ingredients = [
+  { key = "granite", name = "花崗岩", amount = 6 }
+]

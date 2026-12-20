@@ -259,7 +259,7 @@ fn tinkering_startup_smoke_test_registers_all_categories_and_recipes() {
 
     assert_eq!(system.categories.len(), 7, "細工系統應包含 7 個分類");
     let total_recipes: usize = system.categories.iter().map(|c| c.recipes.len()).sum();
-    assert_eq!(total_recipes, 40, "細工系統應包含 40 個配方");
+    assert_eq!(total_recipes, 46, "細工系統應包含 46 個配方");
 
     let recipe_ids: HashSet<&str> = system
         .categories
@@ -269,4 +269,12 @@ fn tinkering_startup_smoke_test_registers_all_categories_and_recipes() {
     assert!(recipe_ids.contains("iron_key"), "應包含鐵鑰匙 (iron_key)");
     assert!(recipe_ids.contains("potion_keg"), "應包含藥水桶 (potion_keg)");
     assert!(recipe_ids.contains("clock"), "應包含時鐘 (clock)");
+    assert!(
+        recipe_ids.contains("gargish_cleaver"),
+        "應包含石像鬼切肉刀 (gargish_cleaver)"
+    );
+    assert!(
+        recipe_ids.contains("gargish_butcher_knife"),
+        "應包含石像鬼屠刀 (gargish_butcher_knife)"
+    );
 }

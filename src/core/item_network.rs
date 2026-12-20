@@ -225,7 +225,8 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         ITEM_ID_SKIRT | 0x1537 => Some(layer::OUTER_LEGS),
         ITEM_ID_SHIRT | 0x1EFD | 0x1F7B => Some(layer::SHIRT),
         ITEM_ID_ROBE | 0x1F01 | 0x1F9F | 0x1FA1 | 0x1FFD => Some(layer::OUTER_TORSO),
-        0x1515 => Some(layer::CLOAK),
+        // SA-07 Gargish 披風（Wing Armor，ServUO Layer.Cloak）
+        0x1515 | 0x457E => Some(layer::CLOAK),
         0x153B | 0x153D => Some(layer::WAIST),
         0x1713..=0x171C => Some(layer::HELM),
         ITEM_ID_DAGGER | ITEM_ID_SPELLBOOK => Some(layer::ONE_HANDED),
@@ -257,7 +258,20 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         | 0x27A8
         | 0x27AB
         | 0x27AD
-        | 0x27AF => Some(layer::ONE_HANDED),
+        | 0x27AF
+        // SA-07 Gargish 單手武器（BloodBlade/GargishDagger/SoulGlaive/GlassSword/Cleaver/ButcherKnife/Katana/Kryss/WarFork/Maul/BoneHarvester/Lance）
+        | 0x08FE
+        | 0x0902
+        | 0x090A
+        | 0x090C
+        | 0x48AE
+        | 0x48B6
+        | 0x48BA
+        | 0x48BC
+        | 0x48BE
+        | 0x48C2
+        | 0x48C6
+        | 0x48CA => Some(layer::ONE_HANDED),
         // 雙手武器（弓／弩／長劍／長矛／戰戟／雙手斧／雙手錘／戰鎚／法杖）與盾牌
         // [待確認規格] 0x13B1 / 0x0F4F / 0x0F50：種子清單列 ONE_HANDED，但本庫 combat.rs
         // 定義為 Bow/Crossbow 且以 layer=2 測試（經典 UO 為雙手），保留現值 TWO_HANDED。
@@ -303,7 +317,24 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         | 0x27A2
         | 0x27A5
         | 0x27A7
-        | 0x27A9 => Some(layer::TWO_HANDED),
+        | 0x27A9
+        // SA-07 Gargish 雙手武器（DualShortAxes/Talwar/BattleAxe/Axe/Bardiche/GnarledStaff/WarHammer/Scythe/Pike/Tessen/Tekagi/Daisho）
+        | 0x08FD
+        | 0x0908
+        | 0x48B0
+        | 0x48B2
+        | 0x48B4
+        | 0x48B8
+        | 0x48C0
+        | 0x48C4
+        | 0x48C8
+        | 0x48CC
+        | 0x48CE
+        | 0x48D0
+        // SA-07 Gargish 盾牌（Kite/Chaos/Order Shield，比照既有盾牌 0x1B72..=0x1B7B 歸 TWO_HANDED）
+        | 0x4201
+        | 0x4228
+        | 0x422A => Some(layer::TWO_HANDED),
         // 護甲：頭盔／護頸／護手／護臂／胸甲／腿甲
         0x13BB
         | 0x13C0
@@ -314,12 +345,27 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         | 0x1456
         | 0x1DB9
         | 0x1DBA => Some(layer::HELM),
-        0x13C7 | 0x13D6 | 0x1413 => Some(layer::NECK),
-        0x13C6 | 0x13D5 | 0x13EB | 0x13F2 | 0x1414 | 0x1418 | 0x1450 | 0x1455 => {
-            Some(layer::GLOVES)
-        }
+        // SA-07 Gargish 頸飾（Necklace 0x4210，ServUO Layer.Neck）
+        0x13C7 | 0x13D6 | 0x1413 | 0x4210 => Some(layer::NECK),
+        // SA-07 Gargish 飾品（Bracelet 0x4211 / Ring 0x4212 / Earrings 0x4213）
+        0x4211 => Some(layer::BRACELET),
+        0x4212 => Some(layer::RING),
+        0x4213 => Some(layer::EARRINGS),
+        // SA-07 Gargish 戰裙（Stone/Plate/Leather Kilt，ServUO Layer.Gloves）
+        0x13C6
+        | 0x13D5
+        | 0x13EB
+        | 0x13F2
+        | 0x1414
+        | 0x1418
+        | 0x1450
+        | 0x1455
+        | 0x0288
+        | 0x030C
+        | 0x0311 => Some(layer::GLOVES),
+        // SA-07 Gargish 護臂（Stone/Leather/Plate Arms，ServUO Layer.Arms）
         0x13C5 | 0x13CD | 0x13D4 | 0x13DC | 0x13EE | 0x13EF | 0x1410 | 0x1417 | 0x144E
-        | 0x1453 => Some(layer::ARMS),
+        | 0x1453 | 0x0284 | 0x0302 | 0x0308 => Some(layer::ARMS),
         0x13BF
         | 0x13C4
         | 0x13CC
@@ -332,7 +378,12 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         | 0x1416
         | 0x144F
         | 0x1454
-        | 0x1C00..=0x1C0D => Some(layer::INNER_TORSO),
+        | 0x1C00..=0x1C0D
+        // SA-07 Gargish 胸甲（Stone/Leather/Plate Chest、Cloth Armor，ServUO Layer.InnerTorso）
+        | 0x0286
+        | 0x0304
+        | 0x030A
+        | 0x0406 => Some(layer::INNER_TORSO),
         0x13BE
         | 0x13C3
         | 0x13CB
@@ -344,7 +395,11 @@ pub fn infer_equip_layer(item_id: u16) -> Option<u8> {
         | 0x1411
         | 0x141A
         | 0x1452
-        | 0x1457 => Some(layer::PANTS),
+        | 0x1457
+        // SA-07 Gargish 護腿（Stone/Leather/Plate Legs，ServUO Layer.Pants）
+        | 0x028A
+        | 0x0305
+        | 0x030E => Some(layer::PANTS),
         _ => None,
     }
 }
@@ -18713,6 +18768,76 @@ mod tests {
             Some(layer::ONE_HANDED),
             "0x0F5D 應映射為 ONE_HANDED"
         );
+    }
+
+    #[test]
+    fn test_infer_equip_layer_sa07_gargish_45_items() {
+        let cases: &[(u16, u8)] = &[
+            // 單手武器 (12)
+            (0x08FE, layer::ONE_HANDED),
+            (0x0902, layer::ONE_HANDED),
+            (0x090A, layer::ONE_HANDED),
+            (0x090C, layer::ONE_HANDED),
+            (0x48AE, layer::ONE_HANDED),
+            (0x48B6, layer::ONE_HANDED),
+            (0x48BA, layer::ONE_HANDED),
+            (0x48BC, layer::ONE_HANDED),
+            (0x48BE, layer::ONE_HANDED),
+            (0x48C2, layer::ONE_HANDED),
+            (0x48C6, layer::ONE_HANDED),
+            (0x48CA, layer::ONE_HANDED),
+            // 雙手武器 (12)
+            (0x08FD, layer::TWO_HANDED),
+            (0x0908, layer::TWO_HANDED),
+            (0x48B0, layer::TWO_HANDED),
+            (0x48B2, layer::TWO_HANDED),
+            (0x48B4, layer::TWO_HANDED),
+            (0x48B8, layer::TWO_HANDED),
+            (0x48C0, layer::TWO_HANDED),
+            (0x48C4, layer::TWO_HANDED),
+            (0x48C8, layer::TWO_HANDED),
+            (0x48CC, layer::TWO_HANDED),
+            (0x48CE, layer::TWO_HANDED),
+            (0x48D0, layer::TWO_HANDED),
+            // 盾牌 (3)
+            (0x4201, layer::TWO_HANDED),
+            (0x4228, layer::TWO_HANDED),
+            (0x422A, layer::TWO_HANDED),
+            // 飾品 (4)
+            (0x4210, layer::NECK),
+            (0x4211, layer::BRACELET),
+            (0x4212, layer::RING),
+            (0x4213, layer::EARRINGS),
+            // 戰裙 Kilt (3)
+            (0x0288, layer::GLOVES),
+            (0x030C, layer::GLOVES),
+            (0x0311, layer::GLOVES),
+            // 翼甲 Wing Armor (1)
+            (0x457E, layer::CLOAK),
+            // 護臂 Arms (3)
+            (0x0284, layer::ARMS),
+            (0x0302, layer::ARMS),
+            (0x0308, layer::ARMS),
+            // 胸甲 Chest (4)
+            (0x0286, layer::INNER_TORSO),
+            (0x0304, layer::INNER_TORSO),
+            (0x030A, layer::INNER_TORSO),
+            (0x0406, layer::INNER_TORSO),
+            // 護腿 Legs (3)
+            (0x028A, layer::PANTS),
+            (0x0305, layer::PANTS),
+            (0x030E, layer::PANTS),
+        ];
+        assert_eq!(cases.len(), 45);
+        for &(item_id, expected_layer) in cases {
+            let actual = infer_equip_layer(item_id);
+            assert!(actual.is_some(), "0x{item_id:04X} 應有裝備層位");
+            assert_eq!(
+                actual,
+                Some(expected_layer),
+                "0x{item_id:04X} 應映射為層位 0x{expected_layer:02X}"
+            );
+        }
     }
 
     #[test]
