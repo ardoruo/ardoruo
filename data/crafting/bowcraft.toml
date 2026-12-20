@@ -218,6 +218,20 @@ ingredients = [
 ]
 
 [[categories.recipes]]
+id = "yumi"
+name = "弓 (Yumi)"
+item_type = "yumi"
+min_skill = 75
+max_skill = 110
+base_durability = 55
+base_damage = 18
+base_armor = 0
+use_selected_material = true
+ingredients = [
+  { key = "board", name = "木板", amount = 7, use_selected_material = true }
+]
+
+[[categories.recipes]]
 id = "magical_shortbow"
 name = "魔法短弓 (Magical Shortbow)"
 item_type = "magical_shortbow"

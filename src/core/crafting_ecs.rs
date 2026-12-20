@@ -49,6 +49,8 @@ pub fn default_crafting_item_id(item_key: &str) -> Option<u16> {
         "dragon_scale_arms" => Some(0x2657),
         "dragon_scale_legs" => Some(0x2647),
         "dragon_scale_helm" => Some(0x2645),
+        // SE 弓（Cliloc 1030149，用戶 7.0.102.3 採信）
+        "yumi" => Some(0x27A5),
         _ => None,
     }
 }
@@ -736,5 +738,10 @@ mod tests {
         assert_eq!(default_crafting_item_id("dragon_scale_legs"), Some(0x2647));
         assert_eq!(default_crafting_item_id("dragon_scale_helm"), Some(0x2645));
         assert_eq!(default_crafting_item_id("unknown_crafting_item_key"), None);
+    }
+
+    #[test]
+    fn default_crafting_item_id_maps_yumi() {
+        assert_eq!(default_crafting_item_id("yumi"), Some(0x27A5));
     }
 }

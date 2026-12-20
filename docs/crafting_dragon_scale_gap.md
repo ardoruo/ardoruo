@@ -18,7 +18,8 @@
 - 龍鱗護腿（`DragonLegs` / `dragon_scale_legs`）— 已映射至 `0x2647`
 - 龍鱗胸甲（`DragonChest` / `dragon_scale_tunic`）— 已映射至 `0x2641`
 - 龍鱗頭盔（`DragonHelm` / `dragon_scale_helm`）— 已映射至 `0x2645`
-- 其餘 SE 武士／忍者鍛造兵器（如 `Bokuto`、`Daisho`、`Kama`、`Lajatang`、`No-Dachi`、`Sai`、`Tekagi`、`Tessen`、`Wakizashi`）— `CraftedEquipmentSpec` 0 命中
+- SE 武士／忍者鍛造兵器（Bokuto、Daisho、Kama、Lajatang、No-Dachi、Sai、Tekagi、Tessen、Wakizashi）— 已依 7.0.102.3 Cliloc item 名稱補齊 `CraftedEquipmentSpec` 與 `recipe_item_type_to_id`（0x27A2–0x27AF）
+- SE 弓（Yumi）— 已補齊：`bowcraft.toml` 配方＋`default_crafting_item_id` 映射 0x27A5（注意：`bulk_orders.toml` 之 0x27F0 非權威來源）
 
 ## 4. ML（Mondain's Legacy）擴充鍛造缺口清單
 以下 ML 鍛造武器與防具因缺少真實 UO `item_id` 與 `CraftedEquipmentSpec` 定義，暫以文件化排除：
