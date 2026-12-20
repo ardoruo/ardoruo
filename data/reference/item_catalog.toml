@@ -254,11 +254,11 @@ members = ["Hair", "Beard"]
 
 [[categories]]
 path = "Items / Stonecraft"
-members = ["Vase", "LargeVase", "StatueSouth", "StatueNorth", "StatueEast", "StatuePegasusEast", "StatuePegasusSouth", "StoneChair"]
+members = ["Vase", "LargeVase", "StatueSouth", "StatueNorth", "StatueEast", "StatuePegasusEast", "StatuePegasusSouth", "StoneChair", "GargishStoneArms", "GargishStoneChest", "GargishStoneKilt", "GargishStoneLegs"]
 
 [[categories]]
 path = "Items / Glassblowing"
-members = ["SmallFlask", "MediumFlask", "LargeFlask", "CurvedFlask", "LongFlask", "SpinningHourglass", "GreenBottle", "RedBottle", "SmallBrownBottle", "TinyYellowBottle", "SmallBlueFlask", "SmallYellowFlask", "SmallRedFlask", "SmallEmptyFlask", "YellowBeaker", "RedBeaker", "BlueBeaker", "GreenBeaker", "EmptyCurvedFlaskW", "RedCurvedFlask", "LtBlueCurvedFlask", "EmptyCurvedFlaskE", "BlueCurvedFlask", "GreenCurvedFlask", "RedRibbedFlask", "VioletRibbedFlask", "EmptyRibbedFlask", "LargeYellowFlask", "LargeVioletFlask", "LargeEmptyFlask", "AniRedRibbedFlask", "AniLargeVioletFlask", "AniSmallBlueFlask", "SmallBlueBottle", "SmallGreenBottle", "EmptyVIalsWRack", "FullVialsWRack", "EmptyJar", "EmptyJars3", "EmptyJars4", "DecoFullJar", "DecoFullJars3", "DecoFullJars4", "EmptyVial", "HourglassAni", "Hourglass", "TinyRedBottle", "SmallGreenBottle2", "Glass"]
+members = ["SmallFlask", "MediumFlask", "LargeFlask", "CurvedFlask", "LongFlask", "SpinningHourglass", "GreenBottle", "RedBottle", "SmallBrownBottle", "TinyYellowBottle", "SmallBlueFlask", "SmallYellowFlask", "SmallRedFlask", "SmallEmptyFlask", "YellowBeaker", "RedBeaker", "BlueBeaker", "GreenBeaker", "EmptyCurvedFlaskW", "RedCurvedFlask", "LtBlueCurvedFlask", "EmptyCurvedFlaskE", "BlueCurvedFlask", "GreenCurvedFlask", "RedRibbedFlask", "VioletRibbedFlask", "EmptyRibbedFlask", "LargeYellowFlask", "LargeVioletFlask", "LargeEmptyFlask", "AniRedRibbedFlask", "AniLargeVioletFlask", "AniSmallBlueFlask", "SmallBlueBottle", "SmallGreenBottle", "EmptyVIalsWRack", "FullVialsWRack", "EmptyJar", "EmptyJars3", "EmptyJars4", "DecoFullJar", "DecoFullJars3", "DecoFullJars4", "EmptyVial", "HourglassAni", "Hourglass", "TinyRedBottle", "SmallGreenBottle2", "Glass", "GlassSword"]
 
 [[categories]]
 path = "Items / Pots & Plants"

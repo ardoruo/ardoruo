@@ -4197,13 +4197,14 @@ fn recipe_item_type_to_id(system_key: &str, item_type: &str) -> Option<u16> {
             "tekagi" => Some(0x27AB),
             "kama" => Some(0x27AD),
             "sai" => Some(0x27AF),
-            _ => None,
+            _ => crate::core::crafting_ecs::default_crafting_item_id(item_type),
         },
         "carpentry" => match item_type {
             "wooden_shield" => Some(0x1B7A),
             "shepherds_crook" => Some(0x0E81),
             "quarter_staff" => Some(0x0E89),
             "gnarled_staff" => Some(0x13F8),
+            "gargish_gnarled_staff" => Some(0x48B8),
             _ => None,
         },
         "tailoring" => {
@@ -4224,6 +4225,10 @@ fn recipe_item_type_to_id(system_key: &str, item_type: &str) -> Option<u16> {
             "magical_shortbow" => Some(0x2D2B),
             _ => None,
         },
+        "masonry" => crate::core::ecs::systems::stone_glass::resolve_masonry_item_id(item_type),
+        "glassblowing" => {
+            crate::core::ecs::systems::stone_glass::resolve_glassblowing_item_id(item_type)
+        }
         _ => None,
     }
 }
@@ -7535,5 +7540,37 @@ mod tests {
         assert_eq!(recipe_item_type_to_id("bowcraft", "bow"), None);
         assert_eq!(recipe_item_type_to_id("bowcraft", "crossbow"), None);
         assert_eq!(recipe_item_type_to_id("bowcraft", "yumi"), None);
+    }
+
+    #[test]
+    fn test_sa_blacksmithy_recipe_item_ids() {
+        assert_eq!(
+            recipe_item_type_to_id("blacksmithy", "gargish_plate_chest"),
+            Some(0x030A)
+        );
+        assert_eq!(
+            recipe_item_type_to_id("blacksmithy", "gargish_kite_shield"),
+            Some(0x4201)
+        );
+        assert_eq!(
+            recipe_item_type_to_id("blacksmithy", "dual_short_axes"),
+            Some(0x08FD)
+        );
+    }
+
+    #[test]
+    fn test_sa_masonry_glassblowing_carpentry_recipe_item_ids() {
+        assert_eq!(
+            recipe_item_type_to_id("masonry", "gargish_stone_legs"),
+            Some(0x028A)
+        );
+        assert_eq!(
+            recipe_item_type_to_id("glassblowing", "glass_sword"),
+            Some(0x090C)
+        );
+        assert_eq!(
+            recipe_item_type_to_id("carpentry", "gargish_gnarled_staff"),
+            Some(0x48B8)
+        );
     }
 }

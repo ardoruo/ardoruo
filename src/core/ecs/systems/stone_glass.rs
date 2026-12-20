@@ -611,10 +611,6 @@ mod tests {
         let masonry_engine = create_masonry_engine().expect("石工引擎應建立成功");
         let masonry_sys = masonry_engine.get_system(MASONRY_SYSTEM_KEY).unwrap();
         for cat in &masonry_sys.categories {
-            // SA-04a 石像鬼石甲來源為 ServUO Armor/GargishStone*.cs，不在 item_catalog Items / Stonecraft
-            if cat.key == "gargish_stone_armor" {
-                continue;
-            }
             for rec in &cat.recipes {
                 assert!(
                     stonecraft_set.contains(&rec.item_type),
@@ -627,10 +623,6 @@ mod tests {
         let glass_engine = create_glassblowing_engine().expect("玻璃工引擎應建立成功");
         let glass_sys = glass_engine.get_system(GLASSBLOWING_SYSTEM_KEY).unwrap();
         for cat in &glass_sys.categories {
-            // SA-06 玻璃劍來源為 ServUO Weapons/GlassSword.cs，不在 item_catalog Items / Glassblowing
-            if cat.key == "gargish_weapons" {
-                continue;
-            }
             for rec in &cat.recipes {
                 assert!(
                     glassblowing_set.contains(&rec.item_type),
