@@ -37,3 +37,4 @@
 以下 SA 鍛造武器與防具因缺少真實 UO `item_id` 與 `CraftedEquipmentSpec` 定義，暫以文件化排除：
 - 石像鬼鍛造武器（如 `Bloodblade`、`Disc Mace`、`Dual Pointed Spear`、`Gargish Dagger`、`Gargish Katana`、`Gargish Talwar`、`Glass Sword`、`Shortblade`、`Soul Glaive`、`Boomerang`、`Cyclone`）
 - 石像鬼鍛造防具（如 `Gargish Plate` 系列與 `Gargish Shield` 系列）
+- 附錄：ML（Mondain's Legacy）item_id 缺口見 docs/crafting_ml_gap.md（ML-01 留證；串接 BLOCKED，待用戶採信權威目錄，後續卡 ML-02 FROZEN）。
