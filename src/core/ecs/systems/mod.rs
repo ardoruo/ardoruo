@@ -17,6 +17,7 @@ pub mod alchemy;
 pub mod bank;
 pub mod blacksmithy;
 pub mod bleed;
+pub mod bowcraft;
 pub mod bushido;
 pub mod carpentry;
 pub mod champion_spawn;

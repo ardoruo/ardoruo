@@ -34,6 +34,7 @@ use self::inscription::{
     necro_scroll_item_id_to_spell_id,
 };
 use crate::core::ecs::systems::blacksmithy::{begin_blacksmithy, is_smith_tool_item_id};
+use crate::core::ecs::systems::bowcraft::{begin_bowcraft, is_bowcraft_tool_item_id};
 use crate::core::ecs::systems::carpentry::{begin_carpentry, is_carpentry_tool_item_id};
 use crate::core::ecs::systems::cooking::begin_cooking;
 use crate::core::ecs::systems::combat::CombatStats;
@@ -7374,6 +7375,25 @@ pub fn handle_use_item(
             Err(err) => {
                 tracing::error!(
                     "begin_cooking failed: player_serial=0x{:08X}, item_id=0x{:04X}, err={:?}",
+                    player_serial,
+                    item_id,
+                    err
+                );
+                return;
+            }
+        }
+    }
+
+    if is_bowcraft_tool_item_id(item_id as u16)
+        || world
+            .get::<Tag>(item_entity)
+            .is_some_and(|tag| tag.0 == "fletcher_tools")
+    {
+        match begin_bowcraft(world, player, item_entity) {
+            Ok(_) => return,
+            Err(err) => {
+                tracing::error!(
+                    "begin_bowcraft failed: player_serial=0x{:08X}, item_id=0x{:04X}, err={:?}",
                     player_serial,
                     item_id,
                     err
