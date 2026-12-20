@@ -44,6 +44,11 @@ pub fn default_crafting_item_id(item_key: &str) -> Option<u16> {
         "daemon_blood" => Some(0x0F7D),
         "nox_crystal" => Some(0x0F8E),
         "pig_iron" => Some(0x0F8A),
+        // SE 龍鱗甲（tiledata.mul 用戶採信）
+        "dragon_scale_gloves" => Some(0x2643),
+        "dragon_scale_arms" => Some(0x2657),
+        "dragon_scale_legs" => Some(0x2647),
+        "dragon_scale_helm" => Some(0x2645),
         _ => None,
     }
 }
@@ -722,5 +727,14 @@ mod tests {
         assert_eq!(ctx.item_count("blank_scroll"), 2, "失敗應保留空白捲軸");
         assert_eq!(ctx.item_count("sulfurous_ash"), 1, "失敗應消耗藥材");
         assert_eq!(ctx.item_count("magic_arrow_scroll"), 0);
+    }
+
+    #[test]
+    fn default_crafting_item_id_maps_dragon_scale_four_pieces_and_rejects_unknown() {
+        assert_eq!(default_crafting_item_id("dragon_scale_gloves"), Some(0x2643));
+        assert_eq!(default_crafting_item_id("dragon_scale_arms"), Some(0x2657));
+        assert_eq!(default_crafting_item_id("dragon_scale_legs"), Some(0x2647));
+        assert_eq!(default_crafting_item_id("dragon_scale_helm"), Some(0x2645));
+        assert_eq!(default_crafting_item_id("unknown_crafting_item_key"), None);
     }
 }

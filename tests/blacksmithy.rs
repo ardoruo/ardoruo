@@ -20,7 +20,9 @@ use ardor_uo::core::ecs::systems::blacksmithy::{
     handle_blacksmithy_gump_response_with_roll,
 };
 use ardor_uo::core::ecs::systems::inventory::{Container, Inventory};
-use ardor_uo::core::ecs::systems::item::{ArmorStats, Durability, ItemData, WeaponStats};
+use ardor_uo::core::ecs::systems::item::{
+    ArmorSlot, ArmorStats, Durability, ItemData, WeaponStats,
+};
 use ardor_uo::core::ecs::systems::mining::{ITEM_ID_INGOT, OreType};
 use ardor_uo::core::ecs::systems::skill::{Skill, SkillId, SkillSet};
 use ardor_uo::core::ecs::systems::smelting::ITEM_ID_FORGE_SMALL;
@@ -648,4 +650,116 @@ fn crafts_six_recipes_at_skill_70_and_71_within_expected_weight_bounds() {
 
     assert_six_recipes_weight_bounds_for_smith(&mut world, &smith_70, 70.0);
     assert_six_recipes_weight_bounds_for_smith(&mut world, &smith_71, 71.0);
+}
+
+#[test]
+fn crafts_dragon_scale_four_pieces_with_expected_item_id_and_armor_slot_via_gump() {
+    let terrain = MemoryTerrain::new()
+        .with_flat_map(0, 64, 64, 0)
+        .with_tile(0, 21, 20, static_column(ITEM_ID_ANVIL_EAST))
+        .with_tile(0, 20, 21, static_column(ITEM_ID_FORGE_SMALL));
+
+    let mut world = setup_world_with_terrain(terrain);
+    let smith = spawn_smith(&mut world, SessionId(13), 100.0, 20.0, 20.0);
+    let (hammer, _hammer_serial) = give_hammer(&mut world, &smith, 1);
+    give_ingots(&mut world, &smith, OreType::Iron, 100, 2);
+
+    // 1. 驗證整合層配方載入：dragon_scale 材料與 armor 分類均已自 blacksmithy.toml 載入
+    let (armor_cat_idx, recipe_indices) = {
+        let config = world.resource::<BlacksmithyConfig>();
+        assert!(
+            config
+                .system_def
+                .materials
+                .iter()
+                .any(|m| m.key == "dragon_scale" && m.resource_item == "dragon_scale"),
+            "blacksmithy.toml 應載入 dragon_scale 材質定義"
+        );
+        let armor_cat_idx = config
+            .system_def
+            .categories
+            .iter()
+            .position(|c| c.key == "armor")
+            .expect("blacksmithy.toml 應包含 armor 分類");
+        let recipes = &config.system_def.categories[armor_cat_idx].recipes;
+        let targets = [
+            ("dragon_scale_gloves", 0x2643_u16, ArmorSlot::Hands),
+            ("dragon_scale_arms", 0x2657_u16, ArmorSlot::Arms),
+            ("dragon_scale_legs", 0x2647_u16, ArmorSlot::Legs),
+            ("dragon_scale_helm", 0x2645_u16, ArmorSlot::Head),
+        ];
+        let mut resolved = Vec::with_capacity(targets.len());
+        for (recipe_id, expected_item_id, expected_slot) in targets {
+            let rec_idx = recipes
+                .iter()
+                .position(|r| r.id == recipe_id)
+                .unwrap_or_else(|| panic!("armor 分類應載入配方 {recipe_id}"));
+            resolved.push((recipe_id, rec_idx, expected_item_id, expected_slot));
+        }
+        (armor_cat_idx, resolved)
+    };
+
+    // 2. 開啟打鐵 Gump 並切換至 armor 分類
+    begin_blacksmithy(&mut world, smith.player, hammer).expect("應可開啟打鐵製作選單");
+    let _ = handle_blacksmithy_gump_response_with_roll(
+        &mut world,
+        smith.player,
+        BUTTON_CATEGORY_BASE + armor_cat_idx as u32,
+        CraftRoll::new(0.0, 0.5),
+    )
+    .expect("切換至 armor 分類不應失敗");
+
+    // 3. 以決定性 roll 逐件實鍛造 4 件龍鱗甲，斷言產出 Item 的 item_id 與 ArmorStats.slot
+    for (recipe_id, rec_idx, expected_item_id, expected_slot) in recipe_indices {
+        let before_items = world
+            .get::<Inventory>(smith.player)
+            .map(|inv| inv.items.clone())
+            .unwrap_or_default();
+
+        let outcome = handle_blacksmithy_gump_response_with_roll(
+            &mut world,
+            smith.player,
+            BUTTON_RECIPE_BASE + rec_idx as u32,
+            CraftRoll::new(0.01, 0.50),
+        )
+        .unwrap_or_else(|err| panic!("配方 {recipe_id} 應可成功鍛造，實際錯誤: {err:?}"))
+        .expect("鍛造應回傳 CraftOutcome");
+
+        match outcome {
+            CraftOutcome::Success { item, .. } => {
+                assert_eq!(item.recipe_id, recipe_id);
+            }
+            other => panic!("配方 {recipe_id} 預期成功，實際: {other:?}"),
+        }
+
+        let after_items = world
+            .get::<Inventory>(smith.player)
+            .map(|inv| inv.items.clone())
+            .unwrap_or_default();
+        let new_entities: Vec<_> = after_items
+            .into_iter()
+            .filter(|e| !before_items.contains(e))
+            .collect();
+        assert_eq!(
+            new_entities.len(),
+            1,
+            "配方 {recipe_id} 應於背包新增 1 件成品"
+        );
+
+        let crafted_item = world
+            .get::<Item>(new_entities[0])
+            .expect("新增成品實體必須具備 Item 元件");
+        assert_eq!(
+            crafted_item.item_id, expected_item_id,
+            "配方 {recipe_id} 產出 item_id 應為 0x{expected_item_id:04X}"
+        );
+
+        let armor_stats = world
+            .get::<ArmorStats>(new_entities[0])
+            .expect("龍鱗甲成品實體必須具備 ArmorStats 元件");
+        assert_eq!(
+            armor_stats.slot, expected_slot,
+            "配方 {recipe_id} 產出 armor_slot 應為 {expected_slot:?}"
+        );
+    }
 }

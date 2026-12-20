@@ -3,7 +3,7 @@
 ## 1. 狀態與原則
 - 本文件記錄 `data/crafting/blacksmithy.toml` 尚未實作或缺少真實物件 ID（`item_id`）的擴充鍛造配方缺口。
 - 原則：**物件 ID 缺失即文件化排除，嚴禁硬塞未驗證之 `item_id`**。
-- 現況查核：`src/core/ecs/systems/blacksmithy.rs` 之 `CraftedEquipmentSpec` 與 `src/core/ecs/systems/vendor.rs` 之 `recipe_item_type_to_id` 目前對龍鱗胸甲（`dragon_scale_tunic`）已有 **1 命中**（`0x2641`），其餘龍鱗甲與 ML／SA 擴充鍛造項目仍為 **0 命中**。
+- 現況查核：`src/core/ecs/systems/blacksmithy.rs` 之 `CraftedEquipmentSpec` 與 `src/core/ecs/systems/vendor.rs` 之 `recipe_item_type_to_id` 目前對龍鱗胸甲（`dragon_scale_tunic`）已有 **1 命中**（`0x2641`），gloves/arms/legs/helm 4 件已映射（`0x2643`/`0x2657`/`0x2647`/`0x2645`，tiledata.mul 用戶採信）；ML／SA 擴充鍛造項目仍為 **0 命中**。
 - `data/reference/item_catalog.toml` 僅存在分類名（`DragonArms`、`DragonChest`、`DragonGloves`、`DragonLegs`、`DragonHelm`）；`0x2641` 之 `item_id` 與 `CraftedEquipmentSpec` 映射建立於代碼（`blacksmithy.rs`／`vendor.rs`），其餘部位尚未建立。
 
 ## 2. `blacksmithy.toml` 現有龍鱗條目說明
@@ -13,11 +13,11 @@
 
 ## 3. SE（Samurai Empire）龍鱗甲缺口清單
 以下龍鱗甲部位因缺少真實 UO `item_id` 與 `CraftedEquipmentSpec` 定義，暫以文件化排除：
-- 龍鱗手套（`DragonGloves` / `dragon_scale_gloves`）— `CraftedEquipmentSpec` 0 命中
-- 龍鱗臂甲（`DragonArms` / `dragon_scale_arms`）— `CraftedEquipmentSpec` 0 命中
-- 龍鱗護腿（`DragonLegs` / `dragon_scale_legs`）— `CraftedEquipmentSpec` 0 命中
+- 龍鱗手套（`DragonGloves` / `dragon_scale_gloves`）— 已映射至 `0x2643`
+- 龍鱗臂甲（`DragonArms` / `dragon_scale_arms`）— 已映射至 `0x2657`
+- 龍鱗護腿（`DragonLegs` / `dragon_scale_legs`）— 已映射至 `0x2647`
 - 龍鱗胸甲（`DragonChest` / `dragon_scale_tunic`）— 已映射至 `0x2641`
-- 龍鱗頭盔（`DragonHelm` / `dragon_scale_helm`）— `CraftedEquipmentSpec` 0 命中
+- 龍鱗頭盔（`DragonHelm` / `dragon_scale_helm`）— 已映射至 `0x2645`
 - 其餘 SE 武士／忍者鍛造兵器（如 `Bokuto`、`Daisho`、`Kama`、`Lajatang`、`No-Dachi`、`Sai`、`Tekagi`、`Tessen`、`Wakizashi`）— `CraftedEquipmentSpec` 0 命中
 
 ## 4. ML（Mondain's Legacy）擴充鍛造缺口清單
