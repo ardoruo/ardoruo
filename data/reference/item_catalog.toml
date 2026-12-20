@@ -332,3 +332,11 @@ members = ["EtherealMount"]
 path = "Items / Uncategorized"
 members = ["Item"]
 
+[[categories]]
+path = "Items / Wearables / Armor / Gargish"
+members = ["GargishPlateChest", "GargishPlateArms", "GargishPlateLegs", "GargishPlateKilt", "GargishKiteShield", "GargishChaosShield", "GargishOrderShield", "GargishLeatherArms", "GargishLeatherChest", "GargishLeatherLegs", "GargishLeatherKilt", "GargishClothChest", "GargishLeatherWingArmor", "BloodBlade", "SoulGlaive"]
+
+[[categories]]
+path = "Items / Wearables / Weapons / Gargish"
+members = ["GargishAxe", "GargishBardiche", "GargishBattleAxe", "GargishBoneHarvester", "GargishDagger", "GargishDaisho", "GargishKatana", "GargishKryss", "GargishLance", "GargishMaul", "GargishPike", "GargishScythe", "GargishTalwar", "GargishTekagi", "GargishTessen", "GargishWarFork", "GargishWarHammer", "DualShortAxes"]
+
