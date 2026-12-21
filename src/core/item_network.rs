@@ -1304,7 +1304,7 @@ pub(crate) fn format_item_packet_log(
             light,
         } => vec![format!(
             "stage=\"{stage}\" session={session} packet=\"0x1A\" serial=0x{serial:08X} item_id=0x{item_id:04X} graphic=0x{:04X} amount={amount} hue=0x{hue:04X} flags=0x{light:02X} x={x} y={y} z={z} container=0x00000000",
-            item_id & 0x3FFF
+            item_id
         )],
         UoPacket::ContainerContent { items } => items
             .iter()
@@ -21629,7 +21629,7 @@ mod starter_kit_tests {
         assert!(world_wing[0].contains("packet=\"0x1A\""));
         assert!(world_wing[0].contains("serial=0x40000001"));
         assert!(world_wing[0].contains("item_id=0x457E"));
-        assert!(world_wing[0].contains("graphic=0x057E"));
+        assert!(world_wing[0].contains("graphic=0x457E"));
         assert!(world_wing[0].contains("container=0x00000000"));
 
         let world_cloak = format_item_packet_log(
