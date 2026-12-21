@@ -9,7 +9,7 @@
 
 use bevy_ecs::prelude::*;
 use glam::Vec3;
-use tracing::{debug, trace};
+use tracing::debug;
 
 use crate::core::ecs::components::{Item, Mobile, NetworkSync, Player, Tag, Transform};
 use crate::core::ecs::systems::combat::{CombatState, CombatStats, Combatant};
@@ -328,7 +328,6 @@ pub fn spawn_mobile_at(
 ///
 /// 玩家實體一律拒絕（避免誤刪在線角色）。
 pub fn delete_world_entity(world: &mut World, entity: Entity) -> Result<u32, String> {
-    trace!(?entity, "delete_world_entity entry");
     if world.get::<Player>(entity).is_some() {
         return Err("不可刪除玩家角色".to_string());
     }
@@ -389,7 +388,6 @@ pub fn delete_world_entity(world: &mut World, entity: Entity) -> Result<u32, Str
 
     let persistent_id = entity.to_bits();
     world.despawn(entity);
-    trace!(?entity, serial, persistent_id, "delete_world_entity despawned");
     delete_persisted_entity_async(world, persistent_id);
     Ok(serial)
 }
@@ -598,7 +596,6 @@ pub(crate) fn persist_entity_async(world: &mut World, entity: Entity) {
 
 /// 非阻塞移除持久化紀錄。
 fn delete_persisted_entity_async(world: &mut World, persistent_id: u64) {
-    trace!(entity_id = persistent_id, "delete_persisted_entity_async entry");
     let Some(worker) = world
         .get_resource::<PersistenceSystem>()
         .and_then(|ps| ps.snapshot_worker.clone())

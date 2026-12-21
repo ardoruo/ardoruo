@@ -600,12 +600,6 @@ impl SnapshotPersistenceHandle {
                 PersistenceWriteCommand::DeleteEntity(entity_id) => {
                     if let Err(e) = entity_store.delete_entity(entity_id) {
                         error!("背景刪除實體 {} 失敗: {}", entity_id, e);
-                    } else {
-                        let ts_ms = std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .map(|d| d.as_millis())
-                            .unwrap_or(0);
-                        debug!(entity_id, ts_ms, "背景刪除實體完成");
                     }
                 }
                 PersistenceWriteCommand::SaveGuild(guild) => match guild_store.as_ref() {
