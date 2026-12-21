@@ -12,7 +12,7 @@ use crate::core::network_bridge::{
 };
 use crate::network::codec::UoPacket;
 use bevy_time::Time;
-use tracing::debug;
+use tracing::{debug, trace};
 
 #[derive(Component, Debug, Clone)]
 pub struct ItemData {
@@ -378,6 +378,12 @@ pub fn item_decay_system(
             }
 
             commands.entity(entity).despawn();
+
+            trace!(
+                entity_id = entity.to_bits(),
+                decay_seconds = decay_time,
+                "item_decay_system despawned item"
+            );
 
             if let Some(worker) = persistence
                 .as_ref()

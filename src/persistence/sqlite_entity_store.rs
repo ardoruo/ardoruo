@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
-use tracing::{debug, error, info, warn};
+use tracing::{Level, debug, enabled, error, info, trace, warn};
 
 use crate::core::ecs::components::decode_persisted_player_items;
 use crate::core::entity_mapping::{ITEM_SERIAL_END, ITEM_SERIAL_START};
@@ -127,6 +127,15 @@ impl SqliteEntityStore {
 
         if components.is_empty() {
             return None;
+        }
+
+        if enabled!(Level::TRACE) {
+            let component_names: Vec<String> = components.keys().cloned().collect();
+            trace!(
+                entity_id,
+                components = ?component_names,
+                "SqliteEntityStore::snapshot_entity"
+            );
         }
 
         Some(EntityData {
@@ -327,21 +336,39 @@ impl SqliteEntityStore {
 
     /// 刪除實體（連同其全部組件列；不依賴資料庫 FK cascade，兼容舊版 schema）
     pub fn delete_entity(&self, entity_id: u64) -> PersistenceResult<()> {
+        let bt = if enabled!(Level::TRACE) {
+            Some(std::backtrace::Backtrace::force_capture())
+        } else {
+            None
+        };
+        trace!(
+            entity_id,
+            backtrace = %bt.as_ref().map_or_else(|| "-".to_string(), ToString::to_string),
+            "SqliteEntityStore::delete_entity entry"
+        );
         let id = u64_to_i64(entity_id);
-        self.db.execute_write(move |conn| {
+        let (components_rows, entities_rows) = self.db.execute_write(move |conn| {
             let tx = conn
                 .transaction_with_behavior(TransactionBehavior::Immediate)
                 .map_err(|e| PersistenceError::database("開啟刪除實體事務", e))?;
             // 先顯式刪除組件列，避免舊版資料庫缺少 FK 約束時殘留孤兒資料
             tx.execute("DELETE FROM entity_components WHERE entity_id = ?1", [id])
                 .map_err(|e| PersistenceError::database("刪除實體組件", e))?;
+            let components_rows = tx.changes();
             tx.execute("DELETE FROM entities WHERE entity_id = ?1", [id])
                 .map_err(|e| PersistenceError::database("刪除實體", e))?;
+            let entities_rows = tx.changes();
             tx.commit()
                 .map_err(|e| PersistenceError::database("提交刪除實體事務", e))?;
-            Ok(())
+            Ok((components_rows, entities_rows))
         })?;
 
+        trace!(
+            entity_id,
+            entities_rows,
+            components_rows,
+            "SqliteEntityStore::delete_entity committed"
+        );
         info!("🗑️ 實體 {} 已刪除", entity_id);
         Ok(())
     }

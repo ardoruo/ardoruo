@@ -9,7 +9,7 @@
 
 use bevy_ecs::prelude::*;
 use glam::Vec3;
-use tracing::debug;
+use tracing::{debug, trace};
 
 use crate::core::ecs::components::{Item, Mobile, NetworkSync, Player, Tag, Transform};
 use crate::core::ecs::systems::combat::{CombatState, CombatStats, Combatant};
@@ -328,6 +328,7 @@ pub fn spawn_mobile_at(
 ///
 /// 玩家實體一律拒絕（避免誤刪在線角色）。
 pub fn delete_world_entity(world: &mut World, entity: Entity) -> Result<u32, String> {
+    trace!(?entity, "delete_world_entity entry");
     if world.get::<Player>(entity).is_some() {
         return Err("不可刪除玩家角色".to_string());
     }
@@ -388,6 +389,7 @@ pub fn delete_world_entity(world: &mut World, entity: Entity) -> Result<u32, Str
 
     let persistent_id = entity.to_bits();
     world.despawn(entity);
+    trace!(?entity, serial, persistent_id, "delete_world_entity despawned");
     delete_persisted_entity_async(world, persistent_id);
     Ok(serial)
 }
@@ -596,6 +598,7 @@ pub(crate) fn persist_entity_async(world: &mut World, entity: Entity) {
 
 /// 非阻塞移除持久化紀錄。
 fn delete_persisted_entity_async(world: &mut World, persistent_id: u64) {
+    trace!(entity_id = persistent_id, "delete_persisted_entity_async entry");
     let Some(worker) = world
         .get_resource::<PersistenceSystem>()
         .and_then(|ps| ps.snapshot_worker.clone())
@@ -674,5 +677,88 @@ mod tests {
         flip_entity_facing(&mut world, created.entity).expect("翻面");
         let flipped = world.get::<Item>(created.entity).expect("item");
         assert_eq!(flipped.item_id, 0x0A2B);
+    }
+
+    #[test]
+    fn add_probe_0x457e_resolves_item_spec_like_controls() {
+        let mut world = world_with_mapping();
+
+        let spec = resolve_spawn_spec(&mut world, "0x457E", None).expect("解析 0x457E");
+        match spec {
+            SpawnSpec::Item {
+                item_id,
+                amount,
+                hue,
+                name,
+            } => {
+                assert_eq!(item_id, 0x457E);
+                assert_eq!(amount, 1);
+                assert_eq!(hue, 0);
+                assert_eq!(name, default_item_name(0x457E));
+            }
+            other => panic!("預期 0x457E 解析為 SpawnSpec::Item，實際: {other:?}"),
+        }
+
+        assert!(matches!(
+            resolve_spawn_spec(&mut world, "0x1F03", None),
+            Ok(SpawnSpec::Item {
+                item_id: 0x1F03,
+                ..
+            })
+        ));
+        assert!(matches!(
+            resolve_spawn_spec(&mut world, "0x1515", None),
+            Ok(SpawnSpec::Item {
+                item_id: 0x1515,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn add_probe_0x457e_spawn_and_world_item_packet_symmetric() {
+        let mut world = world_with_mapping();
+
+        let cases: [(u16, &str, u16, u16, i8); 3] = [
+            (0x457E, "SA 翼甲", 1483, 1629, 20),
+            (0x1F03, "長袍", 1497, 1630, 10),
+            (0x1515, "披風", 1496, 1630, 10),
+        ];
+
+        for (expected_id, label, x, y, z) in cases {
+            let result = spawn_item_at(&mut world, expected_id, 1, 0, label, x, y, z, 0)
+                .expect("生成物品");
+            assert!((0x4000_0000..0x8000_0000).contains(&result.serial));
+
+            let item = world.get::<Item>(result.entity).expect("item");
+            assert_eq!(item.item_id, expected_id);
+            assert_eq!(item.amount, 1);
+            assert_eq!(item.color, 0);
+
+            let pkt = crate::core::item_network::world_item_packet(
+                result.serial,
+                item,
+                i32::from(x),
+                i32::from(y),
+                z,
+            );
+            assert!(matches!(
+                pkt,
+                UoPacket::WorldItem {
+                    serial,
+                    item_id,
+                    amount: 1,
+                    x: pkt_x,
+                    y: pkt_y,
+                    z: pkt_z,
+                    hue: 0,
+                    ..
+                } if serial == result.serial
+                    && item_id == expected_id
+                    && pkt_x == x
+                    && pkt_y == y
+                    && pkt_z == z
+            ));
+        }
     }
 }

@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::{Arc, OnceLock, RwLock};
 use std::time::Instant;
-use tracing::{debug, info, warn};
+use tracing::{Level, debug, enabled, info, trace, warn};
 
 use crate::core::ecs::components::{
     CharacterAppearance, Item, LootType, Mobile, PersistedBackpackItem, PersistedEquippedItem,
@@ -1318,6 +1318,9 @@ pub(crate) fn broadcast_in_aoi(
             .map(|(_, link)| link.session_id)
             .collect()
     };
+    if let UoPacket::WorldItem { serial, item_id, x, y, z, .. } = packet {
+        trace!(serial = format_args!("0x{serial:08X}"), item_id = format_args!("0x{item_id:04X}"), pos = ?(x, y, z), recipients = recipients.len(), ?except, "broadcast_in_aoi WorldItem");
+    }
     for sid in recipients {
         send_packet(world, sid, packet.clone());
     }
@@ -3412,6 +3415,16 @@ fn unregister_and_despawn_item(world: &mut World, entity: Entity) {
 
 /// 非同步移除物品實體的持久化紀錄（對齊 [`snapshot_entity`] 以 `Entity::to_bits()` 為主鍵）
 fn delete_persisted_item_async(world: &mut World, persistent_id: u64) {
+    let bt = if enabled!(Level::TRACE) {
+        Some(std::backtrace::Backtrace::force_capture())
+    } else {
+        None
+    };
+    trace!(
+        persistent_id,
+        backtrace = %bt.as_ref().map_or_else(|| "-".to_string(), ToString::to_string),
+        "delete_persisted_item_async entry"
+    );
     let Some(worker) = world
         .get_resource::<PersistenceSystem>()
         .and_then(|ps| ps.snapshot_worker.clone())
@@ -3599,6 +3612,7 @@ fn try_merge_carried_into_container(
         }
         let persistent_id = carried.item.to_bits();
         world.despawn(carried.item);
+        trace!(persistent_id, path = "container-stack-merge", "dispatch delete_persisted_item_async");
         delete_persisted_item_async(world, persistent_id);
         sync_player_items_snapshot(world, player);
         crate::core::network_bridge::send_player_status_bar_refresh(
@@ -3735,6 +3749,7 @@ fn try_merge_carried_onto_ground(
         }
         let persistent_id = carried.item.to_bits();
         world.despawn(carried.item);
+        trace!(persistent_id, path = "ground-stack-merge", "dispatch delete_persisted_item_async");
         delete_persisted_item_async(world, persistent_id);
         sync_player_items_snapshot(world, player);
         crate::core::network_bridge::send_player_status_bar_refresh(
