@@ -10927,9 +10927,10 @@ mod tests {
             EcsToNetEvent::SendPacket(UoPacket::GenericGump {
                 serial: 0xAA,
                 gump_id: GUMP_ID_VIRTUE,
-                text_lines,
+                layout,
                 ..
-            }) if text_lines.iter().any(|l| l.contains("Compassion"))
+            }) if layout.contains("gumppic 30 40 104 0")
+                && layout.contains("{ button 61 71 108 108 1 0 8 hue=2402 }")
         )));
         assert!(evs.iter().any(|e| matches!(
             e,
@@ -10979,9 +10980,10 @@ mod tests {
                 layout,
                 text_lines,
                 ..
-            }) if layout.contains("1 0 1 }")
-                && text_lines.iter().any(|l| l.contains("Honesty") && l.contains("Follower") && l.contains("12345"))
-                && text_lines.iter().any(|l| l.contains("Sacrifice") && l.contains("Knight") && l.contains("22000"))
+            }) if layout.contains("{ button 61 71 108 108 1 0 8 hue=2402 }")
+                && layout.contains("{ button 121 221 106 106 1 0 1 hue=1351 }")
+                && layout.contains("{ button 35 135 110 110 1 0 5 hue=42 }")
+                && text_lines.is_empty()
         )));
 
         // 2. 無效會話／錯誤 player_serial 安全拒絕，不下發 Gump

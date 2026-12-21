@@ -481,14 +481,46 @@ pub const DEFAULT_VIRTUE_GUMP_Y: u32 = 140;
 pub const VIRTUE_GUMP_CLOSE_BUTTON_ID: u32 = 0;
 /// Virtue Gump 美德項目按鈕基底 ID（`1..=8` 對應 [`Virtue::ALL`]，`[待確認規格]`）。
 pub const VIRTUE_GUMP_BUTTON_BASE: u32 = 1;
+/// Virtue Gump 美德圖示起始 Graphic ID（`0x0069..=0x0070` 對應 [`Virtue::ALL`]）。
+pub const VIRTUE_GUMP_GRAPHIC_BASE: u32 = 0x0069;
+/// Virtue Gump 背景圖示座標與 Graphic ID（ServUO `AddImage(30, 40, 104)` = `0x0068`）。
+pub const VIRTUE_GUMP_BG: (u16, u16, u16) = (30, 40, 0x0068);
+/// Virtue Gump 八大美德散布版面表（ServUO `VirtueGump.cs`）：`(Virtue, x, y, art, hueIdx)`。
+pub const VIRTUE_GUMP_LAYOUT: [(Virtue, u16, u16, u16, u32); VIRTUE_COUNT] = [
+    (Virtue::Humility, 61, 71, 0x006C, 0),
+    (Virtue::Valor, 123, 46, 0x0070, 4),
+    (Virtue::Honor, 187, 70, 0x006B, 5),
+    (Virtue::Sacrifice, 35, 135, 0x006E, 1),
+    (Virtue::Compassion, 211, 133, 0x0069, 2),
+    (Virtue::Spirituality, 61, 195, 0x006F, 3),
+    (Virtue::Justice, 186, 195, 0x006D, 6),
+    (Virtue::Honesty, 121, 221, 0x006A, 7),
+];
+/// ServUO `VirtueGump.m_Table` 美德階級色調表（`hue_idx * 3 + level`）。
+const VIRTUE_HUE_TABLE: [u16; 24] = [
+    0x0481, 0x0963, 0x0965, 0x060A, 0x060F, 0x002A, 0x08A4, 0x08A7, 0x0034, 0x0965, 0x08FD, 0x0480,
+    0x00EA, 0x0845, 0x0020, 0x0011, 0x0269, 0x013D, 0x08A1, 0x08A3, 0x0042, 0x0543, 0x0547, 0x0061,
+];
 
-/// 單項美德於 Virtue Gump 上的圖示／版面設定（`[待確認規格]`）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct VirtueGumpSlotConfig {
-    /// 未按下時的 Gump 圖示 ID（`[待確認規格]`）
-    pub normal_gump_id: u32,
-    /// 按下時的 Gump 圖示 ID（`[待確認規格]`）
-    pub pressed_gump_id: u32,
+/// 依 ServUO `VirtueGump.GetHueFor` 計算美德圖示色調。
+#[inline]
+pub fn virtue_gump_hue(hue_idx: u32, points: u32) -> u16 {
+    if points == 0 || points < 4_000 {
+        return 0x0962;
+    }
+    let value = points.min(30_000);
+    let level: u32 = if value < 10_000 {
+        0
+    } else if (value >= 20_000 && hue_idx == 5)
+        || (value >= 21_000 && hue_idx != 1)
+        || (value >= 22_000 && hue_idx == 1)
+    {
+        2
+    } else {
+        1
+    };
+    let table_idx = (hue_idx as usize) * 3 + (level as usize);
+    VIRTUE_HUE_TABLE.get(table_idx).copied().unwrap_or(0x0962)
 }
 
 /// Virtue Gump 可設定參數資源（`[待確認規格]`）。
@@ -502,53 +534,15 @@ pub struct VirtueGumpConfig {
     pub y: u32,
     /// 背景版面 Art ID（`[待確認規格]`）
     pub background_gump_id: u32,
-    /// 各美德按鈕圖示設定（依 [`Virtue::ALL`] 順序，`[待確認規格]`）
-    pub slots: [VirtueGumpSlotConfig; VIRTUE_COUNT],
 }
 
 impl Default for VirtueGumpConfig {
     fn default() -> Self {
-        // [待確認規格] 預設採用通用捲軸／按鈕圖示 ID 並保留各美德獨立槽位覆寫
-        let slots = [
-            VirtueGumpSlotConfig {
-                normal_gump_id: 0x0069,
-                pressed_gump_id: 0x0069,
-            },
-            VirtueGumpSlotConfig {
-                normal_gump_id: 0x006A,
-                pressed_gump_id: 0x006A,
-            },
-            VirtueGumpSlotConfig {
-                normal_gump_id: 0x006B,
-                pressed_gump_id: 0x006B,
-            },
-            VirtueGumpSlotConfig {
-                normal_gump_id: 0x006C,
-                pressed_gump_id: 0x006C,
-            },
-            VirtueGumpSlotConfig {
-                normal_gump_id: 0x006D,
-                pressed_gump_id: 0x006D,
-            },
-            VirtueGumpSlotConfig {
-                normal_gump_id: 0x006E,
-                pressed_gump_id: 0x006E,
-            },
-            VirtueGumpSlotConfig {
-                normal_gump_id: 0x006F,
-                pressed_gump_id: 0x006F,
-            },
-            VirtueGumpSlotConfig {
-                normal_gump_id: 0x0070,
-                pressed_gump_id: 0x0070,
-            },
-        ];
         Self {
             gump_id: VIRTUE_GUMP_ID,
             x: DEFAULT_VIRTUE_GUMP_X,
             y: DEFAULT_VIRTUE_GUMP_Y,
-            background_gump_id: 9200,
-            slots,
+            background_gump_id: u32::from(VIRTUE_GUMP_BG.2),
         }
     }
 }
@@ -569,6 +563,20 @@ pub const fn virtue_from_button_id(button_id: u32) -> Option<Virtue> {
     Virtue::from_index(idx)
 }
 
+/// 由 Virtue Gump 回傳的圖示 Graphic ID（`0x0069..=0x0070`）還原對應美德；非美德圖示回傳 `None`。
+#[inline]
+pub const fn virtue_from_gump_graphic(graphic: u32) -> Option<Virtue> {
+    if graphic < VIRTUE_GUMP_GRAPHIC_BASE {
+        return None;
+    }
+    let off = (graphic - VIRTUE_GUMP_GRAPHIC_BASE) as usize;
+    if off < VIRTUE_COUNT {
+        Virtue::from_index(off)
+    } else {
+        None
+    }
+}
+
 /// 組裝完成準備下發的 Virtue Gump 內容（對應 `0xB0 GenericGump`）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VirtueGumpData {
@@ -579,50 +587,32 @@ pub struct VirtueGumpData {
     pub text_lines: Vec<String>,
 }
 
-/// 依玩家 [`PlayerVirtues`] 與設定組裝 Virtue Gump 版面與文字資料（`[待確認規格]`）。
+/// 依玩家 [`PlayerVirtues`] 與設定組裝 Virtue Gump 版面與文字資料（ServUO `VirtueGump.cs` 權威版面）。
 pub fn build_virtue_gump_data(
     virtues: &PlayerVirtues,
     virtue_config: &VirtueConfig,
     gump_config: &VirtueGumpConfig,
 ) -> VirtueGumpData {
-    let snapshot = virtues.snapshot(virtue_config);
-    let mut layout = format!(
-        "{{ page 0 }}{{ resizepic 0 0 {} 420 340 }}{{ htmlgump 20 18 380 28 0 0 0 }}",
-        gump_config.background_gump_id
-    );
-    let mut text_lines = Vec::with_capacity(VIRTUE_COUNT + 1);
-    text_lines.push("<CENTER>Virtues</CENTER>".to_string());
+    let (bg_x, bg_y, bg_art) = VIRTUE_GUMP_BG;
+    let mut layout = format!("{{ page 0 }}{{ gumppic {bg_x} {bg_y} {bg_art} 0 }}");
 
-    for (idx, (virtue, points, tier)) in snapshot.into_iter().enumerate() {
-        let row_y = 54 + (idx as u32) * 30;
-        let slot = gump_config.slots[idx];
+    for &(virtue, x, y, art, hue_idx) in &VIRTUE_GUMP_LAYOUT {
+        let points = virtue_config.clamp_points(virtues.points(virtue)).max(0) as u32;
+        let hue = virtue_gump_hue(hue_idx, points);
         let button_id = virtue_button_id(virtue);
-        let text_idx = idx + 1;
-
         layout.push_str(&format!(
-            "{{ button 24 {row_y} {} {} 1 0 {button_id} }}{{ text 64 {row_y} 1152 {text_idx} }}",
-            slot.normal_gump_id, slot.pressed_gump_id
-        ));
-        text_lines.push(format!(
-            "{} ({}): {} [{}]",
-            virtue.display_name(),
-            virtue.zh_name(),
-            tier.display_name(),
-            points
+            "{{ button {x} {y} {art} {art} 1 0 {button_id} hue={hue} }}"
         ));
     }
 
-    layout.push_str(&format!(
-        "{{ button 175 302 247 248 1 0 {} }}",
-        VIRTUE_GUMP_CLOSE_BUTTON_ID
-    ));
+    layout.push_str("{ button 57 269 2027 2027 9 1 0 }{ button 186 269 2071 2071 10 1 0 }");
 
     VirtueGumpData {
         gump_id: gump_config.gump_id,
         x: gump_config.x,
         y: gump_config.y,
         layout,
-        text_lines,
+        text_lines: Vec::new(),
     }
 }
 
@@ -637,11 +627,14 @@ pub enum VirtueGumpAction {
     UnknownButton(u32),
 }
 
-/// 解析 Virtue Gump 回傳的按鈕 ID。
+/// 解析 Virtue Gump 回傳的按鈕／圖示 ID。
 #[inline]
 pub const fn parse_virtue_gump_response(button_id: u32) -> VirtueGumpAction {
-    if button_id == VIRTUE_GUMP_CLOSE_BUTTON_ID {
+    if button_id == VIRTUE_GUMP_CLOSE_BUTTON_ID || button_id == 9 || button_id == 10 {
         return VirtueGumpAction::Close;
+    }
+    if let Some(virtue) = virtue_from_gump_graphic(button_id) {
+        return VirtueGumpAction::SelectVirtue(virtue);
     }
     match virtue_from_button_id(button_id) {
         Some(virtue) => VirtueGumpAction::SelectVirtue(virtue),
@@ -2702,16 +2695,45 @@ mod tests {
 
         let gump = build_virtue_gump_data(&virtues, &virtue_config, &gump_config);
         assert_eq!(gump.gump_id, VIRTUE_GUMP_ID);
-        assert_eq!(gump.text_lines.len(), VIRTUE_COUNT + 1);
-        assert!(gump.text_lines[1].contains("Honesty"));
-        assert!(gump.text_lines[1].contains("Seeker"));
-        assert!(gump.text_lines[1].contains("4500"));
-        assert!(gump.text_lines[5].contains("Sacrifice"));
-        assert!(gump.text_lines[5].contains("Knight"));
-        assert!(gump.text_lines[5].contains("21000"));
-        assert!(gump.layout.contains("1 0 1 }"));
-        assert!(gump.layout.contains("1 0 8 }"));
-        assert!(gump.layout.contains("1 0 0 }"));
+        assert!(gump.text_lines.is_empty());
+        assert!(gump.layout.contains("{ page 0 }{ gumppic 30 40 104 0 }"));
+        assert!(
+            gump.layout
+                .contains("{ button 61 71 108 108 1 0 8 hue=2402 }")
+        );
+        assert!(
+            gump.layout
+                .contains("{ button 121 221 106 106 1 0 1 hue=1347 }")
+        );
+        assert!(
+            gump.layout
+                .contains("{ button 35 135 110 110 1 0 5 hue=1551 }")
+        );
+        assert!(
+            gump.layout
+                .contains("{ button 57 269 2027 2027 9 1 0 }{ button 186 269 2071 2071 10 1 0 }")
+        );
+    }
+
+    #[test]
+    fn test_parse_virtue_gump_response_graphic_and_legacy_mapping() {
+        assert_eq!(
+            parse_virtue_gump_response(0x0069),
+            VirtueGumpAction::SelectVirtue(Virtue::ALL[0])
+        );
+        assert_eq!(
+            parse_virtue_gump_response(0x0070),
+            VirtueGumpAction::SelectVirtue(Virtue::ALL[7])
+        );
+        assert_eq!(parse_virtue_gump_response(0), VirtueGumpAction::Close);
+        assert_eq!(parse_virtue_gump_response(9), VirtueGumpAction::Close);
+        assert_eq!(parse_virtue_gump_response(10), VirtueGumpAction::Close);
+        assert_eq!(
+            parse_virtue_gump_response(1),
+            VirtueGumpAction::SelectVirtue(Virtue::ALL[0])
+        );
+        assert_eq!(virtue_from_gump_graphic(0x0068), None);
+        assert_eq!(virtue_from_gump_graphic(0x0071), None);
     }
 
     #[test]
