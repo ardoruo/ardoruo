@@ -50,6 +50,34 @@ fn log_network_item_packet(addr: SocketAddr, packet: &UoPacket) {
     }
 }
 
+/// 解析 0xBD `ClientVersion` 版本字串（如 `"7.0.100"`、`"7.0.100+"`、`"6.0.1.1"`）。
+///
+/// 缺段補 0；容忍尾綴 `+` 與前後空白；空字串或任一段含非數字回傳 `None`。
+pub(crate) fn parse_client_version(s: &str) -> Option<(u16, u16, u16, u16)> {
+    let trimmed = s.trim();
+    let trimmed = trimmed.strip_suffix('+').unwrap_or(trimmed).trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let mut parts = [0u16; 4];
+    let mut count = 0usize;
+    for seg in trimmed.split('.') {
+        if count >= 4 || seg.is_empty() || !seg.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        parts[count] = seg.parse::<u16>().ok()?;
+        count += 1;
+    }
+    Some((parts[0], parts[1], parts[2], parts[3]))
+}
+
+/// 判斷 `WorldItem` 是否應改以 0xF3（SA+ 26 bytes）下發。
+///
+/// 邊界語意：`(7, 0, 8, 9)` → 0x1A；`(7, 0, 9, 0)` → 0xF3；`None` → 0x1A（安全分幀優先）。
+fn use_world_item_0xf3(item_id: u16, version: Option<(u16, u16, u16, u16)>) -> bool {
+    item_id >= 0x4000 && version.is_some_and(|v| v >= (7, 0, 9, 0))
+}
+
 /// 將持久化帳號權限映射為 GM 分級（`GM-01`）。
 ///
 /// `Seer` 介於遊戲管理員與系統管理員之間，此處保守映射為 `GameMaster`；
@@ -208,6 +236,7 @@ pub struct ClientSession<S = TcpStream> {
     character_name: Option<String>,
     entered_world_at: Option<Instant>,
     logout_saved: bool,
+    client_version: Option<(u16, u16, u16, u16)>,
 }
 
 #[allow(dead_code)]
@@ -485,6 +514,7 @@ where
             character_name: None,
             entered_world_at: None,
             logout_saved: false,
+            client_version: None,
         }
     }
 
@@ -743,10 +773,30 @@ where
                 Ok(true)
             }
             EcsToNetEvent::SendPacket(packet) => {
-                log_network_item_packet(self.addr, &packet);
-                debug!("📤 [{}] 透過 ECS 出站事件寫出封包: {:?}", self.addr, packet);
-                self.framed.send(packet).await?;
-                Ok(true)
+                if let UoPacket::WorldItem {
+                    serial,
+                    item_id,
+                    amount,
+                    x,
+                    y,
+                    z,
+                    hue,
+                    light,
+                } = &packet
+                    && use_world_item_0xf3(*item_id, self.client_version)
+                {
+                    let raw = crate::core::item_network::build_world_item_0xf3(
+                        *serial, *item_id, *amount, *x, *y, *z, *light, *hue,
+                    );
+                    self.framed.write_buffer_mut().extend_from_slice(&raw);
+                    self.framed.flush().await?;
+                    Ok(true)
+                } else {
+                    log_network_item_packet(self.addr, &packet);
+                    debug!("📤 [{}] 透過 ECS 出站事件寫出封包: {:?}", self.addr, packet);
+                    self.framed.send(packet).await?;
+                    Ok(true)
+                }
             }
             EcsToNetEvent::SendRawPacket(bytes) => {
                 debug!(
@@ -907,6 +957,7 @@ where
             }
             UoPacket::ClientVersion { version } => match self.state {
                 SessionState::Authenticating => {
+                    self.client_version = parse_client_version(&version);
                     info!("📥 [{}] 收到客戶端版本: {}", self.addr, version);
                     let server_ip: [u8; 4] = if self.config.host == "0.0.0.0" {
                         [127, 0, 0, 1]
@@ -931,6 +982,7 @@ where
                     self.transition_to(SessionState::SelectingServer)?;
                 }
                 SessionState::InGame => {
+                    self.client_version = parse_client_version(&version);
                     debug!("📥 [{}] 遊戲中收到客戶端版本確認: {}", self.addr, version);
                 }
                 _ => {
@@ -5200,5 +5252,25 @@ mod tests {
             ),
             "0x43 應派發開啟法術書請求"
         );
+    }
+
+    #[test]
+    fn test_parse_client_version() {
+        assert_eq!(parse_client_version("6.0.1.1"), Some((6, 0, 1, 1)));
+        assert_eq!(parse_client_version("7.0.100"), Some((7, 0, 100, 0)));
+        assert_eq!(parse_client_version("7.0.100+"), Some((7, 0, 100, 0)));
+        assert_eq!(parse_client_version(""), None);
+        assert_eq!(parse_client_version("abc"), None);
+        assert_eq!(parse_client_version("7.x"), None);
+    }
+
+    #[test]
+    fn test_use_world_item_0xf3() {
+        assert!(use_world_item_0xf3(0x457E, Some((7, 0, 102, 3))));
+        assert!(use_world_item_0xf3(0x457E, Some((7, 0, 9, 0))));
+        assert!(!use_world_item_0xf3(0x457E, Some((6, 0, 1, 1))));
+        assert!(!use_world_item_0xf3(0x457E, Some((7, 0, 8, 9))));
+        assert!(!use_world_item_0xf3(0x457E, None));
+        assert!(!use_world_item_0xf3(0x1515, Some((7, 0, 102, 3))));
     }
 }

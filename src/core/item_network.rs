@@ -1355,6 +1355,36 @@ fn log_item_packet(stage: &str, session_id: SessionId, packet: &UoPacket) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn build_world_item_0xf3(
+    serial: u32,
+    item_id: u16,
+    amount: u16,
+    x: u16,
+    y: u16,
+    z: i8,
+    light: u8,
+    hue: u16,
+) -> Vec<u8> {
+    let mut buf = Vec::with_capacity(26);
+    buf.push(0xF3);
+    buf.extend_from_slice(&[0x00, 0x01]);
+    buf.push(0x01);
+    buf.extend_from_slice(&serial.to_be_bytes());
+    buf.extend_from_slice(&item_id.to_be_bytes());
+    buf.push(0x00);
+    buf.extend_from_slice(&amount.to_be_bytes());
+    buf.extend_from_slice(&amount.to_be_bytes());
+    buf.extend_from_slice(&x.to_be_bytes());
+    buf.extend_from_slice(&y.to_be_bytes());
+    buf.push(z as u8);
+    buf.push(light);
+    buf.extend_from_slice(&hue.to_be_bytes());
+    buf.push(0x00);
+    buf.extend_from_slice(&[0x00, 0x00]);
+    buf
+}
+
 pub(crate) fn send_packet(world: &mut World, session_id: SessionId, packet: UoPacket) {
     log_item_packet("item_network::send_packet", session_id, &packet);
     if let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>()
@@ -21693,5 +21723,27 @@ mod starter_kit_tests {
         assert!(equip_lines[0].contains("item_id=0x457E"));
         assert!(equip_lines[0].contains("graphic=0x457E"));
         assert!(equip_lines[0].contains("container=0x00000001"));
+    }
+
+    #[test]
+    fn test_build_world_item_0xf3_layout_0x457e() {
+        let pkt = build_world_item_0xf3(0x4000_0001, 0x457E, 1, 1483, 1629, 15, 0, 0);
+        assert_eq!(pkt.len(), 26);
+        assert_eq!(pkt[0], 0xF3);
+        assert_eq!(pkt[1], 0x00);
+        assert_eq!(pkt[2], 0x01);
+        assert_eq!(pkt[3], 0x01);
+        assert_eq!(&pkt[4..8], &[0x40, 0x00, 0x00, 0x01]);
+        assert_eq!(&pkt[8..10], &[0x45, 0x7E]);
+        assert_eq!(pkt[10], 0x00);
+        assert_eq!(&pkt[11..13], &[0x00, 0x01]);
+        assert_eq!(&pkt[13..15], &[0x00, 0x01]);
+        assert_eq!(&pkt[15..17], &[0x05, 0xCB]);
+        assert_eq!(&pkt[17..19], &[0x06, 0x5D]);
+        assert_eq!(pkt[19], 0x0F);
+        assert_eq!(pkt[20], 0x00);
+        assert_eq!(&pkt[21..23], &[0x00, 0x00]);
+        assert_eq!(pkt[23], 0x00);
+        assert_eq!(&pkt[24..26], &[0x00, 0x00]);
     }
 }
