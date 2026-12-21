@@ -1287,7 +1287,76 @@ fn item_serial_for_persistence(world: &World, entity: Entity) -> Option<u32> {
         .or_else(|| serial_of(world, entity))
 }
 
+pub(crate) fn format_item_packet_log(
+    stage: &str,
+    session: impl std::fmt::Display,
+    packet: &UoPacket,
+) -> Vec<String> {
+    match packet {
+        UoPacket::WorldItem {
+            serial,
+            item_id,
+            amount,
+            x,
+            y,
+            z,
+            hue,
+            light,
+        } => vec![format!(
+            "stage=\"{stage}\" session={session} packet=\"0x1A\" serial=0x{serial:08X} item_id=0x{item_id:04X} graphic=0x{:04X} amount={amount} hue=0x{hue:04X} flags=0x{light:02X} x={x} y={y} z={z} container=0x00000000",
+            item_id & 0x3FFF
+        )],
+        UoPacket::ContainerContent { items } => items
+            .iter()
+            .map(|item| {
+                format!(
+                    "stage=\"{stage}\" session={session} packet=\"0x3C\" serial=0x{:08X} item_id=0x{:04X} graphic=0x{:04X} amount={} hue=0x{:04X} flags=0x00 x={} y={} z=0 container=0x{:08X}",
+                    item.serial,
+                    item.item_id,
+                    item.item_id,
+                    item.amount,
+                    item.hue,
+                    item.x,
+                    item.y,
+                    item.container
+                )
+            })
+            .collect(),
+        UoPacket::AddToContainer(item) => vec![format!(
+            "stage=\"{stage}\" session={session} packet=\"0x25\" serial=0x{:08X} item_id=0x{:04X} graphic=0x{:04X} amount={} hue=0x{:04X} flags=0x00 x={} y={} z=0 container=0x{:08X}",
+            item.serial,
+            item.item_id,
+            item.item_id,
+            item.amount,
+            item.hue,
+            item.x,
+            item.y,
+            item.container
+        )],
+        UoPacket::EquipUpdate {
+            item_serial,
+            item_id,
+            layer,
+            parent_serial,
+            hue,
+        } => vec![format!(
+            "stage=\"{stage}\" session={session} packet=\"0x2E\" serial=0x{item_serial:08X} item_id=0x{item_id:04X} graphic=0x{item_id:04X} amount=1 hue=0x{hue:04X} flags=0x{layer:02X} x=0 y=0 z=0 container=0x{parent_serial:08X} layer=0x{layer:02X}"
+        )],
+        _ => Vec::new(),
+    }
+}
+
+fn log_item_packet(stage: &str, session_id: SessionId, packet: &UoPacket) {
+    if !tracing::enabled!(target: "packets", tracing::Level::INFO) {
+        return;
+    }
+    for line in format_item_packet_log(stage, session_id, packet) {
+        info!(target: "packets", "{}", line);
+    }
+}
+
 pub(crate) fn send_packet(world: &mut World, session_id: SessionId, packet: UoPacket) {
+    log_item_packet("item_network::send_packet", session_id, &packet);
     if let Some(mut bridge) = world.get_resource_mut::<EcsNetworkBridge>()
         && let Err(e) = bridge.send_event(session_id, EcsToNetEvent::SendPacket(packet))
     {
@@ -4868,6 +4937,7 @@ pub fn corpse_death_system(
                         entry.visible_mobiles.remove(&vs);
                     }
                 }
+                log_item_packet("item_network::corpse_death_system", link.session_id, &corpse_pkt);
                 if bridge
                     .send_event(
                         link.session_id,
@@ -4885,11 +4955,17 @@ pub fn corpse_death_system(
                 let _ =
                     bridge.send_event(link.session_id, EcsToNetEvent::SendPacket(opl_pkt.clone()));
                 if !clothing_infos.is_empty() {
+                    let content_pkt = UoPacket::ContainerContent {
+                        items: clothing_infos.clone(),
+                    };
+                    log_item_packet(
+                        "item_network::corpse_death_system",
+                        link.session_id,
+                        &content_pkt,
+                    );
                     let _ = bridge.send_event(
                         link.session_id,
-                        EcsToNetEvent::SendPacket(UoPacket::ContainerContent {
-                            items: clothing_infos.clone(),
-                        }),
+                        EcsToNetEvent::SendPacket(content_pkt),
                     );
                 }
                 if debug_06_enabled() {
@@ -5245,6 +5321,11 @@ pub fn player_corpse_death_system(
                             obs_link.session_id,
                             EcsToNetEvent::SendRawPacket(death_sound_raw.clone()),
                         );
+                        log_item_packet(
+                            "item_network::player_corpse_death_system",
+                            obs_link.session_id,
+                            &packet,
+                        );
                         if let Err(err) = bridge.send_event(
                             obs_link.session_id,
                             EcsToNetEvent::SendPacket(packet.clone()),
@@ -5260,11 +5341,17 @@ pub fn player_corpse_death_system(
                             EcsToNetEvent::SendPacket(opl_pkt.clone()),
                         );
                         if !clothing_infos.is_empty() {
+                            let content_pkt = UoPacket::ContainerContent {
+                                items: clothing_infos.clone(),
+                            };
+                            log_item_packet(
+                                "item_network::player_corpse_death_system",
+                                obs_link.session_id,
+                                &content_pkt,
+                            );
                             let _ = bridge.send_event(
                                 obs_link.session_id,
-                                EcsToNetEvent::SendPacket(UoPacket::ContainerContent {
-                                    items: clothing_infos.clone(),
-                                }),
+                                EcsToNetEvent::SendPacket(content_pkt),
                             );
                         }
                         if debug_06_enabled() {
@@ -21523,5 +21610,88 @@ mod starter_kit_tests {
                 "SE 兵器 0x{item_id:04X} 裝備層不符"
             );
         }
+    }
+
+    #[test]
+    fn test_packets_log_0x457e_vs_0x1515() {
+        let wing = Item::new(0x457E, "Gargish Leather Wing Armor");
+        let cloak = Item::new(0x1515, "Cloak");
+        let sid = SessionId(1);
+
+        let world_wing = format_item_packet_log(
+            "test",
+            sid,
+            &world_item_packet(0x4000_0001, &wing, 1483, 1629, 15),
+        );
+        assert_eq!(world_wing.len(), 1);
+        assert!(world_wing[0].contains("stage=\"test\""));
+        assert!(world_wing[0].contains("session=Session(1)"));
+        assert!(world_wing[0].contains("packet=\"0x1A\""));
+        assert!(world_wing[0].contains("serial=0x40000001"));
+        assert!(world_wing[0].contains("item_id=0x457E"));
+        assert!(world_wing[0].contains("graphic=0x057E"));
+        assert!(world_wing[0].contains("container=0x00000000"));
+
+        let world_cloak = format_item_packet_log(
+            "test",
+            sid,
+            &world_item_packet(0x4000_0002, &cloak, 1496, 1630, 15),
+        );
+        assert_eq!(world_cloak.len(), 1);
+        assert!(world_cloak[0].contains("packet=\"0x1A\""));
+        assert!(world_cloak[0].contains("item_id=0x1515"));
+        assert!(world_cloak[0].contains("graphic=0x1515"));
+
+        let container_lines = format_item_packet_log(
+            "test",
+            sid,
+            &UoPacket::ContainerContent {
+                items: vec![
+                    container_info(0x4000_0001, &wing, (44, 65), 0x4000_0100),
+                    container_info(0x4000_0002, &cloak, (64, 65), 0x4000_0100),
+                ],
+            },
+        );
+        assert_eq!(container_lines.len(), 2);
+        assert!(container_lines[0].contains("packet=\"0x3C\""));
+        assert!(container_lines[0].contains("item_id=0x457E"));
+        assert!(container_lines[0].contains("graphic=0x457E"));
+        assert!(container_lines[0].contains("container=0x40000100"));
+        assert!(container_lines[1].contains("packet=\"0x3C\""));
+        assert!(container_lines[1].contains("item_id=0x1515"));
+        assert!(container_lines[1].contains("graphic=0x1515"));
+        assert!(container_lines[1].contains("container=0x40000100"));
+
+        let add_lines = format_item_packet_log(
+            "test",
+            sid,
+            &UoPacket::AddToContainer(container_info(
+                0x4000_0001,
+                &wing,
+                (44, 65),
+                0x4000_0100,
+            )),
+        );
+        assert_eq!(add_lines.len(), 1);
+        assert!(add_lines[0].contains("packet=\"0x25\""));
+        assert!(add_lines[0].contains("item_id=0x457E"));
+        assert!(add_lines[0].contains("container=0x40000100"));
+
+        let equip_lines = format_item_packet_log(
+            "test",
+            sid,
+            &UoPacket::EquipUpdate {
+                item_serial: 0x4000_0001,
+                item_id: 0x457E,
+                layer: layer::CLOAK,
+                parent_serial: 0x0000_0001,
+                hue: 0,
+            },
+        );
+        assert_eq!(equip_lines.len(), 1);
+        assert!(equip_lines[0].contains("packet=\"0x2E\""));
+        assert!(equip_lines[0].contains("item_id=0x457E"));
+        assert!(equip_lines[0].contains("graphic=0x457E"));
+        assert!(equip_lines[0].contains("container=0x00000001"));
     }
 }

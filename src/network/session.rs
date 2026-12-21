@@ -36,6 +36,20 @@ use tokio::time;
 use tokio_util::codec::Framed;
 use tracing::{debug, error, info, warn};
 
+/// 記錄透過網路會話實際送往客戶端的物品封包（`0x1A` / `0x3C` / `0x25` / `0x2E`）。
+fn log_network_item_packet(addr: SocketAddr, packet: &UoPacket) {
+    if !tracing::enabled!(target: "packets", tracing::Level::INFO) {
+        return;
+    }
+    for line in crate::core::item_network::format_item_packet_log(
+        "session::send_packet",
+        addr,
+        packet,
+    ) {
+        info!(target: "packets", "{}", line);
+    }
+}
+
 /// 將持久化帳號權限映射為 GM 分級（`GM-01`）。
 ///
 /// `Seer` 介於遊戲管理員與系統管理員之間，此處保守映射為 `GameMaster`；
@@ -729,6 +743,7 @@ where
                 Ok(true)
             }
             EcsToNetEvent::SendPacket(packet) => {
+                log_network_item_packet(self.addr, &packet);
                 debug!("📤 [{}] 透過 ECS 出站事件寫出封包: {:?}", self.addr, packet);
                 self.framed.send(packet).await?;
                 Ok(true)

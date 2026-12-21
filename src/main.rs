@@ -130,6 +130,53 @@ async fn run_world_bootstrap(script_engine: Arc<ScriptEngine>) {
     }
 }
 
+const PACKETS_LOG_PATH: &str = "logs/Network/packets.log";
+
+fn init_logging(packets_log_path: &Path) {
+    use tracing_subscriber::Layer;
+    use tracing_subscriber::layer::SubscriberExt;
+    use tracing_subscriber::util::SubscriberInitExt;
+
+    let console_layer = tracing_subscriber::fmt::layer()
+        .with_filter(tracing_subscriber::EnvFilter::from_default_env());
+
+    let packet_file = packets_log_path
+        .parent()
+        .map(std::fs::create_dir_all)
+        .transpose()
+        .and_then(|_| {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(packets_log_path)
+        });
+
+    match packet_file {
+        Ok(file) => {
+            let packets_layer = tracing_subscriber::fmt::layer()
+                .with_ansi(false)
+                .with_target(true)
+                .with_writer(std::sync::Mutex::new(file))
+                .with_filter(
+                    tracing_subscriber::filter::Targets::new()
+                        .with_target("packets", tracing::Level::DEBUG),
+                );
+            tracing_subscriber::registry()
+                .with(console_layer)
+                .with(packets_layer)
+                .init();
+        }
+        Err(err) => {
+            eprintln!(
+                "⚠️ 無法開啟封包日誌檔 {}: {}（改以僅主控台輸出）",
+                packets_log_path.display(),
+                err
+            );
+            tracing_subscriber::registry().with(console_layer).init();
+        }
+    }
+}
+
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // 創建 LocalSet 以支持 spawn_local
@@ -137,9 +184,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     local_set
         .run_until(async {
-            tracing_subscriber::fmt()
-                .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
-                .init();
+            init_logging(Path::new(PACKETS_LOG_PATH));
             info!("🔥 ArdorUO 正在启动...");
 
             // 1) 先解析設定與資源路徑並載入 AssetManager（無鎖唯讀共享）
