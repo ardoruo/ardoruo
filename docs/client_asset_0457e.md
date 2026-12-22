@@ -3,7 +3,7 @@
 ## 探測指令
 
 ```bash
-python3 scripts/uop_asset_probe.py --self-check 0x457E 0x457D 0x457F 0x1416 0x2641
+UO_DIR=<你的 UO 安裝目錄> python3 scripts/uop_asset_probe.py --self-check 0x457E 0x457D 0x457F 0x1416 0x2641
 ```
 
 自檢結果：`land_hits=4244/16384`，`static_hits=39189/65536`。
