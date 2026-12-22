@@ -1,6 +1,6 @@
 //! ServUO 社群世界裝飾、刷怪與系統參考資料全量解析／分類／轉換器。
 //!
-//! 支援讀取多個來源路徑（例如 `~/Project/ServUO/Data` 與 `~/Project/ServUO/Spawns`），
+//! 支援讀取多個來源路徑（例如 `$SERVUO_SRC/Data` 與 `$SERVUO_SRC/Spawns`），
 //! 依 `ardor-uo` 分層規範自動轉換與校驗：
 //! - **公共月門樣板**：`data/world/public_moongates.cfg`（僅保留 `PublicMoongate`）
 //! - **各大陸分類配置**（`data/world/<facet>/`）：

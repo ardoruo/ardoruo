@@ -8215,9 +8215,10 @@ mod tests {
         assert_eq!(table.item_name(0x09D2), None);
         assert_eq!(table.item_name(0x0001), None);
 
-        let real_path = Path::new("~/Game/Ultima Online Classic/tiledata.mul");
-        if real_path.exists() {
-            let real_bytes = std::fs::read(real_path).expect("read real tiledata.mul");
+        let real_path = std::env::var_os("UO_DIR")
+            .map(|d| std::path::Path::new(&d).join("tiledata.mul"));
+        if let Some(p) = real_path.as_ref().filter(|p| p.exists()) {
+            let real_bytes = std::fs::read(p).expect("read real tiledata.mul");
             let real_table =
                 TileDataTable::from_raw_bytes(&real_bytes).expect("parse real tiledata.mul");
             assert_eq!(real_table.item_name(0x09D0), Some("apple%s%"));

@@ -7,7 +7,7 @@
   - UO Tavern 目錄：`elven composite longbow` `0x2D1E` / `magical shortbow` `0x2D2B`。
   - 本 repo `data/reference/bulk_orders.toml:496`（`0x2D1E` 一致）。
 
-## 1. 客戶端證據（~/Game/Ultima Online Classic/tiledata.mul，3,188,736 B）
+## 1. 客戶端證據（$UO_DIR/tiledata.mul，3,188,736 B）
 ML 名稱確實存在，但記錄佈局非標準（同名雙出現、間距非常數），tile_id 無法自本檔定錨：
 
 | 名稱（截斷） | 檔案位偏移（byte，出現 1/出現 2） |

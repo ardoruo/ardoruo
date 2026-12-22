@@ -62,8 +62,8 @@
 📁 專案配置位置
 
 - 全域配置: ~/.config/opencode/oh-my-opencode.json
-- 專案配置: ~/Project/ArdorUO/ardor-uo-server/.opencode/oh-my-opencode.json
-- 開發指南: ~/Project/ArdorUO/ardor-uo-server/AGENTS.md
+- 專案配置: $ARDORUO/.opencode/oh-my-opencode.json
+- 開發指南: $ARDORUO/AGENTS.md
   🔧 自動化功能
 1. 背景任務: 自動分配次要任務給 DeepSeek
 2. 類別路由: 根據任務類型自動選擇最佳模型

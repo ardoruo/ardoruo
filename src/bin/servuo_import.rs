@@ -3,8 +3,8 @@
 //! 支援重複指定 `--source` 同時讀取多個 ServUO 目錄（如 `Data` 與 `Spawns`）：
 //! ```bash
 //! cargo run --bin servuo_import -- \
-//!   --source ~/Project/ServUO/Data \
-//!   --source ~/Project/ServUO/Spawns \
+//!   --source $SERVUO_SRC/Data \
+//!   --source $SERVUO_SRC/Spawns \
 //!   --dry-run
 //! ```
 
